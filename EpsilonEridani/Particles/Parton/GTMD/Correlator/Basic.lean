@@ -215,14 +215,34 @@ theorem quarkBilocalOfLinkPath_gaugeLink_smul (Ω : Lorentz.Vector → G) (n : L
 variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p p' : Lorentz.Vector}
   (Λ : ℝ) (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
 
+/-- The light-front quark bilocal with the link specified as a function of its endpoints.
+The separation is `z = ofLightFront 0 z⁻ z_T` and the fields sit at `-z/2` and `z/2`. -/
+def quarkLightFrontProfileOfLink (link : Lorentz.Vector → Lorentz.Vector → G)
+    (v u : H) (z : ℝ × Transverse) : ℂ :=
+  let a := ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2))
+  let b := ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)
+  GPD.quarkBilocalOfLink ρ ψ A f (link a b) a b v u
+
+theorem quarkLightFrontProfileOfLink_def (link : Lorentz.Vector → Lorentz.Vector → G)
+    (v u : H) (z : ℝ × Transverse) :
+    quarkLightFrontProfileOfLink ρ ψ A f link v u z =
+      let a := ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2))
+      let b := ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)
+      GPD.quarkBilocalOfLink ρ ψ A f (link a b) a b v u := (rfl)
+
 /-- The quark bilocal between the outgoing state `v` of momentum `p'` and the incoming state `u` of
 momentum `p`, at the light-front separation `z = ofLightFront 0 z⁻ z_T` (so `z⁺ = 0`) given by
 `(z⁻, z_T)`: the fields sit at `-z/2` and `z/2`, and the staple legs run along the light-like
 direction `ofLightFront 0 1 0` of `z⁻`. -/
 def quarkLightFrontProfile (z : ℝ × Transverse) : ℂ :=
-  quarkBilocalOfLinkPath W ρ ψ A f L (ofLightFront 0 1 0) Λ
-    (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
-    (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) v.val u.val
+  quarkLightFrontProfileOfLink ρ ψ A f
+    (fun a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b)) v.val u.val z
+
+/-- The path-dependent profile uses the cutoff path's link between the two field points. -/
+theorem quarkLightFrontProfile_eq_ofLink (z : ℝ × Transverse) :
+    quarkLightFrontProfile W ρ ψ A f L Λ v u z =
+      quarkLightFrontProfileOfLink ρ ψ A f
+        (fun a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b)) v.val u.val z := (rfl)
 
 theorem quarkLightFrontProfile_def (z : ℝ × Transverse) :
     quarkLightFrontProfile W ρ ψ A f L Λ v u z =
@@ -477,6 +497,15 @@ theorem integrable_quarkLightFrontProfile_endLift (S : Module.End ℂ Dirac)
 
 variable (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
 
+/-- The light-front Fourier transform of a quark profile with the correlator normalization
+`1/(16π³)`. The longitudinal Fourier variable is the parton's plus momentum. -/
+def quarkCorrelatorFourier (kPlus : ℝ) (kT : Transverse) (profile : ℝ × Transverse → ℂ) : ℂ :=
+  (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier kPlus kT profile
+
+theorem quarkCorrelatorFourier_def (kPlus : ℝ) (kT : Transverse) (profile : ℝ × Transverse → ℂ) :
+    quarkCorrelatorFourier kPlus kT profile =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier kPlus kT profile := (rfl)
+
 /-- **The unintegrated off-forward quark correlator** along the link path `L`, at momentum
 fraction `x` and transverse parton momentum `k_T`:
 `(1/(16π³)) ∫ dz⁻ d²z_T e^{i (x P⁺ z⁻ - k_T·z_T)} ⟨p'| ψ‾(-z/2) Γ 𝒲_L ψ(z/2) |p⟩`, with
@@ -485,9 +514,8 @@ Meissner, Metz and Schlegel. It is defined for an integrable profile, whose inte
 explicit argument. -/
 def regularQuarkCorrelator (_h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) (x : ℝ)
     (kT : Transverse) : ℂ :=
-  (16 * (Real.pi : ℂ) ^ 3)⁻¹ *
-    lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
-      (quarkLightFrontProfile W ρ ψ A f L Λ v u)
+  quarkCorrelatorFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
+    (quarkLightFrontProfile W ρ ψ A f L Λ v u)
 
 theorem regularQuarkCorrelator_def (x : ℝ) (kT : Transverse) :
     regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT =

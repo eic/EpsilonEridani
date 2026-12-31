@@ -8,9 +8,10 @@ module
 public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
-public import Physlib.Mathematics.Calculus.Divergence
+public import EpsilonEridani.Mathematics.Calculus.Divergence
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
+import EpsilonEridani.Particles.Parton.TMD.GaugeLink.SeparableIntegral
 import EpsilonEridani.Relativity.LightConeBasis
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Sqrt
@@ -71,29 +72,38 @@ open scoped InnerProductSpace ComplexConjugate
 /-- The light-cone profile `t / √(1 + t²)` of the gauge potential, which tends to `±1` at `±∞`. -/
 private def potential (t : ℝ) : ℝ := t / √(1 + t ^ 2)
 
-private theorem differentiable_potential : Differentiable ℝ potential := by
-  intro t
-  unfold potential
-  fun_prop (disch := positivity)
-
 /-- The raised four-potential for a spectator at `s`. Its contraction with `w` is
 `φ(z⁻ - s⁻) q · w_T`, where `φ(t) = t / √(1 + t²)`. -/
 def gaugePotential (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) : Lorentz.Vector :=
   potential (minusComponent z - s.1) • ofLightFront 0 0 (-q)
 
+theorem gaugePotential_def (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) :
+    gaugePotential q s z =
+      ((minusComponent z - s.1) / √(1 + (minusComponent z - s.1) ^ 2)) •
+        ofLightFront 0 0 (-q) := (rfl)
+
+/-- Contracting the raised potential with `w` pairs its transverse direction with `w_T`. -/
+@[simp]
+theorem minkowskiProduct_gaugePotential (q : Transverse) (s : ℝ × Transverse)
+    (z w : Lorentz.Vector) :
+    minkowskiProduct (gaugePotential q s z) w =
+      ((minusComponent z - s.1) / √(1 + (minusComponent z - s.1) ^ 2)) *
+        ⟪q, transversePart w⟫_ℝ := by
+  rw [gaugePotential_def, minkowskiProduct_symm, map_smul, minkowskiProduct_symm]
+  simp
+
 /-- The model potential satisfies the Lorenz condition. Its scalar profile is constant along the
 transverse direction of the raised potential. -/
+@[simp]
 theorem divergence_gaugePotential (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) :
     divergence ℝ (gaugePotential q s) z = 0 := by
   let f := minkowskiProduct (minkowskiAxis (2 : Fin 3)).nPlus
   have hf (w : Lorentz.Vector) : f w = minusComponent w := by simp [f]
-  have h := (differentiable_potential (f z - s.1)).hasFDerivAt.comp z
+  have h := (differentiable_div_sqrt_one_add_sq (f z - s.1)).hasFDerivAt.comp z
     ((f.hasFDerivAt (x := z)).sub_const s.1)
   simp only [Function.comp_def, hf] at h
-  unfold divergence gaugePotential
-  rw [(h.smul_const _).fderiv]
-  change LinearMap.trace ℝ _ ((_ : Lorentz.Vector →ₗ[ℝ] ℝ).smulRight _) = 0
-  rw [LinearMap.trace_smulRight]
+  unfold gaugePotential potential
+  rw [divergence_smul_const_of_hasFDerivAt h]
   simp [hf]
 
 /-- The link of the potential centred at the light-cone position `s`. The divided difference of
@@ -144,38 +154,30 @@ theorem gaugeLink_apply (q : Transverse) (a b : Lorentz.Vector) (s : ℝ × Tran
       ((minusComponent a - s.1) + (minusComponent b - s.1)) /
         (√(1 + (minusComponent a - s.1) ^ 2) + √(1 + (minusComponent b - s.1) ^ 2)))) := (rfl)
 
+/-- The spectator link is in axial gauge along any direction whose transverse projection
+is orthogonal to the potential's transverse direction `q`. This includes the lightlike
+direction of the staple legs, which has zero transverse projection. -/
+theorem isAxialGauge_gaugeLink (q : Transverse) {n : Lorentz.Vector}
+    (hn : ⟪q, transversePart n⟫_ℝ = 0) :
+    (gaugeLink q).IsAxialGauge n := by
+  rw [TMD.GaugeLink.isAxialGauge_iff]
+  intro a t
+  ext1 s
+  rw [gaugeLink_apply, ← ofSeparable_eq]
+  exact TMD.GaugeLink.isAxialGauge_iff.mp
+    (TMD.GaugeLink.isAxialGauge_ofSeparable _ _ (g := transverseForm q) (by simpa using hn)) a t
+
 /-- The straight link is the Abelian Wilson phase of `gaugePotential` along the segment. -/
 theorem gaugeLink_apply_eq_exp_integral (q : Transverse) (a b : Lorentz.Vector)
     (s : ℝ × Transverse) :
     gaugeLink q a b s = Circle.exp (-(∫ t in (0 : ℝ)..1,
       minkowskiProduct (gaugePotential q s (a + t • (b - a))) (b - a))) := by
-  have hPair (z w : Lorentz.Vector) :
-      minkowskiProduct (gaugePotential q s z) w =
-        potential (minusComponent z - s.1) * ⟪q, transversePart w⟫_ℝ := by
-    rw [gaugePotential, minkowskiProduct_symm, map_smul, minkowskiProduct_symm]
-    simp
-  rw [gaugeLink_apply, ← ofSeparable_eq, TMD.GaugeLink.ofSeparable_apply]
-  simp only [minkowskiAxis_two_minus_eq_minusComponent, transverseForm_apply, hPair,
-    minusComponent_add, minusComponent_smul, minusComponent_sub]
-  congr 2
-  split_ifs with h
-  · simp [← h, mul_comm]
-  · have hne : minusComponent b - minusComponent a ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
-    have hderiv (t : ℝ) : HasDerivAt
-        (fun t => √(1 + (minusComponent a + t * (minusComponent b - minusComponent a) -
-          s.1) ^ 2) / (minusComponent b - minusComponent a))
-        (potential (minusComponent a + t * (minusComponent b - minusComponent a) - s.1)) t := by
-      have harg := ((hasDerivAt_id t).mul_const (minusComponent b - minusComponent a)).const_add
-        (minusComponent a) |>.sub_const s.1
-      have hsqrt := (Real.hasDerivAt_sqrt_one_add_sq _).comp t harg
-      simpa [potential, hne] using hsqrt.div_const (minusComponent b - minusComponent a)
-    have hc : Continuous (fun t : ℝ =>
-        potential (minusComponent a + t * (minusComponent b - minusComponent a) - s.1)) := by
-      exact differentiable_potential.continuous.comp (by fun_prop)
-    simp only [mul_comm (potential _) _, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hderiv t)
-        (hc.intervalIntegrable 0 1), one_mul, zero_mul, add_zero, add_sub_cancel]
-    ring
+  rw [gaugeLink_apply, ← ofSeparable_eq, TMD.GaugeLink.ofSeparable_apply_eq_exp_integral]
+  · simp only [minkowskiProduct_gaugePotential, minkowskiAxis_two_minus_eq_minusComponent,
+      transverseForm_apply, potential, mul_comm]
+  · exact fun t => (Real.hasDerivAt_sqrt_one_add_sq (t - s.1)).comp_sub_const t s.1
+  · exact (differentiable_div_sqrt_one_add_sq.continuous.comp
+      (continuous_id.sub continuous_const)).intervalIntegrable _ _
 
 private theorem pathLink_gaugeLink_apply (q : Transverse) (l : List Lorentz.Vector)
     (s : ℝ × Transverse) :
@@ -459,10 +461,10 @@ private theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Trans
     stapleLink q Λ z s = Circle.exp (-(⟪q, z.2⟫_ℝ *
       ((-(z.1 / 2) + Λ - s.1) + (z.1 / 2 + Λ - s.1)) /
         (√(1 + (-(z.1 / 2) + Λ - s.1) ^ 2) + √(1 + (z.1 / 2 + Λ - s.1) ^ 2)))) := by
-  rw [stapleLink_def, pathLink_gaugeLink_apply, TMD.LinkPath.cutoffPath_stapleFuture,
-    TMD.GaugeLink.IsAxialGauge.pathLink_staplePath_sub_eq_transverseLink
-      (TMD.GaugeLink.isAxialGauge_ofSeparable _ _ (by simp)),
-    TMD.GaugeLink.transverseLink_def, ofSeparable_eq]
+  have hAxial := isAxialGauge_gaugeLink q (n := ofLightFront 0 1 0) (by simp)
+  rw [stapleLink_def, TMD.LinkPath.cutoffPath_stapleFuture,
+    hAxial.pathLink_staplePath_sub_eq_transverseLink,
+    TMD.GaugeLink.transverseLink_def, gaugeLink_apply]
   have hz : (2 : ℝ)⁻¹ • z.2 + (2 : ℝ)⁻¹ • z.2 = z.2 := by module
   have hb : -(z.1 / 2) + Λ + z.1 - s.1 = z.1 / 2 + Λ - s.1 := by ring
   simp [hz, hb]
@@ -606,6 +608,24 @@ theorem momentumDensity_def (q : Transverse) (p : Lorentz.Vector) (x : ℝ) (kT 
 theorem momentumDensity_pos (q : Transverse) (p : Lorentz.Vector) (x : ℝ) (kT : Transverse) :
     0 < momentumDensity q p x kT := mul_pos (pow_pos Real.pi_pos 3) (prodGaussian_pos _ _)
 
+/-- The shifted Gaussian is smaller exactly when the shift increases the squared transverse
+distance to its centre. The longitudinal factor is identical on both sides. -/
+theorem momentumDensity_lt_momentumDensity_zero_iff (q : Transverse) (p : Lorentz.Vector)
+    (x : ℝ) (kT : Transverse) :
+    momentumDensity q p x kT < momentumDensity 0 p x kT ↔
+      ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2 := by
+  simp only [momentumDensity_def, prodGaussian_apply, add_zero,
+    mul_lt_mul_iff_right₀ (pow_pos Real.pi_pos _), Real.exp_lt_exp]
+  constructor <;> intro h <;> linarith
+
+/-- A nonzero link parameter strictly lowers the momentum density at the target's transverse
+momentum. -/
+theorem momentumDensity_lt_momentumDensity_zero_at_transversePart {q : Transverse} (hq : q ≠ 0)
+    (p : Lorentz.Vector) (x : ℝ) :
+    momentumDensity q p x (transversePart p) < momentumDensity 0 p x (transversePart p) := by
+  rw [momentumDensity_lt_momentumDensity_zero_iff]
+  simpa using sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hq)
+
 /-- The phases of the Fourier transform, of the target momentum and of the staple combine to the
 phase of a Fourier transform at the shifted momentum. -/
 private theorem cexp_mul_cexp_mul_cexp_eq (q : Transverse) (p : Lorentz.Vector) (x : ℝ)
@@ -668,5 +688,19 @@ theorem tendsto_correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector
   have h := (isCutoffLimit_stapleFuture q p u ()).tendsto_regularQuarkCorrelator A α β x kT
   simp only [lightFrontFourier_limitProfile] at h
   simpa only [correlator_def] using h
+
+local notation "diagonalInsertion" i =>
+  Matrix.toLin chiralBasis chiralBasis (Matrix.single i i (1 : ℂ))
+
+/-- As the cutoff tends to infinity, the real part for chiral index `i` and equal bra and ket
+target index `α` tends to the normalized momentum density times the squared spectator amplitude. -/
+theorem tendsto_re_correlator_diagonal [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (x : ℝ) (kT : Transverse) :
+    Tendsto (fun Λ => (correlator q p u (diagonalInsertion i) Λ α α x kT).re) atTop
+      (𝓝 ((16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2))) := by
+  have h := tendsto_correlator q p u (diagonalInsertion i) α α x kT
+  have h' := (Complex.continuous_re.tendsto _).comp h
+  simpa [Function.comp_def, Matrix.single_apply, ite_and, inner_self_eq_norm_sq_to_K,
+    ← Complex.ofReal_mul, ← Complex.ofReal_inv, ← Complex.ofReal_pow] using h'
 
 end EpsilonEridani.Particles.Parton.GTMD.SpectatorModel

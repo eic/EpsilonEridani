@@ -6,7 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Extensions of the real square root
@@ -38,3 +41,14 @@ theorem tendsto_div_sqrt_one_add_sq_atTop :
   exact h.congr sin_arctan
 
 end Real
+
+namespace EpsilonEridani
+
+/-- The scalar profile `t / √(1 + t²)` is differentiable on the real line. -/
+theorem differentiable_div_sqrt_one_add_sq :
+    Differentiable ℝ (fun t : ℝ => t / √(1 + t ^ 2)) := by
+  intro t
+  exact ((hasDerivAt_id' t).fun_div (Real.hasDerivAt_sqrt_one_add_sq t)
+    (by positivity)).differentiableAt
+
+end EpsilonEridani
