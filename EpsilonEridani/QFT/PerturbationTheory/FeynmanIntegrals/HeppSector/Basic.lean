@@ -10,7 +10,6 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.PrefixSet
 public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
-import Mathlib.Order.SuccPred.Fin
 
 /-!
 # Hepp sector coordinates
@@ -59,16 +58,18 @@ theorem heppSectorParameters_apply (σ : Fin n ≃ E(G)) (t : Fin n → A) (i : 
 @[simp high]
 theorem heppSectorParameters_last {k : ℕ} (σ : Fin (k + 1) ≃ E(G)) (t : Fin (k + 1) → A) :
     heppSectorParameters σ t (σ (Fin.last k)) = t (Fin.last k) := by
-  rw [heppSectorParameters_apply, ← Fin.top_eq_last, Finset.Ici_top, Finset.prod_singleton]
+  simp [heppSectorParameters_apply, ← Fin.top_eq_last]
 
 /-- The parameter at an edge before the last is its sector variable times the next parameter. -/
 theorem heppSectorParameters_castSucc {k : ℕ} (σ : Fin (k + 1) ≃ E(G))
     (t : Fin (k + 1) → A) (i : Fin k) :
     heppSectorParameters σ t (σ i.castSucc) =
       t i.castSucc * heppSectorParameters σ t (σ i.succ) := by
-  rw [heppSectorParameters_apply, heppSectorParameters_apply, ← Finset.mul_prod_Ioi_eq_prod_Ici,
-    ← Finset.Ici_succ_eq_Ioi_of_not_isMax (not_isMax_of_lt i.castSucc_lt_last),
-    Fin.orderSucc_castSucc]
+  have hinterval : Finset.Ioi i.castSucc = Finset.Ici i.succ := by
+    ext j
+    simp [Fin.castSucc_lt_iff_succ_le]
+  simpa only [heppSectorParameters_apply, hinterval] using
+    (Finset.mul_prod_Ioi_eq_prod_Ici (f := t) i.castSucc).symm
 
 @[simp]
 theorem heppSectorParameters_of_notMem (σ : Fin n ≃ E(G)) (t : Fin n → A) {e : β}
