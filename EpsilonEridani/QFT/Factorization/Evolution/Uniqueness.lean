@@ -34,9 +34,7 @@ at every `x` at which the integral of the plus distribution in the convolution c
 * `IsMomentRegular.hasDerivAt_momentVector`: the moments `n ≥ 1` of a regular solution follow the
   moment equation.
 * `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero`: a regular solution that vanishes for almost every
-  `x` at one scale does so at every scale.
-* `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_loKernelMatrix`: the case of the leading-order
-  kernels.
+  `x` at one scale does so at every scale; `ae_eq_zero_of_loKernelMatrix` is the leading-order case.
 
 ## References
 
@@ -70,6 +68,11 @@ structure IsMomentRegular (C : Matrix ι ι CoefficientFunctional) (αs : Runnin
   dominated : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
       |x * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x
+
+/-- Moment regularity on `T` gives moment regularity on every subset of `T`. -/
+theorem IsMomentRegular.mono (hreg : IsMomentRegular C αs T f) {T' : Set ℝ} (h : T' ⊆ T) :
+    IsMomentRegular C αs T' f :=
+  ⟨fun j τ hτ => hreg.integrableOn j τ (h hτ), fun i τ hτ => hreg.dominated i τ (h hτ)⟩
 
 /-- For a moment-regular family all the moment integrands with `n ≥ 1` are integrable. -/
 theorem IsMomentRegular.integrableOn_pow_mul (hreg : IsMomentRegular C αs T f) {n : ℕ}

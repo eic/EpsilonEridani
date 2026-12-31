@@ -31,11 +31,9 @@ with `W_i(x)` the momentum of the partons emitted together with `i` (`splittingM
 * Without the source the last term remains. If the sum rule holds at one scale, for all partons and
   all momentum fractions in `[x, 1)`, and the coupling and `W_i(x)` do not vanish there, then the
   sum rule for `i` at `x` fails at every other nearby scale. For non-negative densities and colour
-  factors `W_i(x)` is positive if the density of `i` is positive above `x`, with `C_F > 0` for a
-  quark or an antiquark and `C_A > 0` for the gluon.
+  factors `W_i(x)` is positive if the density of `i` and the kernel `P_ii` are.
 
-The solutions, their regularity and that of the defect are hypotheses; existence of solutions is not
-proved here. The densities and the fragmentation functions in the source are at the same scale.
+Existence of solutions is not proved here: they, and the regularity, are hypotheses.
 
 ## Main definitions
 
@@ -43,19 +41,17 @@ proved here. The densities and the fragmentation functions in the source are at 
 
 ## Main results
 
-* `IsFractureEvolutionRegular.integral_mul_dglapGenerator`: the leading-order generator commutes
-  with the momentum integral over the hadron.
-* `IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul`: the evolution of the momentum of
-  one hadron species.
+* `IsFractureEvolutionRegular.integral_mul_dglapGenerator`,
+  `IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul`: the generator commutes with the
+  momentum integral over the hadron, and the evolution of the momentum of one hadron species.
 * `hasDerivAt_momentumDefect`: the evolution of the momentum defect, for any source.
 * `isDGLAPGeneratorLogScaleEquation_momentumDefect`: with the source `fractureSource c f D` the
   momentum defect solves the leading-order evolution equation of the parton densities.
 * `momentumDefect_eq_zero_of_eq_zero`: **the evolution preserves the momentum sum rule**, from one
   scale to every scale of an open interval.
 * `eventually_momentumDefect_ne_zero_of_source_eq_zero`: **without the source it does not**, for a
-  parton with `W_i(x) ≠ 0`, in particular for one with a positive density above `x`
-  (`eventually_momentumDefect_ne_zero_of_source_eq_zero_of_ne_gluon`,
-  `eventually_momentumDefect_gluon_ne_zero_of_source_eq_zero`).
+  parton with `W_i(x) ≠ 0`; `eventually_momentumDefect_ne_zero_of_source_eq_zero_of_nonneg`: in
+  particular for one with a positive density above `x`.
 
 ## References
 
@@ -101,6 +97,13 @@ structure IsFractureEvolutionRegular (c : ColorFactors) (αs : RunningCoupling) 
     IntegrableOn bound (Ioc 0 (1 - x)) ∧ ∀ᵐ ζ ∂volume.restrict (Ioc 0 (1 - x)),
       ∀ s ∈ Metric.ball τ ε,
         |ζ * fractureRhsLogScale (loKernelMatrix c) αs S M h i x ζ s| ≤ bound ζ
+
+/-- The regularity on `T` gives that on every subset of `T`. -/
+theorem IsFractureEvolutionRegular.mono (hreg : IsFractureEvolutionRegular c αs T S M)
+    {T' : Set ℝ} (h : T' ⊆ T) : IsFractureEvolutionRegular c αs T' S M :=
+  ⟨fun a j x hx τ hτ => hreg.integrableOn a j x hx τ (h hτ),
+    fun a j x hx τ hτ => hreg.integrableOn_plusOneMinus a j x hx τ (h hτ),
+    fun a i x hx τ hτ => hreg.dominated a i x hx τ (h hτ)⟩
 
 private theorem integrable_plus_prod (hreg : IsFractureEvolutionRegular c αs T S M) {x τ : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T) (h : Hadron) (j : Species Flavor) :
@@ -310,8 +313,8 @@ theorem hasDerivAt_momentumDefect (hTo : IsOpen T)
           ((∑ h, ∫ ζ in 0..1 - x, ζ * S h i x ζ (Real.exp τ)) -
             splittingMomentum c (fun j y => f j y (Real.exp τ)) i x))) τ := by
   have hf' := (hf.hasDerivAt i ⟨hx.1, hx.2.le⟩ (hTo.mem_nhds hτ)).const_mul (1 - x)
-  rw [show (fun s => momentumDefect M f i x (Real.exp s)) = _ from
-    funext fun s => momentumDefect_apply M f i x (Real.exp s)]
+  refine HasDerivAt.congr_of_eventuallyEq ?_
+    (.of_forall fun s => momentumDefect_apply M f i x (Real.exp s))
   refine ((HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) =>
     hM.hasDerivAt_integral_mul hTo hreg h i hx hτ (hS h)).fun_sub hf').congr_deriv ?_
   rw [dglapGenerator_momentumDefect hreg hx hτ hfp (hM.support τ hτ),
@@ -365,11 +368,11 @@ theorem isDGLAPGeneratorLogScaleEquation_momentumDefect :
     simpa only [momentumDefect_one] using hasDerivWithinAt_const τ T (0 : ℝ)
 
 /-- **The inhomogeneous evolution preserves the momentum sum rule.** Under the hypotheses of
-`isDGLAPGeneratorLogScaleEquation_momentumDefect`, on an open interval `T` of log scales on which
-the coupling is continuous, and if the momentum defect is itself moment-regular (`IsMomentRegular`)
-and the Mellin integrand of its convolution with `[1 / (1 - z)]₊` at index two is integrable on the
-unit square: if `∑_h ∫₀^{1-x} ζ M_h^i(x, ζ) dζ = (1 - x) f_i(x)` for all `i` and almost every
-`0 < x ≤ 1` at one scale, then the same holds for every `0 < x < 1` at every scale in `T`. -/
+`isDGLAPGeneratorLogScaleEquation_momentumDefect`, let `T` be an open interval on which the coupling
+is continuous, let the momentum defect itself be moment-regular (`IsMomentRegular`), and let the
+Mellin integrand of its convolution with `[1 / (1 - z)]₊` at index two be integrable on the unit
+square. If `∑_h ∫₀^{1-x} ζ M_h^i(x, ζ) dζ = (1 - x) f_i(x)` for all `i` and almost every `0 < x ≤ 1`
+at one scale, then the same holds for every `0 < x < 1` at every scale in `T`. -/
 theorem momentumDefect_eq_zero_of_eq_zero (hTc : IsPreconnected T)
     (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T)
     (hreg' : IsMomentRegular (loKernelMatrix c) αs T (momentumDefect M f))
@@ -433,58 +436,22 @@ theorem eventually_momentumDefect_ne_zero_of_source_eq_zero (hα : αs (Real.exp
   (hasDerivAt_momentumDefect_of_source_eq_zero hTo hf hM hreg hx hτ hfp h₀ i).eventually_ne
     (neg_ne_zero.2 (mul_ne_zero (div_ne_zero hα (by positivity)) hW))
 
-/-- **Without the source the evolution violates the momentum sum rule of the quarks.** For `C_F > 0`
-and `T_F ≥ 0`, under the hypotheses of `eventually_momentumDefect_ne_zero_of_source_eq_zero` on the
-solution and the scale: if above `x` the density of the quark or antiquark `i` is positive and that
-of the gluon non-negative, then the sum rule for `i` at `x` fails at all other scales near `e^τ`. -/
-theorem eventually_momentumDefect_ne_zero_of_source_eq_zero_of_ne_gluon
-    (hF : 0 < c.cF) (hTF : 0 ≤ c.tF) (hα : αs (Real.exp τ) ≠ 0)
-    (hfg : ∀ y ∈ Ioo x 1, 0 ≤ f .gluon y (Real.exp τ)) {i : Species Flavor} (hi : i ≠ .gluon)
+/-- **Without the source the evolution violates the momentum sum rule for physical densities.** Let
+the hypotheses of `eventually_momentumDefect_ne_zero_of_source_eq_zero` on the solution and the
+scale hold, for non-negative colour factors and densities that are non-negative above `x`. If the
+density of `i` is positive above `x`, and so is the unregularised kernel `P_ii` on `0 < z < 1`, then
+the sum rule for `i` at `x` fails at every other scale near `e^τ`. The kernel is positive for a
+quark or an antiquark if `C_F > 0`, and for the gluon if `C_A > 0`. -/
+theorem eventually_momentumDefect_ne_zero_of_source_eq_zero_of_nonneg
+    (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF) (hα : αs (Real.exp τ) ≠ 0)
+    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y (Real.exp τ)) {i : Species Flavor}
+    (hP : ∀ z ∈ Ioo (0 : ℝ) 1, 0 < loUnregularizedKernelMatrix c i i z)
     (hfi : ∀ y ∈ Ioo x 1, 0 < f i y (Real.exp τ)) :
-    ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f i x (Real.exp s) ≠ 0 := by
-  have hpos (w : ℝ) (hw : w ∈ Ioo 0 (1 - x)) := mul_pos
-    (loUnregularizedKernelMatrix_self_pos_of_ne_gluon c hF hi ⟨div_pos hx.1 (add_pos hx.1 hw.1),
-      (div_lt_one (add_pos hx.1 hw.1)).2 (by linarith [hw.1])⟩)
-    (hfi (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩)
-  refine eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hreg hx hτ hfp h₀ hα i
-    (splittingMomentum_pos c hx (fun j =>
+    ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f i x (Real.exp s) ≠ 0 :=
+  eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hreg hx hτ hfp h₀ hα i
+    (splittingMomentum_pos_of_nonneg c hF hA hTF hx (fun j =>
       intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le fun _ => hfp j)
-      (fun j w hw => ?_) hpos).ne'
-  have hg := hfg (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩
-  rcases eq_or_ne i j with rfl | hij
-  · exact (hpos w hw).le
-  · rcases i with p | p | _ <;> rcases j with q | q | _ <;>
-      first
-      | exact (hi rfl).elim
-      | simp only [loUnregularizedKernelMatrix_quark_gluon,
-          loUnregularizedKernelMatrix_antiquark_gluon]; positivity
-      | simp_all
-
-/-- **Without the source the evolution violates the momentum sum rule of the gluon.** For `C_A > 0`
-and `C_F ≥ 0`, under the hypotheses of `eventually_momentumDefect_ne_zero_of_source_eq_zero` on the
-solution and the scale: if the densities are non-negative above `x` and that of the gluon is
-positive there, then the sum rule for the gluon at `x` fails at every other scale near `e^τ`. -/
-theorem eventually_momentumDefect_gluon_ne_zero_of_source_eq_zero
-    (hF : 0 ≤ c.cF) (hA : 0 < c.cA) (hα : αs (Real.exp τ) ≠ 0)
-    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y (Real.exp τ))
-    (hfg : ∀ y ∈ Ioo x 1, 0 < f .gluon y (Real.exp τ)) :
-    ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f .gluon x (Real.exp s) ≠ 0 := by
-  have hpos (w : ℝ) (hw : w ∈ Ioo 0 (1 - x)) := mul_pos
-    (loUnregularizedKernelMatrix_gluon_gluon_pos (Flavor := Flavor) c hA
-      ⟨div_pos hx.1 (add_pos hx.1 hw.1), (div_lt_one (add_pos hx.1 hw.1)).2 (by linarith [hw.1])⟩)
-    (hfg (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩)
-  refine eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hreg hx hτ hfp h₀ hα
-    .gluon (splittingMomentum_pos c hx (fun j =>
-      intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le fun _ => hfp j)
-      (fun j w hw => ?_) hpos).ne'
-  have hxw := add_pos hx.1 hw.1
-  have hx0 := hx.1
-  have hj := hf0 j (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩
-  rcases j with q | q | _
-  on_goal 3 => exact (hpos w hw).le
-  all_goals
-    simp only [loUnregularizedKernelMatrix_gluon_quark, loUnregularizedKernelMatrix_gluon_antiquark]
-    positivity
+      hf0 hP hfi).ne'
 
 end NoSource
 

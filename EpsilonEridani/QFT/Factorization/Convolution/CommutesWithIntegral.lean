@@ -44,8 +44,9 @@ module proves it for the three generators and shows that it is preserved by the 
 * `CoefficientFunctional.CommutesWithIntegral.convolve_integral_right`: the convolution with an
   integral of densities is the integral of the convolutions.
 * `Convolution.intervalIntegrable_plusOneMinus_integrand_integral`: joint integrability of the
-  subtracted integrand of `[1 / (1 - z)]₊` for a family of densities gives convergence of the
-  integral of `[1 / (1 - z)]₊` for the integral of the densities.
+  integrand of `[1 / (1 - z)]₊` for a family of densities gives convergence for their integral.
+* `Convolution.integrable_mul_mellinTestFunction_of_continuousOn`: joint integrability of the test
+  functions is preserved by a kernel that is continuous on `[x, 1]`.
 
 ## References
 
@@ -216,6 +217,26 @@ theorem intervalIntegrable_plusOneMinus_integrand_integral [SFinite ν] {g : κ 
     (by simpa only [mellinTestFunction_one _ hx])
   filter_upwards [hφ.prod_left_ae] with z hz
   rw [integral_const_mul, integral_sub hz h1, mellinTestFunction_integral]
+
+/-- If the test functions at `x ≤ 1` of a family of densities are jointly integrable, then so are
+their products with a kernel that is continuous on `[x, 1]`: the test functions vanish below `x`. -/
+theorem integrable_mul_mellinTestFunction_of_continuousOn [SFinite ν] {K : ℝ → ℝ}
+    {g : κ → ℝ → ℝ} {x : ℝ} (hx : x ≤ 1) (hK : ContinuousOn K (Icc x 1))
+    (hφ : Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    Integrable (fun p : κ × ℝ => K p.2 * mellinTestFunction (g p.1) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))) := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hK
+  have hmem (z : ℝ) : max x (min z 1) ∈ Icc x 1 :=
+    ⟨le_max_left _ _, max_le hx (min_le_right _ _)⟩
+  refine (hφ.bdd_mul (c := C) (f := fun p => K (max x (min p.2 1)))
+    ((hK.comp_continuous (by fun_prop) hmem).measurable.comp measurable_snd).aestronglyMeasurable
+    (.of_forall fun p => hC _ (hmem _))).congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae
+    (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
+  rcases le_or_gt x p.2 with hxz | hzx
+  · rw [min_eq_left hp.2, max_eq_right hxz]
+  · simp only [mellinTestFunction_of_lt _ hzx, mul_zero]
 
 end Convolution
 

@@ -79,6 +79,13 @@ structure IsFractureEvolutionLogScaleEquation (C : Matrix ι ι CoefficientFunct
 variable {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
   {S M : Fracture Hadron ι}
 
+/-- A solution on `T` is a solution on every subset of `T`. -/
+theorem IsFractureEvolutionLogScaleEquation.mono
+    (hM : IsFractureEvolutionLogScaleEquation C αs T S M) {T' : Set ℝ} (h : T' ⊆ T) :
+    IsFractureEvolutionLogScaleEquation C αs T' S M :=
+  ⟨fun τ hτ => hM.support τ (h hτ), fun a i x ζ hx hζ hxζ τ hτ =>
+    (hM.hasDerivWithinAt a i x ζ hx hζ hxζ τ (h hτ)).mono h⟩
+
 /-- A solution has the derivative `fractureRhsLogScale` at every log scale of which `T` is a
 neighbourhood, at every interior point of the unit triangle. -/
 theorem IsFractureEvolutionLogScaleEquation.hasDerivAt

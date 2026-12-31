@@ -104,9 +104,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_dotProduct`: the convolution with a kernel in normal form is linear
   in the density where its integrals converge. At `x = 1` it is multiplication by a constant
   (`KernelForm.convolve_pairing_one`), and linear with no convergence.
-* `KernelForm.commutesWithIntegral_pairing`: the convolution with a kernel whose regular part is
-  continuous on `(0, 1]` commutes with the integral of a family `gₐ` of densities, when `gₐ x` is
-  integrable in `a` and the integrand of `[1 / (1 - z)]₊` is integrable jointly in `(a, z)`.
+* `KernelForm.commutesWithIntegral_pairing`: the convolution with a kernel in normal form commutes
+  with the integral of a family of densities where its integrals converge jointly.
 * `KernelForm.convolve_pairing_const_one`: for `0 < x < 1`,
   `(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
@@ -376,50 +375,37 @@ theorem convolve_pairing_one (P : KernelForm) (f : ℝ → ℝ) :
   · simp [Convolution.mellinTestFunction_of_lt _ h]
   · simp
 
-/-- A kernel in normal form whose regular part is continuous on `(0, 1]` commutes with the integral
-of a family `gₐ` of densities at `0 < x ≤ 1`, when `gₐ x` is integrable in `a` and, for
-`x < 1`, the integrand of `[1 / (1 - z)]₊` is integrable in `(a, z)`. The regular part needs no
-further hypothesis: the test functions vanish below `x`, and it is bounded on `[x, 1]`. -/
+/-- A kernel in normal form commutes with the integral of a family `gₐ` of densities at `x ≤ 1`,
+when `gₐ x` is integrable in `a` and, for `x < 1`, the regular part times the test functions is
+integrable in `(a, z)`, as is the integrand of `[1 / (1 - z)]₊` unless there is no plus part. -/
 theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
-    (P : KernelForm) (hP : ContinuousOn P.regular (Ioc 0 1)) {g : κ → ℝ → ℝ} {x : ℝ}
-    (hx : x ∈ Ioc (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
-    (h : x < 1 → Integrable (fun p : κ × ℝ =>
+    (P : KernelForm) {g : κ → ℝ → ℝ} {x : ℝ} (hx : x ≤ 1) (h1 : Integrable (fun a => g a x) ν)
+    (hreg : x < 1 → Integrable (fun p : κ × ℝ =>
+      P.regular p.2 * Convolution.mellinTestFunction (g p.1) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))))
+    (hplus : x < 1 → P.plusCoeff = 0 ∨ Integrable (fun p : κ × ℝ =>
       (1 - p.2)⁻¹ * (Convolution.mellinTestFunction (g p.1) x p.2 - g p.1 x))
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     CoefficientFunctional.CommutesWithIntegral P.pairing ν
       fun a => Convolution.mellinTestFunction (g a) x := by
-  rcases hx.2.eq_or_lt with rfl | hx1
+  rcases hx.eq_or_lt with rfl | hx1
   · have key (a : κ) := P.convolve_pairing_one (g a)
     simp only [CoefficientFunctional.convolve_def] at key
     refine ⟨by simpa only [key] using h1.mul_const _, ?_⟩
     simp only [key, integral_mul_const, ← Convolution.mellinTestFunction_integral]
     simpa only [CoefficientFunctional.convolve_def] using P.convolve_pairing_one _
-  replace h := h hx1
-  simp only [← Convolution.mellinTestFunction_one _ hx.2] at h h1
-  have hφ := integrable_of_integrable_plusOneMinus_integrand h1 h
+  replace hreg := hreg hx1
+  replace hplus := hplus hx1
+  simp only [← Convolution.mellinTestFunction_one _ hx] at hplus h1
+  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc] at hreg
   rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
-  refine ((CoefficientFunctional.commutesWithIntegral_ofRegular ?_).add
-    (.smul ?_ _)).add (CoefficientFunctional.commutesWithIntegral_deltaAtOne _ h1)
-  · have hPx : ContinuousOn P.regular (Icc x 1) := hP.mono (Icc_subset_Ioc hx.1 le_rfl)
-    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hPx
-    have hm : AEStronglyMeasurable (fun z => (Icc x 1).indicator P.regular z)
-        (volume.restrict (Ioc 0 1)) :=
-      ((aestronglyMeasurable_indicator_iff measurableSet_Icc).2
-        (hPx.aestronglyMeasurable measurableSet_Icc)).restrict
-    rw [Measure.restrict_congr_set Ioc_ae_eq_Icc.symm]
-    refine (hφ.bdd_mul (c := C) (f := fun p => (Icc x 1).indicator P.regular p.2)
-      hm.comp_snd (.of_forall fun p => ?_)).congr ?_
-    · by_cases hp : p.2 ∈ Icc x 1
-      · simpa only [indicator_of_mem hp] using hC _ hp
-      · simpa only [indicator_of_notMem hp, norm_zero] using
-          (norm_nonneg _).trans (hC x (left_mem_Icc.2 hx.2))
-    · filter_upwards [Measure.quasiMeasurePreserving_snd.ae
-        (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
-      rcases le_or_gt x p.2 with hxz | hzx
-      · rw [indicator_of_mem (⟨hxz, hp.2⟩ : p.2 ∈ Icc x 1)]
-      · simp [Convolution.mellinTestFunction_of_lt _ hzx]
+  refine ((CoefficientFunctional.commutesWithIntegral_ofRegular hreg).add ?_).add
+    (CoefficientFunctional.commutesWithIntegral_deltaAtOne _ h1)
+  rcases hplus with h0 | h
+  · rw [h0, zero_smul]
+    exact CoefficientFunctional.commutesWithIntegral_zero
   · rw [funext plusOneMinus_def]
-    exact CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h
+    exact (CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h).smul _
 
 /-- **The convolution with a kernel in normal form is linear in the density**, at `x ≤ 1`: it
 commutes with the combination `w ⬝ᵥ f` of a family of densities, provided that at `x < 1`, for

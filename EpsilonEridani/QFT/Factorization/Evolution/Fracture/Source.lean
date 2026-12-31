@@ -53,9 +53,8 @@ the evolution kernels alone (`splittingMomentum_eq_sub`):
 ## Main results
 
 * `splittingMomentum_eq_sub`: the momentum of the emitted partons from the evolution kernels.
-* `splittingMomentum_nonneg`, `splittingMomentum_pos`: its sign, from those of the products of the
-  kernels and the densities; `splittingPairDensity_nonneg` and `fractureSource_nonneg` are the
-  analogues for the pair density and the source.
+* `splittingPairDensity_nonneg`, `splittingMomentum_nonneg`, `splittingMomentum_pos`,
+  `splittingMomentum_pos_of_nonneg`, `fractureSource_nonneg`: the signs of these quantities.
 * `fractureSource_eq_sum_setIntegral`, `fractureSource_eq_sum_setIntegral_loSplittingFunction`: the
   source as an integral over the momentum of the emitted parton, and over the splitting variable.
 * `integral_mul_fractureSource`, `sum_integral_mul_fractureSource`: the momentum of one hadron
@@ -179,8 +178,7 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ}
 variable {f : Species Flavor → ℝ → ℝ} {i : Species Flavor} {x : ℝ}
 
 /-- `G_ik(x, w) ≥ 0` if the products of the unregularised kernels `P_ij` and the densities `f_j` are
-non-negative at the momentum `x + w ≥ 0` of the parent. For non-negative colour factors and
-densities they are, by `loUnregularizedKernelMatrix_nonneg`. -/
+non-negative at the momentum `x + w ≥ 0` of the parent. -/
 theorem splittingPairDensity_nonneg (k : Species Flavor) {w : ℝ} (hxw : 0 ≤ x + w)
     (h : ∀ j, 0 ≤ loUnregularizedKernelMatrix c i j (x / (x + w)) * f j (x + w)) :
     0 ≤ splittingPairDensity c f i k x w := by
@@ -204,9 +202,7 @@ theorem splittingMomentum_nonneg (hx : x ∈ Icc (0 : ℝ) 1) (h : ∀ j, ∀ w 
 
 /-- The partons emitted together with `i` carry positive momentum if the products `P_ij f_j` of the
 unregularised kernels and the densities are non-negative above `x`, that with `j = i` is positive
-there, and the test function of each density at `x` is integrable. The kernel `P_ii` is positive by
-`loUnregularizedKernelMatrix_self_pos_of_ne_gluon` for a quark or an antiquark, if `C_F > 0`, and by
-`loUnregularizedKernelMatrix_gluon_gluon_pos` for the gluon, if `C_A > 0`. -/
+there, and the test function of each density at `x` is integrable. -/
 theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
     (h : ∀ j, ∀ w ∈ Ioo 0 (1 - x),
@@ -226,6 +222,25 @@ theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
     (h j w hw)) ⟨i, Finset.mem_univ _, ?_⟩) (add_pos hx.1 hw.1))
   rw [loSplittingFunction_of_isCollinearSplitting c hsplit]
   exact hi w hw
+
+/-- For non-negative colour factors and densities that are non-negative above `x`, the partons
+emitted together with `i` carry positive momentum if the kernel `P_ii` is positive and the density
+of `i` is positive above `x`. The kernel is positive by
+`loUnregularizedKernelMatrix_self_pos_of_ne_gluon` for a quark or an antiquark, if `C_F > 0`, and by
+`loUnregularizedKernelMatrix_gluon_gluon_pos` for the gluon, if `C_A > 0`. -/
+theorem splittingMomentum_pos_of_nonneg (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
+    (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
+    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y)
+    (hP : ∀ z ∈ Ioo (0 : ℝ) 1, 0 < loUnregularizedKernelMatrix c i i z)
+    (hfi : ∀ y ∈ Ioo x 1, 0 < f i y) : 0 < splittingMomentum c f i x := by
+  have hz {w : ℝ} (hw : w ∈ Ioo 0 (1 - x)) : x / (x + w) ∈ Ioo (0 : ℝ) 1 :=
+    ⟨div_pos hx.1 (add_pos hx.1 hw.1), (div_lt_one (add_pos hx.1 hw.1)).2 (by linarith [hw.1])⟩
+  have hy {w : ℝ} (hw : w ∈ Ioo 0 (1 - x)) : x + w ∈ Ioo x 1 :=
+    ⟨by linarith [hw.1], by linarith [hw.2]⟩
+  exact splittingMomentum_pos c hx hf
+    (fun j _ hw => mul_nonneg (loUnregularizedKernelMatrix_nonneg c hF hA hTF i j (hz hw))
+      (hf0 j _ (hy hw))) fun _ hw => mul_pos (hP _ (hz hw)) (hfi _ (hy hw))
 
 /-! ### The source term -/
 
@@ -421,6 +436,16 @@ structure IsLOFractureEvolution (αs : RunningCoupling) (T : Set ℝ) (f : PDF.P
   integrableOn_source : ∀ h i k x ζ, 0 < x → 0 < ζ → x + ζ < 1 → ∀ τ ∈ T,
     IntegrableOn (fun w => splittingPairDensity c (fun j y => f j y (Real.exp τ)) i k x w *
       D h k (ζ / w) (Real.exp τ) / w) (Icc ζ 1)
+
+variable {c} in
+/-- A leading-order solution on `T` is one on every subset of `T`. -/
+theorem IsLOFractureEvolution.mono {αs : RunningCoupling} {T T' : Set ℝ}
+    {f : PDF.Pdf (Species Flavor)} {D : Frag Hadron (Species Flavor)}
+    {M : Fracture Hadron (Species Flavor)} (hM : IsLOFractureEvolution c αs T f D M)
+    (h : T' ⊆ T) : IsLOFractureEvolution c αs T' f D M :=
+  ⟨hM.toIsFractureEvolutionLogScaleEquation.mono h, fun τ hτ => hM.pdf_support τ (h hτ),
+    fun a j x ζ hx hζ hxζ τ hτ => hM.intervalIntegrable_plus a j x ζ hx hζ hxζ τ (h hτ),
+    fun a i k x ζ hx hζ hxζ τ hτ => hM.integrableOn_source a i k x ζ hx hζ hxζ τ (h hτ)⟩
 
 end Evolution
 end Factorization

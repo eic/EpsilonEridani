@@ -39,9 +39,8 @@ where `R_st` is the unregularised kernel and `x / z - x` is the momentum of the 
 * `loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero`: on test functions vanishing at `z = 1`
   the leading-order kernels act as the unregularised functions.
 * `loUnregularizedKernelMatrix_quark_quark` and its analogues: the entries of the matrix.
-* `loUnregularizedKernelMatrix_nonneg`, `loSplittingFunction_nonneg`: non-negativity on
-  `0 < z < 1`. `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` and
-  `loUnregularizedKernelMatrix_gluon_gluon_pos`: positivity of the diagonal entries.
+* `loUnregularizedKernelMatrix_nonneg`, `loUnregularizedKernelMatrix_self_pos_of_ne_gluon`,
+  `loUnregularizedKernelMatrix_gluon_gluon_pos`: the signs of the entries on `0 < z < 1`.
 * `sum_loSplittingFunction`: the sum over the emitted species.
 * `one_sub_mul_convolve_loKernelMatrix_sub`: the momentum balance of the leading-order kernels.
   `intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul`: the integrability of
@@ -129,8 +128,7 @@ theorem loUnregularizedKernelMatrix_quark_quark (q : Flavor) {z : ℝ} (hz : z �
   rw [loUnregularizedKernelMatrix_def, flavorBlindMatrix_quark_quark, ite_eq_left rfl, add_comm,
     pqq_plusCoeff_mul_inv_add_regular c hz]
 
-/-- The unregularised kernel for finding an antiquark in the same antiquark is that of a quark,
-`C_F (1 + z²) / (1 - z)`. -/
+/-- The unregularised kernel for finding an antiquark in itself is `C_F (1 + z²) / (1 - z)`. -/
 theorem loUnregularizedKernelMatrix_antiquark_antiquark (q : Flavor) {z : ℝ} (hz : z ≠ 1) :
     loUnregularizedKernelMatrix c (.antiquark q) (.antiquark q) z =
       c.cF * ((1 + z ^ 2) / (1 - z)) := by
@@ -285,19 +283,12 @@ theorem sum_loSplittingFunction [Fintype Flavor] (b a : Species Flavor) (z : ℝ
     · exact (h _ .gluon).elim
 
 /-- The product of a splitting function with `r` is non-negative if that of the unregularised kernel
-with `r` is. -/
+with `r` is; for `r = 1`, the splitting function is non-negative if the kernel is. -/
 theorem loSplittingFunction_mul_nonneg {b a : Species Flavor} (k : Species Flavor) {z r : ℝ}
     (h : 0 ≤ loUnregularizedKernelMatrix c b a z * r) : 0 ≤ loSplittingFunction c b a k z * r := by
   by_cases hs : IsCollinearSplitting a b k
   · rwa [loSplittingFunction_of_isCollinearSplitting c hs]
   · rw [loSplittingFunction_of_not_isCollinearSplitting c hs, zero_mul]
-
-/-- For non-negative colour factors the splitting functions are non-negative on `0 < z < 1`. -/
-theorem loSplittingFunction_nonneg (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
-    (b a k : Species Flavor) {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) :
-    0 ≤ loSplittingFunction c b a k z := by
-  simpa only [mul_one] using loSplittingFunction_mul_nonneg c k (r := 1)
-    (by simpa only [mul_one] using loUnregularizedKernelMatrix_nonneg c hF hA hTF b a hz)
 
 /-- The splitting functions are integrable against `φ` on `[0, 1]` when `φ z / z` and
 `φ z / (1 - z)` are. -/
@@ -325,10 +316,10 @@ theorem intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul
     (intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx hf)
 
 /-- **The momentum balance of the leading-order kernels.** At `0 < x ≤ 1`, let the integral of
-`[1 / (1 - z)]₊` in the convolution with `f` converge if `x < 1`. The convolution with `f` times the
-momentum `1 - x` left after the splitting, minus that with `f` times the momentum `1 - y` left
-before it, is the integral of the unregularised kernel weighted by the momentum `y - x` of the
-emitted parton, with `y = x / z`: the plus distribution and the `δ(1 - z)` term cancel. -/
+`[1 / (1 - z)]₊` in the convolution with `f` converge if `x < 1`. Then
+`(1 - x) (P_st ⊗ f)(x) - (P_st ⊗ (1 - y) f)(x)` is the integral of the unregularised kernel weighted
+by the momentum `y - x` of the emitted parton, with `y = x / z`: the plus distribution and the
+`δ(1 - z)` term cancel. -/
 theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1)
     (hf : x < 1 → IntervalIntegrable

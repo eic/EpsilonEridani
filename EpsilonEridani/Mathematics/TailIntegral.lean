@@ -126,8 +126,7 @@ theorem setIntegral_Icc_eq_setIntegral_comp_div_sub {E : Type*} [NormedAddCommGr
     (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx hζ)]
   simp only [abs_neg_div_sq hx]
 
-/-- Integrability under the substitution `w = x / z - x` of
-`setIntegral_Icc_eq_setIntegral_comp_div_sub`. -/
+/-- Integrability is preserved by the substitution `w = x / z - x`, for `0 < x` and `0 ≤ ζ`. -/
 theorem integrableOn_Icc_iff_comp_div_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     IntegrableOn H (Icc ζ (1 - x)) ↔

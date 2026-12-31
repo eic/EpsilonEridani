@@ -435,15 +435,20 @@ theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {�
       (mellinTestFunction (g p.1) x p.2 - g p.1 x)) (ν.prod (volume.restrict (Ioc 0 1)))) :
     CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c s t) ν
       fun a => mellinTestFunction (g a) x := by
-  have hne : ∀ z ∈ Ioc (0 : ℝ) 1, z ≠ 0 := fun z hz => hz.1.ne'
+  have hne : ∀ z ∈ Icc x 1, z ≠ 0 := fun z hz => (hx.1.trans_le hz.1).ne'
+  have key (P : KernelForm) (hP : ContinuousOn P.regular (Icc x 1)) :
+      CoefficientFunctional.CommutesWithIntegral P.pairing ν fun a => mellinTestFunction (g a) x :=
+    P.commutesWithIntegral_pairing hx.2 h1
+      (fun hx1 => integrable_mul_mellinTestFunction_of_continuousOn hx.2 hP
+        (integrable_of_integrable_plusOneMinus_integrand
+          (φ := fun a => mellinTestFunction (g a) x)
+          (by simpa only [mellinTestFunction_one _ hx.2])
+          (by simpa only [mellinTestFunction_one _ hx.2] using h hx1))) fun hx1 => .inr (h hx1)
   rw [loKernelMatrix_def]
   refine flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
       CoefficientFunctional.CommutesWithIntegral C ν fun a => mellinTestFunction (g a) x)
-    CoefficientFunctional.commutesWithIntegral_zero
-    ((pqq c).commutesWithIntegral_pairing ?_ hx h1 h)
-    ((pqg c).commutesWithIntegral_pairing (continuous_pqg_regular c).continuousOn hx h1 h)
-    ((pgq c).commutesWithIntegral_pairing ?_ hx h1 h)
-    ((pgg c).commutesWithIntegral_pairing ?_ hx h1 h) s t
+    CoefficientFunctional.commutesWithIntegral_zero (key _ ?_)
+    (key _ (continuous_pqg_regular c).continuousOn) (key _ ?_) (key _ ?_) s t
   · rw [pqq_regular]; fun_prop
   · rw [pgq_regular]; fun_prop (disch := assumption)
   · rw [pgg_regular]; fun_prop (disch := assumption)

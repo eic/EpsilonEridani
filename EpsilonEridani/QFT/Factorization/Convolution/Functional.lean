@@ -54,9 +54,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   convolution against a collinear kernel with coefficient function `C` is the convolution with
   the functional `ofRegular C`.
 * `Convolution.mellinTestFunction_congr_of_eqOn`, `CoefficientFunctional.convolve_congr_of_eqOn`:
-  at `0 < x` the convolution only involves the values of the density on `(0, 1]`. At almost every
-  `z` the test function sees only their almost-everywhere class
-  (`Convolution.mellinTestFunction_congr_ae`).
+  at `0 < x` the convolution only involves the values of the density on `(0, 1]`.
+  `Convolution.mellinTestFunction_congr_ae` is the almost-everywhere version.
 * `Convolution.mellinTestFunction_eq_ite`: `mellinTestFunction f x z` is `f (x / z) / z` for
   `x ≤ z` and `0` otherwise.
 * `Convolution.measurable_mellinTestFunction`,
@@ -114,8 +113,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `Convolution.intervalIntegrable_mellinTestFunction_sub_mul_div`,
   `Convolution.intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul`,
   `Convolution.intervalIntegrable_plusOneMinus_integrand_one_sub_mul`: convergence of the integrals
-  against `1 / z` and `[1 / (1 - z)]₊` for the densities `(y - x) f y` and `(1 - y) f y`, whose test
-  functions are related by `Convolution.mellinTestFunction_one_sub_mul`.
+  against `1 / z` and `[1 / (1 - z)]₊` for the densities `(y - x) f y` and `(1 - y) f y`.
 * `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`: a density that vanishes
   almost everywhere vanishes wherever the integral of `[1 / (1 - z)]₊` in its convolution converges.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
@@ -238,11 +236,11 @@ theorem mellinTestFunction_congr_of_eqOn {f g : ℝ → ℝ} (hfg : EqOn f g (Io
   · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
 
 /-- For `0 < x`, the test function of the collinear convolution at `x` depends almost everywhere on
-`(0, 1]` only on the almost-everywhere class of the density there: `y ↦ x / y` is differentiable on
-`[x, 1]`, so it carries null sets to null sets. -/
+`(0, 1]` only on the almost-everywhere class of the density there. -/
 theorem mellinTestFunction_congr_ae {f g : ℝ → ℝ} (hfg : f =ᵐ[volume.restrict (Ioc 0 1)] g) {x : ℝ}
     (hx : 0 < x) :
     mellinTestFunction f x =ᵐ[volume.restrict (Ioc 0 1)] mellinTestFunction g x := by
+  -- `y ↦ x / y` is differentiable on `[x, 1]`, so it carries null sets to null sets.
   have hnull : volume ((fun y => x / y) '' {y | y ∈ Icc x 1 ∧ f y ≠ g y}) = 0 := by
     refine addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
       (fun y hy => ((differentiableAt_const x).fun_div differentiableAt_id
@@ -392,7 +390,8 @@ theorem intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul {f : ℝ �
     field_simp
   · simp [mellinTestFunction_of_lt _ hzx]
 
-/-- The test function at `x` of the density `(1 - y) f y`, from `1 - y = (1 - x) - (y - x)`. -/
+/-- The test function at `x` of the density `(1 - y) f y` is that of `(1 - x) f y` minus that of
+`(y - x) f y`. -/
 theorem mellinTestFunction_one_sub_mul (f : ℝ → ℝ) (x : ℝ) :
     mellinTestFunction (fun y => (1 - y) * f y) x =
       mellinTestFunction (fun y => (1 - x) * f y) x -
@@ -417,8 +416,7 @@ theorem intervalIntegrable_plusOneMinus_integrand_one_sub_mul {f : ℝ → ℝ} 
   ring
 
 /-- A density that vanishes almost everywhere on `(0, 1]` vanishes at every point `0 < x < 1` at
-which the integral of `[1 / (1 - z)]₊` in its convolution converges absolutely: otherwise the
-integrand would be a nonzero multiple of `1 / (1 - z)` near `z = 1`. -/
+which the integral of `[1 / (1 - z)]₊` in its convolution converges absolutely. -/
 theorem eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus {g : ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) (h0 : ∀ᵐ y ∂volume.restrict (Ioc 0 1), g y = 0)
     (hg : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction g x z - g x)) volume 0 1) :

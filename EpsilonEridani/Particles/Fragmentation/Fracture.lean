@@ -202,7 +202,8 @@ theorem MomentumSumRule.integral_mul_le [Fintype Hadron] {M : Fracture Hadron Fl
 
 /-- The momentum defect of the fracture functions `M` against the parton densities `f`: the
 momentum of the observed hadrons minus that of the remnant,
-`∑_h ∫_0^{1-x} dζ ζ M_h^i(x, ζ, Q²) - (1 - x) f_i(x, Q²)`. It vanishes by the momentum sum rule. -/
+`∑_h ∫_0^{1-x} dζ ζ M_h^i(x, ζ, Q²) - (1 - x) f_i(x, Q²)`. Under the momentum sum rule it vanishes
+for `0 < x < 1`. -/
 def momentumDefect [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor) : Pdf Flavor :=
   fun i x Q2 => (∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2) - (1 - x) * f i x Q2
 
