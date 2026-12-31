@@ -9,7 +9,8 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanz
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Division
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -99,7 +100,11 @@ theorem weightedHomogeneousComponent_symanzikU_eq_finsum [Finite E(G)] (S : Set 
       ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ ((E(G) \ T) ∩ S).ncard = k},
         ∏ᶠ e ∈ E(G) \ T, (X e : MvPolynomial β R) := by
   classical
-  rw [symanzikU_eq_sum_prod, map_sum, finsum_isSpanningForest_and_eq_sum_filter, Finset.sum_filter]
+  have hsum := finsum_mem_coe_finset (fun T => ∏ᶠ e ∈ E(G) \ T, (X e : MvPolynomial β R))
+    ((finite_setOf_isSpanningForest (G := G)).toFinset.filter
+      (fun T => ((E(G) \ T) ∩ S).ncard = k))
+  simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hsum
+  simp only [symanzikU_eq_sum_prod, map_sum, Set.mem_ofPred_eq, hsum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun T _ => ?_
   -- The monomial of `T` has weight the number of edges of `S` outside `T`.
   have hhom := isWeightedHomogeneous_prod_X_indicator (R := R) (E(G) \ T).toFinite.toFinset S
@@ -295,11 +300,19 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
   refine ⟨P, hP, ?_⟩
   intro A _ f t
   let scale (e : β) := f (x e) * rescalingFactor F t e
+  have heval (d : ι → ℕ) (c : R) :
+      eval₂ f t (monomial (Finsupp.equivFunOnFinite.symm d) c) = f c * ∏ j, t j ^ d j := by
+    simp only [eval₂_monomial, Finsupp.prod_pow, Finsupp.coe_equivFunOnFinite_symm]
   have hvalue (T : Set β) :
       eval scale (∏ e ∈ edges T, X e) = eval₂ f t (monomial (degree T) (original T)) := by
-    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, prod_rescalingFactor,
-      eval₂_monomial, Finsupp.prod_pow, degree, Finsupp.coe_equivFunOnFinite_symm, original,
-      edges, Set.Finite.coe_toFinset]
+    have hcount : (∏ e ∈ edges T, ∏ j ∈ univ with e ∈ F j, t j) =
+        ∏ j, t j ^ ((edges T : Set β) ∩ F j).ncard := by
+      simpa only [← Set.ncard_coe_finset, Finset.coe_filter, Set.inter_def, Finset.mem_coe] using
+        Finset.prod_prod_filter_eq_prod_pow_card (edges T) univ t (fun j e => e ∈ F j)
+    have hedges : (edges T : Set β) = E(G) \ T := Set.Finite.coe_toFinset _
+    rw [hedges] at hcount
+    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, rescalingFactor_def, hcount,
+      degree, heval, original]
   have horiginal (T : Set β) : (∏ᶠ e ∈ E(G) \ T, x e) = original T :=
     finprod_mem_eq_finite_toFinset_prod _ (E(G) \ T).toFinite
   calc
@@ -309,8 +322,9 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     _ = eval₂ f t (monomial loops 1 * (C (∑ T ∈ forests with adapted T, original T) + P)) := by
       rw [← eval₂_sum, hfactor, hfilter]
     _ = _ := by
-      simp only [eval₂_mul, eval₂_add, eval₂_C, eval₂_monomial, Finsupp.prod_pow, loops,
-        Finsupp.coe_equivFunOnFinite_symm, map_one, one_mul,
-        finsum_isSpanningForest_and_eq_sum_filter, horiginal, forests, adapted]
+      have hsum := finsum_mem_coe_finset (fun T => ∏ᶠ e ∈ E(G) \ T, x e) (forests.filter adapted)
+      simp only [Finset.coe_filter, hmem, Set.mem_ofPred_eq, adapted, horiginal] at hsum
+      simp only [eval₂_mul, eval₂_add, eval₂_C, loops, heval, map_one, one_mul, Set.mem_ofPred_eq,
+        horiginal, hsum, adapted]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

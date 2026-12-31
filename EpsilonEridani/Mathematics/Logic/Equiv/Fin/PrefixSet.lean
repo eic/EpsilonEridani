@@ -58,12 +58,13 @@ theorem prefixSet_mono (σ : Fin n ≃ S) : Monotone (prefixSet σ) :=
 @[simp]
 theorem prefixSet_subset_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
     prefixSet σ i ⊆ prefixSet σ j ↔ i ≤ j := by
-  rw [prefixSet, prefixSet, Set.image_subset_image_iff Subtype.val_injective, σ.image_subset,
-    Set.Iic_subset_Iic]
+  refine ⟨fun h => (apply_mem_prefixSet_iff σ i j).mp ?_, fun h => prefixSet_mono σ h⟩
+  exact h ((apply_mem_prefixSet_iff σ i i).mpr le_rfl)
 
 @[simp]
 theorem prefixSet_last {k : ℕ} (σ : Fin (k + 1) ≃ S) : prefixSet σ (Fin.last k) = S := by
-  rw [prefixSet, ← Fin.top_eq_last, Iic_top,
-    image_univ_of_surjective σ.surjective, Subtype.coe_image_univ]
+  ext e
+  rw [mem_prefixSet_iff]
+  exact ⟨fun ⟨he, _⟩ => he, fun he => ⟨he, Fin.le_last _⟩⟩
 
 end EpsilonEridani
