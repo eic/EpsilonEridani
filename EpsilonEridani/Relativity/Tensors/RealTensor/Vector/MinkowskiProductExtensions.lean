@@ -62,8 +62,6 @@ declaration order, the file contains:
   with the same non-zero square is `x` (`eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul`);
 * the length of the spatial part of a vector, `√((p⁰)² - ⟪p, p⟫ₘ)`, which is `√((p⁰)² - m²)` on
   the mass shell `⟪p, p⟫ₘ = m²` (`norm_spatialPart_eq_sqrt_sq_sub_minkowskiProduct_self`);
-* the closed future light cone, `‖v.spatialPart‖ ≤ v⁰ ↔ 0 ≤ v⁰ ∧ 0 ≤ ⟪v, v⟫ₘ`
-  (`norm_spatialPart_le_timeComponent_iff`);
 * the bound of the virtuality of a vector by the square of its spatial momentum,
   `-⟪q, q⟫ₘ ≤ ‖q.spatialPart‖²`, which holds in every frame
   (`neg_minkowskiProduct_self_le_norm_spatialPart_sq`);
@@ -312,14 +310,6 @@ this is `√((p⁰)² - m²)`. -/
 lemma norm_spatialPart_eq_sqrt_sq_sub_minkowskiProduct_self {d : ℕ} (p : Vector d) :
     ‖p.spatialPart‖ = √(p.timeComponent ^ 2 - ⟪p, p⟫ₘ) := by
   rw [minkowskiProduct_self_eq_sq_sub, sub_sub_cancel, Real.sqrt_sq (norm_nonneg _)]
-
-/-- **The closed future light cone.** The length of the spatial part of `v` is at most `v⁰` exactly
-when `0 ≤ v⁰` and `0 ≤ ⟪v, v⟫ₘ`. -/
-lemma norm_spatialPart_le_timeComponent_iff {d : ℕ} (v : Vector d) :
-    ‖v.spatialPart‖ ≤ v.timeComponent ↔ 0 ≤ v.timeComponent ∧ 0 ≤ ⟪v, v⟫ₘ := by
-  rw [minkowskiProduct_self_eq_sq_sub, sub_nonneg]
-  exact ⟨fun h => ⟨(norm_nonneg _).trans h, pow_le_pow_left₀ (norm_nonneg _) h 2⟩,
-    fun h => le_of_sq_le_sq h.2 h.1⟩
 
 /-- The virtuality of a vector is at most the square of its spatial momentum:
 `-⟪q, q⟫ₘ = ‖q.spatialPart‖² - (q⁰)² ≤ ‖q.spatialPart‖²`, in every frame. -/

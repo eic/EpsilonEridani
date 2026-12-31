@@ -9,10 +9,10 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
-import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import PhyslibAlpha.Relativity.Causality.LightCone
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
@@ -52,8 +52,10 @@ local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
 private theorem norm_spatialPart_sq (v : Lorentz.Vector) :
     ((‖v.spatialPart‖ : ℝ) : ℂ) ^ 2 =
       (v (Sum.inr 0) : ℂ) ^ 2 + (v (Sum.inr 1) : ℂ) ^ 2 + (v (Sum.inr 2) : ℂ) ^ 2 := by
-  rw [← Complex.ofReal_pow, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-  simp only [Complex.ofReal_add, Complex.ofReal_pow]
+  rw [← Complex.ofReal_pow, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three,
+    Lorentz.Vector.spatialPart_apply_eq_toCoord, Lorentz.Vector.spatialPart_apply_eq_toCoord,
+    Lorentz.Vector.spatialPart_apply_eq_toCoord, Complex.ofReal_add, Complex.ofReal_add,
+    Complex.ofReal_pow, Complex.ofReal_pow, Complex.ofReal_pow]
 
 /-- **The eigenvalues of `γ⁰ γ·v`** are `v⁰ + |𝐯|` and `v⁰ - |𝐯|`, each with multiplicity two: the
 characteristic polynomial of its chiral matrix is `(X - (v⁰ + |𝐯|))² (X - (v⁰ - |𝐯|))²`. -/
@@ -113,7 +115,10 @@ theorem posSemidef_toMatrix_vectorSpinInsertion_iff (v : Lorentz.Vector) :
       hA.roots_charpoly_eq_eigenvalues]
     simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and, Function.comp_apply,
       Complex.coe_algebraMap]
-  rw [hA.posSemidef_iff_eigenvalues_nonneg, ← Lorentz.Vector.norm_spatialPart_le_timeComponent_iff]
+  have hcone := (Minkowski.causallyFollows_iff_norm 0 v).symm.trans
+    Lorentz.Vector.causallyFollows_zero_iff
+  rw [sub_zero] at hcone
+  rw [hA.posSemidef_iff_eigenvalues_nonneg, and_comm, ← hcone]
   constructor
   · intro h
     obtain ⟨i, hi⟩ := (hroots _).2 (.inr rfl)
