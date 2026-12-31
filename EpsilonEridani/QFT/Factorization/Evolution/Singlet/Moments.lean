@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
-public import EpsilonEridani.QFT.Factorization.Evolution.SingletSolution
+public import EpsilonEridani.QFT.Factorization.Evolution.Singlet.Solution
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -21,7 +21,7 @@ system,
   `∂_τ (Σ_n, g_n) = (αs(e^τ) / 2π) γ^S(n + 1) (Σ_n, g_n)`,  `τ = log Q²`,
 
 with the singlet matrix `γ^S` (`gammaS`), and hence that they evolve by the matrix exponential of
-`Evolution/SingletSolution.lean`. The moment index `n` counts powers of `x`, so that the matrix is
+`Evolution/Singlet/Solution.lean`. The moment index `n` counts powers of `x`, so that the matrix is
 evaluated at the Mellin index `N = n + 1`. The index `n = 0` is excluded because the Mellin
 transforms of the regular parts of `P_gq` and `P_gg` diverge at `N = 1`.
 
