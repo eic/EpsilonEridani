@@ -6,11 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Normed.Operator.Basic
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricCircleIntegralExtensions
+import EpsilonEridani.Mathematics.Topology.Algebra.FieldExtensions
 import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
@@ -24,16 +23,18 @@ is again holomorphic in `z`.
 Tau Ceti proves this for a complex variable in any normed space when the family is jointly `C²`
 (`TauCeti.differentiableAt_fderiv_slice`), from the symmetry of mixed second derivatives. In one
 complex variable Cauchy's integral formula needs only one derivative, in the parameter. For a family
-that is jointly `C^k` on the product of an open set `U` of parameters and an open set `D`, and
-holomorphic in `z ∈ D` for every `p ∈ U`, one can therefore take `k` parameter derivatives on
-`U × D` without losing holomorphy.
+that is jointly `C^k` over `ℝ` on the product of an open set `U` of parameters and an open set `D`,
+and holomorphic in `z ∈ D` for every `p ∈ U`, one can therefore take `k` real parameter derivatives
+on `U × D` without losing holomorphy.
 
 ## Main statements
 
 * `EpsilonEridani.differentiableOn_fderiv_slice_of_continuousOn_fderiv`: the parameter derivative
   of a family of holomorphic functions with values in a Banach space is holomorphic in the complex
   variable, if the family and its parameter derivative are jointly continuous.
-* `EpsilonEridani.differentiableOn_fderiv_slice_of_contDiffOn`: the same for a jointly `C¹` family.
+* `EpsilonEridani.differentiableOn_fderiv_slice_of_contDiffOn`: for a real parameter space and a
+  family that is jointly `C¹` over `ℝ`, the real parameter derivative is holomorphic in the complex
+  variable.
 -/
 
 public section
@@ -67,12 +68,10 @@ theorem differentiableOn_fderiv_slice_of_continuousOn_fderiv {𝕜 E G : Type*} 
   have hcauchy : ∀ z ∈ ball z₀ (s : ℝ), fderiv 𝕜 (fun q ↦ F q z) p =
       (2 * Real.pi * I : ℂ)⁻¹ • ∮ w in C(z₀, s), (w - z)⁻¹ • fderiv 𝕜 (fun q ↦ F q w) p := by
     intro z hz
-    have hne : ∀ w ∈ sphere z₀ (s : ℝ), w - z ≠ 0 := fun w hw h ↦
-      (mem_ball.1 hz).ne (sub_eq_zero.1 h ▸ mem_sphere.1 hw)
     have habs : sphere z₀ |(s : ℝ)| ⊆ D := by rwa [abs_of_pos hs]
     have hker : ContinuousOn (fun w ↦ (w - z)⁻¹) (sphere z₀ |(s : ℝ)|) := by
-      rw [abs_of_pos hs]
-      exact (continuousOn_id.sub continuousOn_const).inv₀ hne
+      simpa only [abs_of_pos hs, zpow_neg_one] using
+        continuousOn_sub_zpow₀ (k := -1) (.inl fun h ↦ (mem_ball.1 hz).ne (mem_sphere.1 h))
     have hint := (hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv hU hker
       (hF.mono (prod_mono_right habs)) (fun w hw ↦ hd w (habs hw))
       (hF'.mono (prod_mono_right habs))).const_smul (2 * Real.pi * I : ℂ)⁻¹
@@ -86,17 +85,16 @@ theorem differentiableOn_fderiv_slice_of_continuousOn_fderiv {𝕜 E G : Type*} 
 
 /-- **Holomorphy of the parameter derivative, for a `C¹` family.** Let `F` be a family of functions
 with values in a complex Banach space, `U` a neighbourhood of `p` and `D` an open set. If
-`(q, z) ↦ F q z` is `C¹` on `U × D` and `F q` is holomorphic on `D` for every `q ∈ U`, then the
-derivative of `F` in the parameter at `p` is holomorphic in `z` on `D`. -/
+`(q, z) ↦ F q z` is `C¹` over `ℝ` on `U × D` and `F q` is holomorphic on `D` for every `q ∈ U`, then
+the real derivative of `F` in the parameter at `p` is holomorphic in `z` on `D`. -/
 theorem differentiableOn_fderiv_slice_of_contDiffOn {E G : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G] {F : E → ℂ → G}
     {U : Set E} {D : Set ℂ} {p : E} (hU : U ∈ 𝓝 p) (hD : IsOpen D)
     (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ D)) (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) D) :
     DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) D := by
   have hF' := hF.mono (prod_mono_left interior_subset)
+  obtain ⟨hd, hcont⟩ := hF'.differentiableOn_and_continuousOn_fderiv_left isOpen_interior
   exact differentiableOn_fderiv_slice_of_continuousOn_fderiv (interior_mem_nhds.2 hU) hD
-    hF'.continuousOn (fun _ hz ↦ (hF'.uncurry_right hz).differentiableOn_one)
-    (ContDiffOn.fderiv_left (n := 0) isOpen_interior
-      (by simpa only [zero_add] using hF')).continuousOn fun q hq ↦ hol q (interior_subset hq)
+    hF'.continuousOn hd hcont fun q hq ↦ hol q (interior_subset hq)
 
 end EpsilonEridani

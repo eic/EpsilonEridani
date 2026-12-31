@@ -8,10 +8,10 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
 public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.Basic
 public import Mathlib.Analysis.Complex.Basic
-import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
 import Mathlib.Analysis.Complex.Asymptotics
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Order.SuccPred.Int
+import TauCeti.Analysis.Contour.Residue.Basic
 
 /-!
 # The Laurent record of a function meromorphic in the regulator
@@ -125,8 +125,7 @@ theorem eval_ofMeromorphicAt
 its record is `O(ε)` as `ε → 0`. -/
 theorem isBigO_regularPart_ofMeromorphicAt (hord : -1 ≤ meromorphicOrderAt f 0) :
     (ofMeromorphicAt f hf).regularPart =O[𝓝[≠] 0] fun ε : ℝ => ε := by
-  obtain ⟨g, hg, hfg⟩ :=
-    (meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt (k := -1)).1 ⟨hf, hord⟩
+  obtain ⟨g, hg, hfg⟩ := Contour.exists_analyticAt_eventuallyEq_zpow_smul (m := -1) hf hord
   simp only [zpow_neg_one] at hfg
   -- Near `0` the remainder is `dslope g 0 ε - dslope g 0 0`, the increment of an analytic
   -- function.

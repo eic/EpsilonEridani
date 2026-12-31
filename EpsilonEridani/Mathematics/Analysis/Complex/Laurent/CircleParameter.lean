@@ -5,23 +5,25 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Complex.Laurent.Basic
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricCircleIntegralExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.BasicExtensions
+import EpsilonEridani.Mathematics.Topology.Algebra.FieldExtensions
 
 /-!
 # Circle Laurent coefficients of a family of functions
 
-Let `F : E → ℂ → G` be a family of functions depending on a parameter in a normed space, real for
-the statement on smoothness, and real or complex for those on the derivative. The circle Laurent
-coefficients `TauCeti.circleLaurentCoeff (F q) a ρ n` depend only on the values of `F q` on the
-circle of radius `|ρ|` about `a`, and the functions need not be holomorphic. If `F` is jointly `C^m`
-for `q` in an open set `U` and `z` on the circle, the coefficients are `C^m` in `q ∈ U`. If `U` is a
-neighbourhood of `p`, `F` is differentiable in `q ∈ U` for every `z` on the circle, and `F` and this
-derivative are jointly continuous in `q ∈ U` and `z` on the circle, the coefficients are
-differentiated at `p` under the integral sign.
+Let `F : E → ℂ → G` be a family of functions depending on a parameter in a normed space. The
+statements that assume joint smoothness, `C^m` or `C¹`, are for a real parameter space, smoothness
+over `ℝ` and the real derivative in the parameter. Those that assume a jointly continuous parameter
+derivative are for a real or complex parameter space and the derivative over the same field. The
+circle Laurent coefficients `TauCeti.circleLaurentCoeff (F q) a ρ n` depend only on the values of
+`F q` on the circle of radius `|ρ|` about `a`, and the functions need not be holomorphic. If `F` is
+jointly `C^m` for `q` in an open set `U` and `z` on the circle, the coefficients are `C^m` in
+`q ∈ U`. If `U` is a neighbourhood of `p`, `F` is differentiable in `q ∈ U` for every `z` on the
+circle, and `F` and this derivative are jointly continuous in `q ∈ U` and `z` on the circle, the
+coefficients are differentiated at `p` under the integral sign.
 
 The radius `ρ` is any real number, as for `TauCeti.circleLaurentCoeff`. For `ρ = 0` all coefficients
 vanish.
@@ -33,7 +35,9 @@ vanish.
 * `EpsilonEridani.hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv`: for `U` a neighbourhood of
   `p`, the derivative at `p` of a circle Laurent coefficient is the coefficient of the parameter
   derivative.
-* `EpsilonEridani.hasFDerivAt_circleLaurentCoeff_of_contDiffOn`: the same for a jointly `C¹` family.
+* `EpsilonEridani.hasFDerivAt_circleLaurentCoeff_of_contDiffOn`: for a real parameter space and a
+  family that is jointly `C¹` over `ℝ`, the real derivative at `p` of a circle Laurent coefficient
+  is the coefficient of the real parameter derivative.
 * `EpsilonEridani.fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv`: the derivative at
   `p` in one direction is the coefficient of the derivative in that direction.
 -/
@@ -59,12 +63,6 @@ theorem ContDiffOn.parametric_circleLaurentCoeff {E G : Type*} [NormedAddCommGro
 
 namespace EpsilonEridani
 
-/-- The kernel of a Laurent coefficient is continuous on a circle of nonzero radius. -/
-private theorem continuousOn_sub_zpow_sphere (hρ : ρ ≠ 0) (k : ℤ) :
-    ContinuousOn (fun z ↦ (z - a) ^ k) (sphere a |ρ|) :=
-  (continuousOn_id.sub continuousOn_const).zpow₀ _ fun _ hz ↦
-    .inl (sub_ne_zero.2 (ne_of_mem_sphere hz (abs_ne_zero.2 hρ)))
-
 /-- **Differentiation of a Laurent coefficient in a parameter.** Let `U` be a neighbourhood of `p`
 and `ρ` a real number. Suppose that `(q, z) ↦ F q z` is continuous on `U × C(a, ρ)`, and that `q ↦ F
 q z` is differentiable on `U` for every `z` on the circle, with a derivative that is continuous on
@@ -84,22 +82,22 @@ theorem hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv {𝕜 E G : Type*}
   · simpa only [circleLaurentCoeff_radius_zero] using hasFDerivAt_const (0 : G) p
   simp only [circleLaurentCoeff_def]
   exact (hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv hU
-    (continuousOn_sub_zpow_sphere hρ _) hF hd hF').const_smul (2 * Real.pi * Complex.I : ℂ)⁻¹
+    (continuousOn_sub_zpow₀ (.inl fun ha ↦ ne_of_mem_sphere ha (abs_ne_zero.2 hρ) rfl)) hF hd
+    hF').const_smul (2 * Real.pi * Complex.I : ℂ)⁻¹
 
 /-- **Differentiation of a Laurent coefficient in a parameter, for a `C¹` family.** Let `U` be a
-neighbourhood of `p` and `ρ` a real number. If `(q, z) ↦ F q z` is `C¹` on `U × C(a, ρ)`, then the
-derivative at `p` of a circle Laurent coefficient of `F q` is the circle Laurent coefficient of the
-derivative of `F` in the parameter. -/
+neighbourhood of `p` and `ρ` a real number. If `(q, z) ↦ F q z` is `C¹` over `ℝ` on `U × C(a, ρ)`,
+then the real derivative at `p` of a circle Laurent coefficient of `F q` is the circle Laurent
+coefficient of the real derivative of `F` in the parameter. -/
 theorem hasFDerivAt_circleLaurentCoeff_of_contDiffOn {E G : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℂ G] {F : E → ℂ → G} {U : Set E} {p : E}
     (hU : U ∈ 𝓝 p) (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ sphere a |ρ|)) (n : ℤ) :
     HasFDerivAt (fun q ↦ circleLaurentCoeff (F q) a ρ n)
       (circleLaurentCoeff (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) a ρ n) p := by
-  rcases eq_or_ne ρ 0 with rfl | hρ
-  · simpa only [circleLaurentCoeff_radius_zero] using hasFDerivAt_const (0 : G) p
-  simp only [circleLaurentCoeff_def]
-  exact (hasFDerivAt_circleIntegral_smul_of_contDiffOn hU
-    (continuousOn_sub_zpow_sphere hρ _) hF).const_smul (2 * Real.pi * Complex.I : ℂ)⁻¹
+  have hF₀ := hF.mono (prod_mono_left interior_subset)
+  obtain ⟨hd, hcont⟩ := hF₀.differentiableOn_and_continuousOn_fderiv_left isOpen_interior
+  exact hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (interior_mem_nhds.2 hU)
+    hF₀.continuousOn hd hcont n
 
 /-- Under the hypotheses of `hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv`, the derivative
 at `p` in the direction `v` of a circle Laurent coefficient of `F q` is the circle Laurent

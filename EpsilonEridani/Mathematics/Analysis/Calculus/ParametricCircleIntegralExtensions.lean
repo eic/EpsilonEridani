@@ -18,8 +18,9 @@ the integrand. When `f` and its derivative in the parameter are jointly continuo
 be supplied, since the circle is compact. This file states that case, the analogue for circle
 integrals of `intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv`,
 `intervalIntegral.hasFDerivAt_integral_of_contDiffOn` and `ContDiffOn.parametric_intervalIntegral`.
-The derivatives are stated with a continuous weight on the circle, such as the kernel of Cauchy's
-integral formula or of a Laurent coefficient.
+The rule for a jointly continuous derivative holds over `ℝ` or `ℂ`, those for a jointly smooth
+family over `ℝ`. The derivatives are stated with a continuous weight on the circle, such as the
+kernel of Cauchy's integral formula or of a Laurent coefficient.
 
 ## Main statements
 
@@ -27,8 +28,8 @@ integral formula or of a Laurent coefficient.
   weighted circle integral is the weighted circle integral of the parameter derivative, if the
   family is jointly continuous, differentiable in the parameter, and has a jointly continuous
   parameter derivative, for the parameter in a neighbourhood of the given one.
-* `EpsilonEridani.hasFDerivAt_circleIntegral_smul_of_contDiffOn`: the same for a jointly `C¹`
-  family.
+* `EpsilonEridani.hasFDerivAt_circleIntegral_smul_of_contDiffOn`: the real derivative of the
+  weighted circle integral of a family that is jointly `C¹` over `ℝ`, for a real parameter space.
 * `ContDiffOn.deriv_circleMap_smul`: the integrand of the interval integral that defines the circle
   integral of a family is as smooth, in the parameter and the angle, as the family is on the circle.
 * `ContDiffOn.parametric_circleIntegral`: on an open set of parameters, the circle integral of a
@@ -80,18 +81,18 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddComm
   [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H}
 
 /-- **Differentiation under a weighted circle integral, for a `C¹` family.** If `(x, z) ↦ f x z` is
-continuously differentiable on `u × C(c, R)` for a neighbourhood `u` of `x₀`, and the weight `g` is
-continuous on the circle, then the derivative of `x ↦ ∮ z in C(c, R), g z • f x z` at `x₀` is the
-circle integral of `g` times the derivative of `f` in the parameter. -/
+continuously differentiable over `ℝ` on `u × C(c, R)` for a neighbourhood `u` of `x₀`, and the
+weight `g` is continuous on the circle, then the real derivative of
+`x ↦ ∮ z in C(c, R), g z • f x z` at `x₀` is the circle integral of `g` times the real derivative of
+`f` in the parameter. -/
 theorem hasFDerivAt_circleIntegral_smul_of_contDiffOn {g : ℂ → ℂ} {x₀ : H} (hu : u ∈ 𝓝 x₀)
     (hg : ContinuousOn g (sphere c |R|)) (hf : ContDiffOn ℝ 1 f.uncurry (u ×ˢ sphere c |R|)) :
     HasFDerivAt (fun x ↦ ∮ z in C(c, R), g z • f x z)
       (∮ z in C(c, R), g z • fderiv ℝ (fun x ↦ f x z) x₀) x₀ := by
   have hf' := hf.mono (prod_mono_left interior_subset)
+  obtain ⟨hd, hcont⟩ := hf'.differentiableOn_and_continuousOn_fderiv_left isOpen_interior
   exact hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv (interior_mem_nhds.2 hu) hg
-    hf'.continuousOn (fun _ hz ↦ (hf'.uncurry_right hz).differentiableOn_one)
-    (ContDiffOn.fderiv_left (n := 0) isOpen_interior
-      (by simpa only [zero_add] using hf')).continuousOn
+    hf'.continuousOn hd hcont
 
 end EpsilonEridani
 

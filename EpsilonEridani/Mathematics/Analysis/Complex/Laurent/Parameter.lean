@@ -12,8 +12,9 @@ import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.CircleParameter
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Complex.Parameter.Deriv
+import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
+import EpsilonEridani.Mathematics.Topology.Algebra.Module.Spaces.ContinuousLinearMapExtensions
 import EpsilonEridani.Mathematics.Topology.MetricSpace.EBallExtensions
-import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 
 /-!
 # Laurent coefficients of a family of meromorphic functions
@@ -39,8 +40,7 @@ it.
   expansion, of its pole part and of the principal part of the germs are `C^m`.
 * `ContDiffOn.hasFDerivAt_coeff_laurentSeries`: for `U` a neighbourhood of `p`, the derivative at
   `p` of a Laurent coefficient is the circle Laurent coefficient of the parameter derivative.
-* `ContDiffOn.differentiableAt_coeff_principalPart`: for `U` a neighbourhood of `p`, the
-  coefficients of the principal part of the germs are differentiable at `p`.
+* `ContDiffOn.hasFDerivAt_coeff_principalPart`: the same for a coefficient of the principal part.
 * `ContDiffOn.fderiv_coeff_laurentSeries_apply`, `ContDiffOn.fderiv_coeff_polePart_apply` and
   `ContDiffOn.fderiv_coeff_principalPart_apply`: for `U` a neighbourhood of `p`, and if the
   derivative of the family at `p` in the direction `v` is meromorphic at `a`, the derivatives of the
@@ -107,12 +107,13 @@ theorem ContDiffOn.fderiv_coeff_laurentSeries_apply
   obtain ⟨ρ, hρ, hρr, hsphere⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   have hderiv := differentiableOn_fderiv_slice_of_contDiffOn hU
     (isOpen_eball.sdiff isClosed_singleton) hF hol
+  have hderiv_v : DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) (eball a r \ {a}) := by
+    simpa only [Function.comp_def, ContinuousLinearMap.evalCLM_apply] using
+      (ContinuousLinearMap.evalCLM ℂ v).differentiable.comp_differentiableOn hderiv
   rw [(hF.hasFDerivAt_coeff_laurentSeries hol hmer hU hρ hρr n).fderiv,
     ContinuousLinearMap.circleLaurentCoeff_apply
       ((hderiv.continuousOn.mono hsphere).circleIntegrable hρ.le),
-    coeff_laurentSeries_eq_circleLaurentCoeff (coe_meromorphicGermOf hv)
-      ((ContinuousLinearMap.apply ℝ ℂ v).comp_differentiableOn_of_map_smul
-        (fun c L ↦ smul_apply L c v) hderiv) hρ hρr]
+    coeff_laurentSeries_eq_circleLaurentCoeff (coe_meromorphicGermOf hv) hderiv_v hρ hρr]
 
 /-- Under the hypotheses of `ContDiffOn.parametric_coeff_laurentSeries` (`U` open, `r > 0`), the
 coefficients of the pole part of the Laurent expansion of `F q` at `a` are `C^m` functions of
@@ -155,24 +156,25 @@ theorem ContDiffOn.parametric_coeff_principalPart {m : ℕ∞}
     (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) (eball a r \ {a}))
     (hmer : ∀ q ∈ U, MeromorphicAt (F q) a) (hU : IsOpen U) (hr : 0 < r) (i : ℕ) :
     ContDiffOn ℝ m (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).coeff i) U := by
-  rcases eq_or_ne i 0 with rfl | hi
-  · simpa only [meromorphicGerms.coeff_zero_principalPart] using contDiffOn_const
-  · simpa only [← meromorphicGerms.coeff_laurentSeries_neg _ hi] using
-      hF.parametric_coeff_laurentSeries hol hmer hU hr _
+  simpa only [meromorphicGerms.coeff_neg_polePart_laurentSeries] using
+    hF.parametric_coeff_polePart hol hmer hU hr (-i)
 
-/-- Let `U` be a neighbourhood of `p` and `r > 0`. If `F` is jointly `C¹` for `q ∈ U` and `z` in the
-punctured disc of radius `r` about `a`, holomorphic in `z` there, and meromorphic at `a` for every
-`q ∈ U`, then the coefficients of the principal part of `F q` at `a` are differentiable at `p`. -/
-theorem ContDiffOn.differentiableAt_coeff_principalPart
+/-- Under the hypotheses of `ContDiffOn.hasFDerivAt_coeff_laurentSeries` (`U` a neighbourhood of `p`
+and `0 < ρ < r`), the derivative at `p` of the `i`-th coefficient of the principal part of `F q` at
+`a` is, for `i ≠ 0`, the circle Laurent coefficient of degree `-i`, on the circle of radius `ρ`, of
+the derivative of `F` in the parameter. The coefficient for `i = 0` vanishes. -/
+theorem ContDiffOn.hasFDerivAt_coeff_principalPart {ρ : ℝ}
     (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ (eball a r \ {a})))
     (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) (eball a r \ {a}))
-    (hmer : ∀ q ∈ U, MeromorphicAt (F q) a) (hU : U ∈ 𝓝 p) (hr : 0 < r) (i : ℕ) :
-    DifferentiableAt ℝ (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).coeff i) p := by
-  rcases eq_or_ne i 0 with rfl | hi
-  · simp only [meromorphicGerms.coeff_zero_principalPart, differentiableAt_const]
-  · obtain ⟨ρ, hρ, hρr, -⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
-    simpa only [← meromorphicGerms.coeff_laurentSeries_neg _ hi] using
-      (hF.hasFDerivAt_coeff_laurentSeries hol hmer hU hρ hρr _).differentiableAt
+    (hmer : ∀ q ∈ U, MeromorphicAt (F q) a) (hU : U ∈ 𝓝 p) (hρ : 0 < ρ)
+    (hρr : ENNReal.ofReal ρ < r) (i : ℕ) :
+    HasFDerivAt (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).coeff i)
+      (if i = 0 then 0 else circleLaurentCoeff (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) a ρ (-i))
+      p := by
+  split_ifs with hi
+  · simpa only [hi, meromorphicGerms.coeff_zero_principalPart] using hasFDerivAt_const (0 : ℂ) p
+  · simpa only [← meromorphicGerms.coeff_laurentSeries_neg _ hi] using
+      hF.hasFDerivAt_coeff_laurentSeries hol hmer hU hρ hρr _
 
 /-- Under the hypotheses of `ContDiffOn.fderiv_coeff_laurentSeries_apply` (`U` a neighbourhood of
 `p`, `r > 0`, and the derivative of `F` at `p` in the direction `v` meromorphic at `a`), the
@@ -185,7 +187,5 @@ theorem ContDiffOn.fderiv_coeff_principalPart_apply
     (hv : MeromorphicAt (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a) (i : ℕ) :
     fderiv ℝ (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).coeff i) p v =
       (principalPart (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).coeff i := by
-  rcases eq_or_ne i 0 with rfl | hi
-  · simp [meromorphicGerms.coeff_zero_principalPart]
-  · simpa only [← meromorphicGerms.coeff_laurentSeries_neg _ hi] using
-      hF.fderiv_coeff_laurentSeries_apply hol hmer hU hr hv _
+  simpa only [meromorphicGerms.coeff_neg_polePart_laurentSeries] using
+    hF.fderiv_coeff_polePart_apply hol hmer hU hr hv (-i)

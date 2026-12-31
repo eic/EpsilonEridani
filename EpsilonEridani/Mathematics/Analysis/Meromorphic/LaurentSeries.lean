@@ -44,6 +44,8 @@ order of the pole.
   differentiation.
 * `TauCeti.meromorphicGerms.polePart_laurentSeries`: the pole part of the Laurent expansion is
   the Laurent expansion of the principal part.
+* `TauCeti.meromorphicGerms.coeff_neg_polePart_laurentSeries`: the coefficient of degree `-k` of the
+  pole part of the expansion is the coefficient of degree `k` of the principal part.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_mk_natCast_sub`: for
   `f(z) = ((z - a) ^ N)⁻¹ • g(z)` with `g` analytic, the Laurent coefficients of `f` are the Taylor
   coefficients of `g`, shifted by `N`; for `N = 1` the coefficient of `X⁻¹` is `g(a)`
@@ -83,6 +85,13 @@ theorem polePart_laurentSeries (φ : meromorphicGerms 𝕜 a) :
       rw [Nat.cast_zero, neg_zero, coeff_zero_principalPart] at h0
       rw [Nat.cast_zero, h0]
     · rw [coeff_laurentSeries_evalInvSub_of_pos _ (by exact_mod_cast hk)]
+
+/-- The coefficient of `X ^ (-k)` in the pole part of the Laurent expansion of a meromorphic germ is
+the coefficient of `(z - a)⁻¹ ^ k` in its principal part; for `k = 0` both vanish. -/
+theorem coeff_neg_polePart_laurentSeries (φ : meromorphicGerms 𝕜 a) (k : ℕ) :
+    (LaurentSeries.polePart 𝕜 (laurentSeries a φ)).coeff (-(k : ℤ)) =
+      (principalPart φ).coeff k := by
+  rw [polePart_laurentSeries, coeff_laurentSeries_evalInvSub]
 
 section Representation
 
