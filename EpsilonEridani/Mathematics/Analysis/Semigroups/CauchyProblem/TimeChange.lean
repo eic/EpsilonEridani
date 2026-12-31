@@ -5,9 +5,11 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.Calculus.Deriv.OperatorFamily
 import TauCeti.Analysis.Semigroups.GrowthBound
 
@@ -26,9 +28,13 @@ follows the argument for a constant rate,
 `s ↦ S (θ t - θ s) (u s)` between the two sides has zero derivative. The rate may vanish, so the
 equation cannot in general be reduced to the one with constant rate by inverting `θ`. It may also be
 negative: it is only assumed that `θ` does not exceed its final value, since `S` runs forward in the
-remaining time `θ t - θ s`.
+remaining time `θ t - θ s`. For a bounded operator, which also generates the evolution backwards in
+time, no condition on the sign is needed.
 
 ## Main results
+
+* `ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt_smul`: for a bounded operator `B`, a
+  solution of `u' = b • B u` on `[a, t]` satisfies `u t = exp ((θ t - θ a) • B) (u a)`.
 
 In the namespace `TauCeti.Semigroups.StronglyContinuousSemigroup`:
 
@@ -87,3 +93,26 @@ theorem eq_realOperator_sub_of_hasDerivWithinAt_smul {u v : ℝ → X} (hat : a 
   simpa using h
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
+
+/-- **Uniqueness for a bounded generator with a time-dependent rate.** Let `θ` be continuous on `[a,
+t]` with right derivative `b s` at every `s ∈ [a, t)`, and let `u` be continuous on `[a, t]` and
+solve `u' s = b s • B (u s)` on `[a, t)` for a bounded operator `B`. Then `u t = exp ((θ t - θ a) •
+B) (u a)`. The rate may have any sign. -/
+theorem ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt_smul {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] (B : Y →L[ℝ] Y) {θ b : ℝ → ℝ}
+    {u : ℝ → Y} {a t : ℝ} (hat : a ≤ t) (hθc : ContinuousOn θ (Icc a t))
+    (hθ : ∀ s ∈ Ico a t, HasDerivWithinAt θ (b s) (Ici s) s) (huc : ContinuousOn u (Icc a t))
+    (hu : ∀ s ∈ Ico a t, HasDerivWithinAt u (b s • B (u s)) (Ici s) s) :
+    u t = NormedSpace.exp ((θ t - θ a) • B) (u a) := by
+  have hexp (s : ℝ) (hs : s ∈ Ico a t) :
+      HasDerivWithinAt (fun r => NormedSpace.exp ((θ t - θ r) • B))
+        (-b s • (NormedSpace.exp ((θ t - θ s) • B) * B)) (Ici s) s := by
+    have h : HasDerivAt (fun r : ℝ => NormedSpace.exp (r • B))
+        (NormedSpace.exp ((θ t - θ s) • B) * B) (θ t - θ s) := hasDerivAt_exp_smul_const B _
+    exact h.scomp_hasDerivWithinAt s ((hθ s hs).const_sub (θ t))
+  have hcont : ContinuousOn (fun r => NormedSpace.exp ((θ t - θ r) • B)) (Icc a t) :=
+    (differentiable_exp_smul_const ℝ B).continuous.comp_continuousOn (continuousOn_const.sub hθc)
+  have h := constant_of_has_deriv_right_zero (hcont.clm_apply huc)
+    (fun s hs => ((hexp s hs).clm_apply (hu s hs)).congr_deriv (by simp [mul_apply_eq_comp])) t
+    (right_mem_Icc.2 hat)
+  simpa using h

@@ -52,6 +52,7 @@ its initial functions when its right-hand side is suitably dominated.
   transforms on the line `Re N = σ`.
 * `IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution`: solutions of the
   evolution equation in `z` are the semigroup evolution of their initial values.
+* `timelikeEvolvedFrag_exp_self`: the evolved family is `D₀` at the initial scale.
 * `momentumSumRule_timelikeEvolvedFrag`: conservation of the momentum sum rule.
 
 ## References
@@ -219,20 +220,21 @@ variable {c}
 
 /-- **Uniqueness for the leading-order timelike evolution equation in `z`.** Let `D` solve the
 equation at `0 < z ≤ 1` on a set `T` of log scales that contains the range `[τ₀, τ₁]`, with a
-running coupling continuous and non-negative on that range. The equation may be posed on
-`T = Icc τ₀ τ₁` or `T = Ici τ₀` only, where the derivative at the initial scale is one-sided.
-Suppose that at every scale in the range the fragmentation functions into the hadron `h` have
-convergent Mellin transforms at `σ`, that for every parton `j` whose diagonal kernel has a plus part
-the Mellin integrand of `[1 / (1 - z)]₊ ⊗ D_h^j` is absolutely integrable at every scale before the
-final one `τ₁` unless the coupling vanishes there, and that the right-hand side with the weight
-`z ^ (σ - 1)` is dominated, at almost every `z` and locally uniformly in the scale within the range,
-by an integrable function. Then at every scale in the range the fragmentation functions into `h` are
-the semigroup evolution of those at `τ₀`. -/
+running coupling continuous on that range. The equation may be posed on `T = Icc τ₀ τ₁` or `T = Ici
+τ₀` only, where the derivative at the initial scale is one-sided. Suppose that at every scale in the
+range the fragmentation functions into the hadron `h` have convergent Mellin transforms at `σ`, that
+for every parton `j` whose diagonal kernel has a plus part the Mellin integrand of `[1 / (1 - z)]₊ ⊗
+D_h^j` is absolutely integrable at every scale before the final one `τ₁` unless the coupling
+vanishes there, and that the right-hand side with the weight `z ^ (σ - 1)` is dominated, at almost
+every `z` and locally uniformly in the scale within the range, by an integrable function. Then at
+every scale in the range to which the integrated coupling from `τ₀` is non-negative, as it is for a
+non-negative coupling, the fragmentation functions into `h` are the semigroup evolution of those at
+`τ₀`. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution {Hadron : Type}
     {αs : RunningCoupling} {T : Set ℝ} {τ₀ τ₁ : ℝ} {D : Frag Hadron (Species Flavor)}
     (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D) (hT : Icc τ₀ τ₁ ⊆ T)
     (ha : ContinuousOn (fun τ => αs (Real.exp τ)) (Icc τ₀ τ₁))
-    (h0 : ∀ τ ∈ Icc τ₀ τ₁, 0 ≤ αs (Real.exp τ)) (h : Hadron)
+    (h : Hadron)
     (hconv : ∀ i, ∀ τ ∈ Icc τ₀ τ₁, MellinDisConvergent (fun z => D h i z (Real.exp τ)) σ)
     (hplus : ∀ j, ∀ τ ∈ Ico τ₀ τ₁, αs (Real.exp τ) *
         (loTimelikeKernelFormMatrix c j j).plusCoeff = 0 ∨
@@ -242,14 +244,15 @@ theorem IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution {H
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ Icc τ₀ τ₁,
         z ^ (σ - 1) * |dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z s| ≤
           bound z)
-    {τ : ℝ} (hτ : τ ∈ Icc τ₀ τ₁) :
+    {τ : ℝ} (hτ : τ ∈ Icc τ₀ τ₁)
+    (h0 : 0 ≤ integratedCouplingLogScale (fun τ => αs (Real.exp τ)) τ₀ τ) :
     (fun i => (hconv i τ hτ).toDensitySpace) =
       couplingEvolution (timelikeSemigroup c hcF hcA hσ) (fun τ => αs (Real.exp τ)) τ₀ τ
         fun i => (hconv i τ₀ (left_mem_Icc.2 (hτ.1.trans hτ.2))).toDensitySpace := by
   have hDh := hD.isDGLAPGeneratorLogScaleEquation h
   simp only [← map_pairing_loTimelikeKernelFormMatrix] at hDh hbound
   exact hDh.toDensitySpace_eq_couplingEvolution
-    (isEvolutionKernelMatrix_loTimelikeKernelFormMatrix c hcF hcA hσ) hT ha h0 hconv hplus hbound hτ
+    (isEvolutionKernelMatrix_loTimelikeKernelFormMatrix c hcF hcA hσ) hT ha hconv hplus hbound hτ h0
 
 /-! ### Conservation of the momentum sum rule -/
 
@@ -266,8 +269,7 @@ theorem mellinDisL_two_timelikeSemigroup_of_forall_eq (hnf : (Fintype.card Flavo
     ext i
     simp [hD]
   rw [map_complexMoment_loTimelikeKernelFormMatrix c (by simp), hk, mulVec_smul,
-    ← transpose_flavorBlindMatrix, mulVec_transpose, one_vecMul_flavorBlindMatrix_two_eq_zero c hnf,
-    smul_zero, zero_smul]
+    flavorBlindMatrix_two_mulVec_one_eq_zero c hnf, smul_zero, zero_smul]
 
 /-- **The fragmentation functions evolved from the log scale `τ₀`.** For the fragmentation functions
 `D₀ h i` of the partons `i` into the hadrons `h` at `τ₀` and a coupling `a` as a function of the log
@@ -285,11 +287,19 @@ def timelikeEvolvedFrag {Hadron : Type} (a : ℝ → ℝ) (τ₀ : ℝ)
 
 /-- The evolved fragmentation functions at the squared scale `Q²` are the evolution of the initial
 ones from `τ₀` to `log Q²`. -/
+@[simp]
 theorem timelikeEvolvedFrag_apply {Hadron : Type} (a : ℝ → ℝ) (τ₀ : ℝ)
     (D₀ : Hadron → Species Flavor → DensitySpace σ) (h : Hadron) (i : Species Flavor) (z Q2 : ℝ) :
     timelikeEvolvedFrag hcF hcA hσ a τ₀ D₀ h i z Q2 =
       couplingEvolution (timelikeSemigroup c hcF hcA hσ) a τ₀ (Real.log Q2) (D₀ h) i z :=
   (rfl)
+
+/-- At the initial squared scale `Q² = exp τ₀` the evolved fragmentation functions are the initial
+ones. -/
+theorem timelikeEvolvedFrag_exp_self {Hadron : Type} (a : ℝ → ℝ) (τ₀ : ℝ)
+    (D₀ : Hadron → Species Flavor → DensitySpace σ) (h : Hadron) (i : Species Flavor) (z : ℝ) :
+    timelikeEvolvedFrag hcF hcA hσ a τ₀ D₀ h i z (Real.exp τ₀) = D₀ h i z := by
+  simp
 
 /-- **The momentum sum rule is conserved by the timelike evolution.** Let `n_f` be the number of
 quark flavours and let the weight satisfy `1 < σ ≤ 2`. If the fragmentation functions `D₀ h i` of
@@ -307,27 +317,23 @@ theorem momentumSumRule_timelikeEvolvedFrag {Hadron : Type} [Fintype Hadron]
     (hD₀ : ∀ i, ∑ h, ∫ z in (0 : ℝ)..1, z * D₀ h i z = 1) :
     MomentumSumRule (timelikeEvolvedFrag hcF hcA hσ a τ₀ D₀) := by
   have h2 : σ ≤ (2 : ℂ).re := by simpa using hσ₂
-  have hnat : (2 : ℂ) = ((1 : ℕ) : ℂ) + 1 := by norm_num
-  have hmom (f : DensitySpace σ) : mellinDisL h2 f = ((∫ z in (0 : ℝ)..1, z * f z : ℝ) : ℂ) := by
-    rw [mellinDisL_apply, hnat, mellinDis_natCast_add_one_eq_ofReal,
-      intervalIntegral.integral_of_le zero_le_one]
-    simp only [pow_one]
   refine (momentumSumRule_iff _).2 fun i Q2 => ⟨fun h => ?_, ?_⟩
   · have hconv := (couplingEvolution (timelikeSemigroup c hcF hcA hσ) a τ₀ (Real.log Q2)
       (D₀ h) i).mellinDisConvergent h2
-    rw [hnat, mellinDisConvergent_natCast_add_one_iff] at hconv
+    rw [(by norm_num : (2 : ℂ) = ((1 : ℕ) : ℂ) + 1),
+      mellinDisConvergent_natCast_add_one_iff] at hconv
     exact (integrableOn_Icc_iff_integrableOn_Ioc).2
       (by simpa only [timelikeEvolvedFrag_apply, pow_one] using hconv)
   · have hsum := mellinDisL_two_timelikeSemigroup_of_forall_eq hcF hcA hσ hnf h2 (D := ∑ h, D₀ h)
       (k := 1) (fun j => by
         rw [Finset.sum_apply, map_sum]
-        simp only [hmom]
+        simp only [mellinDisL_two_eq_ofReal]
         exact_mod_cast hD₀ j)
       (integratedCouplingLogScale a τ₀ (Real.log Q2)).toNNReal i
     rw [map_sum, Finset.sum_apply, map_sum] at hsum
-    simp only [hmom] at hsum
+    simp only [mellinDisL_two_eq_ofReal] at hsum
     simp only [zMoment_eq_intervalIntegral, timelikeEvolvedFrag_apply, pow_one,
-      couplingEvolution_def, StronglyContinuousSemigroup.realOperator_def]
+      couplingEvolution_eq_toNNReal]
     exact_mod_cast hsum
 
 end EpsilonEridani.QFT.Factorization.Evolution

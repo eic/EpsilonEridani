@@ -345,8 +345,7 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
     rwa [h2] at hmoment
   -- The constant vector one is in the kernel of `γ`, whose rows sum to zero.
   have hone : γ *ᵥ (1 : Species Flavor → ℂ) = 0 := by
-    rw [hγ, ← transpose_flavorBlindMatrix, mulVec_transpose,
-      one_vecMul_flavorBlindMatrix_two_eq_zero c hnf]
+    rw [hγ, flavorBlindMatrix_two_mulVec_one_eq_zero c hnf]
   have key := sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero hTo hTc (hα.div_const _) hd hone
     hT₀ hT (funext fun j => by
       simpa [Real.exp_log hQ2₀, zMoment_eq_mellinMoment] using congrArg Complex.ofReal (h₀ j))

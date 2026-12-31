@@ -94,6 +94,7 @@ in `CoefficientFunctional`.
   subtractive where the defining integrals converge.
   `mellinDisConvergent_regular_flavorBlindMatrix`: the Mellin transforms of their regular parts
   converge where those of the four kernels do.
+  `plusCoeff_flavorBlindMatrix`: their plus coefficients.
 * `dglapGenerator_flavorBlindMatrix_quark`, `dglapGenerator_flavorBlindMatrix_antiquark`,
   `dglapGenerator_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind matrix.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
@@ -110,7 +111,8 @@ in `CoefficientFunctional`.
   solution at a complex index is differentiable in the log scale, with derivative `αs / 2π` times
   the Mellin transform of the generator.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis` is the form within a convex set of
-  log scales, one-sided at the initial scale of an evolution, and
+  log scales, one-sided at the initial scale of an evolution,
+  `IsDGLAPGeneratorLogScaleEquation.continuousOn_mellinDis` the resulting continuity, and
   `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_of_map_pairing` is the resulting
   moment-space equation for a matrix of kernels in normal form.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment` is the case of the integer
@@ -366,6 +368,14 @@ theorem mellinDisConvergent_regular_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelF
     (p := fun P : KernelForm => Convolution.MellinDisConvergent P.regular N)
     (Convolution.mellinDisConvergent_zero N) hqq hqg hgq hgg s t
 
+/-- The plus coefficients of the flavour-blind matrix of four kernels in normal form are the
+flavour-blind matrix of the four plus coefficients. -/
+theorem plusCoeff_flavorBlindMatrix (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
+    (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).plusCoeff =
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t := by
+  rw [← map_flavorBlindMatrix (f := KernelForm.plusCoeff) _ _ _ _ KernelForm.zero_plusCoeff,
+    map_apply]
+
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/
 theorem dependsOn_loKernelMatrix (s t : Species Flavor) :
@@ -489,12 +499,6 @@ theorem dglapGenerator_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ)
   rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_gluon]
 
 end Rows
-
-private theorem plusCoeff_flavorBlindMatrix (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
-    (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).plusCoeff =
-      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t := by
-  rw [← map_flavorBlindMatrix (f := KernelForm.plusCoeff) _ _ _ _ KernelForm.zero_plusCoeff,
-    map_apply]
 
 variable [Fintype Flavor]
 
@@ -956,6 +960,26 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis
     rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
       Complex.sub_re, Complex.one_re]
     exact hx r hr
+
+/-- **Continuity of the Mellin transforms of a solution in the scale.** Let `f` solve the generator
+equation of `C` on a convex set `T` of log scales. If the Mellin transforms of all densities
+converge at `N` at every scale in `T`, and the right-hand side with the weight `x ^ (Re N - 1)` is
+dominated, at almost every `x` and locally uniformly in the scale within `T`, by an integrable
+function, then the vector of the Mellin transforms at `N` is continuous in the scale on `T`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.continuousOn_mellinDis
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) (hT : Convex ℝ T) {N : ℂ}
+    (hconv : ∀ i, ∀ τ ∈ T, Convolution.MellinDisConvergent (fun x => f i x (Real.exp τ)) N)
+    (hbound : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ T,
+        x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
+    ContinuousOn (fun s i => Convolution.mellinDis (fun x => f i x (Real.exp s)) N) T := by
+  refine continuousOn_pi.2 fun i s hs => ?_
+  obtain ⟨ε, hε, bound, hb, hle⟩ := hbound i s hs
+  exact (hf.hasDerivWithinAt_mellinDis hT hs
+    (eventually_mem_nhdsWithin.mono fun r hr =>
+      (Convolution.mellinDisConvergent_def.1 (hconv i r hr)).aestronglyMeasurable)
+    (hconv i s hs) hε hb hle).continuousWithinAt
 
 /-- **The moment-space evolution equation of a matrix of kernels in normal form.** Let `f` solve the
 generator equation of a matrix `P` of kernels in normal form on a convex set `T` of log scales, and

@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.PlusFunctional
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.RunningCoupling
 import EpsilonEridani.Mathematics.Analysis.Semigroups.BoundedGenerator.BasicExtensions
+import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.TimeChange
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.UniquenessExtensions
 import EpsilonEridani.Mathematics.Analysis.Semigroups.FiniteProduct
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -311,8 +312,7 @@ theorem mellinDisL_couplingEvolution_kernelMatrixSemigroup (hP : IsEvolutionKern
     mellinDisL hN (couplingEvolution (kernelMatrixSemigroup hP) a τ₀ τ f i) =
       (NormedSpace.exp (((integratedCouplingLogScale a τ₀ τ).toNNReal : ℂ) •
         P.map (·.complexMoment N)) *ᵥ fun j => mellinDisL hN (f j)) i := by
-  rw [couplingEvolution_def, StronglyContinuousSemigroup.realOperator_def,
-    mellinDisL_kernelMatrixSemigroup]
+  rw [couplingEvolution_eq_toNNReal, mellinDisL_kernelMatrixSemigroup]
 
 /-- The Mellin transform of the evolution operator between two scales with a non-negative integrated
 coupling `t = ∫_{τ₀}^{τ} a / (2π)`: at every index with `σ ≤ Re N` it is multiplication by
@@ -435,25 +435,6 @@ theorem toDensitySpace_mem_graph_generator_kernelMatrixSemigroup
 
 /-! ### Solutions of the evolution equation in the momentum fraction -/
 
-/-- At an index on the line `Re N = σ` the vector of the Mellin transforms of a solution, with the
-right-hand side dominated as in
-`IsDGLAPGeneratorLogScaleEquation.toDensitySpace_eq_couplingEvolution`, is continuous in the
-scale. -/
-private theorem continuousOn_mellinDis_of_isDGLAPGeneratorLogScaleEquation {ι : Type} [Fintype ι]
-    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {τ₀ τ₁ : ℝ} {f : ι → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation C αs (Icc τ₀ τ₁) f)
-    (hconv : ∀ i, ∀ τ ∈ Icc τ₀ τ₁, MellinDisConvergent (fun x => f i x (Real.exp τ)) N)
-    (hbound : ∀ i, ∀ τ ∈ Icc τ₀ τ₁, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ Icc τ₀ τ₁,
-        x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
-    ContinuousOn (fun s j => mellinDis (fun x => f j x (Real.exp s)) N) (Icc τ₀ τ₁) := by
-  refine continuousOn_pi.2 fun j s hs => ?_
-  obtain ⟨ε, hε, bound, hb, hle⟩ := hbound j s hs
-  exact (hf.hasDerivWithinAt_mellinDis (convex_Icc τ₀ τ₁) hs
-    (eventually_mem_nhdsWithin.mono fun r hr =>
-      (mellinDisConvergent_def.1 (hconv j r hr)).aestronglyMeasurable)
-    (hconv j s hs) hε hb hle).continuousWithinAt
-
 /-- **The moment-space equation of a solution.** Under the hypotheses of
 `IsDGLAPGeneratorLogScaleEquation.toDensitySpace_eq_couplingEvolution`, the vector `m` of the Mellin
 transforms of a solution at an index on the line `Re N = σ` solves `∂_τ m = (αs / 2π) γ(N) *ᵥ m` at
@@ -484,22 +465,21 @@ private theorem hasDerivWithinAt_mellinDis_of_isEvolutionKernelMatrix {ι : Type
       (fun k => hconv k s hs) (integrableOn_plusConvolveIntegrand_of_diag hP hplus hN j) hε hb hle
 
 /-- **Uniqueness for the evolution equation in the momentum fraction.** Let `f` solve the generator
-equation of the kernels `P` at `0 < x ≤ 1` on a set `T` of log scales that contains the range
-`[τ₀, τ₁]`, with a running coupling continuous and non-negative on that range. The equation may be
-posed on `T = Icc τ₀ τ₁` or `T = Ici τ₀` only, where the derivative at the initial scale is
-one-sided. Suppose that at every scale in the range the densities have convergent Mellin transforms
-at `σ`, that for every diagonal entry `P_jj` with a plus part the Mellin integrand of
-`[1 / (1 - z)]₊ ⊗ f_j` is absolutely integrable at every scale before the final one `τ₁` unless the
-coupling vanishes there, and that the right-hand side with the weight `x ^ (σ - 1)` is dominated, at
-almost every `x` and locally uniformly in the scale within the range, by an integrable function.
-Then at every scale in the range the densities are the semigroup evolution of the densities at
-`τ₀`. -/
+equation of the kernels `P` at `0 < x ≤ 1` on a set `T` of log scales that contains the range `[τ₀,
+τ₁]`, with a running coupling continuous on that range. The equation may be posed on `T = Icc τ₀ τ₁`
+or `T = Ici τ₀` only, where the derivative at the initial scale is one-sided. Suppose that at every
+scale in the range the densities have convergent Mellin transforms at `σ`, that for every diagonal
+entry `P_jj` with a plus part the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_j` is absolutely
+integrable at every scale before the final one `τ₁` unless the coupling vanishes there, and that the
+right-hand side with the weight `x ^ (σ - 1)` is dominated, at almost every `x` and locally
+uniformly in the scale within the range, by an integrable function. Then at every scale in the range
+to which the integrated coupling from `τ₀` is non-negative, as it is for a non-negative coupling,
+the densities are the semigroup evolution of the densities at `τ₀`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.toDensitySpace_eq_couplingEvolution
     {ι : Type} [Fintype ι] {P : Matrix ι ι KernelForm} (hP : IsEvolutionKernelMatrix P σ)
     {αs : RunningCoupling} {T : Set ℝ} {τ₀ τ₁ : ℝ} {f : ι → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation (P.map KernelForm.pairing) αs T f)
     (hT : Icc τ₀ τ₁ ⊆ T) (ha : ContinuousOn (fun τ => αs (Real.exp τ)) (Icc τ₀ τ₁))
-    (h0 : ∀ τ ∈ Icc τ₀ τ₁, 0 ≤ αs (Real.exp τ))
     (hconv : ∀ i, ∀ τ ∈ Icc τ₀ τ₁, MellinDisConvergent (fun x => f i x (Real.exp τ)) σ)
     (hplus : ∀ j, ∀ τ ∈ Ico τ₀ τ₁, αs (Real.exp τ) * (P j j).plusCoeff = 0 ∨
       IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) σ)
@@ -507,7 +487,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.toDensitySpace_eq_couplingEvolution
     (hbound : ∀ i, ∀ τ ∈ Icc τ₀ τ₁, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ Icc τ₀ τ₁,
         x ^ (σ - 1) * |dglapGeneratorRhsLogScale (P.map KernelForm.pairing) αs f i x s| ≤ bound x)
-    {τ : ℝ} (hτ : τ ∈ Icc τ₀ τ₁) :
+    {τ : ℝ} (hτ : τ ∈ Icc τ₀ τ₁)
+    (h0 : 0 ≤ integratedCouplingLogScale (fun τ => αs (Real.exp τ)) τ₀ τ) :
     (fun i => (hconv i τ hτ).toDensitySpace) =
       couplingEvolution (kernelMatrixSemigroup hP) (fun τ => αs (Real.exp τ)) τ₀ τ
         fun i => (hconv i τ₀ (left_mem_Icc.2 (hτ.1.trans hτ.2))).toDensitySpace := by
@@ -520,17 +501,20 @@ theorem IsDGLAPGeneratorLogScaleEquation.toDensitySpace_eq_couplingEvolution
       MellinDisConvergent (fun x => f i x (Real.exp r)) N :=
     (hconv i r hr).of_re_le_re (by simp [hN])
   rw [← hN] at hbound
-  have hsol := eq_couplingEvolution_of_hasDerivWithinAt (StronglyContinuousSemigroup.ofBounded B)
-    hτ.1 (ha.mono hsub)
-    (fun s hs => integratedCouplingLogScale_nonneg hs.2 fun r hr =>
-      h0 r (hsub ⟨hs.1.trans hr.1, hr.2⟩))
-    ((continuousOn_mellinDis_of_isDGLAPGeneratorLogScaleEquation (hf.mono hT) hconvN
-      hbound).mono hsub)
-    (v := fun s => M *ᵥ fun j => mellinDis (fun x => f j x (Real.exp s)) N)
-    (fun s _ => StronglyContinuousSemigroup.mem_graph_generator_ofBounded_iff.2 (by simp [B]))
-    fun s hs => ((hasDerivWithinAt_mellinDis_of_isEvolutionKernelMatrix hP (hf.mono hT) hN hconvN
-      hbound (hsub (Ico_subset_Icc_self hs)) fun j => hplus j s ⟨hs.1, hs.2.trans_le hτ.2⟩).mono
-        (Icc_subset_Icc_left hs.1)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE (hs.2.trans_le hτ.2))
+  have hright {Y : Type} [NormedAddCommGroup Y] [NormedSpace ℝ Y] {g : ℝ → Y} {g' : Y} {s : ℝ}
+      (hs : s ∈ Ico τ₀ τ) (h : HasDerivWithinAt g g' (Icc τ₀ τ₁) s) :
+      HasDerivWithinAt g g' (Ici s) s :=
+    (h.mono (Icc_subset_Icc_left hs.1)).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE (hs.2.trans_le hτ.2))
+  have hθ (s : ℝ) (hs : s ∈ Icc τ₀ τ₁) := hasDerivWithinAt_integratedCouplingLogScale ha hs
+  have hsol := B.eq_exp_smul_apply_of_hasDerivWithinAt_smul hτ.1
+    (fun s hs => (hθ s (hsub hs)).continuousWithinAt.mono hsub)
+    (fun s hs => hright hs (hθ s (hsub (Ico_subset_Icc_self hs))))
+    (((hf.mono hT).continuousOn_mellinDis (convex_Icc τ₀ τ₁) hconvN hbound).mono hsub)
+    fun s hs => (hright hs (hasDerivWithinAt_mellinDis_of_isEvolutionKernelMatrix hP (hf.mono hT)
+      hN hconvN hbound (hsub (Ico_subset_Icc_self hs))
+        fun j => hplus j s ⟨hs.1, hs.2.trans_le hτ.2⟩)).congr_deriv (by simp [B, M])
+  rw [integratedCouplingLogScale_self, sub_zero] at hsol
   -- The Mellin transform carries the evolution of the densities to that of this system.
   have hmap := map_couplingEvolution (kernelMatrixSemigroup hP)
     (StronglyContinuousSemigroup.ofBounded B) (mellinVecL hN.ge) (fun x y hxy =>
@@ -539,8 +523,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.toDensitySpace_eq_couplingEvolution
           mellinDisL_eq_of_mem_graph_generator_kernelMatrixSemigroup hP hxy hN.ge]
         simp [B, M])) (fun τ => αs (Real.exp τ)) τ₀ τ
     fun i => (hconv i τ₀ (left_mem_Icc.2 (hτ.1.trans hτ.2))).toDensitySpace
-  simp only [mellinVecL_apply, mellinDisL_toDensitySpace] at hmap
-  rw [← hsol] at hmap
-  simpa only [mellinDisL_toDensitySpace] using (congrFun hmap i).symm
+  simp only [mellinVecL_apply, mellinDisL_toDensitySpace, couplingEvolution_eq_toNNReal,
+    StronglyContinuousSemigroup.ofBounded_apply_apply, Real.coe_toNNReal _ h0, ← hsol] at hmap
+  simpa only [mellinDisL_toDensitySpace, couplingEvolution_eq_toNNReal] using
+    (congrFun hmap i).symm
 
 end EpsilonEridani.QFT.Factorization.Evolution

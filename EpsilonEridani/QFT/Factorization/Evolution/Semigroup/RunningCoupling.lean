@@ -40,6 +40,8 @@ scales.
 
 ## Main results
 
+* `couplingEvolution_eq_toNNReal`, `couplingEvolution_of_nonpos`: the operator as the semigroup at a
+  non-negative time, and as the identity where the integrated coupling is not positive.
 * `couplingEvolution_comp_adjacent`: evolution from `τ₀` to `τ₁` followed by evolution from `τ₁` to
   `τ₂` is evolution from `τ₀` to `τ₂`.
 * `map_couplingEvolution`: a bounded map that intertwines two generators intertwines the evolutions.
@@ -74,11 +76,21 @@ theorem couplingEvolution_def (a : ℝ → ℝ) (τ₀ τ : ℝ) :
     couplingEvolution S a τ₀ τ = S.realOperator (integratedCouplingLogScale a τ₀ τ) :=
   (rfl)
 
+/-- The evolution operator is the semigroup at the time given by the integrated coupling, or at time
+zero where that is negative. -/
+theorem couplingEvolution_eq_toNNReal (a : ℝ → ℝ) (τ₀ τ : ℝ) :
+    couplingEvolution S a τ₀ τ = S (integratedCouplingLogScale a τ₀ τ).toNNReal := by
+  rw [couplingEvolution_def, S.realOperator_def]
+
+/-- Where the integrated coupling is not positive the evolution operator is the identity. -/
+theorem couplingEvolution_of_nonpos (h : integratedCouplingLogScale a τ₀ τ ≤ 0) :
+    couplingEvolution S a τ₀ τ = 1 := by
+  rw [couplingEvolution_def, S.realOperator_of_nonpos h, ContinuousLinearMap.one_def]
+
 /-- Evolution over an empty scale interval is the identity. -/
 @[simp]
 theorem couplingEvolution_self (a : ℝ → ℝ) (τ : ℝ) : couplingEvolution S a τ τ = 1 := by
-  rw [couplingEvolution_def, integratedCouplingLogScale_self, S.realOperator_zero,
-    ContinuousLinearMap.one_def]
+  exact couplingEvolution_of_nonpos S (integratedCouplingLogScale_self a τ).le
 
 /-- **The semigroup property between scales.** For a coupling integrable between the scales, with
 non-negative integrated couplings from `τ₀` to `τ₁` and from `τ₁` to `τ₂`, evolving from `τ₀` to
@@ -121,7 +133,7 @@ theorem map_couplingEvolution {Y : Type*} [NormedAddCommGroup Y] [NormedSpace �
     (h : ∀ x y, (x, y) ∈ S.generator.graph → (L x, L y) ∈ T.generator.graph)
     (a : ℝ → ℝ) (τ₀ τ : ℝ) (x : X) :
     L (couplingEvolution S a τ₀ τ x) = couplingEvolution T a τ₀ τ (L x) := by
-  simp only [couplingEvolution_def, StronglyContinuousSemigroup.realOperator_def]
+  simp only [couplingEvolution_eq_toNNReal]
   exact S.map_apply_of_forall_mem_graph_generator T L h _ x
 
 /-- For a coupling integrable between the scales `τ₀` and `τ₁`, the evolution of every initial value

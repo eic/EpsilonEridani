@@ -144,9 +144,9 @@ theorem sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two (c : QCD.ColorF
     (i : Species Flavor) :
     ∑ h, zMoment D 1 h i Q2 = 1 := by
   refine sum_zMoment_one_eq_one_of_isMomentSolution (fun k => ?_) hD hQ2₀ hQ2 h₀ i
-  have hk := congrFun (one_vecMul_flavorBlindMatrix_two_eq_zero c hnf) k
-  rw [hS, ← transpose_flavorBlindMatrix]
-  simpa [vecMul, dotProduct] using hk
+  have hk := congrFun (flavorBlindMatrix_two_mulVec_one_eq_zero c hnf) k
+  rw [hS]
+  simpa [mulVec, dotProduct] using hk
 
 /-! ### Non-singlet combinations -/
 

@@ -105,6 +105,8 @@ entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalu
   rule.
 * `one_vecMul_flavorBlindMatrix_two_eq_zero`: the same on the parton species, every column of
   the flavour-blind matrix of the four anomalous dimensions at `N = 2` sums to zero.
+* `flavorBlindMatrix_two_mulVec_one_eq_zero`: the same for the timelike matrix, whose rows sum to
+  zero at `N = 2`.
 * `gammaS_two`: the explicit matrix `γ^S(2)`.
 * `gammaQQ_add_gammaGQ_eq_gammaQGSinglet_add_gammaGG_of_isSupersymmetric`: the supersymmetric
   relation at complex `N`, and `one_vecMul_gammaS_of_isSupersymmetric`: its matrix form, `(1, 1)`
@@ -707,6 +709,17 @@ theorem one_vecMul_flavorBlindMatrix_two_eq_zero {Flavor : Type} [Fintype Flavor
   rw [one_vecMul_flavorBlindMatrix, h, ← gammaQGSinglet_apply, gammaQQ_two_add_gammaGQ_two_eq_zero,
     gammaQGSinglet_two_add_gammaGG_two_eq_zero]
   simp
+
+open Particles.Parton.Species in
+/-- The rows of the timelike matrix of anomalous dimensions, in which the two off-diagonal channels
+are exchanged, sum to zero at the momentum index `N = 2`, when `n_f` is the number of quark
+flavours. This is `one_vecMul_flavorBlindMatrix_two_eq_zero` for the transposed matrix: a momentum
+fraction common to all partons is conserved by the timelike evolution. -/
+theorem flavorBlindMatrix_two_mulVec_one_eq_zero {Flavor : Type} [Fintype Flavor]
+    [DecidableEq Flavor] (h : (Fintype.card Flavor : ℂ) = c.nF) :
+    flavorBlindMatrix (gammaQQ c 2) (gammaGQ c 2) (gammaQG c 2) (gammaGG c 2) *ᵥ
+      (1 : Particles.Parton.Species Flavor → ℂ) = 0 := by
+  rw [← transpose_flavorBlindMatrix, mulVec_transpose, one_vecMul_flavorBlindMatrix_two_eq_zero c h]
 
 /-- The singlet matrix at the momentum index,
 `γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/

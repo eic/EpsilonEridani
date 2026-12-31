@@ -40,6 +40,7 @@ eigenvalue `M[K](N)`.
   agree almost everywhere on `(0, 1]`.
 * `norm_mellinDisL_le`: the Mellin transform at `N`, `σ ≤ Re N`, has norm at most `1`;
   `norm_mellinDisL_apply_le` is the bound `‖M[f](N)‖ ≤ ‖f‖`.
+* `mellinDisL_two_eq_ofReal`: at `N = 2` the functional is the momentum fraction `∫₀¹ x f(x) dx`.
 * `momentMeasure_one`, `DensitySpace.norm_eq_integral_norm`: at `σ = 1` the measure is Lebesgue
   measure on `(0, 1]` and the norm is the unweighted `L¹` norm.
 * `DensitySpace.integrableOn_coeFn`: for `σ ≤ 1` the elements are integrable on `(0, 1]`.
@@ -237,6 +238,14 @@ def mellinDisL (hN : σ ≤ N.re) : DensitySpace σ →L[ℝ] ℂ :=
 /-- The functional `mellinDisL` is the Mellin transform of any representative. -/
 theorem mellinDisL_apply (hN : σ ≤ N.re) (f : DensitySpace σ) : mellinDisL hN f = mellinDis f N :=
   (rfl)
+
+/-- At `N = 2` the functional `mellinDisL` is the first moment `∫₀¹ x f(x) dx` of the density, the
+momentum fraction it carries. -/
+theorem mellinDisL_two_eq_ofReal (hσ : σ ≤ (2 : ℂ).re) (f : DensitySpace σ) :
+    mellinDisL hσ f = ((∫ x in (0 : ℝ)..1, x * f x : ℝ) : ℂ) := by
+  rw [mellinDisL_apply, (by norm_num : (2 : ℂ) = ((1 : ℕ) : ℂ) + 1),
+    mellinDis_natCast_add_one_eq_ofReal, intervalIntegral.integral_of_le zero_le_one]
+  simp only [pow_one]
 
 /-- The functional `mellinDisL` on the class of `f` is the Mellin transform of `f`. -/
 @[simp]
