@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.KernelMatrix
-import TauCeti.Analysis.MellinInversion
 
 /-!
 # The leading-order singlet evolution semigroup
@@ -155,39 +154,12 @@ theorem mellinInv_exp_smul_gammaS_mulVec_ae_eq (τ : ℝ≥0) (f : Fin 2 → Den
       (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i) σ) :
     mellinInv σ (fun N =>
         (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i)
-      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) := by
-  -- On the line `Re N = σ` the matrix of kernel moments is `γ^S(N)`, so the singlet integrand
-  -- agrees there with the kernel-matrix integrand of the general inverse Mellin theorem.
-  have hline : ∀ N : ℂ, N.re = σ →
-      (NormedSpace.exp ((τ : ℂ) • (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
-        fun j => mellinDis (f j) N) i =
-      (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i := by
-    intro N hN
-    rw [map_complexMoment_loSingletKernelMatrix c (by rw [hN]; exact hσ)]
-  have hae : ∀ y : ℝ,
-      (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) •
-        (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
-        fun j => mellinDis (f j) N) i) (σ + y * Complex.I) =
-      (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ
-        fun j => mellinDis (f j) N) i) (σ + y * Complex.I) :=
-    fun y => hline _ (by simp)
-  have hF' : Complex.VerticalIntegrable (fun N : ℂ =>
-      (NormedSpace.exp ((τ : ℂ) • (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
-        fun j => mellinDis (f j) N) i) σ := by
-    have hint : Integrable (fun y : ℝ =>
-        (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ
-          fun j => mellinDis (f j) N) i) (σ + y * Complex.I)) volume := hF
-    exact (integrable_congr (Filter.Eventually.of_forall hae)).mpr hint
-  have h := mellinInv_exp_smul_complexMoment_mulVec_ae_eq
-    (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ) τ f i hF'
-  rw [singletSemigroup_def,
-    show mellinInv σ (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ
-      fun j => mellinDis (f j) N) i) = mellinInv σ (fun N : ℂ =>
-      (NormedSpace.exp ((τ : ℂ) • (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
-      fun j => mellinDis (f j) N) i) from
-      funext fun x =>
-        TauCeti.mellinInv_congr_ae (Filter.Eventually.of_forall fun y => (hae y).symm)]
-  exact h
+      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) :=
+  ((singletSemigroup c hcF hcA hσ τ f i).mellinDisConvergent (N := σ)
+    (by simp)).mellinInv_ae_eq_of_eqOn_verticalLine
+      (fun N hN => by
+        simpa only [mellinDisL_apply] using
+          (mellinDisL_singletSemigroup c hcF hcA hσ (Eq.ge hN) τ f i).symm) hF
 
 /-! ### Conserved combinations of moments -/
 

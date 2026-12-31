@@ -622,8 +622,9 @@ theorem map_complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) :
   simp only [Matrix.map_apply]
   have hN0 := zero_lt_one.trans hN
   fin_cases i <;> fin_cases j <;>
-    simp [gammaQQ_eq_complexMoment c hN0, gammaQGSinglet_eq_complexMoment c hN0,
-      gammaGQ_eq_complexMoment c hN, gammaGG_eq_complexMoment c hN]
+    simp [loSingletKernelMatrix_def, gammaQQ_eq_complexMoment c hN0,
+      gammaQGSinglet_eq_complexMoment c hN0, gammaGQ_eq_complexMoment c hN,
+      gammaGG_eq_complexMoment c hN]
 
 /-- The entrywise complex Mellin moment of the singlet splitting matrix is the singlet
 anomalous dimension on `1 < Re N`. -/

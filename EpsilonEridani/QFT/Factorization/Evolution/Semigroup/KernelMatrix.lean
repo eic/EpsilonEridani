@@ -114,9 +114,9 @@ theorem IsEvolutionKernelMatrix.mono (hP : IsEvolutionKernelMatrix P σ) {σ' : 
   mellinDisConvergent_regular i j :=
     (hP.mellinDisConvergent_regular i j).of_re_le_re (by simpa using h)
 
-/-- Transposition preserves the conditions: a matrix of splitting kernels is admissible exactly
-when its transpose is. In QCD the transpose exchanges the spacelike and the timelike arrangement
-of the same kernels, as for the leading-order kernel matrix on the individual parton species. -/
+/-- Transposition preserves the conditions. For example, on the individual parton species the
+leading-order timelike kernel matrix is the transpose of the spacelike one; beyond leading order
+the spacelike and timelike kernels are different functions. -/
 theorem IsEvolutionKernelMatrix.transpose (hP : IsEvolutionKernelMatrix P σ) :
     IsEvolutionKernelMatrix Pᵀ σ where
   one_le := hP.one_le
@@ -198,8 +198,8 @@ def kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) :
       (kernelMatrixBoundedPart hP.mellinDisConvergent_regular)).choose
 
 /-- **The generator is a bounded perturbation of that of the plus distributions.** The generator of
-the evolution is the generator of `kernelMatrixPlusSemigroup hP`, with the same domain, plus the
-bounded operator `kernelMatrixBoundedPart hP`. -/
+the evolution is the generator of `kernelMatrixPlusSemigroup`, with the same domain, plus the
+bounded operator `kernelMatrixBoundedPart`. -/
 theorem generator_kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) :
     (kernelMatrixSemigroup hP).generator =
       (kernelMatrixBoundedPart hP.mellinDisConvergent_regular :

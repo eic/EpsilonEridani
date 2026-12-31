@@ -152,7 +152,6 @@ noncomputable def loSingletKernelMatrix : Matrix (Fin 2) (Fin 2) KernelForm :=
   !![pqq c, pqgSinglet c; pgq c, pgg c]
 
 /-- The entries of the singlet kernel matrix in daughter-by-parent order. -/
-@[simp]
 theorem loSingletKernelMatrix_def :
     loSingletKernelMatrix c = !![pqq c, pqgSinglet c; pgq c, pgg c] :=
   (rfl)
