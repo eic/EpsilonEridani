@@ -79,8 +79,7 @@ in `CoefficientFunctional`.
   `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq` is the case of
   `P_qq`, in which only the integral of the plus distribution has to converge.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
-  `dglapGenerator_sub`: linearity in the matrix. `dglapGenerator_sub_right`: subtractivity in the
-  densities, where the entries of the matrix are subtractive.
+  `dglapGenerator_sub`: linearity in the matrix.
 * `mellinDis_dglapGenerator_loKernelMatrix`: at a complex index with `1 < Re N`,
   `M[A f](N) = γ(N) M[f](N)` for the leading-order anomalous-dimension matrix.
   `mellinDisConvergent_dglapGenerator_loKernelMatrix` gives convergence.
@@ -209,18 +208,6 @@ theorem dglapGenerator_sub (C D : Matrix ι ι CoefficientFunctional) (f : ι �
   funext s x
   simp only [dglapGenerator_apply, Matrix.sub_apply, CoefficientFunctional.convolve_sub,
     Finset.sum_sub_distrib, Pi.sub_apply]
-
-/-- The generator is subtractive in the densities at `x` when every entry of the row `s` is
-subtractive on their test functions at `x`. -/
-theorem dglapGenerator_sub_right {C : Matrix ι ι CoefficientFunctional} {f g : ι → ℝ → ℝ} {s : ι}
-    {x : ℝ} (hC : ∀ t,
-      C s t (Convolution.mellinTestFunction (f t) x - Convolution.mellinTestFunction (g t) x) =
-        C s t (Convolution.mellinTestFunction (f t) x) -
-          C s t (Convolution.mellinTestFunction (g t) x)) :
-    dglapGenerator C (fun t y => f t y - g t y) s x =
-      dglapGenerator C f s x - dglapGenerator C g s x := by
-  simp only [dglapGenerator_apply, CoefficientFunctional.convolve_def,
-    Convolution.mellinTestFunction_sub, hC, Finset.sum_sub_distrib]
 
 /-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of the
 matrix depend only on the values of the test function on `(0, 1]` and vanish on the zero test
@@ -387,36 +374,25 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
   exact flavorBlindMatrix_pairing_apply_sub s t (hreg hφ) (hreg hψ) hplus
 
 /-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
-`0 < x ≤ 1` of two densities for which, if `x < 1`, the integral of the plus distribution
-`[1 / (1 - z)]₊` in the convolution converges; the remaining integrals then converge as well. At
-`x = 1` the convolution is multiplication by a constant, and nothing is required. -/
+`0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
+the convolution converges; the remaining integrals then converge as well. -/
 theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g : ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1)
-    (hf : x < 1 → IntervalIntegrable
+    (hf : IntervalIntegrable
       (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1)
-    (hg : x < 1 → IntervalIntegrable
+    (hg : IntervalIntegrable
       (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction g x z - g x)) volume 0 1) :
     loKernelMatrix c s t
         (Convolution.mellinTestFunction f x - Convolution.mellinTestFunction g x) =
       loKernelMatrix c s t (Convolution.mellinTestFunction f x) -
         loKernelMatrix c s t (Convolution.mellinTestFunction g x) := by
-  rcases hx.2.lt_or_eq with hx1 | rfl
-  · have hdiv {h : ℝ → ℝ} (hh : IntervalIntegrable
-        (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction h x z - h x)) volume 0 1) :=
-      Convolution.intervalIntegrable_mellinTestFunction_div hx.1
-        (Convolution.intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 hh)
-    refine loKernelMatrix_apply_sub c s t (hdiv (hf hx1)) (hdiv (hg hx1)) (Or.inr ?_)
-    simpa only [Convolution.mellinTestFunction_one _ hx.2] using And.intro (hf hx1) (hg hx1)
-  · have key (P : KernelForm) : CoefficientFunctional.convolve P.pairing (fun y => f y - g y) 1 =
-        CoefficientFunctional.convolve P.pairing f 1 -
-          CoefficientFunctional.convolve P.pairing g 1 := by
-      rw [P.convolve_pairing_one, P.convolve_pairing_one f, P.convolve_pairing_one g, sub_mul]
-    simp only [← Convolution.mellinTestFunction_sub, ← CoefficientFunctional.convolve_def]
-    rw [loKernelMatrix_def]
-    exact flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
-      CoefficientFunctional.convolve C (fun y => f y - g y) 1 =
-        CoefficientFunctional.convolve C f 1 - CoefficientFunctional.convolve C g 1)
-      (by simp) (key _) (key _) (key _) (key _) s t
+  rw [← Convolution.mellinTestFunction_one f hx.2] at hf
+  rw [← Convolution.mellinTestFunction_one g hx.2] at hg
+  exact loKernelMatrix_apply_sub c s t
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hf))
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
 section Density
 
@@ -922,29 +898,30 @@ theorem IsDGLAPGeneratorLogScaleEquation.sub {C : Matrix ι ι CoefficientFuncti
     IsDGLAPGeneratorLogScaleEquation C αs T (f - g) := by
   intro i x hx τ hτ
   convert (hf.hasDerivWithinAt i hx hτ).sub (hg.hasDerivWithinAt i hx hτ) using 1
-  simp only [dglapGeneratorRhsLogScale_def, Pi.sub_apply]
-  rw [dglapGenerator_sub_right fun j => hC i j x hx τ hτ, mul_sub]
+  simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
+    CoefficientFunctional.convolve_def, Pi.sub_apply, Convolution.mellinTestFunction_sub]
+  rw [← mul_sub, ← Finset.sum_sub_distrib]
+  exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j x hx τ hτ)
 
 /-- **The difference of two leading-order solutions is a solution.** If `f` and `g` solve the
 generator equation of the leading-order kernels with the same coupling on a set `T` of log scales,
 then so does `f - g`, provided that the integral of the plus distribution `[1 / (1 - z)]₊` in the
-convolution converges for both families, at every `0 < x < 1` and every log scale in `T`; the
-remaining integrals then converge as well, and nothing is required at `x = 1`. -/
+convolution converges for both families, at every `0 < x ≤ 1` and every log scale in `T`; the
+remaining integrals then converge as well. -/
 theorem IsDGLAPGeneratorLogScaleEquation.sub_of_loKernelMatrix {Flavor : Type} [Fintype Flavor]
     [DecidableEq Flavor] (c : ColorFactors) {αs : RunningCoupling} {T : Set ℝ}
     {f g : Species Flavor → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hg : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T g)
-    (hfi : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+    (hfi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x z - f j x (Real.exp τ)))
       volume 0 1)
-    (hgi : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+    (hgi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x z - g j x (Real.exp τ)))
       volume 0 1) :
     IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T (f - g) :=
   hf.sub hg fun i j x hx τ hτ =>
-    loKernelMatrix_apply_mellinTestFunction_sub c i j hx (fun hx1 => hfi j x ⟨hx.1, hx1⟩ τ hτ)
-      fun hx1 => hgi j x ⟨hx.1, hx1⟩ τ hτ
+    loKernelMatrix_apply_mellinTestFunction_sub c i j hx (hfi j x hx τ hτ) (hgi j x hx τ hτ)
 
 /-- **Non-singlet combinations evolve without gluon mixing, at every momentum fraction.** Let `f`
 solve the generator equation of the flavour-blind matrix of four coefficient functionals on a set

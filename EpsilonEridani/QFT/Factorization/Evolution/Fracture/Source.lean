@@ -52,8 +52,8 @@ the evolution kernels alone (`splittingMomentum_eq_sub`):
 ## Main results
 
 * `splittingMomentum_eq_sub`: the momentum of the emitted partons from the evolution kernels.
-* `splittingMomentum_pos_of_ne_gluon`, `splittingMomentum_gluon_pos`: it is positive for a species
-  whose density is positive above `x`, for non-negative densities.
+* `splittingMomentum_pos`: it is positive for a species whose density is positive above `x`, for
+  non-negative densities and a positive kernel for finding that species in itself.
 * `fractureSource_eq_sum_setIntegral`, `fractureSource_eq_sum_setIntegral_loSplittingFunction`: the
   source as an integral over the momentum of the emitted parton, and over the splitting variable.
 * `sum_integral_mul_fractureSource`: the momentum of the source is the momentum of the emitted
@@ -188,7 +188,9 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ}
 emitted together with `i` carry positive momentum if the density of `i` is positive above `x`, the
 unregularised kernel for finding `i` in `i` is positive on `0 < z < 1`, and the integral of
 `[1 / (1 - z)]₊` in the convolution with each density converges at `x`. The emission `i → i + g`
-alone then contributes a positive momentum. -/
+alone then contributes a positive momentum. The kernel is positive for a quark or an antiquark if
+`C_F > 0` (`loUnregularizedKernelMatrix_self_pos_of_ne_gluon`), and for the gluon if `C_A > 0`
+(`loUnregularizedKernelMatrix_gluon_gluon_pos`). -/
 theorem splittingMomentum_pos (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
     {f : Species Flavor → ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : ∀ j, IntervalIntegrable
@@ -223,31 +225,6 @@ theorem splittingMomentum_pos (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c
       ⟨i, Finset.mem_univ _, ?_⟩) (add_pos hx.1 hw.1))
     rw [loSplittingFunction_of_isCollinearSplitting c hsplit]
     exact mul_pos (hi _ (hz hw)) (hfi _ (hy hw))
-
-/-- For `C_F > 0` and `C_A, T_F ≥ 0`, and densities that are non-negative above `x`, the partons
-emitted together with a quark or an antiquark `i` carry positive momentum if the density of `i` is
-positive above `x`, when the integral of `[1 / (1 - z)]₊` in the convolution with each density
-converges at `x`. -/
-theorem splittingMomentum_pos_of_ne_gluon (hF : 0 < c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
-    {f : Species Flavor → ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
-    (hf : ∀ j, IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (mellinTestFunction (f j) x z - f j x)) volume 0 1)
-    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y) {i : Species Flavor} (hi : i ≠ .gluon)
-    (hfi : ∀ y ∈ Ioo x 1, 0 < f i y) : 0 < splittingMomentum c f i x :=
-  splittingMomentum_pos c hF.le hA hTF hx hf hf0
-    (fun _ hz => loUnregularizedKernelMatrix_self_pos_of_ne_gluon c hF hi hz) hfi
-
-/-- For `C_A > 0` and `C_F, T_F ≥ 0`, and densities that are non-negative above `x`, the partons
-emitted together with a gluon carry positive momentum if the gluon density is positive above `x`,
-when the integral of `[1 / (1 - z)]₊` in the convolution with each density converges at `x`. -/
-theorem splittingMomentum_gluon_pos (hF : 0 ≤ c.cF) (hA : 0 < c.cA) (hTF : 0 ≤ c.tF)
-    {f : Species Flavor → ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
-    (hf : ∀ j, IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (mellinTestFunction (f j) x z - f j x)) volume 0 1)
-    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y) (hfg : ∀ y ∈ Ioo x 1, 0 < f .gluon y) :
-    0 < splittingMomentum c f .gluon x :=
-  splittingMomentum_pos c hF hA.le hTF hx hf hf0
-    (fun _ hz => loUnregularizedKernelMatrix_gluon_gluon_pos c hA hz) hfg
 
 /-! ### The source term -/
 

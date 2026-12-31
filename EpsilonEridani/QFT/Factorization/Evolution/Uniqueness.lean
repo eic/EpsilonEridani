@@ -39,10 +39,6 @@ of the plus distribution in the convolution converges it holds without exception
   `x` at one scale does so at every scale.
 * `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_loKernelMatrix`: the case of the leading-order
   kernels.
-* `IsMomentRegular.sub`: the difference of two moment-regular families is moment-regular, where the
-  kernels act linearly.
-* `IsDGLAPGeneratorLogScaleEquation.ae_eq_of_loKernelMatrix`: **uniqueness**, two regular
-  leading-order solutions that agree for almost every `x` at one scale do so at every scale.
 
 ## References
 
@@ -77,34 +73,6 @@ structure IsMomentRegular (C : Matrix ι ι CoefficientFunctional) (αs : Runnin
   dominated : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
       |x * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x
-
-/-- The difference of two moment-regular families on an open set `T` of log scales is
-moment-regular, provided that every entry of `C` is subtractive on their test functions at every
-`0 < x ≤ 1` and every log scale in `T`. -/
-theorem IsMomentRegular.sub {g : PDF.Pdf ι} (hf : IsMomentRegular C αs T f)
-    (hg : IsMomentRegular C αs T g) (hTo : IsOpen T)
-    (hC : ∀ i j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ ∈ T,
-      C i j (mellinTestFunction (fun y => f j y (Real.exp τ)) x -
-          mellinTestFunction (fun y => g j y (Real.exp τ)) x) =
-        C i j (mellinTestFunction (fun y => f j y (Real.exp τ)) x) -
-          C i j (mellinTestFunction (fun y => g j y (Real.exp τ)) x)) :
-    IsMomentRegular C αs T (f - g) where
-  integrableOn j τ hτ := Integrable.congr
-    ((hf.integrableOn j τ hτ).sub (hg.integrableOn j τ hτ))
-    (.of_forall fun x => (mul_sub x _ _).symm)
-  dominated i τ hτ := by
-    obtain ⟨ε, hε, bf, hbf, hf'⟩ := hf.dominated i τ hτ
-    obtain ⟨δ, hδ, bg, hbg, hg'⟩ := hg.dominated i τ hτ
-    obtain ⟨η, hη, hηT⟩ := Metric.isOpen_iff.1 hTo τ hτ
-    refine ⟨min ε (min δ η), lt_min hε (lt_min hδ hη), fun x => bf x + bg x, hbf.add hbg, ?_⟩
-    filter_upwards [hf', hg', ae_restrict_mem measurableSet_Ioc] with x hfx hgx hx s hs
-    simp only [Metric.mem_ball, lt_min_iff] at hs
-    have hrhs : dglapGeneratorRhsLogScale C αs (f - g) i x s =
-        dglapGeneratorRhsLogScale C αs f i x s - dglapGeneratorRhsLogScale C αs g i x s := by
-      simp only [dglapGeneratorRhsLogScale_def, Pi.sub_apply]
-      rw [dglapGenerator_sub_right fun j => hC i j x hx s (hηT hs.2.2), mul_sub]
-    rw [hrhs, mul_sub]
-    exact (abs_sub _ _).trans (add_le_add (hfx s hs.1) (hgx s hs.2.1))
 
 /-- For a moment-regular family all the moment integrands with `n ≥ 1` are integrable. -/
 theorem IsMomentRegular.integrableOn_pow_mul (hreg : IsMomentRegular C αs T f) {n : ℕ}
@@ -202,41 +170,6 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_loKernelMatrix {c : Color
       (fun j => mellinDisConvergent_natCast_add_one_iff.2 (hreg.integrableOn_pow_mul hn j hs))
       fun _ j => Or.inr (CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re
         (hplus j s hs) (hre hn).2)) hτ₀ hτ h₀ i
-
-/-- **Uniqueness of the leading-order evolution.** Let `f` and `g` solve the leading-order evolution
-equation on an open interval `T` of log scales on which the coupling is continuous. Both satisfy the
-regularity hypotheses `IsMomentRegular`, the integral of `[1 / (1 - z)]₊` in the convolution with
-each of their components converges at every `0 < x < 1`, and its Mellin integrand at index two is
-integrable on the unit square, at every scale in `T`. If `f` and `g` agree for almost every `x` at
-one scale, they do so at every scale in `T`. -/
-theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_of_loKernelMatrix {c : ColorFactors}
-    {Flavor : Type} [DecidableEq Flavor] [Fintype Flavor] {f g : PDF.Pdf (Species Flavor)}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
-    (hg : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T g) (hTo : IsOpen T)
-    (hTc : IsPreconnected T) (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T)
-    (hfreg : IsMomentRegular (loKernelMatrix c) αs T f)
-    (hgreg : IsMomentRegular (loKernelMatrix c) αs T g)
-    (hfi : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
-      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
-    (hgi : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
-      (mellinTestFunction (fun y => g j y (Real.exp τ)) x z - g j x (Real.exp τ))) volume 0 1)
-    (hfplus : ∀ j, ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
-      (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hgplus : ∀ j, ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
-      (fun z => (1 - z)⁻¹) (fun x => g j x (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
-    {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T)
-    (h₀ : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ₀) = g i x (Real.exp τ₀))
-    (i : Species Flavor) :
-    ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ) = g i x (Real.exp τ) := by
-  have h := (hf.sub_of_loKernelMatrix c hg hfi hgi).ae_eq_zero_of_loKernelMatrix hTo hTc hα
-    (hfreg.sub hgreg hTo fun i j x hx τ hτ =>
-      loKernelMatrix_apply_mellinTestFunction_sub c i j hx
-        (fun hx1 => hfi j x ⟨hx.1, hx1⟩ τ hτ) fun hx1 => hgi j x ⟨hx.1, hx1⟩ τ hτ)
-    (fun j s hs => by
-      simp only [Pi.sub_apply, CoefficientFunctional.plusConvolveIntegrand_sub_right]
-      exact (hfplus j s hs).sub (hgplus j s hs)) hτ₀ hτ
-    (fun j => (h₀ j).mono fun x hx => sub_eq_zero.2 hx) i
-  exact h.mono fun x hx => sub_eq_zero.1 hx
 
 end Evolution
 end Factorization

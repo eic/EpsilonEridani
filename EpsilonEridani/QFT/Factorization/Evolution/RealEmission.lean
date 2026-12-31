@@ -331,10 +331,10 @@ theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ 
     mellinTestFunction_const_mul, loKernelMatrix_apply_smul, sub_sub_cancel,
     loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1
       (intervalIntegrable_mellinTestFunction_sub_mul_div hx.1 hφ) hψ₁]
-  · refine fun _ => (hf.const_mul (1 - x)).congr fun z _ => ?_
+  · refine (hf.const_mul (1 - x)).congr fun z _ => ?_
     simp only [mellinTestFunction_const_mul, Pi.smul_apply, smul_eq_mul]
     ring
-  · exact fun _ => by simpa only [sub_self, zero_mul, sub_zero] using hψ₁
+  · simpa only [sub_self, zero_mul, sub_zero] using hψ₁
 
 end Evolution
 end Factorization

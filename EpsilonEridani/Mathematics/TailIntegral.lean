@@ -111,6 +111,10 @@ private theorem Icc_div_add_subset {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     Icc x (x / (x + ζ)) ⊆ Icc x 1 :=
   Icc_subset_Icc_right ((div_le_one (by linarith)).2 (by linarith))
 
+/-- The absolute Jacobian of `z ↦ x / z - x`. -/
+private theorem abs_neg_div_sq {x : ℝ} (hx : 0 < x) (z : ℝ) : |-x / z ^ 2| = x / z ^ 2 := by
+  rw [neg_div, abs_neg, abs_of_nonneg (by positivity)]
+
 private theorem hasDerivWithinAt_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     ∀ z ∈ Icc x (x / (x + ζ)),
       HasDerivWithinAt (fun z => x / z - x) (-x / z ^ 2) (Icc x (x / (x + ζ))) z := fun z hz =>
@@ -127,12 +131,9 @@ theorem setIntegral_Icc_eq_setIntegral_comp_div_sub {E : Type*} [NormedAddCommGr
     [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     ∫ w in Icc ζ (1 - x), H w =
       ∫ z in Icc x (x / (x + ζ)), (x / z ^ 2) • H (x / z - x) := by
-  have hpos : ∀ z ∈ Icc x (x / (x + ζ)), 0 < z := fun z hz => hx.trans_le hz.1
   rw [← image_div_sub_Icc hx hζ, integral_image_eq_integral_abs_deriv_smul measurableSet_Icc
     (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx hζ)]
-  refine setIntegral_congr_fun measurableSet_Icc fun z hz => ?_
-  have := hpos z hz
-  rw [neg_div, abs_neg, abs_of_pos (by positivity)]
+  simp only [abs_neg_div_sq hx]
 
 /-- Integrability under the substitution `w = x / z - x` of
 `setIntegral_Icc_eq_setIntegral_comp_div_sub`. -/
@@ -140,12 +141,9 @@ theorem integrableOn_Icc_iff_comp_div_sub {E : Type*} [NormedAddCommGroup E] [No
     (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     IntegrableOn H (Icc ζ (1 - x)) ↔
       IntegrableOn (fun z => (x / z ^ 2) • H (x / z - x)) (Icc x (x / (x + ζ))) := by
-  have hpos : ∀ z ∈ Icc x (x / (x + ζ)), 0 < z := fun z hz => hx.trans_le hz.1
   rw [← image_div_sub_Icc hx hζ, integrableOn_image_iff_integrableOn_abs_deriv_smul
     measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx hζ)]
-  refine integrableOn_congr_fun (fun z hz => ?_) measurableSet_Icc
-  have := hpos z hz
-  rw [neg_div, abs_neg, abs_of_pos (by positivity)]
+  simp only [abs_neg_div_sq hx]
 
 /-- If `g` vanishes on `(a, x)`, with `a ≤ x` and `a ≤ b`, then its integral over the tail `[x, b]`
 is the integral from `a` to `b`. For `b < x` both sides vanish. -/

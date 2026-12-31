@@ -789,15 +789,6 @@ theorem measurable_plusConvolveIntegrand {K f : ℝ → ℝ} (hK : Measurable K)
   simp only [funext (plusConvolveIntegrand_apply K f N)]
   fun_prop
 
-/-- The Mellin integrand of `[K]₊ ⊗ f` is subtractive in the density. -/
-theorem plusConvolveIntegrand_sub_right (K f g : ℝ → ℝ) (N : ℂ) :
-    plusConvolveIntegrand K (fun y => f y - g y) N =
-      plusConvolveIntegrand K f N - plusConvolveIntegrand K g N := by
-  funext p
-  simp only [plusConvolveIntegrand_apply, mellinTestFunction_sub, Pi.sub_apply]
-  push_cast
-  ring
-
 /-- On the unit square the Mellin integrand of `[K]₊ ⊗ f` depends, up to a null set, only on the
 almost-everywhere class of the kernel `K` on `(0, 1]`. -/
 theorem plusConvolveIntegrand_congr_ae_left {K K' : ℝ → ℝ}
