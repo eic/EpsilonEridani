@@ -65,9 +65,8 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
   `EpsilonEridani.integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff`:
   dividing by `u (1 - u)` turns integrals and integrability for the measure into those for Lebesgue
   measure on `[0, 1]`.
-* `EpsilonEridani.integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure`: the same for the
-  `Lᵖ` class of `(u (1 - u))⁻¹ • f`, a function with values in any real normed space, integrated
-  against any real-valued function.
+* `EpsilonEridani.integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure`: the same
+  for the `Lᵖ` class of `(u (1 - u))⁻¹ • f`, integrated against any real-valued function.
 * `EpsilonEridani.smul_gegenbauerThreeHalvesUnitIntervalMeasure_eq_betaMeasure`: six times the
   measure is Mathlib's beta distribution `ProbabilityTheory.betaMeasure 2 2`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalMeasure_univ`: the total mass is `1 / 6`.
@@ -195,13 +194,11 @@ theorem integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure {
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
   rw [smul_inv_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne']
 
-/-- The integral of `q u • ·` against the `Lᵖ` class of `(u (1 - u))⁻¹ • f u` for
-`gegenbauerThreeHalvesUnitIntervalMeasure` is the integral of `q u • f u` for Lebesgue measure on
-`[0, 1]`: the weight cancels the denominator. It holds for functions with values in any real
-normed space, in particular for real-valued `q` and `f`, where `q u • f u` is `q u * f u` and the
-hypothesis reads `f u / (u (1 - u))`. -/
-theorem integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure {p : ENNReal} {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+/-- The integral of `q` times the `Lᵖ` class of `(u (1 - u))⁻¹ • f` for
+`gegenbauerThreeHalvesUnitIntervalMeasure` is the integral of `q • f` for Lebesgue measure on
+`[0, 1]`: the weight cancels the denominator. -/
+theorem integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure {p : ENNReal}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
     (hf : MemLp (fun u => (u * (1 - u))⁻¹ • f u) p gegenbauerThreeHalvesUnitIntervalMeasure)
     (q : ℝ → ℝ) :
     ∫ u, q u • hf.toLp _ u ∂gegenbauerThreeHalvesUnitIntervalMeasure =

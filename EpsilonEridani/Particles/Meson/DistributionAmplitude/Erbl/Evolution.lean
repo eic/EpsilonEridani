@@ -170,7 +170,7 @@ set of log scales: the equation is tested only at scales of the set. -/
 theorem IsErblSolutionOn.congr_coupling (h : φ.IsErblSolutionOn c a s)
     (ha : Set.EqOn a a' s) : φ.IsErblSolutionOn c a' s := by
   refine isErblSolutionOn_of_forall_hasDerivWithinAt fun q τ hτ => ?_
-  rw [(ha hτ).symm]
+  rw [← ha hτ]
   exact h.hasDerivWithinAt_setIntegral q hτ
 
 /-- **Almost everywhere solutions are solutions.** Suppose that at every `τ ∈ s` the equation
@@ -439,7 +439,7 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
         ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u in Set.Icc (0 : ℝ) 1,
         (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u (Real.exp τ₀) :=
-    integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure hφ _
+    integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure hφ _
   rw [hLp]
   exact mul_left_cancel₀ (by positivity) hcoeff
 
@@ -480,14 +480,12 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hβ : β₀ ≠ 0)
     hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha hτ (hr τ hτ).ne'
   refine (isErblSolutionOn_ofGegenbauerCoeff_exp hT N b).congr fun τ hτ =>
     ae_restrict_of_forall_mem measurableSet_Icc fun u hu => ?_
-  -- the power law of the coupling ratio, through the normalisation shared with
-  -- `exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution`
   have hpow (n : ℕ) : Real.exp (-erblAnomalousDimension c n *
       (-(2 / β₀) * Real.log (a τ / a τ₀))) =
         (a τ / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀) := by
-    rw [exp_mul_neg_two_div_mul_log_div_eq_rpow (hr τ hτ),
-      show -(2 / β₀) * -erblAnomalousDimension c n = 2 * erblAnomalousDimension c n / β₀ from by
-        ring]
+    rw [exp_mul_neg_two_div_mul_log_eq_rpow (hr τ hτ)]
+    congr 1
+    ring
   simp only [ofGegenbauerCoeff_apply_of_mem _ _ hu, Real.log_exp, hpow]
 
 /-- In QCD with three colours and three active flavours, the second Gegenbauer coefficient of the
