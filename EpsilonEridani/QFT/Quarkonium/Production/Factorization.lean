@@ -8,7 +8,10 @@ module
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PowerCounting
 public import EpsilonEridani.QFT.Quarkonium.Production.MatrixElements
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.Group.ConstantGenerator
-public import Mathlib.Analysis.Asymptotics.Arith
+public import EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder.Basic
+public import TauCeti.RingTheory.PowerSeries.Trunc
+import EpsilonEridani.Mathematics.Analysis.Asymptotics.TruncatedExpansion
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Data.Finset.Preimage
 
@@ -49,6 +52,13 @@ open EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
 namespace EpsilonEridani.QFT.Quarkonium
 
+private theorem dotProduct_mulVec_eq_of_transpose_mul_eq_one {ι R : Type*}
+    [Fintype ι] [DecidableEq ι] [CommSemiring R] {U V : Matrix ι ι R}
+    (h : Uᵀ * V = 1) (c m : ι → R) :
+    (U *ᵥ c) ⬝ᵥ (V *ᵥ m) = c ⬝ᵥ m := by
+  rw [← Matrix.vecMul_transpose, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
+    h, Matrix.one_mulVec]
+
 section Factorization
 
 variable {Process Kinematics State ι 𝕜 : Type*} [RCLike 𝕜]
@@ -86,17 +96,15 @@ theorem ProductionFactorization.mono
     (h : ProductionFactorization σ C M channels p q H L n k)
     {n' k' : ℕ} (hn : n' ≤ n) (hk : k' ≤ k) :
     ProductionFactorization σ C M channels p q H L n' k' := by
-  refine Asymptotics.IsBigO.trans h (Asymptotics.isBigO_iff.mpr ⟨1, ?_⟩)
-  have hsmall : ∀ᶠ x in 𝓝 (0 : ℝ × ℝ), x ∈ Set.Iio 1 ×ˢ Set.Iio 1 :=
-    (isOpen_Iio.prod isOpen_Iio).eventually_mem (by simp)
-  filter_upwards [self_mem_nhdsWithin, hsmall.filter_mono nhdsWithin_le_nhds] with x hx h1
-  obtain ⟨hv, hα⟩ : 0 < x.1 ∧ 0 < x.2 := hx
-  obtain ⟨hv₁, hα₁⟩ : x.1 < 1 ∧ x.2 < 1 := h1
-  simpa only [one_mul, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤
-      x.1 ^ (n + 1) + x.2 ^ (k + 1)), abs_of_nonneg (by positivity : 0 ≤
-      x.1 ^ (n' + 1) + x.2 ^ (k' + 1))] using
-    add_le_add (pow_le_pow_of_le_one hv.le hv₁.le (Nat.succ_le_succ hn))
-      (pow_le_pow_of_le_one hα.le hα₁.le (Nat.succ_le_succ hk))
+  refine Asymptotics.IsBigO.trans h ((Asymptotics.IsBigO.add_add
+    (g₁ := fun x ↦ x.1 ^ (n' + 1)) (g₂ := fun x ↦ x.2 ^ (k' + 1)) ?_ ?_).congr' .rfl ?_)
+  · exact (Asymptotics.isBigO_pow_pow (Nat.succ_le_succ hn)).comp_tendsto
+      ((continuous_fst.tendsto (0 : ℝ × ℝ)).mono_left nhdsWithin_le_nhds)
+  · exact (Asymptotics.isBigO_pow_pow (Nat.succ_le_succ hk)).comp_tendsto
+      ((continuous_snd.tendsto (0 : ℝ × ℝ)).mono_left nhdsWithin_le_nhds)
+  · filter_upwards [self_mem_nhdsWithin] with x hx
+    obtain ⟨hv, hα⟩ : 0 < x.1 ∧ 0 < x.2 := hx
+    rw [Real.norm_of_nonneg (pow_nonneg hv.le _), Real.norm_of_nonneg (pow_nonneg hα.le _)]
 
 /-- Given factorisation on the larger channel set, passing to a subset preserves the stated
 accuracy exactly when the sum of omitted channel contributions satisfies the error bound. -/
@@ -139,8 +147,7 @@ theorem productionFactorization_iff_of_dual_evolution_with_remainders [Decidable
         δC x ⬝ᵥ (fun i : channels ↦ M p H L x i) +
         (U x *ᵥ (fun i : channels ↦ C p q L₀ x i)) ⬝ᵥ δM x := by
     rw [hC, add_dotProduct, hM, dotProduct_add,
-      ← Matrix.vecMul_transpose (U x) (fun i : channels ↦ C p q L₀ x i),
-      ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hDual, Matrix.one_mulVec]
+      dotProduct_mulVec_eq_of_transpose_mul_eq_one hDual]
     abel
   change σ p q H x -
     RCLike.re ((fun i : channels ↦ C p q L x i) ⬝ᵥ (fun i : channels ↦ M p H L x i)) = _
@@ -203,8 +210,7 @@ private theorem productionFactorization_iff_of_dual_evolution_of_subset
     · simp [hTri i j hi hj]
   have hPair : (U x *ᵥ c) ⬝ᵥ (fun i : full ↦ M p H L x i) =
       c ⬝ᵥ (fun i : full ↦ M p H L₀ x i) := by
-    rw [hM, ← Matrix.vecMul_transpose, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
-      hDual, Matrix.one_mulVec]
+    rw [hM, dotProduct_mulVec_eq_of_transpose_mul_eq_one hDual]
   have hInitial : c ⬝ᵥ (fun i : full ↦ M p H L₀ x i) =
       ∑ i ∈ retained, C p q L₀ x i * M p H L₀ x i := by
     simpa only [c, dotProduct, ite_mul, zero_mul] using
@@ -437,7 +443,7 @@ theorem mem_truncation {d : ℕ} {c : basis.channels} :
       totalDegree (P.deg c.val.channel.left + P.deg c.val.channel.right) ≤ d := by
   simp [truncation]
 
-/-- The finite truncation spans all ambient operators through its cutoff. -/
+/-- Within the certified range, the truncation spans the ambient formal Hermitian kernels. -/
 theorem span_truncation {d : ℕ} (hd : d ≤ maxDegree) :
     Submodule.span ℝ (Set.range fun c : basis.truncation d ↦ c.val.val.hermitianCoefficients) =
       gradedProductionOperators P.ambientDeg d := by
@@ -459,13 +465,25 @@ theorem truncation_mono : Monotone basis.truncation :=
 end ProductionBasis
 
 /-- Evaluate the power sum with coefficients `a` through degree `k` in the hard coupling. -/
-def hardCouplingPolynomial (a : ℕ → ℝ) (k : ℕ) (α : ℝ) : ℝ :=
-  ∑ j ∈ Finset.range (k + 1), a j * α ^ j
+noncomputable def hardCouplingPolynomial (a : ℕ → ℝ) (k : ℕ) (α : ℝ) : ℝ :=
+  (PowerSeries.trunc (k + 1) (PowerSeries.mk a)).eval α
+
+/-- Evaluate the truncation as the sum of its retained powers. -/
+theorem hardCouplingPolynomial_apply (a : ℕ → ℝ) (k : ℕ) (α : ℝ) :
+    hardCouplingPolynomial a k α = ∑ j ∈ Finset.range (k + 1), a j * α ^ j := by
+  simp [hardCouplingPolynomial, PowerSeries.eval_trunc]
 
 /-- The coefficient function differs from its specified power sum by order `k + 1`. -/
 def IsHardCouplingExpansion (f : ℝ → ℝ) (a : ℕ → ℝ) (k : ℕ) : Prop :=
-  (fun α ↦ f α - hardCouplingPolynomial a k α)
-    =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun α ↦ α ^ (k + 1))
+  ApproximatesToOrder f (hardCouplingPolynomial a k) (k + 1)
+
+/-- The specified expansion is equivalent to its one-sided remainder estimate. -/
+theorem isHardCouplingExpansion_iff (f : ℝ → ℝ) (a : ℕ → ℝ) (k : ℕ) :
+    IsHardCouplingExpansion f a k ↔
+      (fun α ↦ f α - hardCouplingPolynomial a k α) =O[𝓝[Set.Ioi 0] (0 : ℝ)]
+        (fun α ↦ α ^ (k + 1)) := by
+  unfold IsHardCouplingExpansion
+  exact approximatesToOrder_def
 
 /-- A real short-distance coefficient has a polynomial expansion through degree `k` in the
 hard coupling, with a remainder of order `k + 1` as the coupling tends to zero from above. -/
@@ -476,8 +494,8 @@ def HasHardCouplingExpansion (f : ℝ → ℝ) (k : ℕ) : Prop :=
 theorem hasHardCouplingExpansion_iff (f : ℝ → ℝ) (k : ℕ) :
     HasHardCouplingExpansion f k ↔ ∃ a : ℕ → ℝ,
       (fun α ↦ f α - ∑ j ∈ Finset.range (k + 1), a j * α ^ j)
-        =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun α ↦ α ^ (k + 1)) :=
-  Iff.rfl
+        =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun α ↦ α ^ (k + 1)) := by
+  simp only [HasHardCouplingExpansion, isHardCouplingExpansion_iff, hardCouplingPolynomial_apply]
 
 namespace HasHardCouplingExpansion
 
@@ -486,7 +504,8 @@ variable {f g : ℝ → ℝ} {k : ℕ}
 /-- A constant coefficient has an exact expansion at every order. -/
 theorem const (r : ℝ) : HasHardCouplingExpansion (fun _ ↦ r) k := by
   refine ⟨fun j ↦ if j = 0 then r else 0, ?_⟩
-  simpa [IsHardCouplingExpansion, hardCouplingPolynomial, ite_mul, Finset.sum_ite_eq'] using
+  simpa [IsHardCouplingExpansion, approximatesToOrder_def, hardCouplingPolynomial_apply,
+    ite_mul, Finset.sum_ite_eq'] using
     (Asymptotics.isBigO_zero _ _ :
       (fun _ : ℝ ↦ (0 : ℝ)) =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun α ↦ α ^ (k + 1)))
 
@@ -500,7 +519,7 @@ theorem add (hf : HasHardCouplingExpansion f k) (hg : HasHardCouplingExpansion g
   obtain ⟨a, ha⟩ := hf
   obtain ⟨b, hb⟩ := hg
   refine ⟨fun j ↦ a j + b j, ?_⟩
-  unfold IsHardCouplingExpansion hardCouplingPolynomial at ha hb ⊢
+  simp only [isHardCouplingExpansion_iff, hardCouplingPolynomial_apply] at ha hb ⊢
   convert ha.add hb using 1
   ext α
   simp only [add_mul, Finset.sum_add_distrib]
@@ -511,7 +530,7 @@ theorem const_mul (hf : HasHardCouplingExpansion f k) (r : ℝ) :
     HasHardCouplingExpansion (fun α ↦ r * f α) k := by
   obtain ⟨a, ha⟩ := hf
   refine ⟨fun j ↦ r * a j, ?_⟩
-  unfold IsHardCouplingExpansion hardCouplingPolynomial at ha ⊢
+  simp only [isHardCouplingExpansion_iff, hardCouplingPolynomial_apply] at ha ⊢
   convert ha.const_mul_left r using 1
   ext α
   simp only [mul_sub, Finset.mul_sum, mul_assoc]
@@ -533,18 +552,15 @@ end HasHardCouplingExpansion
 /-- A coefficient with a hard-coupling expansion is bounded as the coupling tends to zero. -/
 theorem IsHardCouplingExpansion.isBigO_one {f : ℝ → ℝ} {a : ℕ → ℝ} {k : ℕ}
     (h : IsHardCouplingExpansion f a k) : f =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun _ ↦ (1 : ℝ)) := by
-  have hp : Continuous (hardCouplingPolynomial a k) := by
-    unfold hardCouplingPolynomial
-    fun_prop
-  have hr : Continuous (fun α : ℝ ↦ α ^ (k + 1)) := by fun_prop
-  have hr' : (fun α : ℝ ↦ α ^ (k + 1)) =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun _ ↦ (1 : ℝ)) :=
-    hr.continuousAt.isBigO.mono nhdsWithin_le_nhds
-  exact (Asymptotics.IsBigO.trans h hr').congr_of_sub.mpr
-    (hp.continuousAt.isBigO.mono nhdsWithin_le_nhds)
+  refine PowerSeries.isBigO_one_of_isBigO_sub_eval_trunc (w := id) (P := PowerSeries.mk a)
+    (N := k + 1) (tendsto_id.mono_left nhdsWithin_le_nhds) ?_
+  have hr := (isHardCouplingExpansion_iff ..).mp h
+  unfold hardCouplingPolynomial at hr
+  exact hr
 
 private theorem tendsto_snd_nhdsWithin_pos :
     Tendsto Prod.snd (𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)) (𝓝[Set.Ioi 0] (0 : ℝ)) := by
-  rw [show (0 : ℝ × ℝ) = (0, 0) from rfl, nhdsWithin_prod_eq]
+  rw [← @Prod.mk_zero_zero ℝ ℝ _ _, nhdsWithin_prod_eq]
   exact Filter.tendsto_snd
 
 section NRQCD
@@ -678,11 +694,13 @@ variable {maxDegree : ℕ} (basis : ProductionBasis P maxDegree)
 
 /-- The spin-summed NRQCD production hypothesis for local operators, with real short-distance
 coefficients depending on the hard coupling independently of the relative velocity. The sum
-takes the Hermitian scalar basis kernels through total degree `d`.
-The error orders `n` and `k` are independent of this cutoff. Each retained coefficient must
-have the specified expansion through order `k` in the hard coupling. The pairing uses
-those polynomials so its error bound applies to the actual order-`k` prediction. The
-cutoff must be within the certified range of the formal basis. -/
+takes the Hermitian scalar relative-momentum kernels through total degree `d`.
+The degree-`n` truncation uses `d = n`. The two orders can also be varied separately,
+since the cutoff includes the inverse-mass degree while the error only varies in velocity
+and hard coupling. Contributions from other operators must fit within this error. Each
+retained coefficient must have the specified expansion through order `k` in the hard
+coupling. The pairing uses these polynomials, so the error bound applies to the order-`k`
+prediction. The cutoff must be within the certified range of the formal basis. -/
 def LocalNRQCDProductionFactorization
     (p : Process) (q : Kinematics) (H : Hadron) (L : ℝ) (d n k : ℕ) : Prop :=
   d ≤ maxDegree ∧
@@ -721,7 +739,8 @@ private theorem productionFactorization_hardCouplingPolynomial_iff
       =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.2 ^ (k + 1)) := by
     refine Asymptotics.IsBigO.fun_sum fun c hc ↦ ?_
     simpa only [Function.comp_apply, mul_one] using
-      ((hExpansion c hc).comp_tendsto tendsto_snd_nhdsWithin_pos).mul (hBounded c hc)
+      (((isHardCouplingExpansion_iff ..).mp (hExpansion c hc)).comp_tendsto
+        tendsto_snd_nhdsWithin_pos).mul (hBounded c hc)
   have hJoint : (fun x : ℝ × ℝ ↦ x.2 ^ (k + 1))
       =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) := by
     refine Asymptotics.IsBigOWith.isBigO (c := 1) (Asymptotics.IsBigOWith.of_bound ?_)
@@ -736,8 +755,8 @@ private theorem productionFactorization_hardCouplingPolynomial_iff
     simp only [sub_mul, Finset.sum_sub_distrib]
     ring
 
-/-- Dual evolution of the full coefficients and matrix elements transfers the order-`k`
-local hypothesis. The coefficient evolution is block lower triangular at the cutoff.
+/-- Dual evolution on the larger finite channel set transfers the order-`k` local hypothesis
+under the stated velocity bounds. The coefficient evolution is block lower triangular at the cutoff.
 Each omitted matrix element obeys the velocity component of its grading at `L`. Each
 mixing entry from a retained channel into an omitted channel has a specified velocity
 order. Together those orders suppress each leakage term to order `n + 1`. Bounded retained
@@ -782,14 +801,14 @@ theorem LocalNRQCDProductionFactorization.iff_of_dual_evolution
   refine and_congr_right fun _ ↦ and_congr_right fun h ↦ ?_
   have hPower (m : ℕ) (hm : n + 1 ≤ m) : (fun x : ℝ × ℝ ↦ x.1 ^ m)
       =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) := by
+    refine ((Asymptotics.isBigO_pow_pow hm).comp_tendsto
+      ((continuous_fst.tendsto (0 : ℝ × ℝ)).mono_left nhdsWithin_le_nhds)).trans ?_
     refine Asymptotics.isBigO_iff.mpr ⟨1, ?_⟩
-    have hsmall : ∀ᶠ x in 𝓝 (0 : ℝ × ℝ), x.1 ∈ Set.Iio 1 :=
-      (continuous_fst.tendsto _).eventually_mem (Iio_mem_nhds (by norm_num))
-    filter_upwards [self_mem_nhdsWithin, hsmall.filter_mono nhdsWithin_le_nhds] with x hx h1
+    filter_upwards [self_mem_nhdsWithin] with x hx
     obtain ⟨hv, hα⟩ : 0 < x.1 ∧ 0 < x.2 := hx
-    rw [one_mul, Real.norm_of_nonneg (pow_nonneg hv.le _), Real.norm_of_nonneg (by positivity)]
-    exact (pow_le_pow_of_le_one hv.le h1.le hm).trans
-      (le_add_of_nonneg_right (pow_nonneg hα.le _))
+    rw [Function.comp_apply, one_mul, Real.norm_of_nonneg (pow_nonneg hv.le _),
+      Real.norm_of_nonneg (by positivity)]
+    exact le_add_of_nonneg_right (pow_nonneg hα.le _)
   have hMix : (fun x ↦ ∑ i : basis.truncation dFull, if i.val ∈ basis.truncation d then 0 else
         (U x *ᵥ (fun j : basis.truncation dFull ↦
           if j.val ∈ basis.truncation d then C p q L₀ x.2 j else 0)) i *

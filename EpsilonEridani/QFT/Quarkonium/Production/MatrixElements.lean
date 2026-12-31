@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.Rotation
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import Mathlib.Analysis.InnerProductSpace.StarOrder
-import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
+import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 
@@ -46,7 +46,10 @@ functional used to evaluate long-distance matrix elements.
 The matrix elements follow Bodwin, Braaten and Lepage. The colour matrices are the identity in
 the singlet and the generators with `Tr(Tᵃ Tᵇ) = δᵃᵇ / 2` in the octet. There is no average over
 the colours or spins of the pair. The polarizations of the hadron are summed over exactly when `P`
-contains that sum. No factor `1 / (2 N_c)` or `1 / (2 J + 1)` is included. For the colour-octet
+contains that sum. A regulated rest-frame insertion uses a tag for `H` at zero spatial
+momentum, summed over its polarizations and the unobserved products. The insertion is
+normalized as an orthogonal projection. No factor `1 / (2 N_c)` or `1 / (2 J + 1)` is
+included. For the colour-octet
 channels the bilinears are the local ones, without the Wilson lines of the gauge-invariant
 operators.
 
@@ -215,28 +218,24 @@ variable {Process Hadron OutState V A : Type*} {N : ℕ}
   (out : NRQCDProductionRepresentation Process (A := A) (N := N)
     outState contains hadronSector vacuumSector)
 
-/-- The vector expectation of the normalized vacuum of the represented theory. -/
+/-- Pull back Tau Ceti's positive vector functional `ContinuousLinearMap.innerPositiveLinearMap`
+of the normalized vacuum along the field representation. -/
 noncomputable def NRQCDProductionRepresentation.vacuumExpectation (p : Process) : A →ₚ[ℂ] ℂ :=
-  PositiveLinearMap.mk₀
-    ((TauCeti.vectorFunctional (out.vacuum p) (out.vacuum p)).toLinearMap.comp
-      out.representation.toLinearMap)
-    (fun a ha ↦ by
-      have hrep : 0 ≤ out.representation a := map_nonneg out.representation ha
-      simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, AlgHom.toLinearMap_apply,
-        StarAlgHom.coe_toAlgHom, TauCeti.vectorFunctional_apply] using
-        (ContinuousLinearMap.nonneg_iff_isPositive.mp hrep).inner_nonneg_right (out.vacuum p))
+  (ContinuousLinearMap.innerPositiveLinearMap ℂ (out.vacuum p)).comp
+    (PositiveLinearMap.ofClass out.representation)
 
 /-- Evaluate an operator in the vacuum of the tagged out-state representation. -/
 theorem NRQCDProductionRepresentation.vacuumExpectation_apply (p : Process) (a : A) :
-    out.vacuumExpectation p a = ⟪out.vacuum p, out.representation a (out.vacuum p)⟫_ℂ := by
-  apply TauCeti.vectorFunctional_apply
+    out.vacuumExpectation p a = ⟪out.vacuum p, out.representation a (out.vacuum p)⟫_ℂ :=
+  ContinuousLinearMap.innerPositiveLinearMap_apply _ _
 
 /-- The normalized vacuum evaluates the identity to one. -/
 @[simp]
 theorem NRQCDProductionRepresentation.vacuumExpectation_one (p : Process) :
     out.vacuumExpectation p 1 = 1 := by
-  simp [out.vacuumExpectation_apply, ContinuousLinearMap.one_def,
-    inner_self_eq_norm_sq_to_K, out.norm_vacuum]
+  change ContinuousLinearMap.innerPositiveLinearMap ℂ (out.vacuum p) (out.representation 1) = 1
+  rw [map_one, ContinuousLinearMap.innerPositiveLinearMap_one, out.norm_vacuum]
+  norm_num
 
 /-- Spatial rotations leave the expectation of a represented operator in the vacuum invariant. -/
 theorem NRQCDProductionRepresentation.rotation_vacuumExpectation
@@ -258,7 +257,7 @@ end VacuumExpectation
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   [PartialOrder A] (vev : A →ₚ[ℂ] ℂ)
   (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
-  {ι ι' κ : Type*} [Fintype κ]
+  {ι κ : Type*} [Fintype κ]
 
 /-- The long-distance matrix element of two kernel families in the colour channel `c`: the vacuum
 expectation value `vev` of the production operator `kernelProduction` with the insertion `P` for
@@ -367,18 +366,17 @@ theorem longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne
 
 end SelectionRules
 
-/-- The matrix of long-distance matrix elements for row and column families `K` and `K'`
-with common colour and kernel index type. It is linear in the insertion. -/
-def longDistanceMatrix (c : ColorChannel) (K : ι → κ → PairKernel) (K' : ι' → κ → PairKernel) :
-    A →ₗ[ℂ] Matrix ι ι' ℂ :=
-  LinearMap.toMatrix₂Aux ℂ K K' ∘ₗ longDistanceMatrixElement vev DL DR χdag ψ c
+/-- The matrix of long-distance matrix elements within a family of kernels of common colour.
+It is linear in the insertion. -/
+def longDistanceMatrix (c : ColorChannel) (K : ι → κ → PairKernel) : A →ₗ[ℂ] Matrix ι ι ℂ :=
+  LinearMap.toMatrix₂Aux ℂ K K ∘ₗ longDistanceMatrixElement vev DL DR χdag ψ c
 
-/-- The entry at row `m` and column `n` pairs the corresponding kernel families. -/
+/-- The entry at row `m` and column `n` pairs the corresponding kernels of the family. -/
 @[simp]
-theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKernel)
-    (K' : ι' → κ → PairKernel) (P : A) (m : ι) (n : ι') :
-    longDistanceMatrix vev DL DR χdag ψ c K K' P m n =
-      longDistanceMatrixElement vev DL DR χdag ψ c P (K m) (K' n) := (rfl)
+theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKernel) (P : A)
+    (m n : ι) :
+    longDistanceMatrix vev DL DR χdag ψ c K P m n =
+      longDistanceMatrixElement vev DL DR χdag ψ c P (K m) (K n) := (rfl)
 
 variable [StarOrderedRing A]
 
@@ -405,7 +403,7 @@ theorem longDistanceMatrixElement_self_nonneg (K : κ → PairKernel) :
 /-- **The matrix of long-distance matrix elements is positive semidefinite** for every family of
 channels that share the colour channel and the kernel index type. The family may be infinite. -/
 theorem posSemidef_longDistanceMatrix (K : ι → κ → PairKernel) :
-    (longDistanceMatrix vev DL DR χdag ψ c K K P).PosSemidef := by
+    (longDistanceMatrix vev DL DR χdag ψ c K P).PosSemidef := by
   -- The matrix element is linear in its first family, so its flip is the form that is
   -- conjugate-linear in the first argument.
   have hB : (longDistanceMatrixElement vev DL DR χdag ψ c P (κ := κ)).flip.IsNonneg :=

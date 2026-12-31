@@ -22,6 +22,10 @@ For integer spin, the even symmetric power of the spinor representation descends
 `SU(2)` to `SO(3)`. The construction uses Tau Ceti's unitary model and reverses its
 weight order to match `magneticBasis`. Differentiating the matrix entries along the Pauli
 coordinate curves identifies the infinitesimal action with the standard Cartesian generators.
+The derivatives use Tau Ceti's `hasDerivAt_matrixElement_eulerMiddleX`,
+`hasDerivAt_matrixElement_eulerMiddle` and `hasDerivAt_matrixElement_torusExp`. The comparison
+uses PhyslibAlpha's `normSq_succ` and the standard `ρE`, `ρF` and `ρH` actions in the
+normalized weight basis.
 -/
 
 public section

@@ -22,7 +22,9 @@ open PhyslibAlpha.Sl2
 
 namespace EpsilonEridani
 
-/-- The normalized magnetic basis of the complex highest-weight-`n` representation. -/
+/-- The normalized magnetic basis of the complex highest-weight-`n` representation.
+Its vectors use the normalization of `PhyslibAlpha.Sl2.normVec`, with squared norms
+given by `PhyslibAlpha.Sl2.normSq`. -/
 noncomputable def magneticBasis (n : ℕ) :
     Module.Basis (Fin (n + 1)) ℂ (StandardSl2Module ℂ n) :=
   (Pi.basisFun ℂ _).isUnitSMul (w := fun a ↦ ((Real.sqrt (normSq n a) : ℝ) : ℂ)⁻¹)
