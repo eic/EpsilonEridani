@@ -11,8 +11,10 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -130,16 +132,34 @@ theorem isProbabilityMeasure_withDensity_iff {g : α → ℝ≥0∞} :
     IsProbabilityMeasure (μ.withDensity g) ↔ ∫⁻ x, g x ∂μ = 1 := by
   rw [isProbabilityMeasure_iff, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
 
+/-- If a measure weighted by an almost-everywhere measurable density is σ-finite, the
+density is finite almost everywhere for the reference measure. -/
+theorem ae_ne_top_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
+    [SigmaFinite (μ.withDensity w)] : ∀ᵐ x ∂μ, w x ≠ ∞ :=
+  ae_of_forall_lintegral_ne_top_ae_restrict (w := w) fun _ _ hs =>
+    (ae_lt_top' hw.restrict hs).mono fun _ hx => hx.ne
+
 /-- A measure is σ-finite if weighting it by a density that is nonzero almost everywhere gives a
 σ-finite measure. -/
 theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
     (hw0 : ∀ᵐ x ∂μ, w x ≠ 0) [SigmaFinite (μ.withDensity w)] : SigmaFinite μ := by
-  have hwtop : ∀ᵐ x ∂μ, w x ≠ ∞ :=
-    ae_of_forall_lintegral_ne_top_ae_restrict (w := w) fun _ _ hs =>
-      (ae_lt_top' hw.restrict hs).mono fun _ hx => hx.ne
-  rw [← withDensity_inv_same₀ hw hw0 hwtop]
+  rw [← withDensity_inv_same₀ hw hw0 (ae_ne_top_of_sigmaFinite_withDensity hw)]
   exact SigmaFinite.withDensity_of_ne_top
     ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
+
+/-- For a nonnegative real product density with almost-everywhere integrable slices, the
+first marginal has density given by the Bochner integral over the second coordinate. -/
+theorem fst_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [SFinite ν] {g : α × β → ℝ} (hg : AEMeasurable g (μ.prod ν))
+    (hg0 : 0 ≤ᵐ[μ.prod ν] g) (hInt : ∀ᵐ x ∂μ, Integrable (fun y => g (x, y)) ν) :
+    ((μ.prod ν).withDensity fun p => ENNReal.ofReal (g p)).fst =
+      μ.withDensity fun x => ENNReal.ofReal (∫ y, g (x, y) ∂ν) := by
+  rw [Measure.fst_withDensity_prod hg.ennreal_ofReal]
+  apply withDensity_congr_ae
+  filter_upwards [hInt, Measure.ae_ae_of_ae_prod hg0] with x hx hx0
+  rw [integral_eq_lintegral_of_nonneg_ae hx0 hx.aestronglyMeasurable,
+    ENNReal.ofReal_toReal
+      ((lintegral_ofReal_ne_top_iff_integrable hx.aestronglyMeasurable hx0).2 hx)]
 
 /-- The signed measure with a non-integrable density is `0`. -/
 theorem withDensityᵥ_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]
