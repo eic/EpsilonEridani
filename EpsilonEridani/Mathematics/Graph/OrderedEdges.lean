@@ -33,6 +33,6 @@ theorem existsUnique_isSpanningForest_prefixSet {α β : Type*} {G : Graph α β
     ∃! T, G.IsSpanningForest T ∧
       ∀ j, (G.restrict (prefixSet σ j)).IsSpanningForest (T ∩ prefixSet σ j) := by
   simpa only [cycleMatroid_isBase_iff, isSpanningForest_restrict_iff_cycleMatroid_isBasis'] using
-    Matroid.existsUnique_isBase_prefixSet (cycleMatroid_ground (G := G)) σ
+    existsUnique_isBase_prefixSet (cycleMatroid_ground (G := G)) σ
 
 end EpsilonEridani

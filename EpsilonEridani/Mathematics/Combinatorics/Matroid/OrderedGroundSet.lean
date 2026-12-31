@@ -27,7 +27,7 @@ public section
 
 open Set
 
-namespace EpsilonEridani.Matroid
+namespace EpsilonEridani
 
 /-- A finite bijective enumeration of the ground set has a unique base that meets every prefix
 in a basis of that prefix. -/
@@ -49,7 +49,7 @@ theorem existsUnique_isBase_prefixSet {β : Type*} {M : Matroid β} {S : Set β}
   let w : β → ℕ := ∑ F ∈ prefixes, F.indicator fun _ => 1
   have hmax {B : Set β} : M.IsMaxWeightBase w B ↔
       M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ prefixSet σ j) (prefixSet σ j) := by
-    rw [_root_.Matroid.isMaxWeightBase_sum_indicator_iff_isBasis' hchain hpositive]
+    rw [Matroid.isMaxWeightBase_sum_indicator_iff_isBasis' hchain hpositive]
     simp only [prefixes, Finset.forall_mem_image, Finset.mem_univ, true_implies]
   have hinj : InjOn w M.E := by
     rw [hS, Set.injOn_iff_injective, ← σ.injective_comp]
@@ -61,4 +61,4 @@ theorem existsUnique_isBase_prefixSet {β : Type*} {M : Matroid β} {S : Set β}
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
   exact ⟨B, hmax.mp hB, fun B' hB' => (hmax.mpr hB').eq_of_injOn hB hinj⟩
 
-end EpsilonEridani.Matroid
+end EpsilonEridani

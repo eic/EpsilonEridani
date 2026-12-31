@@ -96,15 +96,6 @@ theorem symanzikU_eq_sum_prod [Finite E(G)] :
   rw [symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest]
   exact Finset.sum_congr rfl fun F _ => finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite
 
-/-- A sum over the spanning forests satisfying a predicate is the sum over the filtered forest
-finset whenever the graph has finitely many edges. -/
-theorem finsum_isSpanningForest_and_eq_sum_filter {A : Type*} [AddCommMonoid A] [Finite E(G)]
-    (p : Set β → Prop) [DecidablePred p] (f : Set β → A) :
-    ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ p T}, f T =
-      ∑ T ∈ (finite_setOf_isSpanningForest (G := G)).toFinset with p T, f T := by
-  simpa only [Finset.coe_filter, Set.mem_ofPred_eq, Set.Finite.mem_toFinset] using
-    finsum_mem_coe_finset f ((finite_setOf_isSpanningForest (G := G)).toFinset.filter p)
-
 /-- **Splitting the forest sum along an edge set.** Let `G₁` and `G₂` be graphs whose edges are
 those of `G` in an edge set `A` and outside it. If `P` holds exactly for the sets `T` of edges of
 `G` meeting `A` in a spanning forest of `G₁` and its complement in one of `G₂`, then
