@@ -853,14 +853,14 @@ attribute [simp] TransverseFrame.minkowskiProduct_eq
 
 /-- Transverse frame vectors are orthogonal to the first spanning vector. -/
 @[simp]
-theorem TransverseFrame.minkowskiProduct_left_eq_zero (e : TransverseFrame n P)
+theorem TransverseFrame.minkowskiProduct_n_left_eq_zero (e : TransverseFrame n P)
     (b : EuclideanSpace ℝ (Fin 2)) : ⟪n, (e.toLinearEquiv b : Lorentz.Vector 3)⟫ₘ = 0 := by
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (e.toLinearEquiv b).property).1
 
 /-- Transverse frame vectors are orthogonal to the second spanning vector. -/
 @[simp]
-theorem TransverseFrame.minkowskiProduct_right_eq_zero (e : TransverseFrame n P)
+theorem TransverseFrame.minkowskiProduct_p_left_eq_zero (e : TransverseFrame n P)
     (b : EuclideanSpace ℝ (Fin 2)) : ⟪P, (e.toLinearEquiv b : Lorentz.Vector 3)⟫ₘ = 0 := by
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (e.toLinearEquiv b).property).2
