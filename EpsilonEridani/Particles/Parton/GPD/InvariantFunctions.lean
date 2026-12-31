@@ -16,13 +16,16 @@ The straight-link quark correlator between the states `|p, u⟩` and `|p', v⟩`
 is a sesquilinear form in the spinors `v` and `u` (`quarkCorrelatorForm`). Below the
 minimum-transfer boundary and at nonzero mass, every such form is a unique combination of two vector
 and two axial structures (`onShellGpdDecomposition`). The generalized parton distributions `gpdH`
-and `gpdE` are the coefficients of the vector structures in the correlator with insertion `/n̂`, and
-`gpdHtilde` and `gpdEtilde` those of the axial structures in the correlator with insertion `/n̂ γ⁵`.
+and `gpdE` are twice the coefficients of the vector structures in the correlator with insertion
+`/n̂`. Likewise `gpdHtilde` and `gpdEtilde` are twice the coefficients of the axial structures in
+the correlator with insertion `/n̂ γ⁵`, where `gpdEtilde` is taken relative to the structure
+`-(ξ / M) γ⁵`.
 
 The coefficients exist for every correlator. That they give the whole correlator needs parity: a
 vector correlator could otherwise contain axial structures. The reflection in the hyperplane spanned
-by `p`, `p'` and the light-cone direction `n̂` fixes the kinematics. If the states and the quark
-field are covariant under it, then
+by `p`, `p'` and the light-cone direction `n̂` fixes the kinematics. Suppose that the states and the
+quark field on the light cone are covariant under it, with a map `κ` of the space `C` that preserves
+the inner product and commutes with the links along the light cone. Then
 
 * `½ vbar [/n̂ H + i σ^{n̂Δ} E / (2M)] u` is the vector correlator
   (`regularQuarkCorrelator_vector_eq`);
@@ -30,18 +33,20 @@ field are covariant under it, then
   (`regularQuarkCorrelator_axial_eq`).
 
 No other functions satisfy these two equations, with or without parity (`gpdH_gpdE_eq_of_forall`,
-`gpdHtilde_gpdEtilde_eq_of_forall`).
+`gpdHtilde_gpdEtilde_eq_of_forall`). The function `gpdHtilde` is characterised at every skewness, by
+the coefficient of `/n̂ γ⁵` (`gpdHtilde_eq_of_forall`).
 
 The covariance is used only at points of the light-cone line through the origin, which the
 reflection fixes. The normal `e` need not be a unit vector: the spin matrix `/e γ⁵` acts on the
 spinors of the states and on the quark field alike, so its normalisation cancels. The map `κ` is
 the action on the space `C`, which besides colour carries the state left behind by the annihilated
-quark.
+quark. The links it has to commute with are those between the points `-(s / 2) n̂` and
+`(s / 2) n̂`.
 
 The correlators are functions of the momentum fraction here, so the light-cone profiles are assumed
 integrable. The values of the GPDs are complex: that they are real uses hermiticity and
 time reversal, which are not imposed. At `ξ = 0` the structure multiplying `Etilde` vanishes, and
-`gpdEtilde` has the value zero by convention.
+`gpdEtilde` has the value zero by convention (`gpdEtilde_of_skewness_eq_zero`).
 
 ## Reference
 
@@ -267,7 +272,8 @@ variable {e : Lorentz.Vector} (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime�
 include hκ hW hψ hΦ' hΦ
 
 /-- **Reflection covariance of the correlator.** Suppose that the states and the quark field on the
-light cone are covariant under the reflection with normal `e`, which fixes the kinematics. If
+light cone are covariant under the reflection with normal `e`, which fixes the kinematics, with a
+map `κ` of `C` that preserves the inner product and commutes with the links along the light cone. If
 congruence by the spin matrix of the reflection multiplies the insertion `A` by `c`, then reflecting
 both target spinors multiplies the correlator by `c`. -/
 theorem quarkCorrelatorForm_diracReflectionSolution
@@ -291,9 +297,10 @@ variable (he : e ≠ 0)
 include he hn
 
 /-- **The chiral-even decomposition of the vector correlator.** For a massive spin-half target
-strictly below the minimum-transfer boundary, in a theory covariant under the reflection that fixes
-the kinematics, the quark correlator with insertion `/n̂` between the states `|p, u⟩` and `|p', v⟩`
-is `½ vbar [/n̂ H + i σ^{n̂Δ} E / (2M)] u`. -/
+strictly below the minimum-transfer boundary, suppose that the states, the quark field and the links
+along the light cone are covariant under the reflection that fixes the kinematics, in the sense of
+`quarkCorrelatorForm_diracReflectionSolution`. Then the quark correlator with insertion `/n̂`
+between the states `|p, u⟩` and `|p', v⟩` is `½ vbar [/n̂ H + i σ^{n̂Δ} E / (2M)] u`. -/
 theorem regularQuarkCorrelator_vector_eq (x : ℝ) (v : diracSolutionSpace K.pPrime M)
     (u : diracSolutionSpace K.p M) :
     regularQuarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection) f K
@@ -309,9 +316,11 @@ theorem regularQuarkCorrelator_vector_eq (x : ℝ) (v : diracSolutionSpace K.pPr
     onShellGpdDecomposition_symm_quarkCorrelatorForm_vector_fst, map_smul, diracBilinear_smul]
 
 /-- **The chiral-even decomposition of the axial correlator.** For a massive spin-half target
-strictly below the minimum-transfer boundary and at nonzero skewness, in a theory covariant under
-the reflection that fixes the kinematics, the quark correlator with insertion `/n̂ γ⁵` between the
-states `|p, u⟩` and `|p', v⟩` is `½ vbar [/n̂ γ⁵ Htilde - (ξ / M) γ⁵ Etilde] u`. -/
+strictly below the minimum-transfer boundary and at nonzero skewness, suppose that the states, the
+quark field and the links along the light cone are covariant under the reflection that fixes the
+kinematics, in the sense of `quarkCorrelatorForm_diracReflectionSolution`. Then the quark correlator
+with insertion `/n̂ γ⁵` between the states `|p, u⟩` and `|p', v⟩` is
+`½ vbar [/n̂ γ⁵ Htilde - (ξ / M) γ⁵ Etilde] u`. -/
 theorem regularQuarkCorrelator_axial_eq (hξ : K.skewness ≠ 0) (x : ℝ)
     (v : diracSolutionSpace K.pPrime M) (u : diracSolutionSpace K.p M) :
     regularQuarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K

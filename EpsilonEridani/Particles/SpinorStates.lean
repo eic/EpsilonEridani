@@ -13,8 +13,9 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.SolutionSpace
 
 The states `|p, u⟩` of a spin-half particle of mass `m` and four-momentum `p` are labelled by the
 solutions `u` of the Dirac equation `/p u = m u`, and depend linearly on `u`. A
-`SpinorStates T p m` is such a family in a representation `T` of the spacetime translations. The
-two spin states of the particle are the values at two independent spinors.
+`SpinorStates T p m` is such a family in a representation `T` of the spacetime translations. For an
+injective family at an on-shell momentum with `m ≠ 0`, the two spin states of the particle are the
+values at two independent spinors.
 
 The matrix elements of an operator between two such families form a sesquilinear form on the
 solutions at the outgoing and the incoming momentum, to which the classification of
@@ -33,7 +34,8 @@ variable {H : Type*} [AddCommGroup H] [Module ℂ H]
 
 /-- The states `|p, u⟩` of a spin-half particle of four-momentum `p` and mass `m`, linear in the
 solution `u` of the Dirac equation `/p u = m u`. Translations by `a` act with the phase
-`exp(i p · a)`. -/
+`exp(i p · a)`. The mass-shell condition `p² = m²`, injectivity in `u` and a normalisation of the
+states are not imposed, and the zero family is included. -/
 @[ext]
 structure SpinorStates (T : Representation ℂ (Multiplicative Lorentz.Vector) H)
     (p : Lorentz.Vector) (m : ℝ) where
