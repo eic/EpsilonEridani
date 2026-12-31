@@ -8,8 +8,9 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Constructions.Pi
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.LIntegral
+import EpsilonEridani.Mathematics.MeasureTheory.MeasurableSpace.Pi.SplitAtExtensions
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -75,6 +76,16 @@ instance : SFinite (orthantSliceMeasure S) := by
   rw [orthantSliceMeasure_def]
   infer_instance
 
+/-- The slice measure on the standard simplex is finite. -/
+instance : IsFiniteMeasure (orthantSliceMeasure (Finset.univ : Finset ι)) := by
+  have hsub : {x : ι → ℝ | (∀ i, 0 < x i) ∧ ∑ i, x i < 1} ⊆ Icc 0 1 := fun x hx =>
+    ⟨fun i => (hx.1 i).le, fun i =>
+      (Finset.single_le_sum (fun j _ => (hx.1 j).le) (Finset.mem_univ i)).trans hx.2.le⟩
+  have : IsFiniteMeasure (volume.restrict {x : ι → ℝ | (∀ i, 0 < x i) ∧ ∑ i, x i < 1}) :=
+    isFiniteMeasure_restrict.mpr (measure_ne_top_of_subset hsub isCompact_Icc.measure_ne_top)
+  rw [orthantSliceMeasure_def]
+  exact Measure.smul_finite _ (ENNReal.natCast_ne_top _)
+
 omit [Fintype ι] in
 private theorem measurableSet_orthant_sum_lt_one [Countable ι] (S : Finset ι) :
     MeasurableSet {x : ι → ℝ | (∀ i, 0 < x i) ∧ ∑ i ∈ S, x i < 1} := by
@@ -92,41 +103,9 @@ theorem ae_orthantSliceMeasure_pos_and_sum_eq_one (hS : S.Nonempty) :
   simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]
   exact inv_mul_cancel₀ hpos.ne'
 
-private theorem lintegral_Ioo_pow_sub_one {n : ℕ} (hn : 0 < n) :
-    ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ (n - 1)) = (n : ℝ≥0∞)⁻¹ := by
-  rw [setLIntegral_congr Ioo_ae_eq_Ioc, ← ofReal_integral_eq_lintegral_ofReal,
-    ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
-  · rw [← Nat.cast_add_one, Nat.sub_add_cancel hn, one_pow, zero_pow hn.ne', sub_zero, one_div,
-      ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_natCast]
-  · exact (continuous_pow _).integrableOn_Ioc
-  · exact (ae_restrict_mem measurableSet_Ioc).mono fun t ht => pow_nonneg ht.1.le _
-
 section Coordinates
 
 variable [DecidableEq ι]
-
-private theorem sum_piSplitAt_symm {i : ι} (hi : i ∈ S) (s : ℝ) (y : {j // j ≠ i} → ℝ) :
-    ∑ j ∈ S, (MeasurableEquiv.piSplitAt i fun _ => ℝ).symm (s, y) j =
-      s + ∑ j with j.val ∈ S, y j := by
-  rw [← Finset.add_sum_erase _ _ hi]
-  congr 1
-  · simp
-  · refine (Finset.sum_bij (fun j _ => j.val) (fun j hj => ?_) (fun _ _ _ _ => Subtype.ext)
-      (fun j hj => ⟨⟨j, Finset.ne_of_mem_erase hj⟩, by simpa using Finset.mem_of_mem_erase hj, rfl⟩)
-      fun j hj => ?_).symm
-    · exact Finset.mem_erase.mpr ⟨j.property, (Finset.mem_filter.mp hj).2⟩
-    · simp [j.property]
-
-omit [Fintype ι] in
-/-- A point is in the positive orthant if and only if the coordinate split off and the remaining
-ones are positive. -/
-private theorem piSplitAt_symm_pos_iff {i : ι} {s : ℝ} {y : {j // j ≠ i} → ℝ} :
-    (∀ j, 0 < (MeasurableEquiv.piSplitAt i fun _ => ℝ).symm (s, y) j) ↔ 0 < s ∧ ∀ j, 0 < y j := by
-  refine ⟨fun h => ⟨by simpa using h i, fun j => by simpa [j.property] using h j⟩, ?_⟩
-  rintro ⟨hs, hy⟩ j
-  by_cases hj : j = i
-  · simpa [hj] using hs
-  · simpa [hj] using hy ⟨j, hj⟩
 
 /-- The point of the ray through a point of the slice that has coordinate sum `t`. -/
 private theorem piSplitAt_symm_smul (S : Finset ι) (i : ι) (t : ℝ) (y : {j // j ≠ i} → ℝ) :
@@ -134,6 +113,40 @@ private theorem piSplitAt_symm_smul (S : Finset ι) (i : ι) (t : ℝ) (y : {j /
       t • (MeasurableEquiv.piSplitAt i fun _ => ℝ).symm (1 - ∑ j with j.val ∈ S, y j, y) := by
   ext j
   by_cases hj : j = i <;> simp [hj, mul_sub, Finset.mul_sum]
+
+/-- Let `x` be the point with coordinates `y` and `i`-th coordinate `1` minus the sum of the `y j`
+over `S`. Then `t • x` is in the positive orthant if and only if `t` and `y` are positive and that
+sum is less than `1`. -/
+private theorem smul_piSplitAt_symm_pos_iff (S : Finset ι) (i : ι) (t : ℝ)
+    (y : {j // j ≠ i} → ℝ) :
+    (∀ k, 0 < (t • (MeasurableEquiv.piSplitAt i fun _ => ℝ).symm
+      (1 - ∑ j with j.val ∈ S, y j, y)) k) ↔
+      0 < t ∧ (∀ j, 0 < y j) ∧ ∑ j with j.val ∈ S, y j < 1 := by
+  rw [← piSplitAt_symm_smul,
+    MeasurableEquiv.forall_piSplitAt_symm_apply (P := fun _ s => 0 < s)]
+  simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    have hσ : 0 ≤ t * ∑ j with j.val ∈ S, y j :=
+      Finset.mul_sum _ _ t ▸ Finset.sum_nonneg fun j _ => (h₂ j).le
+    have ht : 0 < t := by linarith
+    exact ⟨ht, fun j => pos_of_mul_pos_right (h₂ j) ht.le, by nlinarith⟩
+  · rintro ⟨ht, hy, hσ⟩
+    exact ⟨by nlinarith, fun j => mul_pos ht (hy j)⟩
+
+/-- A function on the positive orthant, extended by zero, in the coordinates of
+`piSplitAt_symm_smul`. -/
+private theorem indicator_orthant_piSplitAt_symm (S : Finset ι) (i : ι) (f : (ι → ℝ) → ℝ≥0∞)
+    (t : ℝ) (y : {j // j ≠ i} → ℝ) :
+    (univ.pi fun _ => Ioi 0).indicator f ((MeasurableEquiv.piSplitAt i fun _ => ℝ).symm
+      (t - ∑ j with j.val ∈ S, (t • y) j, t • y)) =
+      (Ioi (0 : ℝ)).indicator (fun t =>
+        {y : {j // j ≠ i} → ℝ | (∀ j, 0 < y j) ∧ ∑ j with j.val ∈ S, y j < 1}.indicator
+          (fun y => f (t • (MeasurableEquiv.piSplitAt i fun _ => ℝ).symm
+            (1 - ∑ j with j.val ∈ S, y j, y))) y) t := by
+  classical
+  simp only [piSplitAt_symm_smul, indicator_apply, Set.mem_univ_pi, mem_Ioi,
+    smul_piSplitAt_symm_pos_iff, Set.mem_ofPred_eq, ite_and]
 
 /-- The radial decomposition of the positive orthant in the coordinates `y` of the slice other than
 the `i`-th one. -/
@@ -159,26 +172,9 @@ private theorem lintegral_orthant_eq_lintegral_piSplitAt (S : Finset ι) (i : ι
   have hg : Measurable g := hf.indicator hO
   have hcard : Module.finrank ℝ (κ → ℝ) = Fintype.card ι - 1 := by
     simp [κ, Fintype.card_subtype_compl]
-  -- the value of the integrand after the substitution
   have hval (t : ℝ) (y : κ → ℝ) : g (φ (t - σ (t • y), t • y)) =
-      (Ioi (0 : ℝ)).indicator (fun t => D.indicator (fun y => f (t • φ (1 - σ y, y))) y) t := by
-    have hiff : φ (t - σ (t • y), t • y) ∈ univ.pi (fun _ : ι => Ioi (0 : ℝ)) ↔
-        t ∈ Ioi (0 : ℝ) ∧ y ∈ D := by
-      have hσt : σ (t • y) = t * σ y := by simp [σ, Finset.mul_sum]
-      simp only [Set.mem_univ_pi, mem_Ioi, φ, piSplitAt_symm_pos_iff, hσt, D, Set.mem_ofPred_eq,
-        Pi.smul_apply, smul_eq_mul]
-      constructor
-      · rintro ⟨h₁, h₂⟩
-        have hσ : 0 ≤ t * σ y := hσt ▸ Finset.sum_nonneg fun j _ => (h₂ j).le
-        have ht : 0 < t := by linarith
-        exact ⟨ht, fun j => pos_of_mul_pos_right (h₂ j) ht.le, by nlinarith⟩
-      · rintro ⟨ht, hy, hσ⟩
-        exact ⟨by nlinarith, fun j => mul_pos ht (hy j)⟩
-    have hsmul : φ (t - σ (t • y), t • y) = t • φ (1 - σ y, y) := piSplitAt_symm_smul S i t y
-    rw [hsmul] at hiff ⊢
-    by_cases ht : t ∈ Ioi (0 : ℝ) <;> by_cases hy : y ∈ D <;> simp only [ht, hy, and_self,
-      and_true, and_false, iff_true, iff_false] at hiff <;> simp only [g, ht, hy, hiff,
-      indicator_of_mem, indicator_of_notMem, not_false_eq_true]
+      (Ioi (0 : ℝ)).indicator (fun t => D.indicator (fun y => f (t • φ (1 - σ y, y))) y) t :=
+    indicator_orthant_piSplitAt_symm S i f t y
   calc ∫⁻ x in univ.pi fun _ => Ioi 0, f x = ∫⁻ x, g x := (lintegral_indicator hO f).symm
     _ = ∫⁻ p, g (φ p) ∂(volume.prod volume) := (hφ.lintegral_comp hg).symm
     _ = ∫⁻ y, ∫⁻ s, g (φ (s, y)) := lintegral_prod_symm _ (hg.comp hφm).aemeasurable
@@ -229,11 +225,18 @@ theorem orthantSliceMeasure_eq_map {i : ι} (hi : i ∈ S) :
       ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (Fintype.card ι - 1)) *
         C.indicator (fun x => f ((∑ i ∈ S, x i)⁻¹ • x)) (t • ψ y) =
       (Fintype.card ι : ℝ≥0∞)⁻¹ * f (ψ y) := by
-    have hsum : ∑ j ∈ S, ψ y j = 1 := by rw [sum_piSplitAt_symm hi, sub_add_cancel]
-    have hpos : ∀ j, 0 < ψ y j := piSplitAt_symm_pos_iff.mpr ⟨sub_pos.mpr hy.2, hy.1⟩
+    have hsum : ∑ j ∈ S, ψ y j = 1 := by
+      rw [MeasurableEquiv.sum_piSplitAt_symm_apply hi, sub_add_cancel]
+    have hpos : ∀ j, 0 < ψ y j := MeasurableEquiv.forall_piSplitAt_symm_apply
+      (P := fun _ s => 0 < s) |>.mpr ⟨sub_pos.mpr hy.2, hy.1⟩
     have hsum' (t : ℝ) : ∑ j ∈ S, (t • ψ y) j = t := by
       simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, hsum, mul_one]
-    rw [← lintegral_Ioo_pow_sub_one Fintype.card_pos, ← lintegral_mul_const _ (by fun_prop),
+    have hcone : ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ (Fintype.card ι - 1)) =
+        (Fintype.card ι : ℝ≥0∞)⁻¹ := by
+      rw [TauCeti.lintegral_ofReal_pow_Ioo _ zero_le_one, ← Nat.cast_add_one,
+        Nat.sub_add_cancel Fintype.card_pos, one_pow, one_div,
+        ENNReal.ofReal_inv_of_pos (Nat.cast_pos.mpr Fintype.card_pos), ENNReal.ofReal_natCast]
+    rw [← hcone, ← lintegral_mul_const _ (by fun_prop),
       ← Iio_inter_Ioi, ← setLIntegral_indicator measurableSet_Iio]
     refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
     have hmem : t • ψ y ∈ C ↔ t ∈ Iio (1 : ℝ) := by

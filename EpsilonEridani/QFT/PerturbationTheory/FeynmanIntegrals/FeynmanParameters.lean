@@ -8,7 +8,8 @@ module
 public import EpsilonEridani.Mathematics.MeasureTheory.Constructions.OrthantSlice
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.Schwinger
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.FeynmanParameters
-import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
+import EpsilonEridani.Mathematics.Logic.Function.ExtendExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.MvPolynomialZeroLocusExtensions
 
 /-!
 # The Feynman-parameter representation of the Euclidean Feynman integral
@@ -52,21 +53,6 @@ private theorem extend_smul_zero (t : ℝ) (x : E(G) → ℝ) :
     Function.extend Subtype.val (t • x) (0 : β → ℝ) = t • Function.extend Subtype.val x 0 := by
   simpa using Function.extend_smul t Subtype.val x (0 : β → ℝ)
 
-private theorem extend_pos {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) (e : β) (he : e ∈ E(G)) :
-    0 < Function.extend Subtype.val x (0 : β → ℝ) e := by
-  rw [Subtype.val_injective.extend_apply x 0 ⟨e, he⟩]
-  exact hx ⟨e, he⟩
-
-@[fun_prop]
-private theorem measurable_eval_extend (P : MvPolynomial β ℝ) :
-    Measurable fun x : E(G) → ℝ => MvPolynomial.eval (Function.extend Subtype.val x 0) P := by
-  refine (MvPolynomial.measurable_eval P).comp (measurable_pi_iff.mpr fun e => ?_)
-  by_cases he : e ∈ E(G)
-  · simpa only [Subtype.val_injective.extend_apply _ _ (⟨e, he⟩ : E(G))] using
-      measurable_pi_apply (⟨e, he⟩ : E(G))
-  · have hne : ¬ ∃ e' : E(G), e'.val = e := fun ⟨e', h⟩ => he (h ▸ e'.property)
-    simp only [Function.extend_apply' _ _ _ hne, Pi.zero_apply, measurable_const]
-
 variable [Fintype E(G)]
   [NormedAddCommGroup M] [InnerProductSpace ℝ M] [FiniteDimensional ℝ M]
   [MeasurableSpace M] [BorelSpace M] [DecidableEq V(G)] [Fintype L] [Finite V(G)]
@@ -84,7 +70,7 @@ private theorem ofReal_pow_card_mul_weight {t : ℝ} (ht : 0 < t) {x : E(G) → 
         ((∏ e : E(G), ENNReal.ofReal (x e ^ (ν e - 1))) * ENNReal.ofReal
           (MvPolynomial.eval (Function.extend Subtype.val x 0) (symanzikU ℝ G) ^ (-d / 2))) := by
   have hu : 0 < MvPolynomial.eval (Function.extend Subtype.val x 0) (symanzikU ℝ G) :=
-    eval_symanzikU_pos (extend_pos hx)
+    eval_symanzikU_pos (Function.extend_subtypeVal_pos hx)
   have hpow : t ^ (∑ e : E(G), ν e) *
       MvPolynomial.eval (Function.extend Subtype.val (t • x) 0) (symanzikU ℝ G) ^ (-d / 2) =
       t ^ (∑ e : E(G), ν e - G.loopNumber * d / 2) *
@@ -124,7 +110,8 @@ theorem euclideanLIntegral_eq_lintegral_feynmanParameters (hG : G.Connected) (o 
   have hs₀ : 0 < s := sub_pos.mpr hs
   have hum : Measurable u := by fun_prop
   have hfm : Measurable f := by fun_prop
-  have hu {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) : 0 < u x := eval_symanzikU_pos (extend_pos hx)
+  have hu {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) : 0 < u x :=
+    eval_symanzikU_pos (Function.extend_subtypeVal_pos hx)
   have hD : ∀ t : ℝ, 0 < t → ∀ x : E(G) → ℝ, (∀ e, 0 < x e) →
       f (t • x) / u (t • x) = t * (f x / u x) := by
     intro t ht x hx
@@ -191,7 +178,7 @@ theorem euclideanIntegral_eq_integral_feynmanParameters (hG : G.Connected) (o : 
     Finset.prod_pos fun e _ => Real.rpow_pos_of_pos (hx e) _
   have hU {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
       0 < MvPolynomial.eval (Function.extend Subtype.val x 0) (symanzikU ℝ G) :=
-    eval_symanzikU_pos (extend_pos hx)
+    eval_symanzikU_pos (Function.extend_subtypeVal_pos hx)
   by_cases hF : symanzikF G (LinearMap.BilinMap.toQuadraticMap (innerₗ M)) a p m = 0
   · -- The integrand in `ℝ≥0∞` is infinite almost everywhere, and the real integrand is zero.
     have htop : ∀ᵐ x ∂orthantSliceMeasure S, (∏ e : E(G), ENNReal.ofReal (x e ^ (ν e - 1))) *
@@ -209,7 +196,7 @@ theorem euclideanIntegral_eq_integral_feynmanParameters (hG : G.Connected) (o : 
   · have hFpos {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
         0 < MvPolynomial.eval (Function.extend Subtype.val x 0)
           (symanzikF G (LinearMap.BilinMap.toQuadraticMap (innerₗ M)) a p m) :=
-      (eval_symanzikF_pos_iff _ a p m hQ (extend_pos hx)).mpr hF
+      (eval_symanzikF_pos_iff _ a p m hQ (Function.extend_subtypeVal_pos hx)).mpr hF
     rw [integral_eq_lintegral_of_nonneg_ae
       ((ae_orthantSliceMeasure_pos_and_sum_eq_one hS).mono fun x hx => (mul_pos
         (mul_pos (hprod hx.1) (Real.rpow_pos_of_pos (hU hx.1) _))

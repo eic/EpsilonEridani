@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.MeasureTheory.Constructions.OrthantSlic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.LIntegral
-import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Feynman parameters
@@ -112,21 +111,9 @@ theorem prod_ofReal_rpow_neg_eq_lintegral (hS : S.Nonempty) {ν : ι → ℝ} (h
   have hν' : 0 < ∑ i, ν i := Finset.sum_pos (fun i _ => hν i) (hS.mono S.subset_univ)
   have hΓ : ∏ i, ENNReal.ofReal (Real.Gamma (ν i)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ =>
     (ENNReal.ofReal_pos.mpr (Real.Gamma_pos_of_pos (hν i))).ne'
-  have hprod : ∫⁻ x in univ.pi fun _ : ι => Ioi (0 : ℝ),
-      (∏ i, ENNReal.ofReal (x i ^ (ν i - 1))) * ENNReal.ofReal (Real.exp (-∑ i, x i * D i)) =
-        (∏ i, ENNReal.ofReal (Real.Gamma (ν i))) * ∏ i, ENNReal.ofReal (D i) ^ (-ν i) := by
-    rw [← Finset.prod_mul_distrib, volume_pi, Measure.restrict_pi_pi]
-    simp only [← lintegral_rpow_mul_exp_neg_mul_Ioi (hν _)]
-    rw [← TauCeti.lintegral_fintype_prod_eq_prod _ (fun i => by fun_prop),
-      ← Measure.restrict_pi_pi]
-    refine setLIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Ioi) fun x hx => ?_
-    rw [← Finset.sum_neg_distrib, Real.exp_sum,
-      ENNReal.ofReal_prod_of_nonneg fun _ _ => (Real.exp_pos _).le, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun i _ => ?_
-    rw [mul_comm (x i), ENNReal.ofReal_mul (Real.rpow_nonneg (hx i (Set.mem_univ i)).le _)]
   rw [← ENNReal.mul_div_right_comm]
   refine (ENNReal.eq_div_iff hΓ (ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top)).mpr ?_
-  rw [← hprod]
+  rw [← lintegral_orthant_prod_rpow_mul_exp_neg_sum hν]
   exact lintegral_orthant_mul_exp_neg hS hν' (by fun_prop) (by fun_prop)
     (fun t ht x hx => ofReal_pow_card_mul_prod_rpow_sub_one ht hx ν)
     fun t _ x _ => by simp [Finset.mul_sum, mul_assoc]
