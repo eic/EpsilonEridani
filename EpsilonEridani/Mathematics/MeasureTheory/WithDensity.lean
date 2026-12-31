@@ -158,18 +158,12 @@ theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measur
     ((μ.prod ν).map (Equiv.prodComm α β)).withDensity (f ∘ (Equiv.prodComm α β).symm) at h
   simpa only [Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap, Function.comp_def] using h
 
-/-- For a nonnegative real density that is almost-everywhere measurable for the product
-measure and has almost-everywhere integrable slices, the first marginal has density given
-by the Bochner integral over the second coordinate. The second reference measure is s-finite. -/
-theorem fst_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    [SFinite ν] {g : α × β → ℝ} (hg : AEMeasurable g (μ.prod ν))
-    (hg0 : 0 ≤ᵐ[μ.prod ν] g) (hInt : ∀ᵐ x ∂μ, Integrable (fun y => g (x, y)) ν) :
-    ((μ.prod ν).withDensity fun p => ENNReal.ofReal (g p)).fst =
-      μ.withDensity fun x => ENNReal.ofReal (∫ y, g (x, y) ∂ν) := by
-  rw [Measure.fst_withDensity_prod hg.ennreal_ofReal]
-  apply withDensity_congr_ae
-  filter_upwards [hInt, Measure.ae_ae_of_ae_prod hg0] with x hx hx0
-  exact (ofReal_integral_eq_lintegral_ofReal hx hx0).symm
+/-- A jointly measurable product density remains measurable after dividing by the mass of
+each slice in the second coordinate against an s-finite reference measure. -/
+theorem measurable_div_lintegral_slice {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [SFinite ν] {f : α × β → ℝ≥0∞} (hf : Measurable f) :
+    Measurable (fun p : α × β => f p / ∫⁻ y, f (p.1, y) ∂ν) :=
+  hf.div (hf.lintegral_prod_right'.comp measurable_fst)
 
 /-- The signed measure with a non-integrable density is `0`. -/
 theorem withDensityᵥ_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]

@@ -81,3 +81,21 @@ theorem realDensityOn_ae_eq_indicator {ν : Measure α} {s : Set α} (hs : Measu
   · rw [realDensityOn_of_notMem _ _ hxs, indicator_of_notMem hxs]
 
 end MeasureTheory.Measure
+
+namespace EpsilonEridani
+
+open MeasureTheory
+
+/-- The real density of the absolutely continuous part of a restricted measure defines
+a measure dominated by the restriction. -/
+theorem withDensity_ofReal_realDensityOn_le {α : Type*} [MeasurableSpace α]
+    (ν μ : Measure α) (s : Set α) :
+    (μ.withDensity fun x => ENNReal.ofReal (Measure.realDensityOn ν μ s x)) ≤ ν.restrict s := by
+  refine (withDensity_mono (Filter.Eventually.of_forall fun x => ?_)).trans
+    (Measure.withDensity_rnDeriv_le (ν.restrict s) μ)
+  rw [Measure.realDensityOn_def]
+  by_cases hx : x ∈ s
+  · simpa only [indicator_of_mem hx] using ENNReal.ofReal_toReal_le
+  · simp [indicator_of_notMem hx]
+
+end EpsilonEridani
