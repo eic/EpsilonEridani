@@ -61,8 +61,8 @@ that differs from the identity in the limit when its parameter `q` is non-zero.
 * `GTMD.IsCutoffLimit.trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix`: between
   equal states, `Tr(γ·w Φ)` is real and non-negative for every `w` in the closed future light cone.
   For the light-like `w` with `γ·w = γ⁺` this is
-  `GTMD.IsCutoffLimit.trace_gammaPlus_mul_nonneg_of_tendsto_regularQuarkDiracMatrix`. For a
-  space-like `w` positivity does not fix the sign of the trace, by
+  `GTMD.IsCutoffLimit.trace_gammaMatrix_ofLightFront_mul_nonneg_of_tendsto_regularQuarkDiracMatrix`.
+  For a space-like `w` positivity does not fix the sign of the trace, by
   `EpsilonEridani.exists_posSemidef_trace_vectorSpinInsertion_mul_neg_and_pos`.
 
 ## References
@@ -329,7 +329,7 @@ theorem trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite 
 /-- The case of `trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix` with
 `γ·w = γ⁺`, for the light-like vector `w = ofLightFront 0 1 0` along the gauge link:
 `Tr(γ⁺ Φ)` is real and non-negative. Averaged over the target spin, this is `0 ≤ f₁`. -/
-theorem trace_gammaPlus_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite ι]
+theorem trace_gammaMatrix_ofLightFront_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite ι]
     (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
       (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) (α : ι) (x : ℝ)
