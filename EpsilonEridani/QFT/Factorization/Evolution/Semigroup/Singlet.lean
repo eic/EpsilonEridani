@@ -29,7 +29,7 @@ For densities with absolutely convergent plus convolutions the generator acts by
 leading-order matrix of splitting kernels.
 
 The Mellin transforms of the evolved densities are the matrix exponential `exp (τ γ^S(N))` applied
-to those of the initial densities; its closed form is computed in `Evolution/SingletSolution.lean`.
+to those of the initial densities; its closed form is computed in `Evolution/Singlet/Solution.lean`.
 The transforms on the line `Re N = σ` determine the evolved densities, and the inverse Mellin
 transform recovers them where the moment-space solution is integrable along that line. A left
 eigenvector of `γ^S(N)` gives a combination of moments that evolves alone; at `N = 2` this is
