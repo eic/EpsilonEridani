@@ -18,8 +18,8 @@ import Mathlib.Data.Finset.Preimage
 `ProductionFactorization` bounds the difference between a cross section and a finite channel
 pairing jointly in the relative velocity and hard coupling at a fixed process, kinematic point,
 hadron and scale. The matrix elements depend on the reaction but are shared by all its
-kinematic points. Dual evolution on the retained channels preserves the pairing up to the
-contribution of the evolution remainders.
+kinematic points. Full dual evolution preserves the full pairing. At a cutoff, the local
+scale-transfer theorem bounds the leakage into omitted channels and the hard-coupling truncation.
 
 `LocalNRQCDProductionFactorization` specializes the hypothesis to the spin-summed local
 long-distance matrix elements of a graded Hermitian production basis. The channel degree is the
@@ -27,7 +27,7 @@ sum of the two bilinear degrees. The cutoff must lie within the basis's certifie
 and is independent of the two error orders.
 Each retained short-distance coefficient depends on the hard coupling independently of the
 relative velocity. The pairing uses the specified hard-coupling polynomials. The insertion
-projects onto the closed span of the supplied tagged out states. The matrix elements have no
+projects onto the physical outgoing hadron sector. The matrix elements have no
 spin or colour average.
 The represented theory supplies a normalized rotation-invariant vacuum for each process,
 and the contracted operators are invariant under rotations. Parity and singlet charge symmetry
@@ -165,6 +165,65 @@ theorem productionFactorization_iff_of_dual_evolution [DecidableEq ι]
 
 end Factorization
 
+section CutoffEvolution
+
+variable {Process Kinematics State ι : Type*} [DecidableEq ι]
+  {σ : Process → Kinematics → State → ℝ × ℝ → ℝ}
+  {C : Process → Kinematics → ℝ → ℝ × ℝ → ι → ℝ}
+  {M : Process → State → ℝ → ℝ × ℝ → ι → ℝ}
+  {retained full : Finset ι} {p : Process} {q : Kinematics} {H : State} {L L₀ : ℝ} {n k : ℕ}
+
+private theorem productionFactorization_iff_of_dual_evolution_of_subset
+    (hsub : retained ⊆ full) (U V : ℝ × ℝ → Matrix full full ℝ)
+    (hRun : ∀ᶠ x in 𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ),
+      (U x)ᵀ * V x = 1 ∧
+      (fun i : full ↦ C p q L x i) = U x *ᵥ (fun i : full ↦ C p q L₀ x i) ∧
+      (fun i : full ↦ M p H L x i) = V x *ᵥ (fun i : full ↦ M p H L₀ x i) ∧
+      (∀ i j : full, i.val ∈ retained → j.val ∉ retained → U x i j = 0))
+    (hMix : (fun x ↦ ∑ i : full, if i.val ∈ retained then 0 else
+        (U x *ᵥ (fun j : full ↦ if j.val ∈ retained then C p q L₀ x j else 0)) i * M p H L x i)
+        =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1))) :
+    ProductionFactorization σ C M retained p q H L n k ↔
+      ProductionFactorization σ C M retained p q H L₀ n k := by
+  unfold ProductionFactorization
+  simp only [RCLike.re_to_real]
+  refine (Asymptotics.isBigO_congr ?_ .rfl).trans hMix.add_iff_left
+  filter_upwards [hRun] with x ⟨hDual, hC, hM, hTri⟩
+  let c : full → ℝ := fun i ↦ if i.val ∈ retained then C p q L₀ x i else 0
+  have restrict_sum (f : ι → ℝ) :
+      ∑ i : full, (if i.val ∈ retained then f i else 0) = ∑ i ∈ retained, f i := by
+    rw [Finset.sum_coe_sort full (fun i ↦ if i ∈ retained then f i else 0)]
+    rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hsub]
+  have hRetained (i : full) (hi : i.val ∈ retained) : (U x *ᵥ c) i = C p q L x i := by
+    rw [congrFun hC i]
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases hj : j.val ∈ retained
+    · simp [c, hj]
+    · simp [hTri i j hi hj]
+  have hPair : (U x *ᵥ c) ⬝ᵥ (fun i : full ↦ M p H L x i) =
+      c ⬝ᵥ (fun i : full ↦ M p H L₀ x i) := by
+    rw [hM, ← Matrix.vecMul_transpose, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
+      hDual, Matrix.one_mulVec]
+  have hInitial : c ⬝ᵥ (fun i : full ↦ M p H L₀ x i) =
+      ∑ i ∈ retained, C p q L₀ x i * M p H L₀ x i := by
+    simpa only [c, dotProduct, ite_mul, zero_mul] using
+      restrict_sum (fun i ↦ C p q L₀ x i * M p H L₀ x i)
+  have hFinal : (U x *ᵥ c) ⬝ᵥ (fun i : full ↦ M p H L x i) =
+      (∑ i ∈ retained, C p q L x i * M p H L x i) +
+        ∑ i : full, if i.val ∈ retained then 0 else (U x *ᵥ c) i * M p H L x i := by
+    rw [← restrict_sum (fun i ↦ C p q L x i * M p H L x i), ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    by_cases hi : i.val ∈ retained
+    · simp [hi, hRetained i hi]
+    · simp [hi]
+  rw [hFinal, hInitial] at hPair
+  change _ = _ + ∑ i : full, if i.val ∈ retained then 0 else (U x *ᵥ c) i * M p H L x i
+  linarith only [hPair]
+
+end CutoffEvolution
+
 section ConstantGenerator
 
 variable {Process Kinematics State ι : Type*} {σ : Process → Kinematics → State → ℝ × ℝ → ℝ}
@@ -214,6 +273,10 @@ structure ProductionPowerCounting (bilinears : Set ProductionBilinear)
     extends PowerCounting bilinears where
   /-- The physical grading, including for multiplets outside the selected family. -/
   ambientDeg : ProductionBilinear → ℕ × ℕ
+  /-- A nonzero constant rescaling within the same colour and spin preserves the grading. -/
+  ambientDeg_eq_of_smul {J : ℕ} (color : ColorChannel) (K K' : PairMultiplet J)
+      {z : ℂ} (hz : z ≠ 0) (hK : K'.toLinearMap = z • K.toLinearMap) :
+    ambientDeg ⟨color, J, K'⟩ = ambientDeg ⟨color, J, K⟩
   /-- The chosen family inherits the ambient grading. -/
   deg_eq (b : bilinears) : deg b = ambientDeg b.val
   /-- The momentum insertions count toward the velocity degree. -/
@@ -473,8 +536,9 @@ variable {P : ProductionPowerCounting bilinears}
   {Process Kinematics Hadron OutState V A : Type*} {N : ℕ}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   {outState : OutState → V} {contains : Hadron → OutState → Prop}
+  {hadronSector : Hadron → Submodule ℂ V}
   [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
-  (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains)
+  (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains hadronSector)
 
 /-- The Hermitian scalar production operator with the full tagged-hadron insertion. -/
 noncomputable def ScalarProductionChannel.hermitianOperator
@@ -620,34 +684,88 @@ theorem localNRQCDProductionFactorization_iff
         (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
         (basis.truncation d) p q H L n k := Iff.rfl
 
-/-- At fixed cutoff, dual evolution transfers local factorization when the retained coefficient
-expansion conditions are equivalent at both scales and the combined contribution of the
-polynomial and matrix-element evolution remainders obeys the joint error bound. -/
+private theorem productionFactorization_hardCouplingPolynomial_iff
+    {p : Process} {q : Kinematics} {H : Hadron} {L : ℝ} {d n k : ℕ}
+    (hExpansion : ∀ c ∈ basis.truncation d,
+      IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k)
+    (hBounded : ∀ c ∈ basis.truncation d,
+      (fun x ↦ c.val.hermitianMatrixElement out p H L x)
+        =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun _ ↦ (1 : ℝ))) :
+    ProductionFactorization σ (fun p q L x c ↦ hardCouplingPolynomial (a p q L c) k x.2)
+        (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
+        (basis.truncation d) p q H L n k ↔
+      ProductionFactorization σ (fun p q L x c ↦ C p q L x.2 c)
+        (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
+        (basis.truncation d) p q H L n k := by
+  have hSnd : Tendsto Prod.snd (𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ))
+      (𝓝[Set.Ioi 0] (0 : ℝ)) := by
+    rw [show (0 : ℝ × ℝ) = (0, 0) from rfl, nhdsWithin_prod_eq]
+    exact Filter.tendsto_snd
+  have hRemainder : (fun x : ℝ × ℝ ↦ ∑ c ∈ basis.truncation d,
+      (C p q L x.2 c - hardCouplingPolynomial (a p q L c) k x.2) *
+        c.val.hermitianMatrixElement out p H L x)
+      =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.2 ^ (k + 1)) := by
+    refine Asymptotics.IsBigO.fun_sum fun c hc ↦ ?_
+    simpa only [Function.comp_apply, mul_one] using
+      ((hExpansion c hc).comp_tendsto hSnd).mul (hBounded c hc)
+  have hJoint : (fun x : ℝ × ℝ ↦ x.2 ^ (k + 1))
+      =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) := by
+    refine Asymptotics.IsBigOWith.isBigO (c := 1) (Asymptotics.IsBigOWith.of_bound ?_)
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    obtain ⟨hv, hα⟩ : 0 < x.1 ∧ 0 < x.2 := hx
+    rw [one_mul, Real.norm_of_nonneg (pow_nonneg hα.le _), Real.norm_of_nonneg (by positivity)]
+    exact le_add_of_nonneg_left (pow_nonneg hv.le _)
+  unfold ProductionFactorization
+  simp only [RCLike.re_to_real]
+  refine (Asymptotics.isBigO_congr ?_ .rfl).trans (hRemainder.trans hJoint).add_iff_left
+  exact Eventually.of_forall fun x ↦ by
+    simp only [sub_mul, Finset.sum_sub_distrib]
+    ring
+
+/-- Dual evolution of the full coefficients and matrix elements transfers the order-`k`
+local hypothesis. The coefficient evolution is block lower triangular at the cutoff.
+The mixing bound controls the omitted contribution generated by evolving the retained
+coefficients alone from `L₀`. Bounded retained matrix elements turn the hard-coupling
+expansion errors into bounds on the polynomial prediction at both scales. -/
 theorem LocalNRQCDProductionFactorization.iff_of_dual_evolution
     [DecidableEq basis.channels] {p : Process} {q : Kinematics} {H : Hadron}
-    {L L₀ : ℝ} {d n k : ℕ}
-    (U V : ℝ × ℝ → Matrix (basis.truncation d) (basis.truncation d) ℝ)
-    (δC δM : ℝ × ℝ → basis.truncation d → ℝ)
+    {L L₀ : ℝ} {d dFull n k : ℕ} (hd : d ≤ dFull)
+    (U V : ℝ × ℝ → Matrix (basis.truncation dFull) (basis.truncation dFull) ℝ)
     (hRun : ∀ᶠ x in 𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ),
       (U x)ᵀ * V x = 1 ∧
-      (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L i) k x.2) =
-        U x *ᵥ (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L₀ i) k x.2) + δC x ∧
-      (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L x) =
-        V x *ᵥ (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L₀ x) + δM x)
-    (hError : (fun x ↦
-        δC x ⬝ᵥ (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L x) +
-          (U x *ᵥ (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L₀ i) k x.2)) ⬝ᵥ δM x)
+      (fun i : basis.truncation dFull ↦ C p q L x.2 i) =
+        U x *ᵥ (fun i : basis.truncation dFull ↦ C p q L₀ x.2 i) ∧
+      (fun i : basis.truncation dFull ↦ i.val.val.hermitianMatrixElement out p H L x) =
+        V x *ᵥ (fun i : basis.truncation dFull ↦ i.val.val.hermitianMatrixElement out p H L₀ x) ∧
+      (∀ i j : basis.truncation dFull, i.val ∈ basis.truncation d →
+        j.val ∉ basis.truncation d → U x i j = 0))
+    (hMix : (fun x ↦ ∑ i : basis.truncation dFull, if i.val ∈ basis.truncation d then 0 else
+        (U x *ᵥ (fun j : basis.truncation dFull ↦
+          if j.val ∈ basis.truncation d then C p q L₀ x.2 j else 0)) i *
+          i.val.val.hermitianMatrixElement out p H L x)
         =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)))
+    (hBounded : ∀ l ∈ ({L, L₀} : Set ℝ), ∀ c ∈ basis.truncation d,
+      (fun x ↦ c.val.hermitianMatrixElement out p H l x)
+        =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun _ ↦ (1 : ℝ)))
     (hExpansion :
       (∀ c ∈ basis.truncation d,
         IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ↔
       (∀ c ∈ basis.truncation d,
         IsHardCouplingExpansion (fun α ↦ C p q L₀ α c) (a p q L₀ c) k)) :
     LocalNRQCDProductionFactorization out basis σ C a p q H L d n k ↔
-      LocalNRQCDProductionFactorization out basis σ C a p q H L₀ d n k :=
-  and_congr Iff.rfl (and_congr hExpansion
-    (productionFactorization_iff_of_dual_evolution_with_remainders U V δC δM hRun
-      (by simpa only [RCLike.re_to_real] using hError)))
+      LocalNRQCDProductionFactorization out basis σ C a p q H L₀ d n k := by
+  unfold LocalNRQCDProductionFactorization
+  rw [← hExpansion]
+  refine and_congr_right fun _ ↦ and_congr_right fun h ↦ ?_
+  have hTransfer := productionFactorization_iff_of_dual_evolution_of_subset
+    (σ := σ) (C := fun p q l x c ↦ C p q l x.2 c)
+    (M := fun p H l x c ↦ c.val.hermitianMatrixElement out p H l x)
+    (p := p) (q := q) (H := H) (L := L) (L₀ := L₀) (n := n) (k := k)
+    (basis.truncation_mono hd) U V hRun hMix
+  exact (productionFactorization_hardCouplingPolynomial_iff out basis σ C a
+    (n := n) h (hBounded L (by simp))).trans
+      (hTransfer.trans (productionFactorization_hardCouplingPolynomial_iff out basis σ C a
+        (n := n) (hExpansion.mp h) (hBounded L₀ (by simp))).symm)
 
 /-- If parity and charge conjugation preserve the tagged insertion and the vacuum and the
 monomial bilinears obey the stated transformation laws, the finite sum may be restricted to

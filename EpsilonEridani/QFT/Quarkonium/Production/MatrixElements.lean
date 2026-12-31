@@ -34,10 +34,11 @@ algebra of field operators, and `P_H` as a nonnegative element `P` of that algeb
 constraints use nothing else about the vacuum, the fields or the hadron, so they hold in both
 colour channels and for kernels with any number of relative momenta.
 
-`TaggedHadronProjection` represents the insertion onto the closed span of the supplied outgoing
-states with the hadron tag. `NRQCDProductionRepresentation` adds the fields, spatial rotations and
-a normalized rotation-invariant vacuum for each process. Its `vacuumExpectation` supplies the
-positive functional used to evaluate long-distance matrix elements.
+`TaggedHadronProjection` represents the insertion onto the physical outgoing hadron sector.
+The outgoing vectors with the hadron tag must span this sector densely.
+`NRQCDProductionRepresentation` adds the fields, spatial rotations and a normalized
+rotation-invariant vacuum for each process. Its `vacuumExpectation` supplies the positive
+functional used to evaluate long-distance matrix elements.
 
 ## Normalization
 
@@ -88,20 +89,23 @@ namespace EpsilonEridani.QFT.Quarkonium
 
 /-- The insertion in the field algebra for each inclusive tagged-hadron sector.
 `outState` gives the outgoing state vectors, and `contains H s` identifies states containing
-the observed hadron `H`. The insertion projects onto the closed span of the tagged vectors
-in the supplied outgoing family. -/
+the observed hadron `H`. The tagged vectors must span the independently specified physical
+sector `hadronSector H` densely, and the insertion projects onto that sector. -/
 structure TaggedHadronProjection {Hadron OutState V : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     (A : Type*) [Ring A] [Algebra ℂ A] [StarRing A]
-    (outState : OutState → V) (contains : Hadron → OutState → Prop) where
+    (outState : OutState → V) (contains : Hadron → OutState → Prop)
+    (hadronSector : Hadron → Submodule ℂ V) where
   /-- The action of the field algebra on the outgoing Hilbert space. -/
   representation : A →⋆ₐ[ℂ] (V →L[ℂ] V)
   /-- The projection operator in the field algebra for each hadron tag. -/
   insertion : Hadron → {a : A // IsStarProjection a}
-  /-- The range is the closed span of the supplied tagged out states. -/
+  /-- The projection has the physical outgoing hadron sector as its range. -/
   range_eq (H : Hadron) :
-    LinearMap.range (representation (insertion H).val).toLinearMap =
-      (Submodule.span ℂ (outState '' {s | contains H s})).topologicalClosure
+    LinearMap.range (representation (insertion H).val).toLinearMap = hadronSector H
+  /-- The supplied tagged vectors span the full physical outgoing sector densely. -/
+  span_eq (H : Hadron) :
+    (Submodule.span ℂ (outState '' {s | contains H s})).topologicalClosure = hadronSector H
   /-- The projection removes each outgoing state without the tag. -/
   annihilates_untagged (H : Hadron) (s : OutState) (hs : ¬ contains H s) :
     representation (insertion H).val (outState s) = 0
@@ -111,13 +115,14 @@ theorem TaggedHadronProjection.fixes_tagged {Hadron OutState V A : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [Ring A] [Algebra ℂ A] [StarRing A]
     {outState : OutState → V} {contains : Hadron → OutState → Prop}
-    (out : TaggedHadronProjection A outState contains) (H : Hadron) (s : OutState)
+    {hadronSector : Hadron → Submodule ℂ V}
+    (out : TaggedHadronProjection A outState contains hadronSector) (H : Hadron) (s : OutState)
     (hs : contains H s) :
     out.representation (out.insertion H).val (outState s) = outState s := by
   have hp := ContinuousLinearMap.isIdempotentElem_toLinearMap_iff.mpr
     ((out.insertion H).property.isIdempotentElem.map out.representation)
   apply (LinearMap.IsIdempotentElem.mem_range_iff hp).mp
-  rw [out.range_eq]
+  rw [out.range_eq, ← out.span_eq]
   exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨s, hs, rfl⟩)
 
 /-- An NRQCD field representation with a normalized vacuum for each process, the inclusive
@@ -127,7 +132,8 @@ structure NRQCDProductionRepresentation (Process : Type*) {Hadron OutState V A :
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [Ring A] [Algebra ℂ A] [StarRing A] {N : ℕ}
     (outState : OutState → V) (contains : Hadron → OutState → Prop)
-    extends TaggedHadronProjection A outState contains where
+    (hadronSector : Hadron → Submodule ℂ V)
+    extends TaggedHadronProjection A outState contains hadronSector where
   /-- The vacuum supplied by the represented theory for each process. -/
   vacuum : Process → V
   /-- The vacuum vector has unit norm. -/
@@ -168,11 +174,12 @@ variable {Process Hadron OutState V A : Type*} {N : ℕ}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   {outState : OutState → V} {contains : Hadron → OutState → Prop}
+  {hadronSector : Hadron → Submodule ℂ V}
 
 /-- Contracting matching magnetic components of two spin-`J` bilinears with the full
 hadron insertion yields a rotation-invariant represented operator. -/
 theorem NRQCDProductionRepresentation.rotation_kernelProduction
-    (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains)
+    (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains hadronSector)
     (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (H : Hadron) (L : ℝ) (x : ℝ × ℝ)
     (c : ColorChannel) {J : ℕ} (K K' : PairMultiplet J) :
     Unitary.conjStarAlgAut ℂ _ (out.rotation g)
@@ -196,7 +203,8 @@ variable {Process Hadron OutState V A : Type*} {N : ℕ}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [Ring A] [Algebra ℂ A] [StarRing A] [PartialOrder A] [StarOrderedRing A]
   {outState : OutState → V} {contains : Hadron → OutState → Prop}
-  (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains)
+  {hadronSector : Hadron → Submodule ℂ V}
+  (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains hadronSector)
 
 /-- The vector expectation of the normalized vacuum of the represented theory. -/
 noncomputable def NRQCDProductionRepresentation.vacuumExpectation (p : Process) : A →ₚ[ℂ] ℂ :=
