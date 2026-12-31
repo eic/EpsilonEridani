@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
-# Rotation of the complex slit plane
+# Rotation and translation of the complex slit plane
 
-Multiplication by `-I` takes the complement of the closed negative imaginary axis into the
-complex slit plane. Points off that axis stay nonzero under nonnegative imaginary shifts.
+A real number minus a non-real number lies in the slit plane. Multiplication by `-I` takes the
+complement of the closed negative imaginary axis into the complex slit plane. Points off that axis
+stay nonzero under nonnegative imaginary shifts.
 -/
 
 public section
@@ -20,6 +21,11 @@ public section
 open Complex
 
 namespace EpsilonEridani
+
+/-- A real number minus a non-real number lies in the slit plane. -/
+theorem ofReal_sub_mem_slitPlane_of_im_ne_zero (a : ℝ) {s : ℂ} (hs : s.im ≠ 0) :
+    (a : ℂ) - s ∈ slitPlane :=
+  mem_slitPlane_iff.2 (.inr (by simpa using hs))
 
 /-- Multiplication by `-I` places `w` in the slit plane exactly when `w` lies off the closed
 negative imaginary axis. -/
