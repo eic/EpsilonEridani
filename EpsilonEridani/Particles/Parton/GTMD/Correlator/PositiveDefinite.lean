@@ -239,7 +239,7 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
           lightFrontFourier (x * plusComponent p) kT fun z => F z (α, i) (β, j))) := by
   have hsum (Λ : ℝ) := regularQuarkCorrelator_eq_sum_single W ρ ψ A f L Λ (v α) (v β)
     (h.integrable Λ α β) x kT
-  simp only [regularQuarkCorrelator_forward] at hsum ⊢
+  simp only [regularQuarkCorrelator_forward, quarkCorrelatorFourier_def] at hsum ⊢
   simp only [hsum, mul_left_comm _ (16 * (Real.pi : ℂ) ^ 3)⁻¹, ← Finset.mul_sum]
   exact (tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
     (h.tendsto_lightFrontFourier (α, i) (β, j) _ kT).const_mul _).const_mul _
@@ -262,7 +262,8 @@ theorem posSemidef_of_tendsto_regularQuarkSpinMatrix [Finite ι]
       Matrix.of fun a b => lightFrontFourier (x * plusComponent p) kT fun z => F z a b := by
     ext a b
     refine tendsto_nhds_unique (hΦ a b) ?_
-    simp only [regularQuarkSpinMatrix_apply, regularQuarkCorrelator_forward, Matrix.smul_apply,
+    simp only [regularQuarkSpinMatrix_apply, regularQuarkCorrelator_forward,
+      quarkCorrelatorFourier_def, Matrix.smul_apply,
       Matrix.of_apply, Complex.real_smul]
     convert (h.tendsto_lightFrontFourier a b (x * plusComponent p) kT).const_mul
       (((8 * Real.pi ^ 3)⁻¹ : ℝ) : ℂ) using 2 with Λ

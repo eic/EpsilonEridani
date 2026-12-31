@@ -8,12 +8,11 @@ module
 public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
-public import EpsilonEridani.Mathematics.Calculus.Divergence
+public import Physlib.Mathematics.Calculus.Divergence
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
-import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
 import EpsilonEridani.Particles.Parton.TMD.GaugeLink.SeparableIntegral
 import EpsilonEridani.Relativity.LightConeBasis
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -45,7 +44,7 @@ imposes no spectral condition, so its momentum distribution is not supported in 
 ## Main results
 
 * `GTMD.SpectatorModel.divergence_gaugePotential`: the model satisfies the Lorenz condition.
-* `GTMD.SpectatorModel.gaugeLink_apply_eq_exp_integral`: the straight link is its Wilson phase.
+* `GTMD.SpectatorModel.gaugeLink_apply_eq_exp_neg_integral`: the straight link is its Wilson phase.
 * `GTMD.SpectatorModel.isNullPlaneCovariant`,
   `GTMD.SpectatorModel.isAsymptoticallyFlat_stapleFuture`,
   `GTMD.SpectatorModel.isCutoffLimit_stapleFuture`: the three hypotheses.
@@ -72,38 +71,39 @@ open scoped InnerProductSpace ComplexConjugate
 /-- The light-cone profile `t / √(1 + t²)` of the gauge potential, which tends to `±1` at `±∞`. -/
 private def potential (t : ℝ) : ℝ := t / √(1 + t ^ 2)
 
-/-- The raised four-potential for a spectator at `s`. Its contraction with `w` is
+/-- The raised four-potential centred at the spectator's longitudinal position `sMinus`.
+Its contraction with `w` is
 `φ(z⁻ - s⁻) q · w_T`, where `φ(t) = t / √(1 + t²)`. -/
-def gaugePotential (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) : Lorentz.Vector :=
-  potential (minusComponent z - s.1) • ofLightFront 0 0 (-q)
+def gaugePotential (q : Transverse) (sMinus : ℝ) (z : Lorentz.Vector) : Lorentz.Vector :=
+  potential (minusComponent z - sMinus) • ofLightFront 0 0 (-q)
 
-theorem gaugePotential_def (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) :
-    gaugePotential q s z =
-      ((minusComponent z - s.1) / √(1 + (minusComponent z - s.1) ^ 2)) •
+theorem gaugePotential_def (q : Transverse) (sMinus : ℝ) (z : Lorentz.Vector) :
+    gaugePotential q sMinus z =
+      ((minusComponent z - sMinus) / √(1 + (minusComponent z - sMinus) ^ 2)) •
         ofLightFront 0 0 (-q) := (rfl)
 
 /-- Contracting the raised potential with `w` pairs its transverse direction with `w_T`. -/
 @[simp]
-theorem minkowskiProduct_gaugePotential (q : Transverse) (s : ℝ × Transverse)
+theorem minkowskiProduct_gaugePotential (q : Transverse) (sMinus : ℝ)
     (z w : Lorentz.Vector) :
-    minkowskiProduct (gaugePotential q s z) w =
-      ((minusComponent z - s.1) / √(1 + (minusComponent z - s.1) ^ 2)) *
+    minkowskiProduct (gaugePotential q sMinus z) w =
+      ((minusComponent z - sMinus) / √(1 + (minusComponent z - sMinus) ^ 2)) *
         ⟪q, transversePart w⟫_ℝ := by
   rw [gaugePotential_def, minkowskiProduct_symm, map_smul, minkowskiProduct_symm]
   simp
 
 /-- The model potential satisfies the Lorenz condition. Its scalar profile is constant along the
-transverse direction of the raised potential. -/
+transverse direction of the raised potential, so `TauCeti.trace_fderiv_smul_const` gives zero. -/
 @[simp]
-theorem divergence_gaugePotential (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) :
-    divergence ℝ (gaugePotential q s) z = 0 := by
+theorem divergence_gaugePotential (q : Transverse) (sMinus : ℝ) (z : Lorentz.Vector) :
+    divergence ℝ (gaugePotential q sMinus) z = 0 := by
   let f := minkowskiProduct (minkowskiAxis (2 : Fin 3)).nPlus
   have hf (w : Lorentz.Vector) : f w = minusComponent w := by simp [f]
-  have h := (differentiable_div_sqrt_one_add_sq (f z - s.1)).hasFDerivAt.comp z
-    ((f.hasFDerivAt (x := z)).sub_const s.1)
+  have h := (differentiable_div_sqrt_one_add_sq (f z - sMinus)).hasFDerivAt.comp z
+    ((f.hasFDerivAt (x := z)).sub_const sMinus)
   simp only [Function.comp_def, hf] at h
   unfold gaugePotential potential
-  rw [divergence_smul_const_of_hasFDerivAt h]
+  rw [divergence, TauCeti.trace_fderiv_smul_const h.differentiableAt, h.fderiv]
   simp [hf]
 
 /-- The link of the potential centred at the light-cone position `s`. The divided difference of
@@ -163,19 +163,26 @@ theorem isAxialGauge_gaugeLink (q : Transverse) {n : Lorentz.Vector}
   rw [TMD.GaugeLink.isAxialGauge_iff]
   intro a t
   ext1 s
-  rw [gaugeLink_apply, ← ofSeparable_eq]
+  rw [one_apply, gaugeLink_apply, ← ofSeparable_eq]
   exact TMD.GaugeLink.isAxialGauge_iff.mp
     (TMD.GaugeLink.isAxialGauge_ofSeparable _ _ (g := transverseForm q) (by simpa using hn)) a t
 
+/-- With the transverse parameter zero the spectator link is the identity. -/
+@[simp]
+theorem gaugeLink_zero_apply (a b : Lorentz.Vector) : gaugeLink 0 a b = 1 := by
+  ext s
+  simp
+
 /-- The straight link is the Abelian Wilson phase of `gaugePotential` along the segment. -/
-theorem gaugeLink_apply_eq_exp_integral (q : Transverse) (a b : Lorentz.Vector)
+theorem gaugeLink_apply_eq_exp_neg_integral (q : Transverse) (a b : Lorentz.Vector)
     (s : ℝ × Transverse) :
     gaugeLink q a b s = Circle.exp (-(∫ t in (0 : ℝ)..1,
-      minkowskiProduct (gaugePotential q s (a + t • (b - a))) (b - a))) := by
-  rw [gaugeLink_apply, ← ofSeparable_eq, TMD.GaugeLink.ofSeparable_apply_eq_exp_integral]
+      minkowskiProduct (gaugePotential q s.1 (a + t • (b - a))) (b - a))) := by
+  rw [gaugeLink_apply, ← ofSeparable_eq, TMD.GaugeLink.ofSeparable_apply_eq_exp_neg_integral]
   · simp only [minkowskiProduct_gaugePotential, minkowskiAxis_two_minus_eq_minusComponent,
       transverseForm_apply, potential, mul_comm]
-  · exact fun t => (Real.hasDerivAt_sqrt_one_add_sq (t - s.1)).comp_sub_const t s.1
+  · fun_prop
+  · exact fun t _ => (Real.hasDerivAt_sqrt_one_add_sq (t - s.1)).comp_sub_const t s.1
   · exact (differentiable_div_sqrt_one_add_sq.continuous.comp
       (continuous_id.sub continuous_const)).intervalIntegrable _ _
 
@@ -478,13 +485,45 @@ private theorem tendsto_stapleLink (q : Transverse) (z s : ℝ × Transverse) :
   rwa [transversePart_sub, transversePart_ofLightFront, transversePart_ofLightFront,
     show (2 : ℝ)⁻¹ • z.2 - -((2 : ℝ)⁻¹ • z.2) = z.2 by module] at h
 
-private theorem quarkLightFrontProfile_eq [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
-    (u : ι × Fin 4 → E) (f : Unit) (Λ : ℝ) (a b : ι × Fin 4) (z : ℝ × Transverse) :
-    quarkLightFrontProfile (gaugeLink q) phaseMul (quarkField p u) E[a.2,b.2] f
-        TMD.LinkPath.stapleFuture Λ (targetState p a.1) (targetState p b.1) z =
+/-- The staple with both far endpoints at minus coordinate `Λ`. On the light front, its first
+and last legs run along the minus direction and its far segment is purely transverse. -/
+def transverseStaplePath (Λ : ℝ) (a b : Lorentz.Vector) : List Lorentz.Vector :=
+  [a, a + (Λ - minusComponent a) • ofLightFront 0 1 0,
+    b + (Λ - minusComponent b) • ofLightFront 0 1 0, b]
+
+private theorem atCutoff (Λ t : ℝ) (kT : Transverse) :
+    ofLightFront 0 t kT + (Λ - t) • ofLightFront 0 1 0 = ofLightFront 0 Λ kT := by
+  apply ext_lightFront <;> simp [plusComponent_smul, minusComponent_smul, transversePart_smul]
+
+private theorem pathLink_transverseStaplePath (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) :
+    (gaugeLink q).pathLink (transverseStaplePath Λ
+        (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
+        (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))) = stapleLink q Λ (0, z.2) := by
+  have hAxial := isAxialGauge_gaugeLink q (n := ofLightFront 0 1 0) (by simp)
+  have hLeg (t : ℝ) (kT : Transverse) :
+      gaugeLink q (ofLightFront 0 t kT) (ofLightFront 0 Λ kT) = 1 := by
+    rw [← atCutoff Λ t kT]
+    exact TMD.GaugeLink.isAxialGauge_iff.mp hAxial _ _
+  rw [stapleLink_def, TMD.LinkPath.cutoffPath_stapleFuture,
+    hAxial.pathLink_staplePath_sub_eq_transverseLink, TMD.GaugeLink.transverseLink_def]
+  simp only [transverseStaplePath, minusComponent_ofLightFront, atCutoff,
+    TMD.GaugeLink.pathLink_cons_cons, TMD.GaugeLink.pathLink_singleton, mul_one]
+  rw [TMD.GaugeLink.apply_swap_eq_inv _ (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)),
+    hLeg, hLeg, inv_one, mul_one, one_mul]
+  simp only [zero_div, neg_zero, ← atCutoff Λ 0, sub_zero]
+  abel_nf
+
+private theorem quarkLightFrontProfileOfLink_eq [DecidableEq ι] (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (f : Unit)
+    (link : Lorentz.Vector → Lorentz.Vector → C(ℝ × Transverse, Circle))
+    (a b : ι × Fin 4) (z : ℝ × Transverse) :
+    let U := link (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
+      (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))
+    quarkLightFrontProfileOfLink phaseMul (quarkField p u) E[a.2,b.2] f link
+      (targetState p a.1).val (targetState p b.1).val z =
       Complex.exp (-(↑(plusComponent p * z.1 - ⟪transversePart p, z.2⟫_ℝ) * Complex.I)) *
-        (prodGaussian 2⁻¹ z * (∫ s, (stapleLink q Λ z s : ℂ) * prodGaussian 2 s) *
-          ⟪u a, u b⟫_ℂ) := by
+        (prodGaussian 2⁻¹ z * (∫ s, (U s : ℂ) * prodGaussian 2 s) * ⟪u a, u b⟫_ℂ) := by
+  dsimp only
   have h1 : (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2))) =
       -(ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) := ofLightFront_zero_left_neg _ _
   have hp : ⟪p, ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)⟫ₘ =
@@ -492,20 +531,33 @@ private theorem quarkLightFrontProfile_eq [DecidableEq ι] (q : Transverse) (p :
     rw [minkowskiProduct_symm, minkowskiProduct_ofLightFront_left, real_inner_smul_left,
       real_inner_comm]
     ring
-  rw [quarkLightFrontProfile_single, val_targetState, val_targetState, quarkField_single_coord,
-    quarkField_single_coord, map_smul, inner_smul_left, inner_smul_right]
+  simp only [quarkLightFrontProfileOfLink_def, GPD.quarkBilocalOfLink_eq_sum,
+    LinearMap.toMatrix_toLin, Matrix.single_apply, ite_and, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  rw [val_targetState, val_targetState, quarkField_single_coord, quarkField_single_coord,
+    map_smul, inner_smul_left, inner_smul_right]
   have hz : ((z.1 / 2, (2 : ℝ)⁻¹ • z.2) : ℝ × Transverse) = (2⁻¹ : ℝ) • z :=
     Prod.ext (div_eq_inv_mul _ _) rfl
   have hz' : ((-(z.1 / 2), -((2 : ℝ)⁻¹ • z.2)) : ℝ × Transverse) = -((2⁻¹ : ℝ) • z) := by
     rw [← hz, Prod.neg_mk]
   simp only [minusComponent_ofLightFront, transversePart_ofLightFront, hz, hz']
-  rw [← mul_assoc, ← stapleLink_def, inner_packet]
+  rw [← mul_assoc, inner_packet]
   refine congrArg (· * _) ?_
   rw [h1, map_neg, hp, ← Complex.exp_conj, ← Complex.exp_add]
   congr 1
   simp only [map_neg, map_mul, Complex.conj_ofReal, Complex.conj_I]
   push_cast
   ring
+
+private theorem quarkLightFrontProfile_eq [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (f : Unit) (Λ : ℝ) (a b : ι × Fin 4) (z : ℝ × Transverse) :
+    quarkLightFrontProfile (gaugeLink q) phaseMul (quarkField p u) E[a.2,b.2] f
+        TMD.LinkPath.stapleFuture Λ (targetState p a.1) (targetState p b.1) z =
+      Complex.exp (-(↑(plusComponent p * z.1 - ⟪transversePart p, z.2⟫_ℝ) * Complex.I)) *
+        (prodGaussian 2⁻¹ z * (∫ s, (stapleLink q Λ z s : ℂ) * prodGaussian 2 s) *
+          ⟪u a, u b⟫_ℂ) := by
+  rw [quarkLightFrontProfile_eq_ofLink]
+  exact quarkLightFrontProfileOfLink_eq p u f _ a b z
 
 /-- The light-front profiles of the model with the legs of the staple at light-cone infinity. The
 factor `exp(-i q · z_T)` is the phase of the staple. -/
@@ -538,14 +590,13 @@ private theorem norm_integral_le (w : C(ℝ × Transverse, Circle)) :
   norm_integral_le_of_norm_le (integrable_prodGaussian two_pos)
     (ae_of_all _ (norm_phase_mul_prodGaussian_le w))
 
-private theorem norm_profile_le [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
-    (u : ι × Fin 4 → E) (f : Unit) (Λ : ℝ) (a b : ι × Fin 4) (z : ℝ × Transverse) :
-    ‖quarkLightFrontProfile (gaugeLink q) phaseMul (quarkField p u) E[a.2,b.2] f
-        TMD.LinkPath.stapleFuture Λ (targetState p a.1) (targetState p b.1) z‖ ≤
+private theorem norm_stapleProfile_le (p : Lorentz.Vector) (u : ι × Fin 4 → E)
+    (a b : ι × Fin 4) (z : ℝ × Transverse) (U : C(ℝ × Transverse, Circle)) :
+    ‖Complex.exp (-(↑(plusComponent p * z.1 - ⟪transversePart p, z.2⟫_ℝ) * Complex.I)) *
+        (prodGaussian 2⁻¹ z * (∫ s, (U s : ℂ) * prodGaussian 2 s) * ⟪u a, u b⟫_ℂ)‖ ≤
       prodGaussian 2⁻¹ z * ((∫ s : ℝ × Transverse, prodGaussian 2 s) * (∑ c, ‖u c‖) ^ 2) := by
-  rw [quarkLightFrontProfile_eq, ← neg_mul, ← Complex.ofReal_neg, norm_mul,
-    Complex.norm_exp_ofReal_mul_I, one_mul, norm_mul, norm_mul, Complex.norm_real,
-    Real.norm_of_nonneg (prodGaussian_nonneg _ _), mul_assoc]
+  rw [← neg_mul, ← Complex.ofReal_neg, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul,
+    norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (prodGaussian_nonneg _ _), mul_assoc]
   have hu (c) : ‖u c‖ ≤ ∑ c, ‖u c‖ :=
     Finset.single_le_sum (f := fun c => ‖u c‖) (fun _ _ => norm_nonneg _) (Finset.mem_univ c)
   refine mul_le_mul_of_nonneg_left (mul_le_mul (norm_integral_le _) ?_ (norm_nonneg _)
@@ -553,6 +604,25 @@ private theorem norm_profile_le [DecidableEq ι] (q : Transverse) (p : Lorentz.V
   rw [sq]
   exact (norm_inner_le_norm _ _).trans (mul_le_mul (hu a) (hu b) (norm_nonneg _)
     (Finset.sum_nonneg fun _ _ => norm_nonneg _))
+
+private theorem norm_profile_le [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (f : Unit) (Λ : ℝ) (a b : ι × Fin 4) (z : ℝ × Transverse) :
+    ‖quarkLightFrontProfile (gaugeLink q) phaseMul (quarkField p u) E[a.2,b.2] f
+        TMD.LinkPath.stapleFuture Λ (targetState p a.1) (targetState p b.1) z‖ ≤
+      prodGaussian 2⁻¹ z * ((∫ s : ℝ × Transverse, prodGaussian 2 s) * (∑ c, ‖u c‖) ^ 2) := by
+  rw [quarkLightFrontProfile_eq]
+  exact norm_stapleProfile_le p u a b z _
+
+private theorem tendsto_integral_stapleLink (q : Transverse) (z : ℝ × Transverse) :
+    Tendsto (fun Λ => ∫ s, (stapleLink q Λ z s : ℂ) * prodGaussian 2 s) atTop
+      (𝓝 ((Circle.exp (-⟪q, z.2⟫_ℝ) : ℂ) * (Real.pi / 2 : ℂ) ^ (3 / 2 : ℂ))) := by
+  rw [← integral_prodGaussian_two, ← integral_const_mul]
+  refine tendsto_integral_filter_of_dominated_convergence (prodGaussian 2)
+    (Eventually.of_forall fun Λ => aestronglyMeasurable_phase_mul_prodGaussian _)
+    (Eventually.of_forall fun Λ => ae_of_all _ (norm_phase_mul_prodGaussian_le _))
+    (integrable_prodGaussian two_pos) (ae_of_all _ fun s => ?_)
+  exact (((by fun_prop : Continuous ((↑) : Circle → ℂ)).tendsto _).comp
+    (tendsto_stapleLink q z s)).mul_const _
 
 private theorem continuous_integral_stapleLink (q : Transverse) (Λ : ℝ) :
     Continuous fun z => ∫ s, (stapleLink q Λ z s : ℂ) * prodGaussian 2 s := by
@@ -581,14 +651,7 @@ theorem isCutoffLimit_stapleFuture [DecidableEq ι] (q : Transverse) (p : Lorent
     exact (by fun_prop : Continuous _).aestronglyMeasurable
   tendsto a b z := by
     simp only [quarkLightFrontProfile_eq, limitProfile, Matrix.of_apply]
-    refine ((Tendsto.const_mul _ ?_).mul_const _).const_mul _
-    rw [← integral_prodGaussian_two, ← integral_const_mul]
-    refine tendsto_integral_filter_of_dominated_convergence (prodGaussian 2)
-      (Eventually.of_forall fun Λ => aestronglyMeasurable_phase_mul_prodGaussian _)
-      (Eventually.of_forall fun Λ => ae_of_all _ (norm_phase_mul_prodGaussian_le _))
-      (integrable_prodGaussian two_pos) (ae_of_all _ fun s => ?_)
-    exact (((by fun_prop : Continuous ((↑) : Circle → ℂ)).tendsto _).comp
-      (tendsto_stapleLink q z s)).mul_const _
+    exact ((Tendsto.const_mul _ (tendsto_integral_stapleLink q z)).mul_const _).const_mul _
   dominated := ⟨_, (integrable_prodGaussian (inv_pos.2 two_pos)).mul_const _,
     Eventually.of_forall fun Λ a b => ae_of_all _ (norm_profile_le q p u f Λ a b)⟩
   continuousAt_zero a b := by
@@ -689,18 +752,113 @@ theorem tendsto_correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector
   simp only [lightFrontFourier_limitProfile] at h
   simpa only [correlator_def] using h
 
-local notation "diagonalInsertion" i =>
-  Matrix.toLin chiralBasis chiralBasis (Matrix.single i i (1 : ℂ))
-
 /-- As the cutoff tends to infinity, the real part for chiral index `i` and equal bra and ket
 target index `α` tends to the normalized momentum density times the squared spectator amplitude. -/
 theorem tendsto_re_correlator_diagonal [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
     (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (x : ℝ) (kT : Transverse) :
-    Tendsto (fun Λ => (correlator q p u (diagonalInsertion i) Λ α α x kT).re) atTop
+    Tendsto (fun Λ => (correlator q p u (chiralBasis.end (i, i)) Λ α α x kT).re) atTop
       (𝓝 ((16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2))) := by
-  have h := tendsto_correlator q p u (diagonalInsertion i) α α x kT
+  have h := tendsto_correlator q p u (chiralBasis.end (i, i)) α α x kT
+  simp only [Module.Basis.end_apply, Matrix.stdBasis_eq_single, LinearMap.toMatrix_toLin,
+    Matrix.single_apply, ite_and, ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true] at h
   have h' := (Complex.continuous_re.tendsto _).comp h
-  simpa [Function.comp_def, Matrix.single_apply, ite_and, inner_self_eq_norm_sq_to_K,
-    ← Complex.ofReal_mul, ← Complex.ofReal_inv, ← Complex.ofReal_pow] using h'
+  simpa [Module.Basis.end_apply, Matrix.stdBasis_eq_single, Function.comp_def,
+    inner_self_eq_norm_sq_to_K, ← Complex.ofReal_mul, ← Complex.ofReal_inv,
+    ← Complex.ofReal_pow] using h'
+
+/-- The forward diagonal correlator with both far endpoints at the same minus cutoff. -/
+def correlatorTransverseStaple [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (Λ : ℝ) (α : ι) (i : Fin 4) (x : ℝ) (kT : Transverse) : ℂ :=
+  quarkCorrelatorFourier (x * plusComponent p) kT
+    (quarkLightFrontProfileOfLink (phaseMul (E := E) (p := 2) (μ := volume))
+      (quarkField p u) (chiralBasis.end (i, i)) ()
+      (fun a b => (gaugeLink q).pathLink (transverseStaplePath Λ a b))
+      (targetState p α).val (targetState p α).val)
+
+/-- The staple with a purely transverse far segment has the same diagonal real-part limit as
+the staple with equal axial leg lengths. -/
+theorem tendsto_re_correlatorTransverseStaple [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (x : ℝ) (kT : Transverse) :
+    Tendsto (fun Λ => (correlatorTransverseStaple q p u Λ α i x kT).re) atTop
+      (𝓝 ((16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2))) := by
+  let φ (Λ : ℝ) (z : ℝ × Transverse) :=
+    Complex.exp (-(↑(plusComponent p * z.1 - ⟪transversePart p, z.2⟫_ℝ) * Complex.I)) *
+      (prodGaussian 2⁻¹ z * (∫ s, (stapleLink q Λ (0, z.2) s : ℂ) * prodGaussian 2 s) *
+        ⟪u (α, i), u (α, i)⟫_ℂ)
+  have hΦ : ∀ Λ, Continuous (φ Λ) := by
+    intro Λ
+    have hc := (continuous_integral_stapleLink q Λ).comp
+      (continuous_const.prodMk continuous_snd : Continuous fun z : ℝ × Transverse => ((0 : ℝ), z.2))
+    dsimp only [φ] at *
+    fun_prop
+  have hLim := tendsto_lightFrontFourier
+    (kPlus := fun _ : ℝ => x * plusComponent p) (kT := fun _ => kT) (l := atTop)
+    (Φ := φ) (Φ₀ := fun z => limitProfile q p u z (α, i) (α, i))
+    tendsto_const_nhds tendsto_const_nhds
+    (Eventually.of_forall fun Λ => (hΦ Λ).aestronglyMeasurable)
+    (Eventually.of_forall fun Λ => ae_of_all _ fun z => norm_stapleProfile_le p u (α, i) (α, i) z _)
+    ((integrable_prodGaussian (inv_pos.2 two_pos)).mul_const _)
+    (ae_of_all _ fun z => by
+      have h := tendsto_integral_stapleLink q (0, z.2)
+      exact ((h.const_mul _).mul_const _).const_mul _)
+  have hRe := (Complex.continuous_re.tendsto _).comp (hLim.const_mul ((16 * (Real.pi : ℂ)^3)⁻¹))
+  simp only [lightFrontFourier_limitProfile] at hRe
+  have hProfile (Λ : ℝ) : correlatorTransverseStaple q p u Λ α i x kT =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier (x * plusComponent p) kT (φ Λ) := by
+    rw [correlatorTransverseStaple, quarkCorrelatorFourier_def, Module.Basis.end_apply,
+      Matrix.stdBasis_eq_single]
+    congr 2
+    funext z
+    rw [quarkLightFrontProfileOfLink_eq p u () _ (α, i) (α, i),
+      pathLink_transverseStaplePath]
+  have hRe' : Tendsto (fun Λ => (correlatorTransverseStaple q p u Λ α i x kT).re) atTop
+      (𝓝 (((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
+        (momentumDensity q p x kT * ⟪u (α, i), u (α, i)⟫_ℂ)).re)) :=
+    hRe.congr fun Λ => congrArg Complex.re (hProfile Λ).symm
+  simpa [inner_self_eq_norm_sq_to_K, ← Complex.ofReal_mul, ← Complex.ofReal_inv,
+    ← Complex.ofReal_pow] using hRe'
+
+/-- The diagonal limits at `q` and zero are strictly ordered if the shift increases the
+squared transverse distance and the spectator amplitude is nonzero. -/
+theorem exists_tendsto_re_correlator_lt_re_correlator_zero [DecidableEq ι] (q : Transverse)
+    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0)
+    (x : ℝ) (kT : Transverse)
+    (hk : ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2) :
+    ∃ full zero : ℝ,
+      Tendsto (fun Λ => (correlator q p u (chiralBasis.end (i, i)) Λ α α x kT).re) atTop (𝓝 full) ∧
+      Tendsto (fun Λ => (correlator 0 p u (chiralBasis.end (i, i)) Λ α α x kT).re) atTop (𝓝 zero) ∧
+      full < zero := by
+  have hDensity := (momentumDensity_lt_momentumDensity_zero_iff q p x kT).2 hk
+  exact ⟨_, _, tendsto_re_correlator_diagonal q p u α i x kT,
+    tendsto_re_correlator_diagonal 0 p u α i x kT,
+    mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_right hDensity (sq_pos_of_ne_zero
+      (norm_ne_zero_iff.mpr hu))) (by positivity)⟩
+
+/-- If the shift increases the squared transverse distance and `u (α, i) ≠ 0`, the real part of
+the full diagonal correlator is strictly smaller than at parameter zero for every sufficiently
+large cutoff. -/
+theorem eventually_re_correlator_lt_re_correlator_zero [DecidableEq ι] (q : Transverse)
+    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0)
+    (x : ℝ) (kT : Transverse)
+    (hk : ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2) :
+    ∀ᶠ Λ in atTop,
+      (correlator q p u (chiralBasis.end (i, i)) Λ α α x kT).re <
+        (correlator 0 p u (chiralBasis.end (i, i)) Λ α α x kT).re := by
+  obtain ⟨_, _, hFull, hZero, hlt⟩ :=
+    exists_tendsto_re_correlator_lt_re_correlator_zero q p u α i hu x kT hk
+  exact hFull.eventually_lt hZero hlt
+
+/-- At the target's transverse momentum, the strict comparison holds for all sufficiently large
+cutoffs whenever `q ≠ 0` and `u (α, i) ≠ 0`. -/
+theorem eventually_re_correlator_lt_re_correlator_zero_at_transversePart
+    [DecidableEq ι] {q : Transverse} (hq : q ≠ 0)
+    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) :
+    ∀ᶠ Λ in atTop,
+      (correlator q p u (chiralBasis.end (i, i)) Λ α α x (transversePart p)).re <
+        (correlator 0 p u (chiralBasis.end (i, i)) Λ α α x (transversePart p)).re :=
+  eventually_re_correlator_lt_re_correlator_zero q p u α i hu x (transversePart p)
+    ((momentumDensity_lt_momentumDensity_zero_iff _ _ _ _).1
+      (momentumDensity_lt_momentumDensity_zero_at_transversePart hq p x))
 
 end EpsilonEridani.Particles.Parton.GTMD.SpectatorModel

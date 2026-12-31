@@ -104,7 +104,7 @@ theorem regularQuarkSpinMatrix_apply_eq_integral (x : ℝ) (kT : Transverse)
             ρ (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b))
               (ψ f b u.val (chiralBasis.coord i))⟫_ℂ := by
   simp only [regularQuarkSpinMatrix_apply, regularQuarkCorrelator_def,
-    lightFrontFourier_def, quarkLightFrontProfile_single, ← mul_assoc]
+    quarkCorrelatorFourier_def, lightFrontFourier_def, quarkLightFrontProfile_single, ← mul_assoc]
   ring
 
 /-- Half the trace of the spin matrix with an insertion recovers the scalar correlator. -/

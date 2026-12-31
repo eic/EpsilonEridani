@@ -230,6 +230,41 @@ theorem quarkLightFrontProfileOfLink_def (link : Lorentz.Vector → Lorentz.Vect
       let b := ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)
       GPD.quarkBilocalOfLink ρ ψ A f (link a b) a b v u := (rfl)
 
+/-- Rescaling the spin insertion rescales the endpoint-link profile. -/
+@[simp]
+theorem quarkLightFrontProfileOfLink_smul_spin (c : ℂ)
+    (link : Lorentz.Vector → Lorentz.Vector → G) (v u : H) (z : ℝ × Transverse) :
+    quarkLightFrontProfileOfLink ρ ψ (c • A) f link v u z =
+      c * quarkLightFrontProfileOfLink ρ ψ A f link v u z := by
+  simp only [quarkLightFrontProfileOfLink_def, GPD.quarkBilocalOfLink_smul_spin]
+
+/-- Acting by the same spin endomorphism on both fields transforms the insertion by congruence. -/
+theorem quarkLightFrontProfileOfLink_endLift (S : Module.End ℂ Dirac)
+    (link : Lorentz.Vector → Lorentz.Vector → G) (v u : H) (z : ℝ × Transverse) :
+    quarkLightFrontProfileOfLink ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z))
+      A f link v u z =
+        quarkLightFrontProfileOfLink ρ ψ (chiralAdjoint S * (A * S)) f link v u z := by
+  simp only [quarkLightFrontProfileOfLink_def, GPD.quarkBilocalOfLink_endLift]
+
+/-- Reversing and inverting the link, taking the spin adjoint, and exchanging the states
+conjugates the profile at the reflected separation. -/
+theorem quarkLightFrontProfileOfLink_swap (link : Lorentz.Vector → Lorentz.Vector → G)
+    (v u : H) (z : ℝ × Transverse) :
+    quarkLightFrontProfileOfLink ρ ψ (chiralAdjoint A) f (fun a b => (link b a)⁻¹) u v z =
+      conj (quarkLightFrontProfileOfLink ρ ψ A f link v u (-z)) := by
+  simp only [quarkLightFrontProfileOfLink_def, Prod.fst_neg, Prod.snd_neg, neg_div, neg_neg,
+    _root_.smul_neg, GPD.quarkBilocalOfLink_swap]
+
+/-- Transforming the fields and the link at its endpoints preserves the endpoint-link profile. -/
+@[simp]
+theorem quarkLightFrontProfileOfLink_mul_mul_inv (Ω : Lorentz.Vector → G)
+    (link : Lorentz.Vector → Lorentz.Vector → G) (v u : H) (z : ℝ × Transverse) :
+    quarkLightFrontProfileOfLink ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f (fun a b => Ω a * link a b * (Ω b)⁻¹) v u z =
+        quarkLightFrontProfileOfLink ρ ψ A f link v u z := by
+  simp only [quarkLightFrontProfileOfLink_def, GPD.quarkBilocalOfLink_mul_mul_inv]
+
 /-- The quark bilocal between the outgoing state `v` of momentum `p'` and the incoming state `u` of
 momentum `p`, at the light-front separation `z = ofLightFront 0 z⁻ z_T` (so `z⁺ = 0`) given by
 `(z⁻, z_T)`: the fields sit at `-z/2` and `z/2`, and the staple legs run along the light-like
@@ -248,7 +283,9 @@ theorem quarkLightFrontProfile_def (z : ℝ × Transverse) :
     quarkLightFrontProfile W ρ ψ A f L Λ v u z =
       quarkBilocalOfLinkPath W ρ ψ A f L (ofLightFront 0 1 0) Λ
         (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
-        (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) v.val u.val := (rfl)
+        (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) v.val u.val := by
+  rw [quarkLightFrontProfile_eq_ofLink, quarkLightFrontProfileOfLink_def,
+    quarkBilocalOfLinkPath_def]
 
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
 local notation "E[" i "," j "]" =>
@@ -285,21 +322,27 @@ theorem forall_integrable_quarkLightFrontProfile_iff :
 theorem quarkLightFrontProfile_smul_spin (c : ℂ) (z : ℝ × Transverse) :
     quarkLightFrontProfile W ρ ψ (c • A) f L Λ v u z =
       c * quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
-  simp [quarkLightFrontProfile_def]
+  simp only [quarkLightFrontProfile_eq_ofLink, quarkLightFrontProfileOfLink_smul_spin]
 
 /-- Acting by the same spin endomorphism on both fields transforms the insertion of the profile by
 congruence. -/
 theorem quarkLightFrontProfile_endLift (S : Module.End ℂ Dirac) (z : ℝ × Transverse) :
     quarkLightFrontProfile W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u z =
-      quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u z :=
-  quarkBilocalOfLinkPath_endLift W ρ ψ A f L S _ Λ _ _ v.val u.val
+      quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u z := by
+  simp only [quarkLightFrontProfile_eq_ofLink, quarkLightFrontProfileOfLink_endLift]
 
 /-- Taking the spin adjoint and exchanging the hadrons conjugates and reflects the profile. -/
 theorem quarkLightFrontProfile_swap (z : ℝ × Transverse) :
     quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v z =
       conj (quarkLightFrontProfile W ρ ψ A f L Λ v u (-z)) := by
-  simp only [quarkLightFrontProfile_def, Prod.fst_neg, Prod.snd_neg, neg_div, neg_neg,
-    _root_.smul_neg, quarkBilocalOfLinkPath_swap]
+  simp only [quarkLightFrontProfile_eq_ofLink]
+  have hLink : (fun a b => (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ b a))⁻¹) =
+      fun a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b) := by
+    funext a b
+    rw [TMD.LinkPath.pathLink_cutoffPath_swap_eq_inv W L _ Λ a b, inv_inv]
+  have h := quarkLightFrontProfileOfLink_swap ρ ψ A f
+    (fun a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b)) v.val u.val z
+  rwa [hLink] at h
 
 /-- Simultaneous gauge transformation of the link and of the quark fields preserves the
 profile. -/
@@ -308,7 +351,8 @@ theorem quarkLightFrontProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (z : �
     quarkLightFrontProfile (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f L Λ v u z = quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
-  simp [quarkLightFrontProfile_def]
+  simp only [quarkLightFrontProfile_eq_ofLink, TMD.LinkPath.pathLink_cutoffPath_smul,
+    quarkLightFrontProfileOfLink_mul_mul_inv]
 
 /-- **At zero transverse separation every link path gives the collinear profile**: the profile at
 `(s, 0)`, that is at `z⁻ = s` and `z_T = 0`, is the straight-link light-cone profile of the
@@ -498,13 +542,28 @@ theorem integrable_quarkLightFrontProfile_endLift (S : Module.End ℂ Dirac)
 variable (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
 
 /-- The light-front Fourier transform of a quark profile with the correlator normalization
-`1/(16π³)`. The longitudinal Fourier variable is the parton's plus momentum. -/
+`1/(16π³)`. The longitudinal Fourier variable is the parton's plus momentum. The transform
+uses the ordinary Bochner integral and returns zero for nonintegrable profiles. -/
 def quarkCorrelatorFourier (kPlus : ℝ) (kT : Transverse) (profile : ℝ × Transverse → ℂ) : ℂ :=
   (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier kPlus kT profile
 
 theorem quarkCorrelatorFourier_def (kPlus : ℝ) (kT : Transverse) (profile : ℝ × Transverse → ℂ) :
     quarkCorrelatorFourier kPlus kT profile =
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier kPlus kT profile := (rfl)
+
+/-- Multiplying a profile by a constant multiplies its normalized Fourier transform. -/
+theorem quarkCorrelatorFourier_const_mul (kPlus : ℝ) (kT : Transverse)
+    (c : ℂ) (φ : ℝ × Transverse → ℂ) :
+    quarkCorrelatorFourier kPlus kT (fun z => c * φ z) = c * quarkCorrelatorFourier kPlus kT φ := by
+  rw [quarkCorrelatorFourier_def, lightFrontFourier_const_mul, quarkCorrelatorFourier_def,
+    mul_left_comm _ c]
+
+/-- The normalized Fourier transform distributes over finite sums of integrable profiles. -/
+theorem quarkCorrelatorFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
+    (s : Finset ι) (φ : ι → ℝ × Transverse → ℂ) (h : ∀ i ∈ s, Integrable (φ i)) :
+    quarkCorrelatorFourier kPlus kT (fun z => ∑ i ∈ s, φ i z) =
+      ∑ i ∈ s, quarkCorrelatorFourier kPlus kT (φ i) := by
+  simp only [quarkCorrelatorFourier_def, lightFrontFourier_finsetSum kPlus kT s φ h, Finset.mul_sum]
 
 /-- **The unintegrated off-forward quark correlator** along the link path `L`, at momentum
 fraction `x` and transverse parton momentum `k_T`:
@@ -519,15 +578,15 @@ def regularQuarkCorrelator (_h : Integrable (quarkLightFrontProfile W ρ ψ A f 
 
 theorem regularQuarkCorrelator_def (x : ℝ) (kT : Transverse) :
     regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT =
-      (16 * (Real.pi : ℂ) ^ 3)⁻¹ *
-        lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
-          (quarkLightFrontProfile W ρ ψ A f L Λ v u) := (rfl)
+      quarkCorrelatorFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
+        (quarkLightFrontProfile W ρ ψ A f L Λ v u) := by
+  rw [regularQuarkCorrelator]
 
 /-- Between hadrons of equal momentum `p`, the plus momentum of the parton is `x p⁺`. -/
 theorem regularQuarkCorrelator_forward {v u : MomentumEigenstate T p}
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) (x : ℝ) (kT : Transverse) :
     regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT =
-      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier (x * plusComponent p) kT
+      quarkCorrelatorFourier (x * plusComponent p) kT
         (quarkLightFrontProfile W ρ ψ A f L Λ v u) := by
   rw [regularQuarkCorrelator_def, ← two_smul ℝ p, inv_smul_smul₀ two_ne_zero]
 
@@ -544,14 +603,12 @@ theorem regularQuarkCorrelator_eq_sum_single
   have hi (i j : Fin 4) : Integrable (φ i j) := (hAll _).const_mul _
   have hProfile : quarkLightFrontProfile W ρ ψ A f L Λ v u = fun z => ∑ i, ∑ j, φ i j z :=
     funext (quarkLightFrontProfile_eq_sum_single W ρ ψ A f L Λ v u)
-  have hFourier (i : Fin 4) := lightFrontFourier_finsetSum kPlus kT Finset.univ (φ i)
+  have hFourier (i : Fin 4) := quarkCorrelatorFourier_finsetSum kPlus kT Finset.univ (φ i)
     (fun j _ => hi i j)
-  simp only [regularQuarkCorrelator_def, hProfile]
-  rw [lightFrontFourier_finsetSum kPlus kT Finset.univ (fun i z => ∑ j, φ i j z)
+  simp only [regularQuarkCorrelator, hProfile]
+  rw [quarkCorrelatorFourier_finsetSum kPlus kT Finset.univ (fun i z => ∑ j, φ i j z)
     (fun i _ => integrable_finsetSum _ fun j _ => hi i j)]
-  simp only [hFourier, φ, lightFrontFourier_const_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  ring
+  simp only [hFourier, φ, quarkCorrelatorFourier_const_mul, kPlus]
 
 /-- The phase of the correlator is `e^{i k·z}` for every parton momentum `k` with plus component
 `x P⁺` and transverse part `k_T`, since `z⁺ = 0`. -/
@@ -561,7 +618,8 @@ theorem regularQuarkCorrelator_eq_integral_minkowskiProduct {k : Lorentz.Vector}
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
         Complex.exp (↑⟪k, ofLightFront 0 z.1 z.2⟫ₘ * Complex.I) *
           quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
-  simp [regularQuarkCorrelator_def, lightFrontFourier_def, minkowskiProduct_ofLightFront_right, hk]
+  simp [regularQuarkCorrelator_def, quarkCorrelatorFourier_def, lightFrontFourier_def,
+    minkowskiProduct_ofLightFront_right, hk]
 
 /-- **The correlator at the GTMD kinematics of the momenta**: when the average hadron momentum
 has no transverse part, the correlator at the momentum fraction and transverse parton momentum of
@@ -572,7 +630,8 @@ theorem regularQuarkCorrelator_ofMomenta (k : Lorentz.Vector) (hT : transversePa
         (Kinematics.ofMomenta p p' k).kT =
       regularQuarkCorrelator W ρ ψ A f L Λ v u h
         (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p'))) (transversePart k) := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, lightFrontFourier_ofMomenta p p' k hT]
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, quarkCorrelatorFourier_def,
+    quarkCorrelatorFourier_def, lightFrontFourier_ofMomenta p p' k hT]
 
 /-- Rescaling the spin insertion rescales the correlator. -/
 @[simp]
@@ -583,8 +642,7 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
   have hP : quarkLightFrontProfile W ρ ψ (c • A) f L Λ v u =
       fun z => c * quarkLightFrontProfile W ρ ψ A f L Λ v u z :=
     funext (quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u c)
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hP, lightFrontFourier_const_mul,
-    mul_left_comm _ c]
+  simp only [regularQuarkCorrelator, hP, quarkCorrelatorFourier_const_mul]
 
 /-- **Conjugate correlator of a reflected profile.** If a second profile, between states whose
 momenta have the same sum `p + p'`, is at every separation `z` the complex conjugate of the profile
@@ -600,7 +658,8 @@ theorem regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
       conj (quarkLightFrontProfile W ρ ψ A f L Λ v u (-z))) (x : ℝ) (kT : Transverse) :
     regularQuarkCorrelator W' ρ' ψ' A' f' L' Λ' v' u' h' x kT =
       conj (regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT) := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hq, map_mul,
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, quarkCorrelatorFourier_def,
+    quarkCorrelatorFourier_def, hq, map_mul,
     lightFrontFourier_eq_conj_of_eq_conj_neg hP]
   simp [map_ofNat (starRingEnd ℂ) 16]
 
@@ -622,7 +681,7 @@ theorem regularQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : �
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f L Λ v u (integrable_quarkLightFrontProfile_gaugeLink_smul W ρ ψ A f L Λ v u h Ω) x kT =
       regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
-  simp [regularQuarkCorrelator_def, lightFrontFourier_def]
+  simp [regularQuarkCorrelator_def, quarkCorrelatorFourier_def, lightFrontFourier_def]
 
 /-- Acting by the same spin endomorphism `S` on both fields transforms the insertion of the
 correlator by congruence. -/
@@ -632,7 +691,8 @@ theorem regularQuarkCorrelator_endLift (S : Module.End ℂ Dirac)
     regularQuarkCorrelator W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
         (integrable_quarkLightFrontProfile_endLift W ρ ψ A f L Λ v u S hS) x kT =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u hS x kT := by
-  simp only [regularQuarkCorrelator_def, lightFrontFourier_def, quarkLightFrontProfile_endLift]
+  simp only [regularQuarkCorrelator_def, quarkCorrelatorFourier_def, lightFrontFourier_def,
+    quarkLightFrontProfile_endLift]
 
 /-! ### The helicity matrix -/
 

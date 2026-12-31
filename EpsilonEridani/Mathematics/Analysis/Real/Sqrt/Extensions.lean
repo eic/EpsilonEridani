@@ -6,8 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
@@ -47,8 +46,8 @@ namespace EpsilonEridani
 /-- The scalar profile `t / √(1 + t²)` is differentiable on the real line. -/
 theorem differentiable_div_sqrt_one_add_sq :
     Differentiable ℝ (fun t : ℝ => t / √(1 + t ^ 2)) := by
-  intro t
-  exact ((hasDerivAt_id' t).fun_div (Real.hasDerivAt_sqrt_one_add_sq t)
-    (by positivity)).differentiableAt
+  simpa only [div_eq_mul_inv, id_eq] using
+    ((contDiff_id : ContDiff ℝ 1 (fun t : ℝ => t)).mul
+      contDiff_id.inv_sqrt_one_add_sq).differentiable_one
 
 end EpsilonEridani

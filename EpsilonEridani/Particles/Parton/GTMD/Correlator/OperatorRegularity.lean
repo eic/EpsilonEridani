@@ -64,7 +64,8 @@ theorem continuousOn_regularQuarkCorrelatorMatrix
     ContinuousOn (fun a : Args => regularQuarkCorrelatorMatrix W ρ ψ A f L Λ
       (v (fromArgs a)) (u (fromArgs a)) (hIntegrable (fromArgs a)) a.1 a.2.2.1) physical := by
   refine continuousOn_pi.2 fun i => continuousOn_pi.2 fun j a ha => ?_
-  simp only [regularQuarkCorrelatorMatrix_apply, regularQuarkCorrelator_def]
+  simp only [regularQuarkCorrelatorMatrix_apply, regularQuarkCorrelator_def,
+    quarkCorrelatorFourier_def]
   obtain ⟨bound, hb, hbd⟩ := hBound a ha i j
   have hkPlus : ContinuousWithinAt (fun b : Args => b.1 * avgPlus b) physical a :=
     continuous_fst.continuousWithinAt.mul (hPlus a ha)
