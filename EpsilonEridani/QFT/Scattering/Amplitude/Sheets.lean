@@ -12,10 +12,8 @@ public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
 import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.SqrtExtensions
 import EpsilonEridani.Mathematics.Analysis.Matrix.Analytic
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.Analysis.Meromorphic.Conj
 
 /-!
@@ -50,7 +48,7 @@ For unequal masses `m₁` and `m₂` the relativistic momentum has the further f
 normalisation `2 p / √s` of the phase-space factor by the energy also depends on `s`, even for equal
 masses. Neither is covered by the results of this file. In particular the absence of poles on the
 physical sheet off the real axis (`analyticAt_sheetAmplitude_one_apply`) is proved for the
-phase-space factors `kᵢ`; its proof uses that they have positive real part in the upper half-plane.
+phase-space factors `kᵢ`; its proof uses that their real part has the sign of `Im s`.
 
 ## Main definitions
 
@@ -83,9 +81,9 @@ phase-space factors `kᵢ`; its proof uses that they have positive real part in 
 * `sheetAmplitude_conj` and `meromorphicOrderAt_sheetAmplitude_conj_apply`: for `K(s*) = K(s)ᴴ` the
   amplitude on each sheet satisfies `T(s*) = T(s)ᴴ`, so its poles off the cuts come in complex
   conjugate pairs on the same sheet.
-* `analyticAt_sheetAmplitude_one_apply`: if moreover `K` is analytic off the real axis with
-  non-negative imaginary part in the upper half-plane, the amplitude on the physical sheet has no
-  pole off the real axis. `analyticAt_sheetAmplitude_one_poleKMatrix_apply` is the case of a
+* `analyticAt_sheetAmplitude_one_apply`: the amplitude on the physical sheet has no pole at a point
+  `s` off the real axis where `K` is analytic and its imaginary part, as a quadratic form, is zero
+  or has the sign of `Im s`. `analyticAt_sheetAmplitude_one_poleKMatrix_apply` is the case of a
   K-matrix with a Hermitian background and any finite number of bare poles.
 
 ## References
@@ -108,7 +106,8 @@ open Complex ComplexConjugate Filter Matrix Topology
 
 /-- The physical-sheet momentum `k = √(s - s₀)` of a channel with threshold `s₀`: the branch with
 `Im k > 0` off the cut `[s₀, ∞)` (`channelMomentum_im_pos_iff`), and on the cut its limit from the
-upper half-plane, the non-negative root (`channelMomentum_ofReal_of_le`). Up to a positive constant
+upper half-plane (`continuousWithinAt_channelMomentum`), the non-negative root
+(`channelMomentum_ofReal_of_le`). Up to a positive constant
 this is the relativistic centre-of-mass momentum for two particles of equal mass, with `s` the
 squared energy, and not for unequal masses. -/
 noncomputable def channelMomentum (s₀ : ℝ) (s : ℂ) : ℂ :=
@@ -177,6 +176,11 @@ theorem channelMomentum_re_pos (s₀ : ℝ) (hs : 0 < s.im) : 0 < (channelMoment
   rw [channelMomentum_of_im_nonneg s₀ hs.le, sqrt_re_pos_iff, mem_slitPlane_iff]
   exact .inr (by simpa using hs.ne')
 
+/-- In the open lower half-plane the physical-sheet momentum has negative real part. -/
+theorem channelMomentum_re_neg (s₀ : ℝ) (hs : s.im < 0) : (channelMomentum s₀ s).re < 0 := by
+  rw [channelMomentum_of_im_neg s₀ hs, neg_re, neg_lt_zero, sqrt_re_pos_iff, mem_slitPlane_iff]
+  exact .inr (by simpa using hs.ne)
+
 /-- Off the cut `[s₀, ∞)`, `k(s*) = -k(s)*` on the physical sheet. -/
 theorem channelMomentum_conj (hs : (s₀ : ℂ) - s ∈ slitPlane) :
     channelMomentum s₀ (conj s) = -conj (channelMomentum s₀ s) := by
@@ -193,6 +197,21 @@ theorem analyticAt_channelMomentum (hs : (s₀ : ℂ) - s ∈ slitPlane) :
     (f := fun z ↦ I * sqrt (s₀ - z)) ?_
   filter_upwards [(continuous_const.sub continuous_id).continuousAt.eventually_mem
     (isOpen_slitPlane.mem_nhds hs)] with z hz using (channelMomentum_eq_I_mul_sqrt hz).symm
+
+/-- The physical-sheet momentum is continuous on the closed upper half-plane, the threshold and the
+cut included: on the cut it is the limit from the upper half-plane. -/
+theorem continuousWithinAt_channelMomentum (s₀ : ℝ) (hs : 0 ≤ s.im) :
+    ContinuousWithinAt (channelMomentum s₀) {z | 0 ≤ z.im} s := by
+  by_cases h : (s₀ : ℂ) - s ∈ slitPlane
+  · exact (analyticAt_channelMomentum h).continuousAt.continuousWithinAt
+  · -- On the cut `s - s₀` is a non-negative real number, where the principal root is continuous.
+    rw [mem_slitPlane_iff, not_or, not_lt] at h
+    have hre : 0 ≤ (s - s₀).re := by simpa using h.1
+    have hsqrt : ContinuousAt (fun z ↦ sqrt (z - s₀)) s :=
+      (continuousAt_sqrt (.inl hre)).comp_of_eq (f := fun z ↦ z - (s₀ : ℂ))
+        (continuous_id.sub continuous_const).continuousAt rfl
+    exact hsqrt.continuousWithinAt.congr (fun z hz ↦ channelMomentum_of_im_nonneg s₀ hz)
+      (channelMomentum_of_im_nonneg s₀ hs)
 
 /-! ### Sheet labels -/
 
@@ -324,30 +343,6 @@ theorem injOn_sheetAmplitude (hs : ∀ i, s ≠ s₀ i) (hK : IsUnit (K s).det) 
   exact sheetMomentumMatrix_injective hs (smul_right_injective _ I_ne_zero hinv)
 
 /-! ### Analytic continuation between sheets -/
-
-/-- If `D` and `K` have entries analytic at `s` and `1 - i D K` is invertible there, the amplitude
-`K (1 - i D K)⁻¹` has entries analytic at `s`. -/
-theorem analyticAt_kMatrixAmplitude_apply {D K : ℂ → Matrix n n ℂ}
-    (hD : ∀ i j, AnalyticAt ℂ (fun z ↦ D z i j) s) (hK : ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) s)
-    (hdet : IsUnit (1 - I • (D s * K s)).det) (i j : n) :
-    AnalyticAt ℂ (fun z ↦ kMatrixAmplitude (D z) (K z) i j) s := by
-  simp only [kMatrixAmplitude_def]
-  refine AnalyticAt.matrix_mul_apply hK
-    (AnalyticAt.matrix_inv_apply (fun k l ↦ ?_) hdet.ne_zero) i j
-  simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-  exact analyticAt_const.sub (analyticAt_const.mul (AnalyticAt.matrix_mul_apply hD hK k l))
-
-/-- If `D` and `K` have entries meromorphic at `s`, so has the amplitude `K (1 - i D K)⁻¹`. The
-matrix `1 - i D K` may be singular at `s`. -/
-theorem meromorphicAt_kMatrixAmplitude_apply {D K : ℂ → Matrix n n ℂ}
-    (hD : ∀ i j, MeromorphicAt (fun z ↦ D z i j) s) (hK : ∀ i j, MeromorphicAt (fun z ↦ K z i j) s)
-    (i j : n) : MeromorphicAt (fun z ↦ kMatrixAmplitude (D z) (K z) i j) s := by
-  simp only [kMatrixAmplitude_def]
-  refine TauCeti.meromorphicAt_matrix_mul_apply hK
-    (MeromorphicAt.matrix_inv_apply fun k l ↦ ?_) i j
-  simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-  exact (MeromorphicAt.const _ s).sub ((MeromorphicAt.const _ s).mul
-    (TauCeti.meromorphicAt_matrix_mul_apply hD hK k l))
 
 omit [Fintype n] in
 /-- On every sheet the entries of the momentum matrix are analytic off the cuts. -/
@@ -518,47 +513,46 @@ theorem meromorphicOrderAt_sheetAmplitude_conj_apply (hs : ∀ i, (s₀ i : ℂ)
   rw [Function.comp_apply, Function.comp_apply, sheetAmplitude_conj hz hKz, conjTranspose_apply,
     star_def, Complex.conj_conj]
 
-/-- On the physical sheet `1 - i k K` is invertible at every point of the upper half-plane where
-the K-matrix has non-negative imaginary part as a quadratic form. -/
-theorem isUnit_det_one_sub_I_smul_sheetMomentumMatrix_one_mul (hs : 0 < s.im)
-    (hK : ∀ v : n → ℂ, 0 ≤ (star v ⬝ᵥ K s *ᵥ v).im) :
+/-- On the physical sheet `1 - i k K` is invertible at every point `s` off the real axis where the
+imaginary part of the K-matrix, as a quadratic form, is zero or has the sign of `Im s`. -/
+theorem isUnit_det_one_sub_I_smul_sheetMomentumMatrix_one_mul (hs : s.im ≠ 0)
+    (hK : ∀ v : n → ℂ, 0 ≤ s.im * (star v ⬝ᵥ K s *ᵥ v).im) :
     IsUnit (1 - I • (sheetMomentumMatrix s₀ 1 s * K s)).det := by
   rw [sheetMomentumMatrix_def]
-  exact isUnit_det_one_sub_I_smul_diagonal_mul
-    (fun i _ ↦ by simpa using channelMomentum_re_pos (s₀ i) hs) hK
-
-/-- **No pole on the physical sheet off the real axis.** Let the K-matrix be analytic off the real
-axis and satisfy `K(s*) = K(s)ᴴ` there, and let it have non-negative imaginary part, as a quadratic
-form, in the upper half-plane. Nothing is assumed on the real axis. Then the amplitude on the
-physical sheet is analytic off the real axis, so that a pole at complex `s` lies on another sheet.
-This is a statement about the phase-space factors `√(s - s₀ i)`, which have positive real part in
-the upper half-plane. It does not cover the relativistic momenta of channels with unequal masses. -/
-theorem analyticAt_sheetAmplitude_one_apply
-    (hK : ∀ z : ℂ, z.im ≠ 0 → ∀ i j, AnalyticAt ℂ (K · i j) z)
-    (hconj : ∀ z : ℂ, z.im ≠ 0 → K (conj z) = (K z)ᴴ)
-    (him : ∀ z : ℂ, 0 < z.im → ∀ v : n → ℂ, 0 ≤ (star v ⬝ᵥ K z *ᵥ v).im) (hs : s.im ≠ 0)
-    (i j : n) : AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ K 1 z i j) s := by
-  refine analyticAt_sheetAmplitude_apply (fun i ↦ ofReal_sub_mem_slitPlane_of_im_ne_zero (s₀ i) hs)
-    (hK s hs) ?_ i j
   rcases hs.lt_or_gt with h | h
-  · -- In the lower half-plane the determinant is the conjugate of its value at `s*`.
-    have h' : 0 < (conj s).im := by simpa using h
-    have := det_one_sub_I_smul_sheetMomentumMatrix_mul_conj
-      (fun i ↦ ofReal_sub_mem_slitPlane_of_im_ne_zero (s₀ i) h'.ne') (hconj _ h'.ne') 1
-    rw [Complex.conj_conj] at this
-    rw [this]
-    exact (isUnit_det_one_sub_I_smul_sheetMomentumMatrix_one_mul h' (him _ h')).map _
-  · exact isUnit_det_one_sub_I_smul_sheetMomentumMatrix_one_mul h (him s h)
+  · -- In the lower half-plane `-k` and `-K` have the signs of the upper half-plane.
+    rw [← neg_mul_neg, diagonal_neg]
+    refine isUnit_det_one_sub_I_smul_diagonal_mul
+      (fun i _ ↦ by simpa using channelMomentum_re_neg (s₀ i) h) fun v ↦ ?_
+    rw [neg_mulVec, dotProduct_neg, neg_im]
+    exact neg_nonneg.2 (nonpos_of_mul_nonneg_right (hK v) h)
+  · exact isUnit_det_one_sub_I_smul_diagonal_mul
+      (fun i _ ↦ by simpa using channelMomentum_re_pos (s₀ i) h)
+      fun v ↦ nonneg_of_mul_nonneg_right (hK v) h
+
+/-- **No pole on the physical sheet off the real axis.** Let the K-matrix be analytic at a point `s`
+off the real axis, and let its imaginary part there, as a quadratic form, be zero or have the sign
+of `Im s`. Then the amplitude on the physical sheet is analytic at `s`. For `K(s*) = K(s)ᴴ` the
+condition at `s*` is the condition at `s`, so it is enough to know that the imaginary part is
+non-negative in the upper half-plane.
+
+This is a statement about the phase-space factors `√(s - s₀ i)`, whose real part has the sign of
+`Im s`. It does not cover the relativistic momenta of channels with unequal masses. -/
+theorem analyticAt_sheetAmplitude_one_apply (hs : s.im ≠ 0)
+    (hK : ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) s)
+    (him : ∀ v : n → ℂ, 0 ≤ s.im * (star v ⬝ᵥ K s *ᵥ v).im) (i j : n) :
+    AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ K 1 z i j) s :=
+  analyticAt_sheetAmplitude_apply (fun i ↦ ofReal_sub_mem_slitPlane_of_im_ne_zero (s₀ i) hs) hK
+    (isUnit_det_one_sub_I_smul_sheetMomentumMatrix_one_mul hs him) i j
 
 /-- For a K-matrix with a Hermitian background and finitely many bare poles, and the phase-space
 factors `√(s - s₀ i)`, the amplitude on the physical sheet has no pole off the real axis. -/
 theorem analyticAt_sheetAmplitude_one_poleKMatrix_apply {r : Type*} [Fintype r] {C : Matrix n n ℂ}
     (hC : C.IsHermitian) (m : r → ℝ) (g : r → n → ℂ) (hs : s.im ≠ 0) (i j : n) :
     AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ (poleKMatrix C m g) 1 z i j) s := by
-  refine analyticAt_sheetAmplitude_one_apply (fun z hz ↦ analyticAt_poleKMatrix_apply C g ?_)
-    (fun z _ ↦ poleKMatrix_conj hC m g z)
-    (fun z hz ↦ im_star_dotProduct_poleKMatrix_mulVec_nonneg hC m g hz.le) hs i j
+  refine analyticAt_sheetAmplitude_one_apply hs (analyticAt_poleKMatrix_apply C g ?_)
+    (im_mul_im_star_dotProduct_poleKMatrix_mulVec_nonneg hC m g s) i j
   rintro a rfl
-  exact hz (ofReal_im _)
+  exact hs (ofReal_im _)
 
 end EpsilonEridani.QFT.Scattering.Amplitude
