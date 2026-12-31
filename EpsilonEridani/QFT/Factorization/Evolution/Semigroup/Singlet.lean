@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.KernelMatrix
-import TauCeti.Analysis.MellinInversion
 
 /-!
 # The leading-order singlet evolution semigroup
@@ -151,16 +150,12 @@ theorem mellinInv_exp_smul_gammaS_mulVec_ae_eq (τ : ℝ≥0) (f : Fin 2 → Den
       (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i) σ) :
     mellinInv σ (fun N =>
         (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i)
-      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) := by
-  rw [singletSemigroup_def]
-  -- Both transforms only involve the line `Re N = σ`, where the moments of the kernels are `γ^S`.
-  have hline (y : ℝ) := map_complexMoment_loSingletKernelMatrix c (N := σ + y * Complex.I)
-    (by simpa using hσ)
-  refine (Filter.EventuallyEq.of_eq (funext fun x => TauCeti.mellinInv_congr_ae
-    (.of_forall fun y => by rw [← hline y]))).trans <|
-      mellinInv_exp_smul_complexMoment_mulVec_ae_eq
-        (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ) τ f i ?_
-  simpa only [Complex.VerticalIntegrable, hline] using hF
+      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) :=
+  ((singletSemigroup c hcF hcA hσ τ f i).mellinDisConvergent (N := σ)
+    (by simp)).mellinInv_ae_eq_of_eqOn_verticalLine
+      (fun N hN => by
+        simpa only [mellinDisL_apply] using
+          (mellinDisL_singletSemigroup c hcF hcA hσ (Eq.ge hN) τ f i).symm) hF
 
 /-! ### Conserved combinations of moments -/
 

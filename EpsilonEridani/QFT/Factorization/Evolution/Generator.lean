@@ -92,9 +92,9 @@ in `CoefficientFunctional`.
   `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
   kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
   subtractive where the defining integrals converge.
-  `mellinDisConvergent_regular_flavorBlindMatrix`: the Mellin transforms of their regular parts
+  `mellinDisConvergent_flavorBlindMatrix_regular`: the Mellin transforms of their regular parts
   converge where those of the four kernels do.
-  `plusCoeff_flavorBlindMatrix`: their plus coefficients.
+  `flavorBlindMatrix_plusCoeff`: their plus coefficients.
 * `dglapGenerator_flavorBlindMatrix_quark`, `dglapGenerator_flavorBlindMatrix_antiquark`,
   `dglapGenerator_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind matrix.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
@@ -353,7 +353,7 @@ theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t 
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form has a regular part with a
 convergent Mellin transform where those of the four kernels converge. -/
-theorem mellinDisConvergent_regular_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm} {N : ℂ}
+theorem mellinDisConvergent_flavorBlindMatrix_regular {Pqq Pqg Pgq Pgg : KernelForm} {N : ℂ}
     (hqq : Convolution.MellinDisConvergent Pqq.regular N)
     (hqg : Convolution.MellinDisConvergent Pqg.regular N)
     (hgq : Convolution.MellinDisConvergent Pgq.regular N)
@@ -365,7 +365,7 @@ theorem mellinDisConvergent_regular_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelF
 
 /-- The plus coefficients of the flavour-blind matrix of four kernels in normal form are the
 flavour-blind matrix of the four plus coefficients. -/
-theorem plusCoeff_flavorBlindMatrix (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
+theorem flavorBlindMatrix_plusCoeff (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
     (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).plusCoeff =
       flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t := by
   rw [← map_flavorBlindMatrix (f := KernelForm.plusCoeff) _ _ _ _ KernelForm.zero_plusCoeff,
@@ -537,8 +537,8 @@ theorem mellinDisConvergent_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : 
       N := by
   rw [← map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero]
   exact mellinDisConvergent_dglapGenerator_map_pairing s
-    (mellinDisConvergent_regular_flavorBlindMatrix hqq hqg hgq hgg s) hf
-    fun t => by simpa only [plusCoeff_flavorBlindMatrix] using hint s t
+    (mellinDisConvergent_flavorBlindMatrix_regular hqq hqg hgq hgg s) hf
+    fun t => by simpa only [flavorBlindMatrix_plusCoeff] using hint s t
 
 /-- The Mellin transform of a flavour-blind generator acts by the matrix of complex kernel
 moments. The regular parts and density transforms must converge at `N`, and the Mellin integrand
@@ -565,8 +565,8 @@ theorem mellinDis_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm
     ← map_flavorBlindMatrix (f := (KernelForm.complexMoment · N)) _ _ _ _
       (KernelForm.complexMoment_zero N)]
   exact funext fun s => mellinDis_dglapGenerator_map_pairing s
-    (mellinDisConvergent_regular_flavorBlindMatrix hqq hqg hgq hgg s) hf
-    fun t => by simpa only [plusCoeff_flavorBlindMatrix] using hint s t
+    (mellinDisConvergent_flavorBlindMatrix_regular hqq hqg hgq hgg s) hf
+    fun t => by simpa only [flavorBlindMatrix_plusCoeff] using hint s t
 
 /-- The generator on a quark or antiquark row is intertwined by the complex kernel moments
 when the regular parts of the two channels in that row converge and the plus-part integrability
@@ -589,9 +589,9 @@ private theorem mellinDis_dglapGenerator_flavorBlindMatrix_apply_of_ne_gluon
     ← map_flavorBlindMatrix (f := (KernelForm.complexMoment · N)) _ _ _ _
       (KernelForm.complexMoment_zero N)]
   refine mellinDis_dglapGenerator_map_pairing s (fun t => ?_) hf
-    fun t => by simpa only [plusCoeff_flavorBlindMatrix] using hint t
+    fun t => by simpa only [flavorBlindMatrix_plusCoeff] using hint t
   rw [flavorBlindMatrix_apply_of_ne_gluon _ _ _ _ Pqq Pqq hs t]
-  exact mellinDisConvergent_regular_flavorBlindMatrix hqq hqg hqq hqq s t
+  exact mellinDisConvergent_flavorBlindMatrix_regular hqq hqg hqq hqq s t
 
 /-- Non-singlet combinations of the generator moments for flavour-blind kernels are the
 corresponding density moments multiplied by the complex moment of `Pqq`. The regular parts of
