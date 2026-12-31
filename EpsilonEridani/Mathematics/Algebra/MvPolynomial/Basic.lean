@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Notation.Indicator
+import Mathlib.Algebra.MvPolynomial.Division
 
 /-!
 # Products of variables and common monomial factors
@@ -47,19 +48,25 @@ theorem exists_sum_monomial_eq_monomial_mul {κ σ R : Type*} [CommSemiring R]
     ∃ P : MvPolynomial σ R, constantCoeff P = 0 ∧
       ∑ i ∈ s, monomial (d i) (c i) =
         monomial m 1 * (C (∑ i ∈ s with d i = m, c i) + P) := by
-  refine ⟨∑ i ∈ s with d i ≠ m, monomial (d i - m) (c i), ?_, ?_⟩
-  · rw [map_sum]
+  let q : MvPolynomial σ R := ∑ i ∈ s with d i ≠ m, monomial (d i) (c i)
+  have hdiv : monomial m 1 ∣ q := by
+    refine Finset.dvd_sum fun i hi => monomial_dvd_monomial.mpr ?_
+    exact ⟨Or.inr (hm i (Finset.mem_filter.mp hi).1), one_dvd _⟩
+  have hquot : monomial m 1 * q.divMonomial m = q := by
+    simpa only [monomial_one_dvd_iff_modMonomial_eq_zero.mp hdiv, add_zero] using
+      divMonomial_add_modMonomial q m
+  refine ⟨q.divMonomial m, ?_, ?_⟩
+  · rw [constantCoeff_eq, coeff_divMonomial, add_zero, coeff_sum]
     refine Finset.sum_eq_zero fun i hi => ?_
-    obtain ⟨his, hin⟩ := Finset.mem_filter.mp hi
-    rw [constantCoeff_monomial, ite_eq_right]
-    exact fun h => (hin (le_antisymm (tsub_eq_zero_iff_le.mp h) (hm i his))).elim
-  · rw [← Finset.sum_filter_add_sum_filter_not s (fun i => d i = m), mul_add,
-      ← monomial_zero', monomial_mul_monomial, add_zero, one_mul, map_sum,
-      Finset.mul_sum]
-    congr 1
-    · exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.mp hi).2]
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      rw [monomial_mul_monomial, add_tsub_cancel_of_le (hm i (Finset.mem_filter.mp hi).1),
-        one_mul]
+    simp [Ne.symm (Finset.mem_filter.mp hi).2]
+  · have hleading : ∑ i ∈ s with d i = m, monomial (d i) (c i) =
+        monomial m 1 * C (∑ i ∈ s with d i = m, c i) := by
+      simp only [map_sum, Finset.mul_sum, ← monomial_zero', monomial_mul_monomial,
+        add_zero, one_mul]
+      exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.mp hi).2]
+    calc
+      ∑ i ∈ s, monomial (d i) (c i) = (∑ i ∈ s with d i = m, monomial (d i) (c i)) + q :=
+        (Finset.sum_filter_add_sum_filter_not s (fun i => d i = m) _).symm
+      _ = _ := by rw [hleading, mul_add, hquot]
 
 end EpsilonEridani.MvPolynomial

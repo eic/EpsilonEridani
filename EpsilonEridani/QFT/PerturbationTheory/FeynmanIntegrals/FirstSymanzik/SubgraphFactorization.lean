@@ -10,7 +10,6 @@ public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
-import Mathlib.Algebra.BigOperators.Finsupp.Basic
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -282,9 +281,9 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     Finsupp.equivFunOnFinite.symm fun j => ((E(G) \ T) ∩ F j).ncard
   have hmem {T : Set β} : T ∈ forests ↔ G.IsSpanningForest T := by simp [forests]
   have hbound (T : Set β) (hT : T ∈ forests) : loops ≤ degree T := by
-    exact fun j => by
-      simpa only [loops, degree, Finsupp.coe_equivFunOnFinite_symm] using
-        (hmem.mp hT).loopNumber_restrict_le_ncard (F j)
+    refine Finsupp.le_def.mpr fun j => ?_
+    simpa only [loops, degree, Finsupp.coe_equivFunOnFinite_symm] using
+      (hmem.mp hT).loopNumber_restrict_le_ncard (F j)
   have hfilter : forests.filter (fun T => degree T = loops) = forests.filter adapted := by
     refine Finset.filter_congr fun T hT => ?_
     rw [Finsupp.ext_iff]
@@ -307,10 +306,11 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     eval scale (symanzikU A G) = ∑ T ∈ forests, eval₂ f t (monomial (degree T) (original T)) := by
       rw [symanzikU_eq_sum_prod, map_sum]
       exact Finset.sum_congr rfl fun T _ => hvalue T
+    _ = eval₂ f t (monomial loops 1 * (C (∑ T ∈ forests with adapted T, original T) + P)) := by
+      rw [← eval₂_sum, hfactor, hfilter]
     _ = _ := by
-      rw [← eval₂_sum, hfactor, hfilter, eval₂_mul, eval₂_add, eval₂_C,
-        finsum_isSpanningForest_and_eq_sum_filter]
-      simp only [eval₂_monomial, Finsupp.prod_pow, loops, Finsupp.coe_equivFunOnFinite_symm,
-        map_one, one_mul, horiginal, forests, adapted]
+      simp only [eval₂_mul, eval₂_add, eval₂_C, eval₂_monomial, Finsupp.prod_pow, loops,
+        Finsupp.coe_equivFunOnFinite_symm, map_one, one_mul,
+        finsum_isSpanningForest_and_eq_sum_filter, horiginal, forests, adapted]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
