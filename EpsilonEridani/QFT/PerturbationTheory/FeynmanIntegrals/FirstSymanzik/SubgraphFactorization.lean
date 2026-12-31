@@ -90,15 +90,6 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
 variable {α β R : Type*} [CommSemiring R] {G H : Graph α β}
 
-private theorem finsum_omittedEdgeProducts_eq_sum_filter [Finite E(G)]
-    (p : Set β → Prop) [DecidablePred p] (x : β → R) :
-    ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ p T}, ∏ᶠ e ∈ E(G) \ T, x e =
-      ∑ T ∈ (finite_setOf_isSpanningForest (G := G)).toFinset.filter p,
-        ∏ e ∈ (E(G) \ T).toFinite.toFinset, x e := by
-  rw [← finsum_mem_coe_finset]
-  simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
-    finprod_mem_eq_finite_toFinset_prod _ (E(G) \ _).toFinite]
-
 /-- The component of the first Symanzik polynomial of weight `k`, for the weight counting the
 variables of edges in `S`, is the sum of the monomials of the spanning forests leaving exactly `k`
 edges of `S` outside. -/

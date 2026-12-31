@@ -44,11 +44,13 @@ theorem apply_mem_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
 
 /-- Every prefix is contained in the enumerated set. -/
 theorem prefixSet_subset (σ : Fin n ≃ S) (j : Fin n) : prefixSet σ j ⊆ S :=
-  Subtype.coe_image_subset S _
+  fun _ he => ((mem_prefixSet_iff σ).mp he).fst
 
 /-- The prefixes increase in the given order. -/
-theorem prefixSet_monotone (σ : Fin n ≃ S) : Monotone (prefixSet σ) :=
-  fun _ _ h => image_mono (image_mono (Iic_subset_Iic.mpr h))
+theorem prefixSet_monotone (σ : Fin n ≃ S) : Monotone (prefixSet σ) := by
+  intro i j hij e he
+  obtain ⟨heS, hi⟩ := (mem_prefixSet_iff σ).mp he
+  exact (mem_prefixSet_iff σ).mpr ⟨heS, hi.trans hij⟩
 
 @[simp]
 theorem prefixSet_subset_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
