@@ -19,14 +19,24 @@ joint diffractive density in β gives the target-survival marginal density in (�
 physical-region spectrum must be σ-finite and absolutely continuous, as in the reduction
 theorem. The marginal density may be infinite even for a σ-finite joint spectrum.
 
-The quotient kernel is a probability law for marginal-almost every (ξ, t) exactly when
-β-slice mass is finite for Lebesgue-almost every (ξ, t). In that case the marginal is σ-finite
-and composition with the quotient kernel reconstructs the joint spectrum. For example, a joint
-density `1 / β` on `0 < β ≤ 1`, `1/2 ≤ ξ ≤ 1`, `-1 ≤ t ≤ 0` has a σ-finite inclusive marginal
-in `x = ξ β` and infinite β-slice mass on that rectangle.
+The conditional-density statement of Diffraction §2.2 needs a slice-finiteness condition.
+By `ae_isProbabilityMeasure_conditionalBetaKernel_iff`, the quotient kernel is a probability
+law for marginal-almost every (ξ, t) exactly when β-slice mass is finite for Lebesgue-almost
+every (ξ, t). In that case the marginal is σ-finite and composition with the quotient kernel
+reconstructs the joint spectrum.
+
+Reduction to a σ-finite inclusive spectrum and positivity permit divergent β-slices. Take
+the joint density `1 / β` on `0 < β ≤ 1`, `1/2 ≤ ξ ≤ 1`, `-1 ≤ t ≤ 0`, and zero elsewhere.
+At `x = ξ β > 0` the change of variables gives density `1 / x` integrated over the part of
+the conditioning rectangle with `ξ ≥ x`. The resulting inclusive density is bounded by
+`1 / (2 * x)` and has finite mass on each `1 / k ≤ x ≤ 1` for positive integers `k`.
+Each β-slice on the rectangle has infinite mass, so the real Bochner integral and the
+quotient kernel vanish there while the extended marginal gives the rectangle infinite mass.
+
 Finite joint mass implies finite slice mass almost everywhere and permits comparison with
-`Measure.condKernel`. A finite nonzero selected weight also allows global probability
-normalization of the joint and marginal densities with the same conditional quotient.
+`Measure.condKernel`. Global probability normalization separately requires finite nonzero
+selected mass. The joint and marginal densities then have the same normalization factor,
+which cancels in the conditional quotient.
 
 These are squared-matrix-element densities at a fixed flavour and scale in the physical scheme.
 Their conditional-probability interpretation uses positivity in that scheme. The marginal
