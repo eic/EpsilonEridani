@@ -51,7 +51,7 @@ K-matrix of the elastic amplitude `e^{iδ} sin δ / ρ` of phase shift `δ` is `
 
 * `kMatrixAmplitude D K`: the T-matrix `K (1 - i D K)⁻¹` of the K-matrix `K`.
 * `kMatrixOfAmplitude D T`: the K-matrix `T (1 + i D T)⁻¹` of the T-matrix `T`.
-* `poleKMatrix C m g s`: the K-matrix `C + ∑ₐ gₐ gₐ* / (mₐ - s)` with a constant background and
+* `poleKMatrix C sPole g s`: the K-matrix `C + ∑ₐ gₐ gₐ* / (sₐ - s)` with a constant background and
   finitely many bare poles.
 
 ## Main results
@@ -84,7 +84,8 @@ K-matrix of the elastic amplitude `e^{iδ} sin δ / ρ` of phase shift `δ` is `
   symmetric K-matrix.
 * `isHermitian_kMatrixOfAmplitude_iff`: for Hermitian `D` and `1 + i D T` invertible, the K-matrix
   is Hermitian iff `T - Tᴴ = 2 i Tᴴ D T`; `kMatrixAmplitude_sub_conjTranspose_of_isHermitian` is
-  the same relation for the amplitude of a Hermitian K-matrix.
+  the same relation for the amplitude of a Hermitian K-matrix, and
+  `kMatrixAmplitude_sub_conjTranspose` its form `T - Tᴴ = i Tᴴ (D + Dᴴ) T` for any `D`.
 * `sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude`: for positive phase-space factors
   and `1 + i ρ T` invertible, the S-matrix of `T` is unitary iff its K-matrix `T (1 + i ρ T)⁻¹` is
   Hermitian.
@@ -433,16 +434,43 @@ theorem isHermitian_kMatrixOfAmplitude_iff {D T : Matrix n n ℂ} (hD : D.IsHerm
   · linear_combination (norm := module) -h
   · linear_combination (norm := module) -h
 
-/-- For Hermitian `D` and `K` with `1 - i D K` invertible, the amplitude `T = K (1 - i D K)⁻¹`
-satisfies `T - Tᴴ = 2 i Tᴴ D T`; for the phase-space matrix of positive phase-space factors
-this is unitarity (`sMatrix_mem_unitaryGroup_iff`). -/
+/-- For a Hermitian K-matrix and any `D`, the amplitude `T = K (1 - i D K)⁻¹` satisfies
+`T - Tᴴ = i Tᴴ (D + Dᴴ) T`. Only the Hermitian part of `D` enters, so an imaginary phase-space
+factor, that of a closed channel, does not contribute. Where `1 - i D K` is singular, `T` is zero by
+the convention for the inverse, and both sides vanish. -/
+theorem kMatrixAmplitude_sub_conjTranspose (D : Matrix n n ℂ) {K : Matrix n n ℂ}
+    (hK : K.IsHermitian) :
+    kMatrixAmplitude D K - (kMatrixAmplitude D K)ᴴ =
+      I • ((kMatrixAmplitude D K)ᴴ * (D + Dᴴ) * kMatrixAmplitude D K) := by
+  by_cases hA : IsUnit (1 - I • (D * K)).det
+  · set T := kMatrixAmplitude D K with hTdef
+    have hT : T = K + I • (K * D * T) := by
+      conv_lhs => rw [hTdef, kMatrixAmplitude_def, ← one_add_I_smul_mul_kMatrixAmplitude hA]
+      rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, Matrix.mul_assoc]
+    have hTH : Tᴴ = K - I • (Tᴴ * Dᴴ * K) := by
+      conv_lhs => rw [hT]
+      simp [conjTranspose_add, conjTranspose_smul, conjTranspose_mul, hK.eq, Matrix.mul_assoc,
+        sub_eq_add_neg]
+    -- Insert `Tᴴ` in `Tᴴ D T` and `T` in `Tᴴ Dᴴ T`; the terms with both `D` and `Dᴴ` cancel.
+    have h₁ : Tᴴ * D * T = K * D * T - I • (Tᴴ * Dᴴ * K * D * T) := by
+      conv_lhs => rw [hTH]
+      simp only [Matrix.sub_mul, Matrix.smul_mul]
+    have h₂ : Tᴴ * Dᴴ * T = Tᴴ * Dᴴ * K + I • (Tᴴ * Dᴴ * K * D * T) := by
+      conv_lhs => rhs; rw [hT]
+      simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_assoc]
+    rw [Matrix.mul_add, Matrix.add_mul, h₁, h₂]
+    linear_combination (norm := module) hT - hTH
+  · simp [kMatrixAmplitude_def, nonsing_inv_apply_not_isUnit _ hA]
+
+/-- For Hermitian `D` and `K`, the amplitude `T = K (1 - i D K)⁻¹` satisfies
+`T - Tᴴ = 2 i Tᴴ D T`; for the phase-space matrix of positive phase-space factors this is unitarity
+(`sMatrix_mem_unitaryGroup_iff`). -/
 theorem kMatrixAmplitude_sub_conjTranspose_of_isHermitian {D K : Matrix n n ℂ}
-    (hD : D.IsHermitian) (hK : K.IsHermitian) (hA : IsUnit (1 - I • (D * K)).det) :
+    (hD : D.IsHermitian) (hK : K.IsHermitian) :
     kMatrixAmplitude D K - (kMatrixAmplitude D K)ᴴ =
       (2 * I) • ((kMatrixAmplitude D K)ᴴ * D * kMatrixAmplitude D K) := by
-  rw [← isHermitian_kMatrixOfAmplitude_iff hD (isUnit_det_one_add_I_smul_mul_kMatrixAmplitude hA),
-    kMatrixOfAmplitude_kMatrixAmplitude hA]
-  exact hK
+  rw [kMatrixAmplitude_sub_conjTranspose D hK, hD.eq, ← two_smul ℂ D, Matrix.mul_smul,
+    Matrix.smul_mul, smul_smul, mul_comm I]
 
 /-- **Unitarity is Hermiticity of the K-matrix.** For positive phase-space factors and a T-matrix
 with `1 + i ρ T` invertible, the S-matrix of `T` is unitary iff its K-matrix `T (1 + i ρ T)⁻¹` is
@@ -456,46 +484,46 @@ theorem sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude {ρ : n → 
 
 /-! ### Bare poles -/
 
-/-- The pole parametrisation of the K-matrix, `K(s) = C + ∑ₐ gₐ gₐ* / (mₐ - s)`: a constant
-background `C` and finitely many bare poles, the pole `a` at the real position `m a` of the
+/-- The pole parametrisation of the K-matrix, `K(s) = C + ∑ₐ gₐ gₐ* / (sₐ - s)`: a constant
+background `C` and finitely many bare poles, the pole `a` at the real position `sPole a` of the
 variable `s` with the couplings `g a i` to the channels `i`. In the variable `s` of squared energy,
-`m a` is the square of the bare mass. At `s = m a` the term of the pole `a` is zero, by the
+`sPole a` is the square of the bare mass. At `s = sPole a` the term of the pole `a` is zero, by the
 convention `0⁻¹ = 0`. -/
-noncomputable def poleKMatrix {r : Type*} [Fintype r] (C : Matrix n n ℂ) (m : r → ℝ)
+noncomputable def poleKMatrix {r : Type*} [Fintype r] (C : Matrix n n ℂ) (sPole : r → ℝ)
     (g : r → n → ℂ) (s : ℂ) : Matrix n n ℂ :=
-  C + ∑ a, ((m a : ℂ) - s)⁻¹ • vecMulVec (g a) (star (g a))
+  C + ∑ a, ((sPole a : ℂ) - s)⁻¹ • vecMulVec (g a) (star (g a))
 
 section Pole
 
 variable {r : Type*} [Fintype r]
 
 omit [Fintype n] [DecidableEq n] in
-theorem poleKMatrix_def (C : Matrix n n ℂ) (m : r → ℝ) (g : r → n → ℂ) (s : ℂ) :
-    poleKMatrix C m g s = C + ∑ a, ((m a : ℂ) - s)⁻¹ • vecMulVec (g a) (star (g a)) :=
+theorem poleKMatrix_def (C : Matrix n n ℂ) (sPole : r → ℝ) (g : r → n → ℂ) (s : ℂ) :
+    poleKMatrix C sPole g s = C + ∑ a, ((sPole a : ℂ) - s)⁻¹ • vecMulVec (g a) (star (g a)) :=
   (rfl)
 
 omit [Fintype n] [DecidableEq n] in
-theorem poleKMatrix_apply (C : Matrix n n ℂ) (m : r → ℝ) (g : r → n → ℂ) (s : ℂ) (i j : n) :
-    poleKMatrix C m g s i j = C i j + ∑ a, ((m a : ℂ) - s)⁻¹ * (g a i * star (g a j)) := by
+theorem poleKMatrix_apply (C : Matrix n n ℂ) (sPole : r → ℝ) (g : r → n → ℂ) (s : ℂ) (i j : n) :
+    poleKMatrix C sPole g s i j = C i j + ∑ a, ((sPole a : ℂ) - s)⁻¹ * (g a i * star (g a j)) := by
   simp [poleKMatrix_def, Matrix.sum_apply, vecMulVec_apply]
 
 omit [Fintype n] [DecidableEq n] in
 /-- For a Hermitian background, the pole parametrisation satisfies `K(s*) = K(s)ᴴ`. -/
-theorem poleKMatrix_conj {C : Matrix n n ℂ} (hC : C.IsHermitian) (m : r → ℝ) (g : r → n → ℂ)
-    (s : ℂ) : poleKMatrix C m g (conj s) = (poleKMatrix C m g s)ᴴ := by
+theorem poleKMatrix_conj {C : Matrix n n ℂ} (hC : C.IsHermitian) (sPole : r → ℝ) (g : r → n → ℂ)
+    (s : ℂ) : poleKMatrix C sPole g (conj s) = (poleKMatrix C sPole g s)ᴴ := by
   simp [poleKMatrix_def, conjTranspose_add, conjTranspose_sum, conjTranspose_smul, hC.eq,
     conjTranspose_vecMulVec]
 
 omit [Fintype n] [DecidableEq n] in
 /-- For a Hermitian background, the pole parametrisation is Hermitian at real `s`. -/
-theorem isHermitian_poleKMatrix_ofReal {C : Matrix n n ℂ} (hC : C.IsHermitian) (m : r → ℝ)
-    (g : r → n → ℂ) (x : ℝ) : (poleKMatrix C m g x).IsHermitian := by
+theorem isHermitian_poleKMatrix_ofReal {C : Matrix n n ℂ} (hC : C.IsHermitian) (sPole : r → ℝ)
+    (g : r → n → ℂ) (x : ℝ) : (poleKMatrix C sPole g x).IsHermitian := by
   rw [IsHermitian, ← poleKMatrix_conj hC, conj_ofReal]
 
 omit [Fintype n] [DecidableEq n] in
 /-- The entries of the pole parametrisation are analytic away from the bare poles. -/
-theorem analyticAt_poleKMatrix_apply (C : Matrix n n ℂ) {m : r → ℝ} (g : r → n → ℂ) {s : ℂ}
-    (hs : ∀ a, s ≠ m a) (i j : n) : AnalyticAt ℂ (fun z ↦ poleKMatrix C m g z i j) s := by
+theorem analyticAt_poleKMatrix_apply (C : Matrix n n ℂ) {sPole : r → ℝ} (g : r → n → ℂ) {s : ℂ}
+    (hs : ∀ a, s ≠ sPole a) (i j : n) : AnalyticAt ℂ (fun z ↦ poleKMatrix C sPole g z i j) s := by
   simp only [poleKMatrix_apply]
   exact analyticAt_const.add (Finset.analyticAt_fun_sum _ fun a _ ↦
     ((analyticAt_const.sub analyticAt_id).inv (sub_ne_zero.2 (hs a).symm)).mul analyticAt_const)
@@ -503,19 +531,19 @@ theorem analyticAt_poleKMatrix_apply (C : Matrix n n ℂ) {m : r → ℝ} (g : r
 omit [Fintype n] [DecidableEq n] in
 /-- The entries of the pole parametrisation are meromorphic everywhere, including at the bare
 poles. -/
-theorem meromorphicAt_poleKMatrix_apply (C : Matrix n n ℂ) (m : r → ℝ) (g : r → n → ℂ) (s : ℂ)
-    (i j : n) : MeromorphicAt (fun z ↦ poleKMatrix C m g z i j) s := by
+theorem meromorphicAt_poleKMatrix_apply (C : Matrix n n ℂ) (sPole : r → ℝ) (g : r → n → ℂ) (s : ℂ)
+    (i j : n) : MeromorphicAt (fun z ↦ poleKMatrix C sPole g z i j) s := by
   simp only [poleKMatrix_apply]
   exact (MeromorphicAt.const _ s).add (MeromorphicAt.fun_sum fun a _ ↦
     ((MeromorphicAt.const _ s).sub (MeromorphicAt.id s)).inv.mul (MeromorphicAt.const _ s))
 
 omit [DecidableEq n] in
 /-- For a Hermitian background, the imaginary part of the pole parametrisation, as a quadratic form,
-is `Im s · ∑ₐ |gₐ* v|² / |mₐ - s|²`. It is zero or has the sign of `Im s`. -/
+is `Im s · ∑ₐ |gₐ* v|² / |sₐ - s|²`. It is zero or has the sign of `Im s`. -/
 theorem im_star_dotProduct_poleKMatrix_mulVec {C : Matrix n n ℂ} (hC : C.IsHermitian)
-    (m : r → ℝ) (g : r → n → ℂ) (s : ℂ) (v : n → ℂ) :
-    (star v ⬝ᵥ poleKMatrix C m g s *ᵥ v).im =
-      s.im * ∑ a, normSq (star (g a) ⬝ᵥ v) / normSq (m a - s) := by
+    (sPole : r → ℝ) (g : r → n → ℂ) (s : ℂ) (v : n → ℂ) :
+    (star v ⬝ᵥ poleKMatrix C sPole g s *ᵥ v).im =
+      s.im * ∑ a, normSq (star (g a) ⬝ᵥ v) / normSq (sPole a - s) := by
   have hterm (a : r) : star v ⬝ᵥ (vecMulVec (g a) (star (g a)) *ᵥ v) =
       (normSq (star (g a) ⬝ᵥ v) : ℂ) := by
     rw [vecMulVec_mulVec, dotProduct_smul, normSq_eq_conj_mul_self, ← star_def, star_dotProduct]
@@ -531,8 +559,8 @@ omit [DecidableEq n] in
 /-- For a Hermitian background, the imaginary part of the pole parametrisation, as a quadratic form,
 is non-negative in the upper half-plane and non-positive in the lower half-plane. -/
 theorem im_mul_im_star_dotProduct_poleKMatrix_mulVec_nonneg {C : Matrix n n ℂ}
-    (hC : C.IsHermitian) (m : r → ℝ) (g : r → n → ℂ) (s : ℂ) (v : n → ℂ) :
-    0 ≤ s.im * (star v ⬝ᵥ poleKMatrix C m g s *ᵥ v).im := by
+    (hC : C.IsHermitian) (sPole : r → ℝ) (g : r → n → ℂ) (s : ℂ) (v : n → ℂ) :
+    0 ≤ s.im * (star v ⬝ᵥ poleKMatrix C sPole g s *ᵥ v).im := by
   rw [im_star_dotProduct_poleKMatrix_mulVec hC, ← mul_assoc]
   exact mul_nonneg (mul_self_nonneg _)
     (Finset.sum_nonneg fun a _ ↦ div_nonneg (normSq_nonneg _) (normSq_nonneg _))

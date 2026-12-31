@@ -6,21 +6,19 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
-# The determinant of `1 - A B`
+# Invertibility of `1 - i d K`
 
-Two facts about the determinant of `1 - A B`: over any commutative star ring the matrices `Dᴴ`
-and `Kᴴ` give the star of the determinant, and for complex matrices `1 - i d K` is invertible for
-a diagonal matrix `d` whose entries are zero or of positive real part and a matrix `K` whose
-imaginary part is non-negative as a quadratic form.
+For complex matrices, `1 - i d K` is invertible for a diagonal matrix `d` whose entries are zero or
+of positive real part and a matrix `K` whose imaginary part is non-negative as a quadratic form. The
+real part of `d` and the imaginary part of `K` then act in the same direction, and a null vector of
+`1 - i d K` would make them cancel.
 
 ## Main results
 
-* `Matrix.det_one_sub_conjTranspose_mul_conjTranspose`: the matrices `Dᴴ` and `Kᴴ` give the star of
-  the determinant, over any commutative star ring.
 * `Matrix.isUnit_det_one_sub_I_smul_diagonal_mul`: `1 - i d K` is invertible for a diagonal matrix
   `d` whose entries are zero or of positive real part and a matrix `K` whose imaginary part is
   non-negative as a quadratic form.
@@ -32,16 +30,7 @@ namespace Matrix
 
 open Complex
 
-variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-
-/-- The determinant of `1 - Dᴴ Kᴴ` is the star of the determinant of `1 - D K`, for rectangular
-matrices `D` and `K` over any commutative star ring. -/
-theorem det_one_sub_conjTranspose_mul_conjTranspose {R : Type*} [CommRing R] [StarRing R]
-    (D : Matrix m n R) (K : Matrix n m R) :
-    (1 - Dᴴ * Kᴴ).det = star ((1 - D * K).det) := by
-  have h : 1 - Dᴴ * Kᴴ = (1 - K * D)ᴴ := by
-    rw [← conjTranspose_mul, conjTranspose_sub, conjTranspose_one]
-  rw [h, det_conjTranspose, det_one_sub_mul_comm K D]
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Let the entries of a diagonal matrix `d` be zero or of positive real part, and let `K` have
 non-negative imaginary part as a quadratic form, `0 ≤ Im (v* K v)` for all `v`. Then `1 - i d K` is

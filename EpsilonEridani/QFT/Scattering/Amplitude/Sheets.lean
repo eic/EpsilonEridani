@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
 import EpsilonEridani.Mathematics.Analysis.Complex.SqrtExtensions
 import EpsilonEridani.Mathematics.Analysis.Matrix.Analytic
 import EpsilonEridani.Mathematics.Analysis.Matrix.DetOneSub
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.SchurComplementExtensions
 import EpsilonEridani.QFT.Scattering.Amplitude.Analyticity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
@@ -76,6 +77,8 @@ real part of `kᵢ` has the sign of `Im s`.
   sheets without a pole there.
 * `sheetAmplitude_eq_mul_nonsing_inv`: the amplitude on the sheet `τ` in terms of the amplitude on
   the sheet `σ`, without the K-matrix, wherever `1 - i k_σ K` is invertible.
+* `sMatrix_sheetAmplitude_one_mem_unitaryGroup`: for a Hermitian K-matrix, the S-matrix of the
+  physical-sheet amplitude is unitary at every real point, also between thresholds.
 * `meromorphicAt_sheetAmplitude_apply`: off the cuts the amplitude on each sheet is meromorphic
   wherever the K-matrix is, with no condition on `1 - i k K`.
 * `analyticAt_sheetMomentumMatrix_crossedSheet_apply`: the entries of the momentum matrix on the
@@ -310,6 +313,20 @@ theorem sheetMomentumMatrix_one_ofReal {s₀ : n → ℝ} (hx : ∀ i, s₀ i �
     sheetMomentumMatrix s₀ 1 x = phaseSpaceMatrix fun i ↦ √(x - s₀ i) := by
   simp [sheetMomentumMatrix_def, phaseSpaceMatrix_def, channelMomentum_ofReal_of_le (hx _)]
 
+/-- On the physical sheet, at any real point `x`, the momentum matrix satisfies `k + kᴴ = 2 ρ` for
+the phase-space factors `ρᵢ = √(x - s₀ i)`, which are zero in the closed channels, where `kᵢ` is
+imaginary. -/
+theorem sheetMomentumMatrix_one_ofReal_add_conjTranspose (s₀ : n → ℝ) (x : ℝ) :
+    sheetMomentumMatrix s₀ 1 x + (sheetMomentumMatrix s₀ 1 x)ᴴ =
+      (2 : ℂ) • phaseSpaceMatrix fun i ↦ √(x - s₀ i) := by
+  rw [sheetMomentumMatrix_def, phaseSpaceMatrix_def, diagonal_conjTranspose, diagonal_add,
+    ← diagonal_smul]
+  congr 1
+  funext i
+  rcases le_total (s₀ i) x with h | h
+  · simp [channelMomentum_ofReal_of_le h, two_mul]
+  · simp [channelMomentum_ofReal_of_ge h, Real.sqrt_eq_zero_of_nonpos (sub_nonpos.2 h)]
+
 /-- Away from the thresholds, different sheets have different momentum matrices. -/
 theorem sheetMomentumMatrix_injective {s₀ : n → ℝ} (hs : ∀ i, s ≠ s₀ i) :
     Function.Injective fun σ ↦ sheetMomentumMatrix s₀ σ s := by
@@ -343,13 +360,17 @@ theorem sheetAmplitude_def (s₀ : n → ℝ) (K : ℂ → Matrix n n ℂ) (σ :
     sheetAmplitude s₀ K σ s = kMatrixAmplitude (sheetMomentumMatrix s₀ σ s) (K s) :=
   (rfl)
 
-/-- **Unitarity on the physical region.** At a real point where every channel is open, the
-physical-sheet amplitude of a Hermitian K-matrix has a unitary S-matrix. -/
-theorem sMatrix_sheetAmplitude_one_mem_unitaryGroup (hx : ∀ i, s₀ i ≤ x)
-    (hK : (K x).IsHermitian) :
+/-- **Unitarity at real energies.** At every real point `x`, the physical-sheet amplitude of a
+Hermitian K-matrix has a unitary S-matrix for the phase-space factors `√(x - s₀ i)`. These are zero
+in the closed channels, where the S-matrix is the identity, so for `x` between thresholds this is
+the unitarity of the S-matrix of the open channels. At a point where `1 - i k K` is singular the
+amplitude is zero by the convention for the inverse, and the S-matrix is `1`. -/
+theorem sMatrix_sheetAmplitude_one_mem_unitaryGroup (hK : (K x).IsHermitian) :
     sMatrix (fun i ↦ √(x - s₀ i)) (sheetAmplitude s₀ K 1 x) ∈ unitaryGroup n ℂ := by
-  rw [sheetAmplitude_def, sheetMomentumMatrix_one_ofReal hx]
-  exact sMatrix_kMatrixAmplitude_mem_unitaryGroup (fun i ↦ Real.sqrt_nonneg _) hK
+  refine sMatrix_mem_unitaryGroup_of_sub_conjTranspose_eq (fun i ↦ Real.sqrt_nonneg _) ?_
+  rw [sheetAmplitude_def, kMatrixAmplitude_sub_conjTranspose _ hK,
+    sheetMomentumMatrix_one_ofReal_add_conjTranspose, Matrix.mul_smul, Matrix.smul_mul, smul_smul,
+    mul_comm I]
 
 /-- **The amplitude on one sheet from another.** Wherever `1 - i k_σ K` is invertible, the amplitude
 on the sheet `τ` is `T (1 + i (k_σ - k_τ) T)⁻¹` for the amplitude `T` on the sheet `σ`, with the
@@ -608,10 +629,10 @@ theorem analyticAt_sheetAmplitude_one_apply (hs : s.im ≠ 0)
 /-- For a K-matrix with a Hermitian background and finitely many bare poles, and the phase-space
 factors `√(s - s₀ i)`, the amplitude on the physical sheet has no pole off the real axis. -/
 theorem analyticAt_sheetAmplitude_one_poleKMatrix_apply {r : Type*} [Fintype r] {C : Matrix n n ℂ}
-    (hC : C.IsHermitian) (m : r → ℝ) (g : r → n → ℂ) (hs : s.im ≠ 0) (i j : n) :
-    AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ (poleKMatrix C m g) 1 z i j) s := by
+    (hC : C.IsHermitian) (sPole : r → ℝ) (g : r → n → ℂ) (hs : s.im ≠ 0) (i j : n) :
+    AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ (poleKMatrix C sPole g) 1 z i j) s := by
   refine analyticAt_sheetAmplitude_one_apply hs (analyticAt_poleKMatrix_apply C g ?_)
-    (im_mul_im_star_dotProduct_poleKMatrix_mulVec_nonneg hC m g s) i j
+    (im_mul_im_star_dotProduct_poleKMatrix_mulVec_nonneg hC sPole g s) i j
   rintro a rfl
   exact hs (ofReal_im _)
 
