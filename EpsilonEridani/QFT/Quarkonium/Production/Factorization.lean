@@ -37,10 +37,12 @@ The channel degree is the sum of the degrees of the two colour-labelled bilinear
 spin-summed channel contracts a common angular-momentum basis and retains both Hermitian
 interference components. For a polarization selection, the long-distance spin block is paired
 with the corresponding short-distance block. The selected out-state projections are orthogonal
-and resolve the full tagged-hadron projection. Charge conjugation eliminates mixed-sign singlet
-terms when the local bilinears transform by momentum reversal and spin adjugation and the
-insertion and vacuum are invariant. The polarized hypothesis gives the scalar one after summing
-the selected rates, given rotational covariance of the full blocks and coefficient matching.
+and resolve the full tagged-hadron projection. Parity eliminates opposite-parity terms in both
+colour channels when the insertion and vacuum are parity invariant. Charge conjugation eliminates
+mixed-sign singlet terms when the local bilinears transform by momentum reversal and spin
+adjugation and the insertion and vacuum are invariant. The polarized hypothesis gives the scalar
+one after summing the selected rates, given rotational covariance of the full blocks and
+coefficient matching.
 These entries have no spin or colour average. Any conversion to the normalization
 of the cross section belongs in the short-distance coefficients. The vacuum functional can
 depend on the process, so universality is a separate hypothesis.
@@ -196,6 +198,15 @@ noncomputable def PairMultiplet.kernel {J : ℕ} (K : PairMultiplet J) (a : Fin 
     PairKernel :=
   K.toLinearMap (magneticBasis J a)
 
+private theorem kernelBilinear_eq_sum {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A]
+    (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
+    (C : Matrix (Fin N) (Fin N) ℂ) (K : PairKernel) :
+    kernelBilinear DL DR χdag ψ C K =
+      K.sum (fun w S ↦ pairAnnihilationBilinear DL DR χdag ψ w C S) := by
+  conv_lhs => rw [← Finsupp.sum_single K]
+  rw [map_finsuppSum]
+  simp only [kernelBilinear_single]
+
 section ChargeConjugation
 
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A]
@@ -210,12 +221,7 @@ theorem PairMultiplet.map_singletKernelBilinear {J : ℕ} (K : PairMultiplet J)
     (m : Fin (2 * J + 1)) :
     θ (kernelBilinear DL DR χdag ψ 1 (K.kernel m)) =
       (if K.chargeOdd then (-1 : ℂ) else 1) • kernelBilinear DL DR χdag ψ 1 (K.kernel m) := by
-  have hk : kernelBilinear DL DR χdag ψ 1 (K.kernel m) =
-      (K.kernel m).sum (fun w S ↦ pairAnnihilationBilinear DL DR χdag ψ w 1 S) := by
-    conv_lhs => rw [← Finsupp.sum_single (K.kernel m)]
-    rw [map_finsuppSum]
-    simp only [kernelBilinear_single]
-  simp only [hk, Finsupp.sum, map_sum, Finset.smul_sum]
+  simp only [kernelBilinear_eq_sum, Finsupp.sum, map_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [hθ, show (-1 : ℂ) ^ w.length • (K.kernel m w).adjugate =
     (if K.chargeOdd then (-1 : ℂ) else 1) • K.kernel m w from K.chargeConjugation m w, map_smul]
@@ -248,6 +254,55 @@ theorem longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne
 
 end ChargeConjugation
 
+section Parity
+
+variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A]
+  (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
+  (θ : A →⋆ₐ[ℂ] A) (c : ColorChannel)
+  (hθ : ∀ (a : c.BilinearIndex N) w S,
+    θ (pairAnnihilationBilinear DL DR χdag ψ w (c.bilinearMatrix N a) S) =
+      (-1 : ℂ) ^ (w.length + 1) •
+        pairAnnihilationBilinear DL DR χdag ψ w (c.bilinearMatrix N a) S)
+
+include hθ in
+private theorem map_kernelBilinear_parity {J : ℕ} (K : PairMultiplet J)
+    (a : c.BilinearIndex N) (m : Fin (2 * J + 1)) :
+    θ (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K.kernel m)) =
+      (-1 : ℂ) ^ (K.momentumOrder + 1) •
+        kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K.kernel m) := by
+  simp only [kernelBilinear_eq_sum, Finsupp.sum, map_sum, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun w hw ↦ by rw [hθ, K.homogeneous m w hw]
+
+variable [StarModule ℂ A] [PartialOrder A] (vev : A →ₚ[ℂ] ℂ)
+
+include hθ in
+/-- In either colour channel, opposite-parity interference vanishes if parity acts on the
+monomial bilinears with their momentum-dependent intrinsic sign and preserves the insertion
+and vacuum expectation. This applies to both open spin entries and spin contractions. -/
+theorem longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne
+    {J J' : ℕ} (K : PairMultiplet J) (K' : PairMultiplet J') {κ : Type*} [Fintype κ]
+    (m : κ → Fin (2 * J + 1)) (n : κ → Fin (2 * J' + 1)) (Q : A)
+    (hQ : θ Q = Q) (hV : ∀ a, vev (θ a) = vev a)
+    (hParity : K.momentumOrder % 2 ≠ K'.momentumOrder % 2) :
+    longDistanceMatrixElement vev DL DR χdag ψ c Q
+      (fun i ↦ K.kernel (m i)) (fun i ↦ K'.kernel (n i)) = 0 := by
+  rw [longDistanceMatrixElement_apply]
+  set X := kernelProduction DL DR χdag ψ c Q (fun i ↦ K.kernel (m i)) (fun i ↦ K'.kernel (n i))
+  have hX : θ X = -X := by
+    simp only [X, kernelProduction_apply, map_sum, map_mul, map_star, hQ,
+      map_kernelBilinear_parity DL DR χdag ψ θ c hθ, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+    have hOrders : ((K.momentumOrder + 1) % 2 = 0 ∧ (K'.momentumOrder + 1) % 2 = 1) ∨
+        ((K.momentumOrder + 1) % 2 = 1 ∧ (K'.momentumOrder + 1) % 2 = 0) := by omega
+    rw [neg_one_pow_eq_pow_mod_two (K.momentumOrder + 1),
+      neg_one_pow_eq_pow_mod_two (K'.momentumOrder + 1)]
+    rcases hOrders with ⟨hl, hr⟩ | ⟨hl, hr⟩ <;> simp [hl, hr]
+  have h := hV X
+  rw [hX, map_neg] at h
+  linear_combination -h / 2
+
+end Parity
+
 /-- A colour-labelled pair bilinear for velocity power counting. -/
 structure ProductionBilinear where
   /-- The singlet or octet colour channel. -/
@@ -260,8 +315,10 @@ structure ProductionBilinear where
 variable {bilinears : Set ProductionBilinear}
 
 /-- An ordered pair of power-counted bilinears of the same colour and parity. A homogeneous
-quark-antiquark bilinear of momentum order `n` has parity `(-1)^(n + 1)`. In the singlet,
-a charge-invariant insertion and vacuum retain pairs with matching charge conjugation. -/
+quark-antiquark bilinear of momentum order `n` has parity `(-1)^(n + 1)`.
+`longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne` justifies the parity restriction
+for a parity-invariant insertion and vacuum. In the singlet, a charge-invariant insertion and
+vacuum retain pairs with matching charge conjugation. -/
 structure ProductionChannel (P : PowerCounting bilinears) where
   /-- The bilinear on the left of the hadron insertion. -/
   left : bilinears
@@ -280,6 +337,16 @@ structure ProductionChannel (P : PowerCounting bilinears) where
   rightOrder : right.val.multiplet.momentumOrder ≤ (P.deg right).1
 
 variable {P : PowerCounting bilinears}
+
+/-- Exchange the two bilinears on either side of the insertion. -/
+def ProductionChannel.swap (c : ProductionChannel P) : ProductionChannel P where
+  left := c.right
+  right := c.left
+  sameColor := c.sameColor.symm
+  sameParity := c.sameParity.symm
+  sameCharge := fun h ↦ (c.sameCharge (c.sameColor.trans h)).symm
+  leftOrder := c.rightOrder
+  rightOrder := c.leftOrder
 
 /-- The production word consists of the same two bilinears used in the matrix element. -/
 def ProductionChannel.word (c : ProductionChannel P) : FreeMonoid bilinears :=
@@ -441,8 +508,10 @@ theorem ProductionChannel.sum_spinMatrix_singleton (c : ProductionChannel P)
 /-- The graded local NRQCD hypothesis for a polarization selection on the tagged hadron.
 Each short-distance spin block has the reverse index order so that the trace of its product
 with the long-distance block contracts the two magnetic indices. The sum runs over all
-admissible ordered pairs through total degree `d`. The singlet restriction uses
-`longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne` for charge-invariant selections. -/
+admissible ordered pairs through total degree `d`. The parity and singlet charge restrictions
+use `longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne` and
+`longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne`, respectively, when the insertion
+for the selected polarizations and the vacuum have the corresponding symmetry. -/
 @[expose] def LocalNRQCDPolarizedProductionFactorisation
     (σ : Process → Hadron × Finset Polarization → ℝ × ℝ → ℝ)
     (C : Process → ℝ → ℝ × ℝ → (c : ProductionChannel P) →
@@ -536,9 +605,10 @@ variable (basis : ProductionBasis P) (σ : Process → Hadron → ℝ × ℝ →
 
 /-- The spin-summed graded NRQCD production hypothesis for local operators, with real
 short-distance coefficients. The sum uses every scalar basis operator through total degree
-`d`, independent of the velocity and coupling error orders `n` and `k`. For a charge-invariant
-full projection and vacuum, `longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne`
-justifies the same singlet restriction as in the polarized sum. -/
+`d`, independent of the velocity and coupling error orders `n` and `k`. The parity and singlet
+charge restrictions use `longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne` and
+`longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne`, respectively, when the full tagged
+projection and vacuum have the corresponding symmetry. -/
 @[expose] def LocalNRQCDProductionFactorisation
     (p : Process) (H : Hadron) (L : ℝ) (d n k : ℕ) : Prop :=
   ProductionFactorisation σ C
@@ -560,9 +630,10 @@ theorem LocalNRQCDProductionFactorisation.iff_isBigO_sum_sdiff
 /-- Summing the singleton polarization rates yields scalar factorisation at the same orders.
 Rotational covariance is expressed by the full-selection spin blocks being matrices of
 intertwiners in the normalized magnetic bases. Coefficient matching equates the two short-distance
-pairings on arbitrary scalar entries of those blocks, with a factor `2J + 1` for the trace
-in each scalar long-distance matrix element. -/
+pairings on scalar block entries that vanish for unequal spins and are conjugate under exchange
+of the bilinears. The factor `2J + 1` accounts for the trace in each scalar matrix element. -/
 theorem LocalNRQCDPolarizedProductionFactorisation.sum_polarizations
+    [StarOrderedRing A]
     {σpol : Process → Hadron × Finset Polarization → ℝ × ℝ → ℝ}
     {Cpol : Process → ℝ → ℝ × ℝ → (c : ProductionChannel P) →
       Matrix (Fin (2 * c.right.val.J + 1)) (Fin (2 * c.left.val.J + 1)) ℂ}
@@ -575,6 +646,7 @@ theorem LocalNRQCDPolarizedProductionFactorisation.sum_polarizations
         c.spinMatrix vev DL DR χdag ψ out p (H, Finset.univ) L x)
     (hMatch : ∀ x (z : ProductionChannel P → ℂ),
       (∀ c, c.left.val.J ≠ c.right.val.J → z c = 0) →
+      (∀ c, z c.swap = starRingEnd ℂ (z c)) →
       (∑ c ∈ ProductionChannel.truncation P d,
         (z c * Matrix.trace (Cpol p L x c * c.magneticIdentity)).re) =
       ∑ b ∈ basis.truncation d, C p L x b *
@@ -591,13 +663,23 @@ theorem LocalNRQCDPolarizedProductionFactorisation.sum_polarizations
     have hspin (c : ProductionChannel P) :
         c.spinMatrix vev DL DR χdag ψ out p (H, Finset.univ) L x = z c • c.magneticIdentity :=
       (hmatrix c).symm.trans (hblock c)
+    have hconj (c : ProductionChannel P) : z c.swap = starRingEnd ℂ (z c) := by
+      have hentry (b : ProductionChannel P) :
+          b.spinMatrix vev DL DR χdag ψ out p (H, Finset.univ) L x 0 0 = z b := by
+        rw [hspin]
+        simp [ProductionChannel.magneticIdentity, Matrix.smul_apply]
+      rw [← hentry c.swap, ← hentry c]
+      simp only [ProductionChannel.spinMatrix, ProductionChannel.swap]
+      simp only [pairSpinMatrix_apply, conj_longDistanceMatrixElement, c.sameColor,
+        (out.insertion H Finset.univ).property.isSelfAdjoint.star_eq]
+      rfl
     have hscalar (b : ScalarProductionChannel P) :
         b.matrixElement vev DL DR χdag ψ out p H L x =
           (2 * b.channel.left.val.J + 1 : ℕ) * z b.channel := by
       rw [b.matrixElement_eq_sum_spinMatrix, hspin]
       simp [ProductionChannel.magneticIdentity, Matrix.smul_apply, nsmul_eq_mul]
     simp_rw [ScalarProductionChannel.matrixElementRe, hscalar]
-    rw [← hMatch x z hz, Finset.sum_comm]
+    rw [← hMatch x z hz hconj, Finset.sum_comm]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     simp only [← Complex.re_sum, ← Matrix.trace_sum, ← Matrix.mul_sum,
       c.sum_spinMatrix_singleton, hspin, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
