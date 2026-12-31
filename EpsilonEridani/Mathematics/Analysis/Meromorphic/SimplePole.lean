@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
-import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
 
 /-!
 # Simple poles from a Laurent presentation
@@ -33,8 +32,11 @@ are developed in TauCeti (`TauCeti.Contour.meromorphicOrderAt_div_eq_neg_one`,
   `-1` at `z` when `g` is analytic at `z` with `g(z) ≠ 0`.
 * `AnalyticAt.meromorphicTrailingCoeffAt_of_ne_zero_of_eventually_eq_inv_smul`: the trailing
   coefficient of `f` at `z` is `g(z)` when `g` is analytic at `z` with `g(z) ≠ 0`.
-* `MeromorphicAt.neg_one_le_meromorphicOrderAt_iff`: conversely, a meromorphic `f` has such a
-  presentation with `g` analytic at `z` exactly when its order at `z` is at least `-1`.
+
+Conversely, a meromorphic `f` has such a presentation with `g` analytic at `z` exactly when its
+order at `z` is at least `-1`: this is the case `k = -1` of
+`EpsilonEridani.meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt`, in
+`EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions`.
 -/
 
 @[expose] public section
@@ -85,13 +87,3 @@ theorem AnalyticAt.meromorphicTrailingCoeffAt_of_ne_zero_of_eventually_eq_inv_sm
     meromorphicTrailingCoeffAt f z = g z :=
   hg.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE hgz
     (eventuallyEq_zpow_neg_one_smul_of_eventually_eq_inv_smul h)
-
-/-- **At most a simple pole.** A function meromorphic at `z` has order at least `-1` there exactly
-when it has a presentation `f(w) = (w - z)⁻¹ • g(w)` near `z` with `g` analytic at `z`. -/
-theorem MeromorphicAt.neg_one_le_meromorphicOrderAt_iff (hf : MeromorphicAt f z) :
-    -1 ≤ meromorphicOrderAt f z ↔
-      ∃ g : 𝕜 → E, AnalyticAt 𝕜 g z ∧ ∀ᶠ w in 𝓝[≠] z, f w = (w - z)⁻¹ • g w := by
-  have h := meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt (f := f) (x := z)
-    (k := -1)
-  simp only [and_iff_right hf, zpow_neg_one] at h
-  exact h

@@ -17,13 +17,16 @@ where `g` may vanish.
 
 ## Main statement
 
-* `meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt`: `f` is meromorphic at `x` of
-  order at least `k` if and only if it is `(z - x) ^ k • g z` near `x`, with `g` analytic at `x`.
+* `EpsilonEridani.meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt`: `f` is
+  meromorphic at `x` of order at least `k` if and only if it is `(z - x) ^ k • g z` near `x`, off
+  `x`, with `g` analytic at `x`.
 -/
 
 public section
 
 open Filter Topology
+
+namespace EpsilonEridani
 
 /-- A function is meromorphic at `x` of order at least `k` if and only if it agrees on a punctured
 neighbourhood of `x` with `(z - x) ^ k • g z` for a function `g` analytic at `x`. -/
@@ -43,7 +46,9 @@ theorem meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt {𝕜 E : 
     obtain ⟨g, hg, hfg⟩ := ((hpow _).fun_smul hm).meromorphicOrderAt_nonneg_iff.1 hord
     refine ⟨g, hg, ?_⟩
     filter_upwards [hfg, self_mem_nhdsWithin] with z hz (hzx : z ≠ x)
-    rw [← hz, smul_smul, ← zpow_add₀ (sub_ne_zero.2 hzx), add_neg_cancel, zpow_zero, one_smul]
+    rwa [zpow_neg, inv_smul_eq_iff₀ (zpow_ne_zero k (sub_ne_zero.2 hzx))] at hz
   · rw [meromorphicOrderAt_congr hfg, fun_meromorphicOrderAt_smul (hpow k) hg.meromorphicAt,
       fun_meromorphicOrderAt_zpow_id_sub_const]
     exact le_add_of_nonneg_right hg.meromorphicOrderAt_nonneg
+
+end EpsilonEridani
