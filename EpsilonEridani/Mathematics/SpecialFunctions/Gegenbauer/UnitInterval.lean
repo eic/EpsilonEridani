@@ -174,14 +174,22 @@ theorem integral_gegenbauerThreeHalvesUnitIntervalMeasure {E : Type*} [NormedAdd
   rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
     intervalIntegral.integral_of_le zero_le_one]
 
+/-- An integral against `gegenbauerThreeHalvesUnitIntervalMeasure` is the weighted set integral over
+`[0, 1]` for Lebesgue measure. -/
+theorem integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral_Icc {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℝ → E) :
+    ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+      ∫ u in Set.Icc (0 : ℝ) 1, (u * (1 - u)) • f u := by
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    integral_Icc_eq_integral_Ioc]
+
 /-- A set integral over `[0, 1]` against the weight `6 u (1 - u)` is six times the integral
 against `gegenbauerThreeHalvesUnitIntervalMeasure`. -/
 theorem setIntegral_Icc_six_mul_mul_one_sub_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ u in Set.Icc (0 : ℝ) 1, (6 * u * (1 - u)) • f u =
       (6 : ℝ) • ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-    ← integral_Icc_eq_integral_Ioc, ← integral_smul]
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral_Icc, ← integral_smul]
   simp_rw [smul_smul, mul_assoc]
 
 /-- Dividing by the weight `u (1 - u)` turns an integral against
@@ -190,8 +198,7 @@ theorem integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure {
     [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ u, (u * (1 - u))⁻¹ • f u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u in Set.Icc (0 : ℝ) 1, f u := by
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-    ← integral_Icc_eq_integral_Ioc]
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral_Icc]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
   rw [smul_inv_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne']

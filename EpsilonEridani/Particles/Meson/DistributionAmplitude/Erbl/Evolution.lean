@@ -268,9 +268,8 @@ private theorem cF_mul_setIntegral_erblPolynomial (φ : DistributionAmplitude) (
         (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u * φ u Q2 =
       -erblAnomalousDimension c n *
         ∫ u in Icc (0 : ℝ) 1, ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).eval u * φ u Q2 := by
-  have hγ (u : ℝ) := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
-  simp only [eval_smul, smul_eq_mul] at hγ
-  simp_rw [← integral_const_mul, ← mul_assoc, hγ]
+  simp_rw [← integral_const_mul, ← mul_assoc, cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp]
+  simp [eval_comp]
 
 /-- **The Gegenbauer coefficients evolve independently.** A distribution amplitude solves the
 leading-order ERBL equation if and only if, for every `n`, its `n`-th Gegenbauer coefficient solves
@@ -419,19 +418,12 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
     (fun u => φ u (Real.exp τ)) =ᵐ[volume.restrict (Icc 0 1)] fun u =>
       u * (1 - u) *
         erblSemigroup c hc (integratedCouplingLogScale a τ₀ τ).toNNReal (hφ.toLp _) u := by
-  obtain ⟨g, hg_eq⟩ : ∃ g, g = erblSemigroup c hc (integratedCouplingLogScale a τ₀ τ).toNNReal
-      (hφ.toLp _) := ⟨_, rfl⟩
-  rw [← hg_eq]
-  have hg : IntegrableOn (fun u => u * (1 - u) * g u) (Icc 0 1) :=
-    integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
-      ((Lp.memLp g).integrable one_le_two)
   refine ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq
-    (φ.integrableOn_Icc _) hg fun n => ?_
-  have hw := integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral
-    fun u => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * g u
-  simp only [← integral_Icc_eq_integral_Ioc, smul_eq_mul, mul_left_comm _ (eval _ _)] at hw
-  rw [← hw, hg_eq,
-    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
+    (φ.integrableOn_Icc _) (integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
+      ((Lp.memLp _).integrable one_le_two)) fun n => ?_
+  simp_rw [mul_left_comm (eval _ _)]
+  refine .trans ?_ (integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral_Icc _)
+  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
   have hcoeff := h.gegenbauerCoeff_eq_exp_mul hs ha n
   rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
   rw [integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure]

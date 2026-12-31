@@ -150,12 +150,10 @@ theorem nonSingletTranspose_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ) (
     constructor <;> nlinarith
   have h := plusTranspose_erblKernel_eval
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hv
-  have hγ := congrArg (eval v) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
-  simp only [eval_smul, smul_eq_mul, eval_comp, eval_sub, eval_mul, eval_C, eval_X,
-    eval_one] at h hγ
+  simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
   rw [nonSingletTranspose_two_mul_sub_one_mul c hξ _ hv]
   simp only [mul_div_cancel_right₀ _ hξ.ne']
-  rw [h, hγ]
+  rw [h, cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp]
 
 /-- **The negated ERBL anomalous dimensions are eigenvalues of the evolution operator of generalised
 parton distributions on `|x| ≤ ξ`.** The function `(1 - (x / ξ)²) C_n^{(3/2)}(x / ξ)` on `[-ξ, ξ]`

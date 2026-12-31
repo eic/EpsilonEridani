@@ -84,7 +84,8 @@ The proof has three steps.
 * `erblAnomalousDimension_eq`: the closed form
   `γ_n = C_F [2 S₁(n + 1) - 3/2 - 1 / ((n + 1) (n + 2))]`.
 * `cF_smul_erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are
-  eigenvectors of the transposed ERBL operator `C_F erblPolynomial`, with eigenvalue `-γ_n`.
+  eigenvectors of the transposed ERBL operator `C_F erblPolynomial`, with eigenvalue `-γ_n`;
+  `cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp` is the same for their values.
 * `erblAnomalousDimension_zero`, `erblAnomalousDimension_add_one_pos`,
   `erblAnomalousDimension_strictMono`: the zeroth anomalous dimension vanishes, and for `C_F > 0`
   every later one is strictly positive and they increase strictly with the degree.
@@ -494,6 +495,12 @@ theorem cF_smul_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n 
   congr 1
   ring
 
+/-- `cF_smul_erblPolynomial_gegenbauerThreeHalves_comp` evaluated at a fraction `u`. -/
+theorem cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ) (u : ℝ) :
+    c.cF * (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u =
+      -erblAnomalousDimension c n * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) := by
+  simpa [eval_comp] using congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
+
 /-- **Gegenbauer eigenfunctions of the ERBL operator.** On the unit interval, the weighted
 Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order
 ERBL operator, with eigenvalue the negated anomalous dimension
@@ -505,11 +512,9 @@ theorem erbl_mul_mul_one_sub_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ)
       -erblAnomalousDimension c n *
         (u * (1 - u) * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)) := by
   have h := erbl_mul_mul_one_sub_eval c ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hu
-  have hγ := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
-  simp only [eval_smul, smul_eq_mul, eval_comp, eval_sub, eval_mul, eval_C, eval_X,
-    eval_one] at h hγ
+  simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
   rw [h]
-  linear_combination u * (1 - u) * hγ
+  linear_combination u * (1 - u) * cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp c n u
 
 /-! ### Ordering of the anomalous dimensions -/
 

@@ -248,15 +248,13 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
       simpa only [div_eq_inv_mul, smul_eq_mul] using hφ.integrable one_le_two
   have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
-  have hγ (u : ℝ) := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
-  simp only [eval_smul, smul_eq_mul, eval_comp, eval_sub, eval_mul, eval_C, eval_X,
-    eval_one] at h hγ
+  simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
   rw [integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure,
     integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure]
   simp_rw [erbl_def, mul_left_comm _ c.cF]
   rw [integral_const_mul, h, ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
-  linear_combination φ u * hγ u
+  linear_combination φ u * cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp c n u
 
 /-- **The generator on polynomials.** The reduced amplitude `p`, a polynomial, lies in the domain of
 the generator of the ERBL evolution, which maps it to `C_F erblPolynomial p`, the function
@@ -273,9 +271,8 @@ theorem toLp_eval_mem_graph_generator_erblSemigroup (p : ℝ[X]) :
   rw [integral_const_mul, integral_eval_mul_eval_erblPolynomial_comm, ← integral_const_mul,
     ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
-  have hγ := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
-  simp only [eval_smul, smul_eq_mul] at hγ
-  linear_combination p.eval u * hγ
+  simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one]
+  linear_combination p.eval u * cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp c n u
 
 /-- The `n`-th vector of the Gegenbauer basis is the class of a polynomial, on which the ERBL
 operator is multiplication by `-γ_n`. -/
