@@ -20,7 +20,7 @@ trigonometric polynomials in `φ`.
 
 ## Main statements
 
-* `LinearMap.BilinForm.halfAngleDirection e₁ e₂ φ = cos (φ / 2) e₁ + sin (φ / 2) e₂`.
+* `EpsilonEridani.halfAngleDirection e₁ e₂ φ = cos (φ / 2) e₁ + sin (φ / 2) e₂`.
 * `LinearMap.BilinForm.apply_reflection_halfAngleDirection`: the pairing of the reflected vector
   with a fixed one, as a trigonometric polynomial in `φ`.
 * `LinearMap.BilinForm.ae_apply_reflection_ne`: this pairing takes a given value only for a null set
@@ -34,9 +34,9 @@ noncomputable section
 open LinearMap (BilinForm)
 open MeasureTheory
 
-namespace LinearMap.BilinForm
-
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+namespace EpsilonEridani
 
 /-- The direction at angle `φ / 2` from `e₁` in the plane of `e₁` and `e₂`. -/
 def halfAngleDirection (e₁ e₂ : V) (φ : ℝ) : V :=
@@ -45,6 +45,12 @@ def halfAngleDirection (e₁ e₂ : V) (φ : ℝ) : V :=
 theorem halfAngleDirection_def (e₁ e₂ : V) (φ : ℝ) :
     halfAngleDirection e₁ e₂ φ = Real.cos (φ / 2) • e₁ + Real.sin (φ / 2) • e₂ :=
   (rfl)
+
+end EpsilonEridani
+
+namespace LinearMap.BilinForm
+
+open EpsilonEridani
 
 /-- A direction in the plane of `e₁` and `e₂`, orthogonal vectors of square `-1`, has square
 `-1`. -/
@@ -80,8 +86,8 @@ of angles, if both have a nonzero component along `e₁`. -/
 theorem ae_apply_reflection_ne (g : BilinForm ℝ V) (hg : g.IsSymm) {e₁ e₂ : V} (h₁ : g e₁ e₁ = -1)
     (h₂ : g e₂ e₂ = -1) (h₁₂ : g e₁ e₂ = 0) {y w : V} (hy : g e₁ y ≠ 0) (hw : g e₁ w ≠ 0) (c : ℝ) :
     ∀ᵐ φ : ℝ, g (g.reflection (halfAngleDirection e₁ e₂ φ) y) w ≠ c := by
-  filter_upwards [EpsilonEridani.ae_sq_add_mul_cos_add_mul_sin_ne
-    (EpsilonEridani.mul_sub_mul_ne_zero_or_mul_add_mul_ne_zero (c := g e₂ y) (d := g e₂ w) hy hw)
+  filter_upwards [ae_sq_add_mul_cos_add_mul_sin_ne
+    (mul_sub_mul_ne_zero_or_mul_add_mul_ne_zero (c := g e₂ y) (d := g e₂ w) hy hw)
     (g y w + g e₁ y * g e₁ w + g e₂ y * g e₂ w - c) 0 0 0] with φ hφ h
   rw [g.apply_reflection_halfAngleDirection hg h₁ h₂ h₁₂] at h
   apply hφ

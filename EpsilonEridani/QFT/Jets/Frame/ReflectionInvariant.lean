@@ -9,9 +9,9 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.HalfAngleRef
 public import EpsilonEridani.QFT.Jets.Frame.MassShell
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.LinearInvolution
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.ZeroSet
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -23,7 +23,7 @@ momentum space that are invariant under all these reflections and nondegenerate,
 almost every momentum has a nonzero component along any given spatial direction.
 
 In a plane spanned by two orthonormal spatial directions, reflecting a momentum `y` in the direction
-at angle `φ / 2` (`LinearMap.BilinForm.halfAngleDirection`) turns its component in the plane through
+at angle `φ / 2` (`EpsilonEridani.halfAngleDirection`) turns its component in the plane through
 a full circle as `φ` varies. The opening angle between `y`, reflected and shifted by a fixed
 momentum, and another momentum then takes any given value only for a null set of `φ`.
 
@@ -53,7 +53,6 @@ noncomputable section
 namespace EpsilonEridani.QFT.Jets.Frame
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
-open LinearMap.BilinForm (halfAngleDirection halfAngleDirection_def)
 open MeasureTheory
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g)
@@ -169,20 +168,11 @@ private local instance : T2Space V := TauCeti.ModuleTopology.t2Space (Module.fin
 private local instance : IsModuleTopology ℝ (LinearMap.ker F.energy) :=
   isModuleTopologyOfFiniteDimensional
 
-/-- A linear involution has determinant `± 1`, so it preserves additive Haar measure. -/
-private theorem measurePreserving_of_involutive {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [IsModuleTopology ℝ E] [Module.Finite ℝ E] [MeasurableSpace E]
-    [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] (f : E →ₗ[ℝ] E)
-    (hf : Function.Involutive f) : MeasurePreserving f μ μ := by
-  refine (LinearEquiv.ofInvolutive f hf).measurePreserving_addHaar_of_det_sq_eq_one μ ?_
-  rw [sq, ← map_mul, show LinearEquiv.ofInvolutive f hf * LinearEquiv.ofInvolutive f hf = 1 from
-    LinearEquiv.ext hf, map_one]
-
 /-- Every additive Haar measure on the momentum space is reflection-invariant and
 nondegenerate. -/
 theorem isReflectionInvariantNondegenerate_of_isAddHaarMeasure (μ : Measure V)
     [μ.IsAddHaarMeasure] : F.IsReflectionInvariantNondegenerate μ := by
-  refine ⟨fun v _ _ => measurePreserving_of_involutive μ _
+  refine ⟨fun v _ _ => measurePreserving_addHaar_of_involutive μ _
     (g.reflection_reflection_apply v), fun v _ hv => LinearMap.ae_apply_ne_zero μ fun h => ?_⟩
   simp [h] at hv
 
@@ -202,7 +192,7 @@ theorem isReflectionInvariantNondegenerate_map_onShellMomentum (hg : g.IsSymm) (
   · -- the reflection restricted to the spatial momenta
     have hmaps : ∀ x ∈ LinearMap.ker F.energy, g.reflection v x ∈ LinearMap.ker F.energy :=
       fun x hx => by rwa [LinearMap.mem_ker, F.energy_reflection hv]
-    have hR := measurePreserving_of_involutive μ ((g.reflection v).restrict hmaps)
+    have hR := measurePreserving_addHaar_of_involutive μ ((g.reflection v).restrict hmaps)
       fun x => Subtype.ext (g.reflection_reflection_apply v x)
     have hrefl : Measurable (g.reflection v) :=
       (IsModuleTopology.continuous_of_linearMap (R := ℝ) _).measurable

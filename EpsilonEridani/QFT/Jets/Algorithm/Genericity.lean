@@ -66,7 +66,6 @@ noncomputable section
 namespace EpsilonEridani.QFT.Jets
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
-open LinearMap.BilinForm (halfAngleDirection halfAngleDirection_def)
 open MeasureTheory Relation
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
