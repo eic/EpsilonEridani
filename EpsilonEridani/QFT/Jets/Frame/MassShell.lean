@@ -12,9 +12,11 @@ public import EpsilonEridani.QFT.Jets.Frame.Basic
 
 In a frame with vector `n`, a mass `m` and a spatial momentum `x` determine one momentum of
 nonnegative energy, `(√(m² + |x|²) / √(g n n)) • n + x_s`. This file defines it as
-`Frame.onShellMomentum m x` and computes its energy, spatial part and invariant mass. Only `m²`
-enters, so `m` and `-m` give the same momentum (`Frame.onShellMomentum_neg_left`), and for `m = 0`
-the energy is the spatial norm (`Frame.onShellMomentum_zero_left`). Conversely, for a symmetric
+`Frame.onShellMomentum m x` and computes its energy and spatial part; for a symmetric `g`
+nonpositive on spatial momenta, as for a Minkowski form, it also has invariant mass `m`
+(`Frame.apply_onShellMomentum_self`). Only `m²` enters, so `m` and `-m` give the same momentum
+(`Frame.onShellMomentum_neg_left`), and for `m = 0` the energy is the spatial norm
+(`Frame.onShellMomentum_zero_left`). Conversely, for a symmetric
 `g` nonpositive on spatial momenta, a momentum is the one determined by `m` and its own spatial part
 exactly when it has invariant mass `m` and nonnegative energy
 (`Frame.onShellMomentum_eq_self_iff`).
@@ -30,8 +32,9 @@ open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g)
 
-/-- The momentum with mass `m`, the spatial part of `x` and the nonnegative energy
-`√(m² + |x_s|²)`. -/
+/-- The momentum with the spatial part of `x` and the nonnegative energy `√(m² + |x_s|²)`. For `g`
+symmetric and nonpositive on the spatial part of `x`, as for a Minkowski form, it has invariant
+mass `m` (`Frame.apply_onShellMomentum_self`). -/
 def onShellMomentum (m : ℝ) (x : V) : V :=
   (Real.sqrt (m ^ 2 + F.spatialNorm x ^ 2) / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart x
 
@@ -41,7 +44,8 @@ theorem onShellMomentum_def (m : ℝ) (x : V) :
       F.spatialPart x :=
   (rfl)
 
-/-- The momentum of mass zero has the spatial norm as its energy. -/
+/-- The case `m = 0`: the momentum is the spatial part of `x` with the spatial norm as its
+energy. -/
 theorem onShellMomentum_zero_left (x : V) :
     F.onShellMomentum 0 x =
       (F.spatialNorm x / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart x := by
@@ -80,7 +84,8 @@ theorem apply_onShellMomentum_of_energy_eq_zero {v : V} (hv : F.energy v = 0) (m
   rw [onShellMomentum_def, map_add, map_smul, F.energy_eq_zero_iff.1 hv, smul_zero, zero_add,
     F.apply_spatialPart_of_energy_eq_zero hv]
 
-/-- The momentum `F.onShellMomentum m x` has invariant mass `m`: `g p p = m²`. -/
+/-- For `g` symmetric and nonpositive on the spatial part of `x`, as for a Minkowski form, the
+momentum `F.onShellMomentum m x` has invariant mass `m`: `g p p = m²`. -/
 theorem apply_onShellMomentum_self (hg : g.IsSymm) {x : V}
     (hx : g (F.spatialPart x) (F.spatialPart x) ≤ 0) (m : ℝ) :
     g (F.onShellMomentum m x) (F.onShellMomentum m x) = m ^ 2 := by
@@ -89,8 +94,9 @@ theorem apply_onShellMomentum_self (hg : g.IsSymm) {x : V}
     F.spatialNorm_sq hx] at h
   linear_combination -h
 
-/-- A momentum is `F.onShellMomentum m` of itself exactly when it has invariant mass `m` and
-nonnegative energy. -/
+/-- For `g` symmetric and nonpositive on the spatial part of `p`, a momentum `p` is
+`F.onShellMomentum m` of itself exactly when it has invariant mass `m` and nonnegative
+energy. -/
 theorem onShellMomentum_eq_self_iff (hg : g.IsSymm) {p : V}
     (hp : g (F.spatialPart p) (F.spatialPart p) ≤ 0) (m : ℝ) :
     F.onShellMomentum m p = p ↔ g p p = m ^ 2 ∧ 0 ≤ F.energy p := by

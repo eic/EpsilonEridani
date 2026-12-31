@@ -117,7 +117,8 @@ def pScheme : RecombinationScheme V where
   merge a b := F.onShellMomentum 0 (a + b)
   merge_comm a b := by rw [add_comm a b]
 
-/-- The `p`-scheme pseudojet is the momentum of mass zero with the spatial part of the sum. -/
+/-- The `p`-scheme pseudojet is the case `m = 0` of `Frame.onShellMomentum`, applied to the
+sum. -/
 theorem pScheme_merge_eq_onShellMomentum (a b : V) :
     F.pScheme.merge a b = F.onShellMomentum 0 (a + b) :=
   (rfl)
