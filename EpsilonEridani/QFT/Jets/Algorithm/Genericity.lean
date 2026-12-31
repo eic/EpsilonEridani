@@ -29,10 +29,11 @@ senses the form `g` is symmetric and negative definite on spatial parts, as a Mi
 
 ## Main statements
 
-* `Frame.IsAngular`: the two properties of a clustering measure that are used. The beam distance
-  depends on the energy only, and at fixed nonzero energies the pair distance determines the cosine
-  of the opening angle. `Frame.isAngular_genKtMeasure` and `Frame.isAngular_durhamMeasure`: the
-  generalised-`k_T` measure with `R ≠ 0` and the Durham measure with `Q² > 0` have them.
+* `Frame.IsAngleDetermining`: the two properties of a clustering measure that are used. The beam
+  distance depends on the energy only, and at fixed nonzero energies the pair distance determines
+  the cosine of the opening angle. `Frame.isAngleDetermining_genKtMeasure` and
+  `Frame.isAngleDetermining_durhamMeasure`: the generalised-`k_T` measure with `R ≠ 0` and the
+  Durham measure with `Q² > 0` have them.
 * `Frame.ae_isPairTieFree`: for almost every tuple of momenta, at every reachable state and at any
   cut, the pseudojets are distinct, the distances of two different pairs are distinct and no pair
   distance equals a beam distance (`IsPairTieFree` at the cut `⊤`).
@@ -79,10 +80,10 @@ variable (F : Frame g)
 
 /-! ### Clustering measures that determine the opening angle -/
 
-/-- A clustering measure is *angular* in the frame if it is measurable, its beam distance depends on
-the energy only, and at fixed nonzero energies its pair distance determines the cosine of the
-opening angle. -/
-structure IsAngular [MeasurableSpace V] (m : ClusteringMeasure V) : Prop where
+/-- A clustering measure is *angle-determining* in the frame if it is measurable, its beam distance
+depends on the energy only, and at fixed nonzero energies its pair distance determines the cosine of
+the opening angle. -/
+structure IsAngleDetermining [MeasurableSpace V] (m : ClusteringMeasure V) : Prop where
   /-- The pair distance is measurable. -/
   measurable_pairDist : Measurable fun x : V × V => m.pairDist x.1 x.2
   /-- The beam distance is measurable. -/
@@ -116,10 +117,10 @@ private local instance : SigmaCompactSpace V :=
 private local instance : SigmaCompactSpace (LinearMap.ker F.energy) :=
   TauCeti.ModuleTopology.sigmaCompactSpace (Module.finBasis ℝ (LinearMap.ker F.energy))
 
-/-- The generalised-`k_T` measure of any exponent and nonzero radius is angular. -/
-theorem isAngular_genKtMeasure (hg : g.IsSymm)
+/-- The generalised-`k_T` measure of any exponent and nonzero radius is angle-determining. -/
+theorem isAngleDetermining_genKtMeasure (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (p : ℝ) {R : ℝ} (hR : R ≠ 0) :
-    F.IsAngular (F.genKtMeasure hg p R) := by
+    F.IsAngleDetermining (F.genKtMeasure hg p R) := by
   have hbeam : Measurable (F.genKtBeamDist p) := by
     rw [funext (F.genKtBeamDist_def p)]
     exact (F.continuous_energy.measurable.pow_const 2).pow_const p
@@ -140,10 +141,11 @@ theorem isAngular_genKtMeasure (hg : g.IsSymm)
     rw [← F.cos_angle hg hs, h, F.cos_angle hg hs]
   · simp only [genKtMeasure_beamDist, genKtBeamDist_def, h]
 
-/-- The Durham measure of positive hard scale and any constant beam distance is angular. -/
-theorem isAngular_durhamMeasure (hg : g.IsSymm)
+/-- The Durham measure of positive hard scale and any constant beam distance is
+angle-determining. -/
+theorem isAngleDetermining_durhamMeasure (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 < Q2) (b : ℝ) :
-    F.IsAngular (F.durhamMeasure hg hs Q2 hQ2.le b) := by
+    F.IsAngleDetermining (F.durhamMeasure hg hs Q2 hQ2.le b) := by
   have hE : Measurable fun a => F.energy a ^ 2 := F.continuous_energy.measurable.pow_const 2
   refine ⟨?_, by simp [funext (F.durhamMeasure_beamDist hg hs Q2 hQ2.le b)],
     fun {a b a' b'} ha hb ha0 hb0 h => ?_, fun _ => by simp⟩
@@ -223,7 +225,7 @@ private theorem ae_pairDist_sum_ne (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (hμ : ∀ i, F.IsReflectionInvariantNondegenerate (μ i))
     (hE : ∀ A : Finset ι, A.Nonempty → ∀ᵐ p ∂Measure.pi μ, F.energy (∑ i ∈ A, p i) ≠ 0)
-    {m : ClusteringMeasure V} (hm : F.IsAngular m)
+    {m : ClusteringMeasure V} (hm : F.IsAngleDetermining m)
     (hE₁ : F.energy e₁ = 0) (hE₂ : F.energy e₂ = 0) (h₁ : g e₁ e₁ = -1) (h₂ : g e₂ e₂ = -1)
     (h₁₂ : g e₁ e₂ = 0) {k : ι} {A B : Finset ι} (hk : k ∈ A) (hB : B.Nonempty)
     (hAB : Disjoint A B) {κ : (ι → V) → ℝ} (hκ : Measurable κ)
@@ -267,13 +269,14 @@ variable {ι : Type*} [Fintype ι]
 spatial parts. Let the momentum of particle `i` be distributed by a σ-finite measure `μ i` that is
 invariant under spatial reflections and nondegenerate, let the energy of every nonempty set of
 particles be nonzero almost everywhere, and let the space of spatial momenta have dimension at least
-two. For an angular clustering measure and the `E` scheme, almost every tuple of momenta has the
-following property: at every state reachable from it, at any cut, the pseudojets are distinct, the
-distances of two different pairs are distinct, and no pair distance equals a beam distance. -/
+two. For an angle-determining clustering measure and the `E` scheme, almost every tuple of momenta
+has the following property: at every state reachable from it, at any cut, the pseudojets are
+distinct, the distances of two different pairs are distinct, and no pair distance equals a beam
+distance. -/
 theorem ae_isPairTieFree_of_isReflectionInvariantNondegenerate (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
-    (hm : F.IsAngular m) (μ : ι → Measure V) [∀ i, SigmaFinite (μ i)]
+    (hm : F.IsAngleDetermining m) (μ : ι → Measure V) [∀ i, SigmaFinite (μ i)]
     (hμ : ∀ i, F.IsReflectionInvariantNondegenerate (μ i))
     (hE : ∀ A : Finset ι, A.Nonempty → ∀ᵐ p ∂Measure.pi μ, F.energy (∑ i ∈ A, p i) ≠ 0) :
     ∀ᵐ p ∂Measure.pi μ, ∀ (yCut : WithTop ℝ) (t : ClusterState V),
@@ -331,13 +334,13 @@ theorem ae_isPairTieFree_of_isReflectionInvariantNondegenerate (hg : g.IsSymm)
   · exact hbeam A B C (h0 hA) (h0 hB) (hd hA hB hAB)
 
 /-- **Genericity in all momenta.** For `g` symmetric and negative definite on spatial parts, an
-angular clustering measure and the `E` scheme, in at least two spatial dimensions, almost every
-tuple of momenta with respect to additive Haar measure has no tied pair distance at any reachable
-state and at any cut. -/
+angle-determining clustering measure and the `E` scheme, in at least two spatial dimensions, almost
+every tuple of momenta with respect to additive Haar measure has no tied pair distance at any
+reachable state and at any cut. -/
 theorem ae_isPairTieFree (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
-    (hm : F.IsAngular m) (μ : Measure V) [μ.IsAddHaarMeasure] :
+    (hm : F.IsAngleDetermining m) (μ : Measure V) [μ.IsAddHaarMeasure] :
     ∀ᵐ p ∂Measure.pi fun _ : ι => μ, ∀ (yCut : WithTop ℝ) (t : ClusterState V),
       ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (Finset.univ.val.map p)) t →
         t.pseudojets.Nodup ∧ IsPairTieFree m ⊤ t.pseudojets := by
@@ -351,14 +354,14 @@ theorem ae_isPairTieFree (hg : g.IsSymm)
   simpa [LinearMap.sum_apply] using hp
 
 /-- **Genericity at fixed masses.** For `g` symmetric and negative definite on spatial parts, an
-angular clustering measure and the `E` scheme, in at least two spatial dimensions and for any fixed
-masses, almost every tuple of spatial momenta with respect to additive Haar measure has no tied pair
-distance at any reachable state and at any cut, when each particle carries the energy
+angle-determining clustering measure and the `E` scheme, in at least two spatial dimensions and for
+any fixed masses, almost every tuple of spatial momenta with respect to additive Haar measure has no
+tied pair distance at any reachable state and at any cut, when each particle carries the energy
 `√(m_i² + |x_i|²)`. -/
 theorem ae_isPairTieFree_onShellMomentum (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
-    (hm : F.IsAngular m) (mass : ι → ℝ) (μ : Measure (LinearMap.ker F.energy))
+    (hm : F.IsAngleDetermining m) (mass : ι → ℝ) (μ : Measure (LinearMap.ker F.energy))
     [μ.IsAddHaarMeasure] :
     ∀ᵐ x ∂Measure.pi fun _ : ι => μ, ∀ (yCut : WithTop ℝ) (t : ClusterState V),
       ReflTransGen (ClusterStep m (eScheme V) yCut)
@@ -381,7 +384,7 @@ theorem ae_isPairTieFree_onShellMomentum (hg : g.IsSymm)
       (Finset.measurable_sum _ fun i _ => measurable_pi_apply i)) measurable_const).compl
   rw [← hmap, ae_map_iff hpi.aemeasurable hm0]
   filter_upwards [(Measure.quasiMeasurePreserving_eval (fun _ : ι => μ) k).ae
-    (LinearMap.ae_apply_ne_zero μ (F.domRestrict_ker_energy_ne_zero hE₁ h₁))] with x hx
+    (LinearMap.ae_apply_ne_zero μ (F.domRestrict_ker_energy_ne_zero hE₁ (by simp [h₁])))] with x hx
   have hxs : F.spatialPart (x k) = x k :=
     F.spatialPart_eq_self_of_energy_eq_zero (x k).property
   have hx0 : F.spatialPart (x k) ≠ 0 := fun h => hx <| by
@@ -395,27 +398,27 @@ theorem ae_isPairTieFree_onShellMomentum (hg : g.IsSymm)
 
 /-! ### The jets of almost every input -/
 
-/-- For `g` symmetric and negative definite on spatial parts, an angular clustering measure and the
-`E` scheme, in at least two spatial dimensions, the jets do not depend on the history for almost
-every tuple of momenta: at any cut, every history ending in a terminal state ends with the jets
-`jets m (eScheme V) yCut`. -/
+/-- For `g` symmetric and negative definite on spatial parts, an angle-determining clustering
+measure and the `E` scheme, in at least two spatial dimensions, the jets do not depend on the
+history for almost every tuple of momenta: at any cut, every history ending in a terminal state ends
+with the jets `jets m (eScheme V) yCut`. -/
 theorem ae_jets_eq (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
-    (hm : F.IsAngular m) (μ : Measure V) [μ.IsAddHaarMeasure] :
+    (hm : F.IsAngleDetermining m) (μ : Measure V) [μ.IsAddHaarMeasure] :
     ∀ᵐ p ∂Measure.pi fun _ : ι => μ, ∀ (yCut : WithTop ℝ) (t : ClusterState V),
       ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (Finset.univ.val.map p)) t →
         t.IsTerminal → t.jets = jets m (eScheme V) yCut (Finset.univ.val.map p) := by
   filter_upwards [F.ae_isPairTieFree hg hneg hdim hm μ] with p hp yCut t ht hterm
   exact (jets_eq_of_isPairTieFree (fun u hu => (hp yCut u hu).2.anti le_top) ht hterm).symm
 
-/-- For `g` symmetric and negative definite on spatial parts, an angular clustering measure and the
-`E` scheme, in at least two spatial dimensions and for any fixed masses, the jets do not depend on
-the history for almost every tuple of spatial momenta. -/
+/-- For `g` symmetric and negative definite on spatial parts, an angle-determining clustering
+measure and the `E` scheme, in at least two spatial dimensions and for any fixed masses, the jets do
+not depend on the history for almost every tuple of spatial momenta. -/
 theorem ae_jets_eq_onShellMomentum (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
-    (hm : F.IsAngular m) (mass : ι → ℝ) (μ : Measure (LinearMap.ker F.energy))
+    (hm : F.IsAngleDetermining m) (mass : ι → ℝ) (μ : Measure (LinearMap.ker F.energy))
     [μ.IsAddHaarMeasure] :
     ∀ᵐ x ∂Measure.pi fun _ : ι => μ, ∀ (yCut : WithTop ℝ) (t : ClusterState V),
       ReflTransGen (ClusterStep m (eScheme V) yCut)

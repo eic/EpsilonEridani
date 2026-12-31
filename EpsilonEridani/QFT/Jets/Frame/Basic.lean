@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
+import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 
 /-!
 # Reference frames: energy, spatial part and opening angle
@@ -226,17 +227,17 @@ theorem spatialPart_eq_self_of_energy_eq_zero {p : V} (h : F.energy p = 0) :
     F.spatialPart p = p :=
   F.spatialPart_eq_self_iff.2 (F.energy_eq_zero_iff.1 h)
 
-/-- The pairing with a spatial direction `v` of square `-1` does not vanish on all spatial
+/-- The pairing with a spatial momentum `v` of nonzero square does not vanish on all spatial
 momenta. -/
-theorem domRestrict_ker_energy_ne_zero {v : V} (hv : F.energy v = 0) (hvv : g v v = -1) :
+theorem domRestrict_ker_energy_ne_zero {v : V} (hv : F.energy v = 0) (hvv : g v v ≠ 0) :
     (g v).domRestrict (LinearMap.ker F.energy) ≠ 0 := fun h => by
   have := LinearMap.congr_fun h ⟨v, hv⟩
   simp [hvv] at this
 
 /-- The component of a momentum along a direction `v` of zero energy is that of its spatial part. -/
 theorem apply_spatialPart_of_energy_eq_zero {v : V} (hv : F.energy v = 0) (p : V) :
-    g v (F.spatialPart p) = g v p := by
-  rw [spatialPart_apply, map_sub, map_smul, F.energy_eq_zero_iff.1 hv, smul_zero, sub_zero]
+    g v (F.spatialPart p) = g v p :=
+  g.map_orthogonalProjectionCompl_of_map_eq_zero (F.energy_eq_zero_iff.1 hv) p
 
 /-- The spatial projection is idempotent. -/
 @[simp]
@@ -328,18 +329,13 @@ theorem exists_orthonormal_pair
     exact ⟨_, g.apply_inv_sqrt_neg_smul_self hlt⟩
   obtain ⟨x, hx⟩ := Module.finrank_pos_iff_exists_ne_zero.1 (zero_lt_two.trans_le hdim)
   obtain ⟨c, hc⟩ := hunit x.property (by simpa using hx)
-  let f := (g (c • (x : V))).domRestrict (LinearMap.ker F.energy)
-  have hf : 0 < Module.finrank ℝ (LinearMap.ker f) := by
-    have h := f.finrank_range_add_finrank_ker
-    have h' := (Submodule.finrank_le (LinearMap.range f)).trans_eq (Module.finrank_self ℝ)
-    omega
-  obtain ⟨y, hy⟩ := Module.finrank_pos_iff_exists_ne_zero.1 hf
-  obtain ⟨d, hd⟩ := hunit (y : LinearMap.ker F.energy).property (by simpa using hy)
-  have hxy : g (c • (x : V)) ((y : LinearMap.ker F.energy) : V) = 0 := by
-    simpa [f] using LinearMap.mem_ker.1 y.property
-  exact ⟨_, _, by simp [LinearMap.mem_ker.1 x.property], by
-    simp [LinearMap.mem_ker.1 (y : LinearMap.ker F.energy).property], hc, hd, by
-    rw [map_smul, hxy, smul_zero]⟩
+  obtain ⟨y, hy0, hy⟩ := LinearMap.exists_ne_zero_forall_apply_eq_zero
+    (fun _ : Unit => (g (c • (x : V))).domRestrict (LinearMap.ker F.energy))
+    (by rw [Fintype.card_unit]; omega)
+  obtain ⟨d, hd⟩ := hunit y.property (by simpa using hy0)
+  have hxy : g (c • (x : V)) y = 0 := hy ()
+  exact ⟨_, _, by simp [LinearMap.mem_ker.1 x.property], by simp [LinearMap.mem_ker.1 y.property],
+    hc, hd, by rw [map_smul, hxy, smul_zero]⟩
 
 @[simp]
 theorem spatialNorm_nonneg (p : V) : 0 ≤ F.spatialNorm p := by

@@ -222,7 +222,8 @@ theorem isReflectionInvariantNondegenerate_map_onShellMomentum (hg : g.IsSymm) (
       ((IsModuleTopology.continuous_of_linearMap (R := ℝ) (g v)).measurable
         (measurableSet_singleton 0)).compl
     rw [ae_map_iff hP.aemeasurable hm]
-    filter_upwards [LinearMap.ae_apply_ne_zero μ (F.domRestrict_ker_energy_ne_zero hv hvv)]
+    filter_upwards
+      [LinearMap.ae_apply_ne_zero μ (F.domRestrict_ker_energy_ne_zero hv (by simp [hvv]))]
       with x hx
     rwa [F.apply_onShellMomentum_of_energy_eq_zero hv]
 
