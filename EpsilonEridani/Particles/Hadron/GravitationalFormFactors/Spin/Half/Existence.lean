@@ -245,17 +245,6 @@ private lemma formFactorSandwich_avgMomentum_spectator {e : Vector 3} (he : IsUn
   push_cast
   module
 
-private lemma formFactorSandwich_avgMomentum_spectator_ne_zero {e : Vector 3}
-    (he : IsUnitSpectator K e) (ht : ⟪K.delta, K.delta⟫ₘ < 0) :
-    formFactorSandwich K 1 0 0 0 K.avgMomentum e ≠ 0 := by
-  intro h
-  have h' := trace_slash_mul_formFactorSandwich_of_spectator K he.avgMomentum he.delta 1 0 0 0
-  rw [h, mul_zero, trace_zero, he.self, ← K.minkowskiProduct_delta_self_eq] at h'
-  have h2 := Complex.ofReal_eq_zero.mp h'.symm
-  have hP := K.minkowskiProduct_avgMomentum_self_pos.ne'
-  simp only [add_zero, one_mul, mul_neg, mul_one, neg_eq_zero, mul_eq_zero, hP, ht.ne,
-    or_self] at h2
-
 namespace IsInvariantSandwich
 
 variable {X Y : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ} {e f : Vector 3}
@@ -407,7 +396,8 @@ private lemma eq_zero_of_Q2_ne_zero (hX : IsInvariantSandwich K X) (hQ : K.Q2 �
   have hΔe : X K.delta e = 0 := by
     have hA := isInvariantSandwich_formFactorSandwich (K := K) hX.twiceSpin_eq_one 1 0 0 0
     obtain ⟨r, hr⟩ := hX.exists_eq_smul_apply_spectator hA he hf hef he.delta hf.delta
-      he.avgMomentum hf.avgMomentum (formFactorSandwich_avgMomentum_spectator_ne_zero he ht)
+      he.avgMomentum hf.avgMomentum
+      (formFactorSandwich_avgMomentum_spectator_ne_zero K he.avgMomentum he.delta he.self_neg.ne hQ)
     exact hX.apply_eq_zero_of_odd hA ht hr
       (by rw [hRe, hRΔ, map_neg, LinearMap.neg_apply]) (by rw [hRP, hRe])
   have hswap {v : Vector 3} (hve : ⟪v, e⟫ₘ = 0) (hvf : ⟪v, f⟫ₘ = 0) (h : X v e = 0) :
@@ -518,7 +508,7 @@ private lemma exists_eq_formFactorSandwich_of_Q2_ne_zero (hΓ : HasEnergyMomentu
   obtain ⟨r, hr⟩ := hX.exists_eq_smul_apply_spectator
     (isInvariantSandwich_formFactorSandwich hX.twiceSpin_eq_one 1 0 0 0) he hf hef he.avgMomentum
     hf.avgMomentum he.avgMomentum hf.avgMomentum
-    (formFactorSandwich_avgMomentum_spectator_ne_zero he ht)
+    (formFactorSandwich_avgMomentum_spectator_ne_zero K he.avgMomentum he.delta he.self_neg.ne hQ)
   obtain ⟨B, C, Cbar, hB, hCbar, hC⟩ := exists_coeff_eq T.mass_ne_zero
     K.minkowskiProduct_avgMomentum_self_pos.ne' ht.ne a b d r
   refine ⟨r - B, B, C, Cbar, sub_eq_zero.mp

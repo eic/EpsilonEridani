@@ -260,6 +260,20 @@ theorem chargedLineNullCoefficient_comm (p p' : Lorentz.Vector 3) :
       chargedLineNullCoefficient p p' := by
   simp only [chargedLineNullCoefficient_def, invariantRelativeSpeed_invariant]
 
+/-- The null coefficient is unchanged when the outgoing momentum is rescaled by a nonzero factor. -/
+@[simp] theorem chargedLineNullCoefficient_smul_right {c : ℝ} (hc : c ≠ 0)
+    (p p' : Lorentz.Vector 3) :
+    chargedLineNullCoefficient p (c • p') = chargedLineNullCoefficient p p' := by
+  rw [chargedLineNullCoefficient_def, chargedLineNullCoefficient_def,
+    invariantRelativeSpeed_smul_right hc]
+
+/-- The null coefficient is unchanged when the incoming momentum is rescaled by a nonzero factor. -/
+@[simp] theorem chargedLineNullCoefficient_smul_left {c : ℝ} (hc : c ≠ 0)
+    (p p' : Lorentz.Vector 3) :
+    chargedLineNullCoefficient (c • p) p' = chargedLineNullCoefficient p p' := by
+  rw [chargedLineNullCoefficient_def, chargedLineNullCoefficient_def,
+    invariantRelativeSpeed_smul_left hc]
+
 /-- The null coefficient has the logarithmic closed form in the invariant relative speed `β`.
 The strict invariant inequality excludes vanishing relative velocity for massive momenta. -/
 theorem chargedLineNullCoefficient_eq_log {p p' : Lorentz.Vector 3}

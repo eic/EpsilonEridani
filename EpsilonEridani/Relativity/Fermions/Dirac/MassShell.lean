@@ -6,6 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.Slash
+import EpsilonEridani.Mathematics.LinearAlgebra.FreeModule.Finite.MatrixExtensions
+import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 
 /-!
 # Dirac bilinears on the mass shell
@@ -18,6 +20,14 @@ at nonzero mass, bilinears restricted to the two solution spaces are determined 
 matrices sandwiched between the outgoing and incoming numerators; in particular a matrix whose
 sandwich is `c` times that of the identity has `c` times its bilinears
 (`diracBilinear_eq_mul_of_diracMassShellNumerator_mul_eq_smul`).
+
+Next to an on-shell spinor of momentum `p` in a bilinear, `/p` acts as `m`
+(`diracBilinear_diracSlash_mul_of_diracSlash_mulVec_eq`,
+`diracBilinear_mul_diracSlash_of_diracSlash_mulVec_eq`), and a slash times the numerator of the
+off-shell momentum `p ± k` splits into a scalar term and a term with the two slashes `/w` and `/k`
+(`diracBilinear_diracSlash_mul_diracMassShellNumerator_add_mul`,
+`diracBilinear_mul_diracMassShellNumerator_sub_mul_diracSlash`), as in the emission of a photon from
+an external leg.
 
 Between the numerators of masses `m` and `m'` the transfer slash `/p' - /p` acts as `m' - m`, so
 it vanishes at equal masses, the slash of the sum `/p + /p'` acts as `m' + m`
@@ -108,6 +118,65 @@ theorem diracMassShellNumerator_mulVec_of_diracSlash_mulVec_eq {p : Vector 3} {m
     diracMassShellNumerator p m *ᵥ u = (2 * (m : ℂ)) • u := by
   simp only [diracMassShellNumerator_def, add_mulVec, smul_mulVec, one_mulVec, hu,
     mul_smul, two_smul]
+
+/-- The slash of `p` next to a solution `v` of the Dirac equation at `p` on the left of a bilinear
+acts as the mass: `\bar{v} /p X u = m \bar{v} X u`. -/
+theorem diracBilinear_diracSlash_mul_of_diracSlash_mulVec_eq {p : Vector 3} {m : ℝ}
+    {v : Fin 4 → ℂ} (hv : slash p *ᵥ v = (m : ℂ) • v) (X : Matrix (Fin 4) (Fin 4) ℂ)
+    (u : Fin 4 → ℂ) : diracBilinear v (slash p * X) u = m * diracBilinear v X u := by
+  have h := diracBilinear_mulVec_left v u X (slash p)
+  rw [diracBar_diracSlash, hv, diracBilinear_smul_left, Complex.star_def, Complex.conj_ofReal] at h
+  exact h.symm
+
+/-- The slash of `p` next to a solution `u` of the Dirac equation at `p` on the right of a bilinear
+acts as the mass: `\bar{v} X /p u = m \bar{v} X u`. -/
+theorem diracBilinear_mul_diracSlash_of_diracSlash_mulVec_eq {p : Vector 3} {m : ℝ}
+    {u : Fin 4 → ℂ} (hu : slash p *ᵥ u = (m : ℂ) • u) (X : Matrix (Fin 4) (Fin 4) ℂ)
+    (v : Fin 4 → ℂ) : diracBilinear v (X * slash p) u = m * diracBilinear v X u := by
+  rw [← diracBilinear_mulVec_right, hu, diracBilinear_smul_right]
+
+/-- Next to a solution `v` of the Dirac equation at `p` on the left,
+`\bar{v} /w (/p + /k + m) = 2 (p·w) \bar{v} + \bar{v} /w /k`: the numerator of a propagator of
+momentum `p + k` splits into a scalar and a spin term. -/
+theorem diracBilinear_diracSlash_mul_diracMassShellNumerator_add_mul {p : Vector 3} {m : ℝ}
+    {v : Fin 4 → ℂ} (hv : slash p *ᵥ v = (m : ℂ) • v) (w k : Vector 3)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (u : Fin 4 → ℂ) :
+    diracBilinear v (slash w * diracMassShellNumerator (p + k) m * Γ) u =
+      2 * (⟪p, w⟫ₘ : ℂ) * diracBilinear v Γ u +
+        diracBilinear v (slash w * slash k * Γ) u := by
+  have h : slash w * diracMassShellNumerator (p + k) m * Γ =
+      (2 * (⟪p, w⟫ₘ : ℂ)) • Γ - slash p * (slash w * Γ) + (m : ℂ) • (slash w * Γ) +
+        slash w * slash k * Γ := by
+    have ha := congrArg (· * Γ) (eq_sub_of_add_eq' (diracSlash_anticomm p w))
+    simp only [sub_mul, smul_mul_assoc, one_mul] at ha
+    rw [diracMassShellNumerator_def, Fermion.Dirac.Slash.slash_add, ← mul_assoc (slash p), ← ha]
+    simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one]
+    abel
+  rw [h, diracBilinear_add, diracBilinear_add, diracBilinear_sub,
+    diracBilinear_diracSlash_mul_of_diracSlash_mulVec_eq hv, diracBilinear_smul, diracBilinear_smul]
+  ring
+
+/-- Next to a solution `u` of the Dirac equation at `p` on the right,
+`(/p - /k + m) /w u = 2 (p·w) u - /k /w u`: the numerator of a propagator of momentum `p - k`
+splits into a scalar and a spin term. -/
+theorem diracBilinear_mul_diracMassShellNumerator_sub_mul_diracSlash {p : Vector 3} {m : ℝ}
+    {u : Fin 4 → ℂ} (hu : slash p *ᵥ u = (m : ℂ) • u) (w k : Vector 3)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (v : Fin 4 → ℂ) :
+    diracBilinear v (Γ * diracMassShellNumerator (p - k) m * slash w) u =
+      2 * (⟪p, w⟫ₘ : ℂ) * diracBilinear v Γ u -
+        diracBilinear v (Γ * slash k * slash w) u := by
+  have h : Γ * diracMassShellNumerator (p - k) m * slash w =
+      (2 * (⟪p, w⟫ₘ : ℂ)) • Γ - Γ * slash w * slash p + (m : ℂ) • (Γ * slash w) -
+        Γ * slash k * slash w := by
+    have ha := congrArg (Γ * ·) (eq_sub_of_add_eq (diracSlash_anticomm p w))
+    simp only [mul_sub, mul_smul_comm, mul_one] at ha
+    rw [diracMassShellNumerator_def, diracSlash_sub, mul_assoc Γ (slash w), ← ha]
+    simp only [mul_add, mul_sub, add_mul, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one,
+      mul_assoc]
+    abel
+  rw [h, diracBilinear_sub, diracBilinear_add, diracBilinear_sub,
+    diracBilinear_mul_diracSlash_of_diracSlash_mulVec_eq hu, diracBilinear_smul, diracBilinear_smul]
+  ring
 
 /-- Equality of Dirac bilinears on the two on-shell solution spaces implies equality of
 the sandwiched matrices, even at zero mass. -/
@@ -258,6 +327,13 @@ theorem diracMassShellSandwich_apply {C : Type*} [AddCommMonoid C] [Module ℂ C
     diracMassShellSandwich p p' m V c =
       diracMassShellNumerator p' m * V c * diracMassShellNumerator p m := (rfl)
 
+/-- Conjugating a Dirac numerator by chirality negates the numerator with the opposite mass. -/
+theorem gamma5_mul_diracMassShellNumerator_mul_gamma5 (p : Vector 3) (m : ℝ) :
+    γ5 * (diracMassShellNumerator p m * γ5) = -diracMassShellNumerator p (-m) := by
+  rw [← mul_assoc]
+  simp [diracMassShellNumerator_def, gamma5_mul_diracSlash, mul_add, add_mul, mul_assoc,
+    add_comm]
+
 /-- An injective sandwiched vertex family has unique coefficients on the physical spinor spaces. -/
 theorem diracMassShellSandwich_coeff_eq {C : Type*} [AddCommMonoid C] [Module ℂ C]
     {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
@@ -316,6 +392,39 @@ theorem trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator
 theorem trace_diracMassShellNumerator (p : Vector 3) (m : ℝ) :
     trace (diracMassShellNumerator p m) = 4 * (m : ℂ) := by
   simp [diracMassShellNumerator_def, trace_diracSlash, mul_comm]
+
+open Fermion.Dirac in
+/-- The Dirac numerator of a nonzero on-shell momentum has a two-dimensional image,
+including at zero mass. -/
+theorem rank_diracMassShellNumerator {p : Vector 3} {m : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (h0 : p ≠ 0) : (diracMassShellNumerator p m).rank = 2 := by
+  have hshell : ⟪p, p⟫ₘ = (-m) ^ 2 := by simpa only [neg_sq] using hp
+  let D : Module.End ℂ Fermion.Dirac := gammaMatrix p + (m : ℂ) • 1
+  have hD : gammaMatrix p - (-m) • 1 = D := by
+    apply LinearMap.ext
+    intro ψ
+    simp only [D, LinearMap.add_apply, LinearMap.smul_apply,
+      one_apply_eq_self, Complex.coe_smul, _root_.neg_smul, sub_neg_eq_add]
+  have hker : Module.finrank ℂ (LinearMap.ker D) = 2 := by
+    rw [← hD]
+    exact finrank_ker_gammaMatrix_sub_smul_one_eq_two hshell h0
+  have hdim := D.finrank_range_add_finrank_ker
+  rw [hker, finrank_eq_four] at hdim
+  have hmat : diracMassShellNumerator p m = endEquivMatrix D := by
+    simp only [D, diracMassShellNumerator_def, Fermion.Dirac.Slash.slash, map_add, map_smul,
+      map_one]
+  rw [hmat, rank_endEquivMatrix]
+  omega
+
+/-- For nonzero incoming and outgoing on-shell momenta, the space of all sandwiched vertex matrices
+has dimension four. -/
+theorem finrank_range_mulLeftRight_diracMassShellNumerator {p p' : Vector 3} {m m' : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m' ^ 2)
+    (h0 : p ≠ 0) (h0' : p' ≠ 0) :
+    Module.finrank ℂ (LinearMap.range (LinearMap.mulLeftRight ℂ
+      (diracMassShellNumerator p' m', diracMassShellNumerator p m))) = 4 := by
+  rw [finrank_range_mulLeftRight_matrix, rank_diracMassShellNumerator hp h0,
+    rank_diracMassShellNumerator hp' h0']
 
 /-- The trace of the product of two Dirac numerators,
 `tr((/p' + m')(/p + m)) = 4 (p'·p + m'm)`. -/

@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
+import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 
 /-!
 # Positive coefficient functionals are measures

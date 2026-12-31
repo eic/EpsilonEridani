@@ -49,6 +49,9 @@ singularity `x = 0`. The Rayleigh formula above supplies both directly.
 
 * `sphericalBesselJ_zero`: `j_0(x) = sinc x`, and `sphericalBesselJ_one` gives the closed
   form `j_1(x) = sin x / x ^ 2 - cos x / x`.
+* `pow_three_mul_sphericalBesselJDivPow_one`: the closed form
+  `x ^ 3 * sphericalBesselJDivPow 1 x = sin x - x cos x` of the order-one factor on the whole
+  line, and `sphericalBesselJDivPow_one_of_ne_zero`: its form solved for the factor, for `x ≠ 0`.
 * `analyticAt_sphericalBesselJ`: each `j_l` is real analytic on the whole line.
 * `sphericalBesselJ_apply_zero`: `j_0(0) = 1` and `j_l(0) = 0` for `l ≠ 0`.
 * `tendsto_sphericalBesselJ_div_pow_nhdsNE_zero`: the leading behaviour
@@ -195,6 +198,12 @@ theorem sphericalBesselJDivPow_neg (l : ℕ) (x : ℝ) :
     · simp only [sphericalBesselJDivPow_succ, Pi.neg_apply, dslope_of_ne _ hx,
         dslope_of_ne _ (neg_ne_zero.mpr hx), slope_def_field, h0, hodd x]
       ring
+
+/-- `sphericalBesselJDivPow l` depends only on the absolute value of its argument. -/
+@[simp]
+theorem sphericalBesselJDivPow_abs (l : ℕ) (x : ℝ) :
+    sphericalBesselJDivPow l |x| = sphericalBesselJDivPow l x := by
+  rcases abs_choice x with h | h <;> simp [h]
 
 /-- The derivative of `G l` vanishes at the origin, as it is even. -/
 private lemma deriv_sphericalBesselJDivPow_apply_zero (l : ℕ) : deriv (G l) 0 = 0 :=
@@ -497,6 +506,20 @@ theorem sphericalBesselJ_one (x : ℝ) : sphericalBesselJ 1 x = sin x / x ^ 2 - 
     rw [sphericalBesselJ_def, pow_one]
     field_simp at h ⊢
     linear_combination -h
+
+/-- The elementary form of the order-one function, on the whole line:
+`x ^ 3 * sphericalBesselJDivPow 1 x = sin x - x cos x`. -/
+theorem pow_three_mul_sphericalBesselJDivPow_one (x : ℝ) :
+    x ^ 3 * sphericalBesselJDivPow 1 x = sin x - x * cos x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [sphericalBesselJDivPow_eq_div_of_ne_zero 1 hx, sphericalBesselJ_one]
+    field_simp
+
+/-- For `x ≠ 0`, `sphericalBesselJDivPow 1 x = (sin x - x cos x) / x ^ 3`. -/
+theorem sphericalBesselJDivPow_one_of_ne_zero {x : ℝ} (hx : x ≠ 0) :
+    sphericalBesselJDivPow 1 x = (sin x - x * cos x) / x ^ 3 := by
+  rw [← pow_three_mul_sphericalBesselJDivPow_one, mul_div_cancel_left₀ _ (pow_ne_zero 3 hx)]
 
 /-- The second derivative of `sphericalBesselJ l` on the whole line, by the product rule applied to
 `deriv_sphericalBesselJ`: `j_l''(x) = l (l - 1) x ^ (l - 2) * sphericalBesselJDivPow l x -

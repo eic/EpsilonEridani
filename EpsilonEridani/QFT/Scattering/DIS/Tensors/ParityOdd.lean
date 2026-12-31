@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 
 /-!
 # The parity-odd part of the hadronic tensor
@@ -70,6 +71,8 @@ four-form — and, for its proper covariance, a basis of four vectors — separa
   `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl` in which non-zero spectators are non-null
   (`LinearMap.BilinForm.IsAnisotropicOrthogonalCompl`), the parity-odd part vanishes under full
   covariance. No four-dimensionality enters.
+- `aOfAlt_apply_e₁_e₂_ne_zero`: on a `SpectatorPlane` the contraction `ε(·, ·, p, q)` of a nonzero
+  four-form does not vanish on the two spectators.
 - `Witness.aFour`: on Minkowski space `ℝ⁴` at the witness kinematics `kFour` — where
   `p·q ≠ 0`, so the DIS invariants are non-degenerate — the determinant contraction
   `ε(·, ·, p, q)` is a non-zero parity-odd tensor (`Witness.parityOddAssumptions_aFour`,
@@ -390,6 +393,30 @@ lemma parityOddAssumptions_aOfAlt (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] �
       Module.Basis.det_comp, hdet, one_mul]
   conserved_left v := aOfAlt_apply_q_left_eq_zero ε K v
   isAlt := isAlt_aOfAlt ε K
+
+/-- The parity-odd structure of a nonzero four-form does not vanish on the two spectator directions
+of a `SpectatorPlane`. The form `g` need not be symmetric, and `q` and `p_T` may be null. -/
+theorem aOfAlt_apply_e₁_e₂_ne_zero {g : Bilin V} {K : DisKinematics V}
+    {ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ} (hε : ε ≠ 0) (hP : SpectatorPlane g K) :
+    aOfAlt ε K hP.e₁ hP.e₂ ≠ 0 := by
+  -- The vectors `e₁`, `e₂`, `p`, `q` span `V`.
+  have hspan : ⊤ ≤ Submodule.span ℝ (Set.range ![hP.e₁, hP.e₂, K.p, K.q]) := by
+    intro v _
+    obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+    refine Submodule.mem_span_range_iff_exists_fun ℝ |>.mpr
+      ⟨![c₁, c₂, a, b - a * (g K.p K.q / g K.q K.q)], ?_⟩
+    simp only [Fin.sum_univ_four, Matrix.cons_val, pTransverse_eq_sub_smul]
+    module
+  have : FiniteDimensional ℝ V :=
+    ⟨top_le_iff.mp hspan ▸ Submodule.fg_span (Set.finite_range _)⟩
+  -- A nonzero four-form needs four independent vectors, so they are a basis.
+  obtain ⟨u, hu⟩ := DFunLike.ne_iff.mp hε
+  have hli : LinearIndependent ℝ u := not_imp_comm.mp (ε.map_linearDependent u) hu
+  let b := Module.Basis.mk (linearIndependent_of_top_le_span_of_card_le_finrank hspan
+    hli.fintype_card_le_finrank) hspan
+  have hb : ⇑b = ![hP.e₁, hP.e₂, K.p, K.q] := Module.Basis.coe_mk _ _
+  rw [aOfAlt_apply, ← hb]
+  exact (ε.map_basis_ne_zero_iff b).mpr hε
 
 /-!
 ## A four-dimensional witness

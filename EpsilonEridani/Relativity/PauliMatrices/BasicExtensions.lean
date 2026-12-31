@@ -37,6 +37,8 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.sum_pauliMatrix_inr_mul_self`: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`.
 * `PauliMatrix.vectorMatrix_add`, `PauliMatrix.vectorMatrix_smul`: `a · σ` is real-linear in `a`.
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
+* `EpsilonEridani.vectorMatrix_mul_vectorMatrix_mul_self`: the product of `b · σ` with
+  `a · σ` on both sides is a linear combination of the two Pauli vectors.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
 * `PauliMatrix.trace_half_smul_one_add_vectorMatrix`,
@@ -112,6 +114,22 @@ theorem vectorMatrix_smul (c : ℝ) (a : Fin 3 → ℝ) :
 theorem vectorMatrix_single (i : Fin 3) :
     vectorMatrix (Pi.single i 1) = pauliMatrix (Sum.inr i) := by
   simp [vectorMatrix, Pi.single_apply]
+
+/-- The product of `b · σ` with `a · σ` on both sides is
+`2(a · b)(a · σ) - (a · a)(b · σ)`. -/
+theorem _root_.EpsilonEridani.vectorMatrix_mul_vectorMatrix_mul_self (a b : Fin 3 → ℝ) :
+    vectorMatrix a * vectorMatrix b * vectorMatrix a =
+      ((2 * (a ⬝ᵥ b) : ℝ) : ℂ) • vectorMatrix a -
+        ((a ⬝ᵥ a : ℝ) : ℂ) • vectorMatrix b := by
+  calc
+    _ = vectorMatrix a * (vectorMatrix a * vectorMatrix b + vectorMatrix b * vectorMatrix a) -
+        (vectorMatrix a * vectorMatrix a) * vectorMatrix b := by
+      simp only [mul_add, mul_assoc]
+      abel
+    _ = _ := by
+      rw [vectorMatrix_anticommutator, vectorMatrix_sq, mul_smul_comm, smul_mul_assoc,
+        mul_one, one_mul]
+      simp only [dotProduct, pow_two, Complex.coe_smul]
 
 /-- The Pauli vector of `-a` is `-(a · σ)`. -/
 @[simp]

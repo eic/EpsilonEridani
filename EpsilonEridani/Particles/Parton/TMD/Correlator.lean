@@ -91,8 +91,7 @@ theorem trace_mul_regularQuarkDiracMatrix_eq_fourier (Γ : Module.End ℂ Dirac)
     (2 : ℂ)⁻¹ * Matrix.trace (mat Γ * GTMD.regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT) =
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * GTMD.lightFrontFourier (x * plusComponent p) kT
         (GTMD.quarkLightFrontProfile W ρ ψ (gamma (Sum.inl 0) * Γ) f L Λ v u) := by
-  rw [GTMD.trace_mul_regularQuarkDiracMatrix, GTMD.regularQuarkCorrelator_def,
-    ← two_smul ℝ p, inv_smul_smul₀ two_ne_zero]
+  rw [GTMD.trace_mul_regularQuarkDiracMatrix, GTMD.regularQuarkCorrelator_forward]
 
 /-- For equal bra and ket, the forward correlator obeys Dirac hermiticity. -/
 theorem conjTranspose_regularQuarkDiracMatrix

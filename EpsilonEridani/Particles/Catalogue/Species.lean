@@ -104,6 +104,24 @@ theorem IsWellFormed.nonneg_of_mem_realInterval {s : Species} (h : s.IsWellForme
   le_trans (by exact_mod_cast (h.lower_nonneg hm).trans (m.lower_antitone hk))
     ((Measured.mem_realInterval m k).mp ht).1
 
+/-- A species is massive if it has a quoted mass and its entire mass interval at multiplier one
+is strictly positive. This is the domain condition for using all spin projections of a daughter
+in a two-body partial-wave calculation. The endpoint test is exposed for kernel computation. -/
+@[expose] def IsMassive (s : Species) : Prop :=
+  ∃ m ∈ s.mass, 0 < m.lower 1
+
+/-- A species is massive exactly when it quotes a mass with a positive lower endpoint. -/
+theorem isMassive_def (s : Species) : s.IsMassive ↔ ∃ m ∈ s.mass, 0 < m.lower 1 := Iff.rfl
+
+/-- The endpoint test is equivalent to strict positivity throughout the quoted mass interval. -/
+theorem isMassive_iff (s : Species) :
+    s.IsMassive ↔ ∃ m ∈ s.mass, (m.interval 1 : Set ℚ) ⊆ Set.Ioi 0 := by
+  simp only [isMassive_def, Measured.coe_interval,
+    Set.Icc_subset_Ioi_iff (Measured.lower_le_upper _ _)]
+
+instance : DecidablePred IsMassive := fun s =>
+  inferInstanceAs (Decidable (∃ m ∈ s.mass, 0 < m.lower 1))
+
 /-- The antiparticle species: the antiparticle record, with the same mass, width, name and
 provenance. The body is exposed so that the antiparticle of a concrete species computes. -/
 @[expose]
@@ -117,6 +135,10 @@ variable (s : Species)
 @[simp] theorem width_antiparticle : s.antiparticle.width = s.width := (rfl)
 @[simp] theorem name_antiparticle : s.antiparticle.name = s.name := (rfl)
 @[simp] theorem provenance_antiparticle : s.antiparticle.provenance = s.provenance := (rfl)
+
+/-- A species is massive exactly when its antiparticle is. -/
+@[simp] theorem isMassive_antiparticle_iff : s.antiparticle.IsMassive ↔ s.IsMassive := by
+  simp only [isMassive_def, mass_antiparticle]
 
 /-- The antiparticle of the antiparticle is the species itself. -/
 @[simp]

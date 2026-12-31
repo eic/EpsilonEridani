@@ -5,6 +5,7 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Derivative
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
@@ -99,6 +100,19 @@ theorem badComponent_goodComponent : badComponent L (goodComponent L ψ) = 0 := 
   rw [badComponent, goodComponent, endLift_endLift, L.badProjector_mul_goodProjector_eq_zero,
     map_zero, LinearMap.zero_apply]
 
+/-- The real-bilinear map `(v, w) ↦ D v (ℓ ∘ /w)` of a spinor-valued differential `D` tested against
+`ℓ`. Its contraction with the inverse metric is the test of `/D` against `ℓ`. -/
+def slashBilin (D : Lorentz.Vector →ₗ[ℝ] QuarkSpinor C) (ℓ : Module.Dual ℂ Dirac) :
+    Lorentz.Vector →ₗ[ℝ] Lorentz.Vector →ₗ[ℝ] C :=
+  (LinearMap.lcomp ℝ C ((LinearMap.compRight ℝ ℓ).comp gammaMatrix)).comp
+    ((LinearMap.restrictScalarsₗ ℝ ℂ _ _ ℝ).comp D)
+
+@[simp]
+theorem slashBilin_apply (D : Lorentz.Vector →ₗ[ℝ] QuarkSpinor C) (ℓ : Module.Dual ℂ Dirac)
+    (v w : Lorentz.Vector) : slashBilin D ℓ v w = D v (ℓ ∘ₗ gammaMatrix w) := by
+  simp only [slashBilin, LinearMap.comp_apply, LinearMap.lcomp_apply,
+    LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply, LinearMap.compRight_apply]
+
 end QuarkSpinor
 
 open HigherTwist.QuarkSpinor
@@ -143,15 +157,48 @@ theorem satisfiesDiracEquationAt_iff_lightCone {x : Lorentz.Vector} :
   rw [satisfiesDiracEquationAt_iff]
   refine exists_congr fun D => and_congr_right fun _ => forall_congr' fun ℓ => ?_
   -- Pair the two real-linear slots (derivative and Clifford multiplication) against ℓ.
-  let test : Lorentz.Vector →ₗ[ℝ] Module.Dual ℂ Dirac :=
-    (LinearMap.compRight ℝ ℓ).comp gammaMatrix
-  let F : Lorentz.Vector →ₗ[ℝ] Lorentz.Vector →ₗ[ℝ] C :=
-    (LinearMap.lcomp ℝ C test).comp ((LinearMap.restrictScalarsₗ ℝ ℂ _ _ ℝ).comp D)
-  have he (v w : Lorentz.Vector) : F v w = D v (ℓ ∘ₗ gammaMatrix w) := by
-    simp only [F, test, LinearMap.comp_apply, LinearMap.lcomp_apply,
-      LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply, LinearMap.compRight_apply]
-  simp only [← he, map_smul, LinearMap.smul_apply,
-    EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj L F]
+  simp only [← slashBilin_apply, map_smul, LinearMap.smul_apply,
+    EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj L (slashBilin D ℓ)]
+
+variable {W ρ m ψ} in
+/-- **Translation of the Dirac equation.** If the field `χ` translated by `c` is the image of `ψ`
+under a colour operator `B`, and `B` intertwines the links with the translated links, the Dirac
+equation passes from `ψ` at `x` to `χ` at `x + c`. -/
+theorem SatisfiesDiracEquationAt.translate {χ : Lorentz.Vector → QuarkSpinor C}
+    {x c : Lorentz.Vector} (h : SatisfiesDiracEquationAt W ρ m ψ x) (B : C →L[ℂ] C)
+    (hχ : ∀ z ℓ, χ (z + c) ℓ = B (ψ z ℓ))
+    (hW : ∀ a b y, ρ (W (a + c) (b + c)) (B y) = B (ρ (W a b) y)) :
+    SatisfiesDiracEquationAt W ρ m χ (x + c) := by
+  obtain ⟨D, hD, hE⟩ := satisfiesDiracEquationAt_iff.1 h
+  refine satisfiesDiracEquationAt_iff.2
+    ⟨((LinearMap.llcomp ℂ (Module.Dual ℂ Dirac) C C B.toLinearMap).restrictScalars ℝ).comp D,
+      fun v ℓ => ?_, fun ℓ => ?_⟩
+  · have hd := (B.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hD v ℓ)
+    refine hd.congr_of_eventuallyEq (.of_forall fun s => ?_)
+    simp only [add_right_comm x c, hχ, hW, Function.comp_apply,
+      ContinuousLinearMap.coe_restrictScalars']
+  · have hE' := congrArg B (hE ℓ)
+    rw [map_smul, map_smul, map_sum] at hE'
+    simpa only [hχ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.llcomp_apply, ContinuousLinearMap.coe_coe] using hE'
+
+variable [LinearMapClass F ℂ C C] {W ρ m} in
+/-- **Translation of the Dirac equation on a momentum eigenstate.** If a translation by `c` acts on
+the field and the links through a colour operator `B`, the Dirac equation for the field on a
+momentum eigenstate passes from `x` to `x + c`. -/
+theorem SatisfiesDiracEquationAt.translate_of_momentumEigenstate {H : Type*} [AddCommGroup H]
+    [Module ℂ H] {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p : Lorentz.Vector}
+    {ψ : Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {u : MomentumEigenstate T p}
+    {x c : Lorentz.Vector} (h : SatisfiesDiracEquationAt W ρ m (fun z => ψ z u.val) x)
+    (B : C →L[ℂ] C) (hψ : ∀ z ℓ, ψ (z + c) (T (Multiplicative.ofAdd c) u.val) ℓ = B (ψ z u.val ℓ))
+    (hW : ∀ a b y, ρ (W (a + c) (b + c)) (B y) = B (ρ (W a b) y)) :
+    SatisfiesDiracEquationAt W ρ m (fun z => ψ z u.val) (x + c) := by
+  refine h.translate ((Complex.exp (↑(minkowskiProduct p c) * Complex.I))⁻¹ • B) (fun z ℓ => ?_)
+    fun a b y => ?_
+  · have hz := hψ z ℓ
+    rw [u.property c, map_smul, LinearMap.smul_apply] at hz
+    simp [← hz, smul_smul]
+  · simp [hW, map_smul]
 
 /-- The source `(2i)⁻¹ (i /D_T + m) γ⁺ ψ` for the twist-two quark component, tested
 against `ℓ`. Only the twist-one projection of `ψ` contributes. The transverse derivatives

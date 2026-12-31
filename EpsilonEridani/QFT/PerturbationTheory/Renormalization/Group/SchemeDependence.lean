@@ -207,7 +207,7 @@ beta function has no constant term. -/
 theorem coeff_zero_transformAnomalousDimension (F : SubstGroup R) (ζ : R⟦X⟧ˣ) {β : R⟦X⟧}
     (γ : R⟦X⟧) (hβ : coeff 0 β = 0) :
     coeff 0 (transformAnomalousDimension F ζ β γ) = coeff 0 γ := by
-  rw [transformAnomalousDimension_def, coeff_subst_eq_sum_range F⁻¹.constantCoeff_toPowerSeries]
+  rw [transformAnomalousDimension_def, coeff_subst_eq_sum_range _ F⁻¹.constantCoeff_toPowerSeries]
   rw [coeff_zero_eq_constantCoeff_apply] at hβ
   simp [mul_assoc, hβ]
 
@@ -228,7 +228,7 @@ private theorem coeff_transformAnomalousDimension_aux (F : SubstGroup R) (ζ : R
   have hβ₁ := X_pow_dvd_iff.mp hβ 1 (by norm_num)
   have hc₀ :
       coeff 0 ((transformAnomalousDimension F ζ β γ).subst F.toPowerSeries) = coeff 0 γ := by
-    rw [coeff_subst_eq_sum_range F.constantCoeff_toPowerSeries]
+    rw [coeff_subst_eq_sum_range _ F.constantCoeff_toPowerSeries]
     simp [coeff_zero_transformAnomalousDimension F ζ γ hβ₀]
   have h := subst_transformAnomalousDimension_mul F ζ β γ
   have h₁ := congrArg (coeff 1) h
@@ -236,8 +236,8 @@ private theorem coeff_transformAnomalousDimension_aux (F : SubstGroup R) (ζ : R
   simp only [map_add, coeff_mul, Finset.Nat.sum_antidiagonal_succ,
     Finset.HasAntidiagonal.antidiagonal_zero, Finset.sum_singleton,
     coeff_one_subst F.constantCoeff_toPowerSeries, coeff_two_subst F.constantCoeff_toPowerSeries,
-    hc₀, coeff_derivative, smul_eq_mul, hβ₀, hβ₁, zero_add, Nat.reduceAdd, zero_mul,
-    add_zero] at h₁ h₂
+    hc₀, coeff_derivative, Algebra.algebraMap_self_apply, smul_eq_mul, hβ₀, hβ₁, zero_add,
+    Nat.reduceAdd, zero_mul, add_zero] at h₁ h₂
   rw [betaCoeff_def, ← coeff_zero_eq_constantCoeff_apply]
   constructor
   · linear_combination h₁

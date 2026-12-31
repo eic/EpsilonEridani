@@ -15,6 +15,10 @@ A quotient `x / y` with `|x| < |y|` lies in `(-1, 1)` (`div_mem_Ioo_neg_one_one_
 domain on which `Real.artanh` inverts `Real.tanh`. In particular, the ratio of the difference of
 two positive elements to their sum is less than one in absolute value
 (`abs_sub_div_add_lt_one`), which bounds a skewness read off two positive plus-components.
+
+For `0 < x` and `b * z < x` the quotient `x / z` lies outside `(0, b]`
+(`div_notMem_Ioc_of_mul_lt`): in a collinear convolution, a parent momentum fraction beyond the end
+of the support.
 -/
 
 public section
@@ -34,3 +38,11 @@ theorem abs_sub_div_add_lt_one {a b : α} (ha : 0 < a) (hb : 0 < b) :
   abs_lt.mpr (Set.mem_Ioo.mp (div_mem_Ioo_neg_one_one_of_abs_lt_abs
     (by rw [abs_of_pos (add_pos ha hb)]
         exact abs_lt.mpr ⟨by linarith, by linarith⟩)))
+
+/-- For `0 < x` and `b * z < x` the quotient `x / z` lies outside `(0, b]`, whatever the sign of
+`z`. -/
+theorem div_notMem_Ioc_of_mul_lt {b x z : α} (hx : 0 < x) (h : b * z < x) :
+    x / z ∉ Set.Ioc 0 b := by
+  rintro ⟨h0, hb⟩
+  have hz : 0 < z := (div_pos_iff_of_pos_left hx).mp h0
+  exact h.not_ge ((div_le_iff₀ hz).mp hb)

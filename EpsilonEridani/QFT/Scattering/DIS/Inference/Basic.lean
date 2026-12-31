@@ -5,7 +5,7 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Mathlib
+public import Mathlib.Basic.Real.Basic
 /-!
 
 # Inference Interfaces (Stage 14)

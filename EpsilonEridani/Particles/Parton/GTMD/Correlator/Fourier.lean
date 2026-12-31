@@ -1,80 +1,81 @@
 /-
-Copyright (c) 2026 witeg4. All rights reserved.
+Copyright (c) 2026 witeg4, wdconinc. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: witeg4
+Authors: witeg4, wdconinc
 -/
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
+import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Prod
 
 /-!
 # Transverse integration of the light-front Fourier transform
 
-The transverse-momentum integral evaluates the longitudinal Fourier transform of the
-profile at zero transverse separation. In the light-front phase convention this uses the
-measure `d²k_T / (2π)²`. The transverse inversion uses Mathlib's
-`MeasureTheory.Integrable.fourierInv_fourier_eq`.
+The light-front Fourier transform factors into a longitudinal integral and a transverse Fourier
+transform by Tau Ceti's `Real.fourier_comp_addEquiv_symm_apply`. Transverse Fourier inversion
+at zero separation relates the transverse momentum marginal to the collinear correlator.
 -/
 
 public section
 
+namespace EpsilonEridani.Particles.Parton.GTMD
+
 open MeasureTheory
 open scoped FourierTransform InnerProductSpace
 
-namespace EpsilonEridani.Particles.Parton.GTMD
+/-- The light-front transform is the Euclidean product Fourier transform with longitudinal
+frequency `-kPlus / (2π)` and transverse frequency `kT / (2π)`. -/
+theorem lightFrontFourier_eq_fourier_withLp (kPlus : ℝ) (kT : Transverse)
+    (φ : ℝ × Transverse → ℂ) :
+    lightFrontFourier kPlus kT φ =
+      𝓕 (φ ∘ WithLp.addEquiv 2 (ℝ × Transverse))
+        (WithLp.toLp 2 (-(kPlus / (2 * Real.pi)), (2 * Real.pi)⁻¹ • kT)) := by
+  rw [lightFrontFourier_def, Real.fourier_eq',
+    ← (WithLp.volume_preserving_symm_measurableEquiv_toLp_prod ℝ Transverse).symm.integral_comp']
+  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+  simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.coe_toLp, Function.comp_apply,
+    WithLp.addEquiv_apply, WithLp.prod_inner_apply, smul_eq_mul,
+    Real.inner_apply, real_inner_smul_right, real_inner_comm z.2 kT]
+  congr 3
+  norm_cast
+  field_simp [Real.pi_ne_zero]
+  norm_num
+  ring
 
-/-- Multiplication by the unit-modulus longitudinal Fourier phase preserves integrability
-of a light-front profile. -/
-theorem integrable_longitudinalPhase_mul (φ : ℝ × Transverse → ℂ)
-    (hφ : Integrable φ) (ω : ℝ) :
-    Integrable (fun p : ℝ × Transverse => Complex.exp (↑(ω * p.1) * Complex.I) * φ p) :=
-  hφ.bdd_mul (c := 1) (by fun_prop) (Filter.Eventually.of_forall fun p => by
-    simp only [Complex.norm_exp_ofReal_mul_I, le_refl])
+/-- The light-front transform is the transverse Fourier transform of the longitudinal integral,
+evaluated at transverse frequency `kT / (2π)`. -/
+theorem lightFrontFourier_eq_fourier (kPlus : ℝ) (kT : Transverse)
+    {φ : ℝ × Transverse → ℂ} (hφ : Integrable φ) :
+    lightFrontFourier kPlus kT φ =
+      𝓕 (fun zT => ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, zT))
+        ((2 * Real.pi)⁻¹ • kT) := by
+  rw [lightFrontFourier_eq_fourier_withLp]
+  simpa only [WithLp.addEquiv_symm_apply, Real.fourier_neg_div_two_pi, smul_eq_mul] using
+    Real.fourier_comp_addEquiv_symm_apply hφ (-(kPlus / (2 * Real.pi))) ((2 * Real.pi)⁻¹ • kT)
 
-/-- At fixed longitudinal frequency, the light-front transform is the transverse Fourier
-transform of the longitudinal integral, with the transverse frequency rescaled by `2π`. -/
-theorem lightFrontFourier_two_pi_smul (φ : ℝ × Transverse → ℂ) (hφ : Integrable φ)
-    (ω : ℝ) (k : Transverse) :
-    lightFrontFourier ω ((2 * Real.pi) • k) φ =
-      𝓕 (fun b : Transverse => ∫ s : ℝ, Complex.exp (↑(ω * s) * Complex.I) * φ (s, b)) k := by
-  have hphase : ∀ (s : ℝ) (b : Transverse),
-      Complex.exp (↑(ω * s - ⟪(2 * Real.pi) • k, b⟫_ℝ) * Complex.I) =
-        Complex.exp (↑(-2 * (Real.pi * ⟪b, k⟫_ℝ)) * Complex.I) *
-          Complex.exp (↑(ω * s) * Complex.I) := by
-    intro s b
-    rw [real_inner_smul_left, real_inner_comm k b, ← Complex.exp_add]
-    push_cast
-    congr 1
-    ring
-  rw [Real.fourier_eq', lightFrontFourier_def, Measure.volume_eq_prod]
-  simp only [hphase, smul_eq_mul, mul_assoc]
-  rw [integral_prod_symm]
-  · simp only [integral_const_mul]
-  · exact (integrable_longitudinalPhase_mul φ hφ ω).bdd_mul (c := 1) (by fun_prop)
-      (Filter.Eventually.of_forall fun p => by
-        simp only [Complex.norm_exp_ofReal_mul_I, le_refl])
-
-/-- Integrating the light-front transform in transverse momentum with measure
-`d²k_T / (2π)²` gives the longitudinal transform at zero transverse separation. -/
-theorem inv_two_pi_sq_smul_integral_lightFrontFourier
-    (φ : ℝ × Transverse → ℂ) (hφ : Integrable φ) (ω : ℝ)
-    (hF : Integrable fun k : Transverse => lightFrontFourier ω k φ)
-    (hc : ContinuousAt (fun b : Transverse =>
-      ∫ s : ℝ, Complex.exp (↑(ω * s) * Complex.I) * φ (s, b)) 0) :
-    ((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse, lightFrontFourier ω k φ) =
-      ∫ s : ℝ, Complex.exp (↑(ω * s) * Complex.I) * φ (s, 0) := by
-  have hπ : 0 < 2 * Real.pi := by positivity
-  have hdim : Module.finrank ℝ Transverse = 2 := by simp [Transverse]
-  have hscale := Measure.integral_comp_smul_of_nonneg volume (fun k : Transverse =>
-    lightFrontFourier ω k φ) (2 * Real.pi) (hR := hπ.le)
-  rw [hdim] at hscale
-  rw [← hscale]
-  simp_rw [lightFrontFourier_two_pi_smul φ hφ]
-  have hg := integrable_longitudinalPhase_mul φ hφ ω
-  have hscaled := (integrable_comp_smul_iff volume _ hπ.ne').2 hF
-  simp_rw [lightFrontFourier_two_pi_smul φ hφ] at hscaled
-  have he := hg.integral_prod_right.fourierInv_fourier_eq hscaled hc
-  simpa [Real.fourierInv_eq'] using he
+/-- Integrating over transverse parton momentum restricts the profile to zero transverse
+separation. The factor `(2π)²` converts the transverse Fourier frequency to momentum. -/
+theorem integral_lightFrontFourier (kPlus : ℝ) {φ : ℝ × Transverse → ℂ} (hφ : Integrable φ)
+    (hFourier : Integrable (fun kT => lightFrontFourier kPlus kT φ))
+    (hc : ContinuousAt (fun zT => ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, zT))
+      (0 : Transverse)) :
+    (∫ kT, lightFrontFourier kPlus kT φ) =
+      ((2 * Real.pi : ℝ) ^ 2 : ℂ) * ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, 0) := by
+  let longitudinal (zT : Transverse) := ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, zT)
+  have hLong : Integrable longitudinal := by
+    simpa only [Real.fourier_neg_div_two_pi, smul_eq_mul, longitudinal] using
+      Real.integrable_fourier_fst hφ (-(kPlus / (2 * Real.pi)))
+  have h2π : (2 * Real.pi) ≠ 0 := by positivity
+  simp_rw [lightFrontFourier_eq_fourier kPlus _ hφ] at hFourier ⊢
+  have hFreq : Integrable (𝓕 longitudinal) :=
+    (integrable_comp_smul_iff volume _ (inv_ne_zero h2π)).mp hFourier
+  have h0 := hLong.fourierInv_fourier_eq hFreq hc
+  rw [Real.fourierInv_apply_zero] at h0
+  rw [Measure.integral_comp_smul, finrank_euclideanSpace_fin, inv_pow, inv_inv,
+    abs_of_nonneg (sq_nonneg _), Complex.real_smul, h0]
+  simp only [Complex.ofReal_pow, longitudinal]
 
 end EpsilonEridani.Particles.Parton.GTMD

@@ -6,6 +6,9 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.ODE.ExistUnique
 /-!
 
 # Small-`x` evolution: the Cauchy problem for BFKL and Balitsky-Kovchegov
@@ -39,8 +42,8 @@ DGLAP in moment space is a *linear* system with a unique *global* solution:
   `exists_no_global_bkSolution` exhibits a system of exactly this algebraic shape, with a
   bounded kernel and a bounded dipole pairing, whose solution does not exist globally. So
   global existence cannot be deduced from the abstract structure; it needs the sign of the
-  physical dipole term and the unitarity bound `0 ≤ N ≤ 1`, neither of which is formalized
-  here.
+  physical dipole term and the unitarity bound `0 ≤ N ≤ 1`, neither of which is part of that
+  structure.
 - **For BFKL the global statement does hold** (`bfkl_exists_unique`), with the solution the
   operator exponential of the kernel.
 
@@ -69,23 +72,28 @@ puts the coupling inside the kernel, at a dipole-size-dependent scale; that is a
 
 Four honest gaps, none of them papered over:
 
-1. `E` is an abstract Banach space. The dipole space is constructed as
-   `SmallX.dipoleSpace` (in `EpsilonEridani.QFT.SmallX.Dipole.Space`), but `E` is not
-   specialised to it here, and the physical BK kernel is not built as an operator on it.
-   Every statement below is about the algebraic shape of the equation, not about the
-   leading-order kernel.
+1. `E` is an abstract Banach space, and every statement below is about the algebraic shape
+   of the equation, not about the leading-order kernel. The system of the leading-order
+   kernel with a cut-off on the size of the daughter dipoles, on the dipole space
+   `SmallX.dipoleSpace`, is `SmallX.cutoffSmallXSystem` (in
+   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.System`).
 2. `bfklKernel` is *bounded*. The physical LO BFKL operator is not bounded on the natural
    sup-norm dipole space: its eigenvalues `χ (γ) = 2 ψ (1) - ψ (γ) - ψ (1 - γ)` are
    unbounded as `γ → 0` or `γ → 1`. Boundedness is therefore a genuine restriction, met
-   after a cutoff on dipole sizes or on a space with a restricted Mellin contour, and not by
-   the LO kernel on its natural domain.
+   after a cutoff on dipole sizes (`SmallX.norm_cutoffSmallXSystem_bfklKernel_le`) or on a
+   space with a restricted Mellin contour, and not by the LO kernel on its natural domain.
 3. `dipolePairing` is bounded bilinear. This assumption is the mild one: the non-linear term
    is the dipole kernel integrated against a product of two amplitudes, so an integrable
-   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space.
+   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space. For the cut-off dipole
+   kernel this is `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`.
 4. The unitarity bound is absent. That `0 ≤ N ≤ 1` is preserved by BK -- the a priori bound
    that rules out blow-up and upgrades local to global existence for the *physical* equation
    -- is not stated or used anywhere below. `exists_no_global_bkSolution` is precisely the
-   statement that without it the abstract structure is not enough.
+   statement that without it the abstract structure is not enough. For the cut-off dipole
+   kernel with coupling `αbar ≥ 0`, and initial data with `0 ≤ N ≤ 1`, a solution exists at all
+   later rapidities (`SmallX.isIntegralCurveOn_cutoffBKFlow`) and keeps the bound
+   (`SmallX.mem_unitaritySet_of_isIntegralCurveOn`); both are in
+   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Unitarity`.
 
 ## iv. Table of contents
 
@@ -406,8 +414,9 @@ The pairing used is the negative of multiplication, i.e. the *wrong* sign relati
 physical BK, where the quadratic term subtracts from the linear growth. That is the content
 of the statement: the sign of the dipole term is load-bearing. With the physical sign and
 the unitarity bound `0 ≤ N ≤ 1` there is no blow-up, but neither the sign convention alone
-nor the abstract bounds assumed in `SmallXSystem` deliver that -- the unitarity bound is an
-input this development does not have. -/
+nor the abstract bounds assumed in `SmallXSystem` deliver that: the unitarity bound is not part
+of that structure. For the cut-off dipole kernel it is proved in
+`SmallX.mem_unitaritySet_of_isIntegralCurveOn`. -/
 
 /-- The scalar equation `F' = F ^ 2` has no solution on all of `ℝ` with `F 0 = 1`.
 

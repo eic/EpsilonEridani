@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.MeasureTheory.OrderedTriangle
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
+import Mathlib.Algebra.Order.Field.Pointwise
 
 /-!
 # Associativity of the Mellin convolution

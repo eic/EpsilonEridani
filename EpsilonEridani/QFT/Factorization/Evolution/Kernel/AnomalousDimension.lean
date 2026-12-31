@@ -50,6 +50,11 @@ non-vanishing colour factors `γ_gq` and `γ_gg` have simple poles there, with r
 The pole of `γ_gq` is also visible on the moments themselves: `(N - 1) M[P_gq](N) → 2 C_F` as
 the real index `N` decreases to `1`.
 
+At the supersymmetric point `C_F = C_A = 2 n_f T_F` the two columns of `γ^S(N)` have the same sum
+at every complex `N` other than `1`, `0`, `-1` and `-2`, the poles of the rational parts of the
+entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalue that vanishes at
+`N = 2` by the momentum sum rule.
+
 ## Main definitions
 
 * `gammaQQ`, `gammaGQ`, `gammaQG`, `gammaGG`: the four leading-order anomalous dimensions as
@@ -63,6 +68,8 @@ the real index `N` decreases to `1`.
   `gammaGG_eq_complexMoment`: the complex moments of the four kernels on their convergence
   half-planes, as computed from the regular, plus and delta parts.
 * `gammaQGSinglet_eq_complexMoment`: the complex moment of the singlet-normalised kernel.
+* `integral_pqq_mul_cpow_sub_one_sub_one`: `γ_qq(N)` for `Re N > 0` as the moment of the plus
+  distribution `C_F [(1 + z²) / (1 - z)]₊`, and `integral_pqq_mul_pow_sub_one` at `N = n + 1`.
 * `gammaQQ_ofReal_eq_moment`, `gammaGG_ofReal_eq_moment`: the continuations agree with the kernel
   moments on the real half-lines `N > 0` and `N > 1`, and `gammaQQ_natCast_eq_moment`,
   `gammaGG_natCast_eq_moment` at the natural indices `N ≥ 1` and `N ≥ 2`.
@@ -97,6 +104,9 @@ the real index `N` decreases to `1`.
 * `one_vecMul_flavorBlindMatrix_two_eq_zero`: the same on the parton species, every column of
   the flavour-blind matrix of the four anomalous dimensions at `N = 2` sums to zero.
 * `gammaS_two`: the explicit matrix `γ^S(2)`.
+* `gammaQQ_add_gammaGQ_eq_gammaQGSinglet_add_gammaGG_of_isSupersymmetric`: the supersymmetric
+  relation at complex `N`, and `one_vecMul_gammaS_of_isSupersymmetric`: its matrix form, `(1, 1)`
+  is a left eigenvector of `γ^S(N)`.
 
 ## References
 
@@ -106,6 +116,11 @@ the real index `N` decreases to `1`.
   Press (1996), §4.3.
 * J. Blümlein, *Analytic continuation of Mellin transforms up to two-loop order*,
   Comput. Phys. Commun. 133 (2000) 76, arXiv:hep-ph/0003100.
+* Yu. L. Dokshitzer, *Calculation of the structure functions for deep inelastic scattering and
+  e⁺e⁻ annihilation by perturbation theory in quantum chromodynamics*, Sov. Phys. JETP 46 (1977)
+  641, for the supersymmetric relation.
+* I. Antoniadis and E. G. Floratos, *On the evolution equations of supersymmetric QCD*, Nucl.
+  Phys. B 191 (1981) 217.
 -/
 
 public section
@@ -185,6 +200,29 @@ theorem gammaQQ_eq_complexMoment {N : ℂ} (hN : 0 < N.re) :
   push_cast
   field_simp
   ring
+
+/-- For `Re N > 0` the moment `∫₀¹ C_F (1 + z²) / (1 - z) (z ^ (N - 1) - 1) dz` of `P_qq`, written
+as the plus distribution `C_F [(1 + z²) / (1 - z)]₊` (`pairing_pqq`), is `γ_qq(N)`. -/
+theorem integral_pqq_mul_cpow_sub_one_sub_one {N : ℂ} (hN : 0 < N.re) :
+    ∫ z in (0 : ℝ)..1, ((c.cF * ((1 + z ^ 2) / (1 - z)) : ℝ) : ℂ) * ((z : ℂ) ^ (N - 1) - 1) =
+      gammaQQ c N := by
+  have hr : IntervalIntegrable (pqq c).regular MeasureTheory.volume 0 1 :=
+    Continuous.intervalIntegrable (by simp only [pqq_regular]; fun_prop) 0 1
+  rw [gammaQQ_eq_complexMoment c hN, KernelForm.complexMoment_eq_integral_add _ hr
+    (mellinDisConvergent_pqq_regular c hN) hN, integral_pqq_regular, add_neg_cancel, ofReal_zero,
+    add_zero]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (1 : ℝ)] with z hz _
+  rw [pqq_plusCoeff_mul_inv_add_regular c hz]
+
+/-- The `n`-th monomial moment `∫₀¹ C_F (1 + z²) / (1 - z) (z ^ n - 1) dz` of `P_qq` is
+`γ_qq(n + 1)`: the case `N = n + 1` of `integral_pqq_mul_cpow_sub_one_sub_one`. -/
+theorem integral_pqq_mul_pow_sub_one (n : ℕ) :
+    ∫ z in (0 : ℝ)..1, ((c.cF * ((1 + z ^ 2) / (1 - z)) : ℝ) : ℂ) * ((z : ℂ) ^ n - 1) =
+      gammaQQ c (n + 1) := by
+  have hn : 0 < ((n : ℂ) + 1).re := by simpa using n.cast_add_one_pos (α := ℝ)
+  simpa only [add_sub_cancel_right, cpow_natCast] using
+    integral_pqq_mul_cpow_sub_one_sub_one c hn
 
 /-- The quark-in-gluon anomalous dimension per flavour is the moment of `P_qg` on
 `0 < Re N`. -/
@@ -573,6 +611,15 @@ theorem det_gammaS (N : ℂ) :
     (gammaS c N).det = gammaQQ c N * gammaGG c N - gammaQGSinglet c N * gammaGQ c N := by
   simp [det_fin_two]
 
+/-- The entrywise complex Mellin moment of the singlet splitting matrix is the singlet
+anomalous dimension on `1 < Re N`. -/
+theorem complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) (i j : Fin 2) :
+    (loSingletKernelMatrix c i j).complexMoment N = gammaS c N i j := by
+  have hN0 := zero_lt_one.trans hN
+  fin_cases i <;> fin_cases j <;>
+    simp [gammaQQ_eq_complexMoment c hN0, gammaQGSinglet_eq_complexMoment c hN0,
+      gammaGQ_eq_complexMoment c hN, gammaGG_eq_complexMoment c hN]
+
 open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the
 flavour-blind matrix of the four anomalous dimensions acts on the pair `(Σ, g)`. -/
@@ -622,11 +669,10 @@ theorem gammaQGSinglet_two_add_gammaGG_two_eq_zero : gammaQGSinglet c 2 + gammaG
 /-- **The momentum sum rule in moment space.** `(1, 1)` is a left null vector of `γ^S(2)`: both
 columns of the singlet matrix sum to zero at the momentum index `N = 2`. -/
 theorem one_vecMul_gammaS_two_eq_zero : 1 ᵥ* gammaS c 2 = 0 := by
-  ext j
-  fin_cases j
-  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using gammaQQ_two_add_gammaGQ_two_eq_zero c
-  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using
-      gammaQGSinglet_two_add_gammaGG_two_eq_zero c
+  rw [gammaS_apply, Particles.Parton.Species.one_vecMul_singletGluonMatrix,
+    ← gammaQGSinglet_apply, gammaQQ_two_add_gammaGQ_two_eq_zero,
+    gammaQGSinglet_two_add_gammaGG_two_eq_zero]
+  simp
 
 open Particles.Parton.Species in
 /-- **The momentum sum rule on the parton species.** When `n_f` is the number of quark flavours,
@@ -651,6 +697,40 @@ theorem gammaS_two :
   rw [h, moment_pqq_two, moment_pqgSinglet_two, moment_pgq_two, moment_pgg_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
+
+/-! ### The supersymmetric relation -/
+
+variable {c}
+
+/-- **The supersymmetric relation of the anomalous dimensions.** At the supersymmetric point
+`C_F = C_A = 2 n_f T_F`, the two columns of the singlet matrix have the same sum,
+`γ_qq(N) + γ_gq(N) = 2 n_f γ_qg(N) + γ_gg(N)`, at every complex `N` away from the poles `1`, `0`,
+`-1` and `-2` of the rational parts of the entries. The harmonic sums cancel, so their poles at
+the other negative integers need not be excluded. -/
+theorem gammaQQ_add_gammaGQ_eq_gammaQGSinglet_add_gammaGG_of_isSupersymmetric
+    (hc : c.IsSupersymmetric) {N : ℂ} (h : N ≠ 1) (h0 : N ≠ 0) (h1 : N ≠ -1) (h2 : N ≠ -2) :
+    gammaQQ c N + gammaGQ c N = gammaQGSinglet c N + gammaGG c N := by
+  replace h : N - 1 ≠ 0 := sub_ne_zero.2 h
+  replace h1 : N + 1 ≠ 0 := fun h' => h1 (eq_neg_of_add_eq_zero_left h')
+  replace h2 : N + 2 ≠ 0 := fun h' => h2 (eq_neg_of_add_eq_zero_left h')
+  have hF : (c.cF : ℂ) = c.cA := by exact_mod_cast hc.cF_eq_cA
+  have hT : (c.cA : ℂ) = 2 * c.nF * c.tF := by exact_mod_cast hc.two_mul_nF_mul_tF_eq_cA.symm
+  rw [gammaQQ_apply, gammaGQ_apply, gammaQGSinglet_apply, gammaQG_apply, gammaGG_apply, hF, hT]
+  field_simp
+  ring
+
+/-- **The supersymmetric relation in matrix form.** At the supersymmetric point
+`C_F = C_A = 2 n_f T_F`, `(1, 1)` is a left eigenvector of `γ^S(N)`, with eigenvalue the common
+column sum `γ_qq(N) + γ_gq(N)`, at every complex `N` other than `1`, `0`, `-1` and `-2`. This is
+the hypothesis of `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul` for the combination
+`Σ + g`, which therefore evolves alone. -/
+theorem one_vecMul_gammaS_of_isSupersymmetric (hc : c.IsSupersymmetric) {N : ℂ} (h : N ≠ 1)
+    (h0 : N ≠ 0) (h1 : N ≠ -1) (h2 : N ≠ -2) :
+    1 ᵥ* gammaS c N = (gammaQQ c N + gammaGQ c N) • 1 := by
+  rw [gammaS_apply]
+  apply Particles.Parton.Species.one_vecMul_singletGluonMatrix_eq_smul_one
+  rw [← gammaQGSinglet_apply]
+  exact gammaQQ_add_gammaGQ_eq_gammaQGSinglet_add_gammaGG_of_isSupersymmetric hc h h0 h1 h2
 
 end Evolution
 end Factorization

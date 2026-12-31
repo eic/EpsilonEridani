@@ -48,7 +48,8 @@ The twist-three structures `1`, `γ_T γ⁵` and `iσ^{+-} γ⁵` give the relat
 The term `Φ_D` is the correlator of `ψ†(a) A 𝒲[a, b] i/D_T γ⁺ ψ(b)`, with the derivative acting on a
 quark field at the end of the link. Trading it for transverse moments and for correlators with a
 field-strength insertion between the quark fields needs the transverse derivative of the link, and
-is not done here.
+is not done here. For `e` the field-strength form is proved in
+`EpsilonEridani.Particles.Parton.HigherTwist.QuarkGluonQuark.EquationOfMotion`.
 
 Translation covariance along the light-cone direction is a hypothesis on the link and on the fields
 in the two external states. With it, a profile is a phase times a matrix element of the
@@ -76,6 +77,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.HigherTwist
 
 open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac LinearMap.BilinForm GPD
+open TemperedDistribution (IsRepresentedBy)
 open scoped InnerProductSpace ComplexConjugate
 
 variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
@@ -151,6 +153,34 @@ theorem quarkBilocalTransverseDirac_gaugeLink_smul (Ω : Lorentz.Vector → G)
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f a b v u = quarkBilocalTransverseDirac L W ρ ψ A f a b v u := by
   simp only [quarkBilocalTransverseDirac_def, quarkBilocalCovariantDeriv_gaugeLink_smul]
+
+/-- **The transverse Dirac bilocal in a frame.** For an orthonormal frame `e` of the transverse
+plane, `i/D_T γ⁺ = -i ∑ᵢ /e_i γ⁺ D(e_i)`. The quark field has a transverse covariant derivative `D`
+at `b` that is linear in the direction, as at a point where it satisfies the Dirac equation. -/
+theorem quarkBilocalTransverseDirac_eq_neg_I_mul_sum {e : Fin 2 → Lorentz.Vector}
+    (he : ∀ i, e i ∈ L.transverse) (hee : ∀ i j, ⟪e i, e j⟫ₘ = if i = j then -1 else 0)
+    {a b : Lorentz.Vector} (v : H) {u : H} {D : Lorentz.Vector →ₗ[ℝ] QuarkSpinor C}
+    (hD : ∀ w ∈ L.transverse, ∀ ℓ,
+      HasDerivAt (fun r : ℝ => ρ (W b (b + r • w)) (ψ f (b + r • w) u ℓ)) (D w ℓ) 0) :
+    quarkBilocalTransverseDirac L W ρ ψ A f a b v u =
+      -(Complex.I * ∑ i, quarkBilocalCovariantDeriv W ρ ψ
+        (A * (gammaMatrix (e i) * gammaMatrix L.nMinus)) f (e i) a b v u 1) := by
+  have h {w : Lorentz.Vector} (hw : w ∈ L.transverse) (X : Module.End ℂ Dirac) :=
+    quarkBilocalCovariantDeriv_one_eq_sum_inner W ρ ψ X f a v (hD w hw)
+  simp only [quarkBilocalTransverseDirac_def, h (L.isProj_transverseProj.map_mem _), h (he _)]
+  rw [Finset.sum_comm, Finset.sum_comm (s := (Finset.univ : Finset (Fin 2))), ← mul_neg,
+    ← Finset.sum_neg_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ => ?_
+  -- Contract the derivative of `γ⁺ ψ` with the transverse part of the inverse metric.
+  have hs := sum_minkowskiMatrix_smul_transverseProj_eq_neg_sum L (QuarkSpinor.slashBilin
+    ((QuarkSpinor.endLift (gammaMatrix L.nMinus)).restrictScalars ℝ ∘ₗ D)
+      (chiralBasis.coord k ∘ₗ A)) (by simp) he hee
+  -- Keep explicit proofs of composition rewrites so the kernel need not reduce gamma matrices.
+  simp -implicitDefEqProofs only [QuarkSpinor.slashBilin_apply, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, QuarkSpinor.endLift_apply, LinearMap.comp_assoc,
+    ← Module.End.mul_eq_comp, mul_assoc] at hs
+  simp only [map_smul, LinearMap.smul_apply, ← inner_sum, ← map_sum, hs, map_neg, inner_neg_right]
 
 /-- Pairing the source of the light-cone constraint with the quark field at `a` gives the
 transverse Dirac bilocal and the mass term. -/
@@ -405,11 +435,12 @@ theorem hasDerivAt_quarkLightConeProfile_mul_badProjector
     (Real.hasDerivAt_cexp_mul_I K.skewness s).congr_deriv (by ring)
   have hP := hE.mul hB
   simp only [zero_add, hn] at hP
-  rw [funext (quarkLightConeProfile_eq_exp_mul_quarkBilocal W ρ ψ (A * L.badProjector) f K v u
-    hW hv hu)]
+  have hprof (B : Module.End ℂ Dirac) := quarkLightConeProfile_eq_exp_mul_quarkBilocal W ρ ψ B f K
+    v u (fun _ => .id) (fun t a b x => by simp [hW]) (fun t z ℓ => by simp [hv])
+    fun t z ℓ => by simp [hu]
+  rw [funext (hprof (A * L.badProjector))]
   refine hP.congr_deriv ?_
-  rw [transverseDiracLightConeProfile_eq_exp_mul_quarkBilocalTransverseDirac hW hv hu,
-    quarkLightConeProfile_eq_exp_mul_quarkBilocal W ρ ψ _ f K v u hW hv hu, hn]
+  rw [transverseDiracLightConeProfile_eq_exp_mul_quarkBilocalTransverseDirac hW hv hu, hprof, hn]
   ring
 
 /-- The equation of motion for the profile of the bad quark component, integrated against a weight
@@ -486,10 +517,10 @@ theorem smulLeftCLM_quarkCorrelator_mul_badProjector_apply
     (h : ∀ s : ℝ, SatisfiesDiracEquationAt W ρ m (fun z => ψ f z u.val)
       (s • K.normalizedLightConeDirection))
     {Dbad Dm : TemperedDistribution ℝ ℂ}
-    (hbad : RepresentsQuarkLightConeProfile W ρ ψ (A * L.badProjector) f K v u Dbad)
+    (hbad : IsRepresentedBy Dbad (quarkLightConeProfile W ρ ψ (A * L.badProjector) f K v u))
     (hD : ∀ φ : SchwartzMap ℝ ℂ,
       Integrable fun s => φ s * transverseDiracLightConeProfile L W ρ ψ A f K v u s)
-    (hm : RepresentsQuarkLightConeProfile W ρ ψ (A * gammaMatrix L.nMinus) f K v u Dm)
+    (hm : IsRepresentedBy Dm (quarkLightConeProfile W ρ ψ (A * gammaMatrix L.nMinus) f K v u))
     (φ : SchwartzMap ℝ ℂ) :
     TemperedDistribution.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ) + K.skewness)
         (quarkCorrelator W ρ ψ (A * L.badProjector) f K v u Dbad hbad) φ =
@@ -498,8 +529,8 @@ theorem smulLeftCLM_quarkCorrelator_mul_badProjector_apply
         m * quarkCorrelator W ρ ψ (A * gammaMatrix L.nMinus) f K v u Dm hm φ) := by
   have hx : (fun x : ℝ => (x : ℂ)).HasTemperateGrowth := by fun_prop
   have hxξ : (fun x : ℝ => (x : ℂ) + K.skewness).HasTemperateGrowth := by fun_prop
-  have hbad' := fun χ => ((representsQuarkLightConeProfile_iff W ρ ψ _ f K v u).1 hbad χ).1
-  have hm' := fun χ => ((representsQuarkLightConeProfile_iff W ρ ψ _ f K v u).1 hm χ).1
+  have hbad' := hbad.integrable_smul
+  have hm' := hm.integrable_smul
   have hparts := integral_add_skewness_mul_quarkLightConeProfile_mul_badProjector
     (A := A) hW hv hu hn h φ.hasDerivAt_integral_cexp_mul_I_mul
     (φ.integrable_integral_cexp_mul_I_mul_mul hbad')

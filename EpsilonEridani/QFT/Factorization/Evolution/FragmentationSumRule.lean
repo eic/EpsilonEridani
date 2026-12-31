@@ -60,8 +60,12 @@ hypothesis `hS`, which encodes the leading-order coincidence of the timelike and
 The reduction of the leading-order timelike equation in `z` to that system, by the Mellin
 convolution theorem and differentiation under the moment integral, is
 `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix` in
-`Evolution/Timelike.lean`, and the conservation it then gives is
-`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation` there. What this file proves is
+`Evolution/Timelike.lean`; it concerns solutions at all log scales, as the moment-space system does.
+The conservation of the sum rule for a solution in `z`, on an open interval of log scales on which
+the coupling is continuous, is `sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation` there.
+The favoured-minus-unfavoured combination of a solution in `z` is treated there directly, without
+passing through the full system, by `IsLOTimelikeDGLAPLogScaleEquation.favored_sub_unfavored`. What
+this file proves is
 the conservation of the sum rule by any moment-space system with vanishing row sums, the
 kernel-moment condition at `N = 2` for the leading-order timelike matrix, the decoupling of the
 non-singlet combinations, among them the favoured-minus-unfavoured combination of a net valence

@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Isospin
 public import EpsilonEridani.QFT.Scattering.DIS.CrossSection
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Charged-current structure functions in the quark-parton model

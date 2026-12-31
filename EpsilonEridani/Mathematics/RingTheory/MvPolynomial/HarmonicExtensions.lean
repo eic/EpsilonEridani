@@ -50,6 +50,9 @@ of the harmonic homogeneous polynomials of degree `l` in three variables.
   evaluates them, and `MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq` evaluates them
   at the image of a point under a ring hom.
 
+* `EpsilonEridani.X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne`: powers of an isotropic
+  linear form in two distinct variables are harmonic.
+
 ## References
 
 * S. Axler, P. Bourdon and W. Ramey, *Harmonic Function Theory*, 2nd ed., Springer GTM 137
@@ -202,3 +205,25 @@ theorem eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq {S R : Type*} [CommRing S
   split_ifs <;> simp [dotProduct, sq]
 
 end MvPolynomial
+
+namespace EpsilonEridani
+
+open MvPolynomial
+
+/-- If `a ^ 2 = -1`, every power of the linear form `X i + C a * X j` in distinct variables is
+harmonic and homogeneous of the corresponding degree. -/
+theorem X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne {σ R : Type*} [Fintype σ] [CommRing R]
+    {a : R} (ha : a ^ 2 = -1) {i j : σ} (hij : i ≠ j) (n : ℕ) :
+    (X i + C a * X j) ^ n ∈ harmonicSubmodule σ R n := by
+  let e : Fin 2 → σ := ![i, j]
+  have he : Function.Injective e := by
+    intro x y hxy
+    fin_cases x <;> fin_cases y <;> simp_all [e, Ne.symm hij]
+  obtain ⟨hdeg, hΔ⟩ := mem_harmonicSubmodule_iff.mp
+    (X_add_C_mul_X_pow_mem_harmonicSubmodule ha n)
+  have hrename : (X i + C a * X j) ^ n = rename e ((X 0 + C a * X 1) ^ n) := by
+    simp [e]
+  rw [hrename, mem_harmonicSubmodule_iff]
+  exact ⟨hdeg.rename_isHomogeneous, by rw [laplacian_rename he, hΔ, map_zero]⟩
+
+end EpsilonEridani

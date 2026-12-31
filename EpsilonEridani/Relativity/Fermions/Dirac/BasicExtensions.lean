@@ -6,6 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.Fermions.Dirac.Basic
+public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Extensions of the Dirac fermions
@@ -39,6 +43,15 @@ end Fermion
 namespace EpsilonEridani
 
 open Fermion Fermion.Dirac Matrix
+
+/-- The matrix of a Dirac endomorphism in the Dirac representation has rank equal to the
+dimension of its image. -/
+theorem rank_endEquivMatrix (f : Module.End ℂ Dirac) :
+    (endEquivMatrix f).rank = Module.finrank ℂ (LinearMap.range f) := by
+  rw [endEquivMatrix, AlgEquiv.trans_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    LinearMap.rank_toMatrix]
+  rw [LinearEquiv.conjAlgEquiv_apply, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply,
+    LinearEquiv.range_conj, LinearEquiv.finrank_map_eq]
 
 /-- The Weyl decomposition exhibits a nonzero space of Dirac spinors. -/
 instance : Nontrivial Dirac :=

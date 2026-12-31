@@ -45,6 +45,8 @@ weighted by the Schwinger parameters is `loopMatrix`.
   momenta in its routing support.
 * `loopRouting_add_treeRouting_mem_momentumRoutings`: conversely, when a routing exists, every
   choice of loop momenta gives one.
+* `treeRouting_apply_eq_sum_smul`: the routing of the external momenta through the forest is a sum
+  of scalar flows, one for each leg.
 * `finrank_direction_momentumRoutings`: the dimension of the direction of the space of routings,
   when a routing exists.
 * `apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings`: the momentum of a bridge.
@@ -104,6 +106,19 @@ theorem treeRouting_comp_inclusion :
   funext fun i => treeRouting_apply_of_notMem i.property.2
 
 end TreeRouting
+
+/-- The tree routing carries the external momentum of each leg `l` along a scalar flow, the tree
+routing of a unit external momentum at `l`. -/
+theorem treeRouting_apply_eq_sum_smul [Fintype L] [DecidableEq L] [Ring R] [AddCommGroup M]
+    [Module R M] (o : G.Orientation) (a : L → V(G)) (p : L → M) (e : E(G)) :
+    treeRouting R M T o a p e = ∑ l, treeRouting R R T o a (Pi.single l 1) e • p l := by
+  classical
+  by_cases he : e.val ∈ T
+  · simp only [treeRouting_apply_of_mem he, sum_filter, Pi.single_apply, neg_smul, sum_neg_distrib]
+    refine congrArg _ (sum_congr rfl fun l _ => ?_)
+    rw [sum_eq_single l (by simp +contextual) (by simp)]
+    simp
+  · simp [he]
 
 variable [DecidableEq V(G)] [Fintype E(G)] [Fintype (E(G) \ T : Set β)] [Ring R] [AddCommGroup M]
   [Module R M]
@@ -190,6 +205,30 @@ theorem loopRouting_add_treeRouting_mem_momentumRoutings
   rw [hsub, AffineSubspace.vadd_mem_iff_mem_direction _ hk,
     mem_direction_momentumRoutings_iff ⟨k, hk⟩]
   exact loopRouting_mem_momentumRoutings_zero hT _
+
+include hT in
+omit [Fintype (E(G) \ T : Set β)] in
+/-- When a routing of the external momenta exists, the routing through a spanning forest is one. -/
+theorem treeRouting_mem_momentumRoutings
+    (h : (momentumRoutings R o a p : Set (E(G) → M)).Nonempty) :
+    treeRouting R M T o a p ∈ momentumRoutings R o a p := by
+  have := Fintype.ofFinite (E(G) \ T : Set β)
+  simpa using loopRouting_add_treeRouting_mem_momentumRoutings hT h 0
+
+omit [Fintype (E(G) \ T : Set β)] in
+/-- On a connected graph, the tree routings of a unit external momentum at the legs `l'` and `l`
+differ by a unit flow from the vertex of `l` to the vertex of `l'`. -/
+theorem boundaryLinear_treeRouting_single_sub_single [DecidableEq L] (hG : G.Connected)
+    (hT : G.IsSpanningForest T) (a : L → V(G)) (l l' : L) :
+    boundaryLinear R o.tail o.head
+        (treeRouting R R T o a (Pi.single l' 1) - treeRouting R R T o a (Pi.single l 1)) =
+      Pi.single (a l) 1 - Pi.single (a l') 1 := by
+  have h := treeRouting_mem_momentumRoutings (R := R) (o := o) (a := a)
+    (p := (Pi.single l' 1 - Pi.single l 1 : L → R)) hT
+    ((nonempty_momentumRoutings_iff_of_connected hG).mpr (by simp))
+  rw [← map_sub, mem_momentumRoutings_iff_boundaryLinear_eq.mp h]
+  ext v
+  simp [Pi.single_apply, eq_comm]
 
 /-- When a routing exists, the direction of the space of routings is the image of the loop
 momenta. -/

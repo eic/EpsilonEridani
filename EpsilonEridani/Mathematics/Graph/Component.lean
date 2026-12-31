@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
+public import EpsilonEridani.Mathematics.Graph.Simple
 public import EpsilonEridani.Mathematics.Graph.Union
+import Mathlib.Basic.Finite.Sigma
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Equivalences from connected components of a multigraph
@@ -21,6 +24,7 @@ the edge set. Reachability transfers to any graph joining the ends of every edge
 whose vertices are vertices of `G` and which joins every pair that `G` joins has at most as many
 components as `G`; graphs with the same reachability relation have equally many components.
 Every connected subgraph is contained in a unique connected component.
+A multigraph with finitely many edges and components has finitely many vertices.
 A component transversal, `Graph.IsComponentTransversal`, is a set of vertices with exactly one
 vertex in each connected component; every graph has one, and it has as many vertices as the graph
 has components.
@@ -89,6 +93,28 @@ theorem equivOfSurjective_connectedComponentOf (f : V(G) → δ)
   exact lift_connectedComponentOf f (fun x y => (hf x y).mpr) hx
 
 end Graph.ConnectedComponent
+
+namespace EpsilonEridani.Graph
+
+open scoped _root_.Graph
+
+variable {α β : Type*} {K : Graph α β}
+
+/-- A multigraph with finitely many edges and connected components has finitely many vertices. -/
+theorem finite_vertexSet [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K) := by
+  let S := K.toSimpleGraph
+  have : Finite S.ConnectedComponent := Finite.of_equiv _ K.connectedComponentEquiv
+  have : Finite S.edgeSet := finite_toSimpleGraph_edgeSet
+  have : Finite (Σ C : S.ConnectedComponent, C.toSimpleGraph.edgeSet) :=
+    Finite.of_equiv _ S.edgeSetEquivSigmaConnectedComponent
+  have (C : S.ConnectedComponent) : Finite C := by
+    have : Finite C.toSimpleGraph.edgeSet :=
+      Finite.of_injective _ (Function.Embedding.sigmaMk
+        (β := fun D : S.ConnectedComponent => D.toSimpleGraph.edgeSet) C).injective
+    exact C.connected_toSimpleGraph.preconnected.finite_edgeSet_iff_finite.mp (Set.toFinite _)
+  exact Finite.of_equiv _ S.verticesEquivSigmaConnectedComponent.symm
+
+end EpsilonEridani.Graph
 
 namespace Graph
 
@@ -369,6 +395,15 @@ theorem ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph (h : H ≤ G)
 theorem ConnectedComponent.mapOfLE_val_of_isClosedSubgraph (h : H ≤c G)
     (C : H.ConnectedComponent) : (C.mapOfLE h.le).val = C.val :=
   C.mapOfLE_val_of_val_isClosedSubgraph h.le (C.property.isClosedSubgraph.trans h)
+
+/-- From a vertex of a closed subgraph the same vertices are reachable in the subgraph as in the
+ambient graph. -/
+theorem IsClosedSubgraph.reachable_iff (h : H ≤c G) (hx : x ∈ V(H)) :
+    H.Reachable x y ↔ G.Reachable x y := by
+  rw [← mem_vertexSet_connectedComponentOf_iff hx,
+    ← mem_vertexSet_connectedComponentOf_iff (h.le.vertexSet_mono hx),
+    ← ConnectedComponent.mapOfLE_connectedComponentOf h.le hx,
+    ConnectedComponent.mapOfLE_val_of_isClosedSubgraph h]
 
 /-- A component of the left graph disjoint from the right graph is unchanged in the union. -/
 theorem ConnectedComponent.mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)

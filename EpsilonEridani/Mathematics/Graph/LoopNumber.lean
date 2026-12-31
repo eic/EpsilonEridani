@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
-public import EpsilonEridani.Mathematics.Graph.Contract
+public import EpsilonEridani.Mathematics.Graph.Contract.Basic
 import EpsilonEridani.Mathematics.Graph.Bridge
 import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis

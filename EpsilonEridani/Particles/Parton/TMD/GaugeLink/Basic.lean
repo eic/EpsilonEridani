@@ -435,6 +435,13 @@ theorem pathLink_staplePath_eq_transverseLink_of_isAxialGauge {W : GaugeLink V G
   W.pathLink_staplePath_eq_transverseLink_of_legs_eq_one (hW x L)
     (hW.apply_eq_one_of_sub_eq_smul (t := s - L) (by module))
 
+/-- In axial gauge for `n`, the link along the staple from `x` to `y` whose legs `L • n` are equal
+is the transverse link from `x + L • n` to `y + L • n`. -/
+theorem IsAxialGauge.pathLink_staplePath_sub_eq_transverseLink {W : GaugeLink V G} {n : V}
+    (hW : W.IsAxialGauge n) (L : ℝ) (x y : V) :
+    W.pathLink (staplePath (L • n) (y - x) x y) = W.transverseLink (L • n) (y - x) x := by
+  simpa using pathLink_staplePath_eq_transverseLink_of_isAxialGauge hW L 0 x (y - x)
+
 /-! ### The gauge link of a linear abelian gauge potential -/
 
 /-- The phase `½ B (x + y) (x - y)` of the straight link of the linear abelian gauge potential

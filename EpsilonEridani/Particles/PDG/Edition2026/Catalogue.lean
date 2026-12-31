@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Particles.Catalogue.JPC
 public import EpsilonEridani.Particles.PDG.CatalogueEntry
 public import EpsilonEridani.Particles.PDG.Edition2026.MassWidth.Table
 
@@ -30,7 +31,15 @@ could not be completed without inventing a value:
   question mark or a lower bound as the spin
   (`filter_isSome_flavor_notMem_catalogue_flatMap_ids_massWidthRows`).
 
+The remaining statements compare the entries with what is expected of them. The spin that the
+Monte Carlo number encodes is the listed one except for five charmed-baryon entries, and it is not
+defined for the elementary particles. No entry has a `J^{PC}` that a quark-antiquark pair cannot
+attain. Every tabulated width is a nonnegative measured value, and the tabulated value is zero for
+the gluon, the photon, the electron and the proton only.
+
 The statements below are about this edition of the tables. They are proved by kernel computation.
+The isospin multiplets of the catalogue are in
+`EpsilonEridani.Particles.PDG.Edition2026.IsospinMultiplets`.
 
 ## Main definitions
 
@@ -45,6 +54,13 @@ The statements below are about this edition of the tables. They are proved by ke
   the charge printed in the mass-and-width file, are those derived from its Monte Carlo number.
 * `quantumNumbers?_bind_charge3_of_mem_lookup_catalogue`: that charge is also the one listed in the
   quantum-number table.
+* `twoJ_eq_some_iff_of_mem_lookup_catalogue`: the entries whose listed spin is the one encoded in
+  the Monte Carlo number.
+* `not_hasUnattainableJPC_of_mem_lookup_catalogue`: no entry has a `J^{PC}` that is not attainable
+  by a quark-antiquark pair.
+* `lower_one_nonneg_of_inl_mem_width_catalogue`: the tabulated widths are nonnegative.
+* `exists_inl_mem_width_value_eq_zero_iff_of_mem_lookup_catalogue`: the entries with a tabulated
+  width of zero.
 
 ## References
 
@@ -73,7 +89,13 @@ the join dominates the cost of each. -/
 private theorem catalogue_checks :
     catalogue.entries.length = 279 ∧ ∀ e ∈ catalogue.entries, 0 < e.1 ∧ e.2.IsWellFormed ∧
       MonteCarloNumber.flavor e.1 = some e.2.record.toAdditiveQuantumNumbers ∧
-      (quantumNumbers? e.1).bind (·.charge3) = some e.2.record.charge3 := by
+      (quantumNumbers? e.1).bind (·.charge3) = some e.2.record.charge3 ∧
+      (MonteCarloNumber.twoJ e.1 = none ↔ e.1 ≤ 25) ∧
+      (∀ j ∈ MonteCarloNumber.twoJ e.1,
+        j ≠ e.2.record.twoJ ↔ e.1 ∈ [104122, 104312, 104314, 104322, 104324]) ∧
+      ¬ e.2.record.HasUnattainableJPC ∧
+      ((e.2.width.bind Sum.getLeft?).map Measured.value = some 0 ↔ e.1 ∈ [11, 21, 22, 2212]) ∧
+      ∀ y ∈ e.2.width, y.isLeft ∧ ∀ w ∈ y.getLeft?, 0 ≤ w.lower 1 := by
   decide +kernel
 
 /-- The catalogue has 279 entries. -/
@@ -145,7 +167,66 @@ the quantum-number table lists for its Monte Carlo number. -/
 theorem quantumNumbers?_bind_charge3_of_mem_lookup_catalogue {k : ℤ} {x : Species}
     (hx : x ∈ catalogue.lookup k) :
     (quantumNumbers? k).bind (·.charge3) = some x.record.charge3 :=
-  (catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)).2.2.2
+  (catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)).2.2.2.1
+
+/-! ### Spin, `J^{PC}` and widths -/
+
+/-- The Monte Carlo number of an entry encodes no spin exactly when it is at most `25`, that is,
+for the quarks, the leptons and the gauge and Higgs bosons. -/
+theorem twoJ_eq_none_iff_of_mem_catalogue {k : ℤ} (hk : k ∈ catalogue) :
+    MonteCarloNumber.twoJ k = none ↔ k ≤ 25 := by
+  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp (AList.lookup_isSome.mpr hk)
+  obtain ⟨-, -, -, -, hnone, -⟩ :=
+    catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
+  exact hnone
+
+/-- The spin encoded in the Monte Carlo number of an entry is the listed one, except for the
+elementary particles, whose numbers encode no spin, and for five charmed baryons: the `Λ_c(2625)⁺`
+(`104122`) and the two charge states each of the `Ξ_c(2790)` (`104314`, `104324`) and of the
+`Ξ_c(2815)` (`104312`, `104322`). -/
+theorem twoJ_eq_some_iff_of_mem_lookup_catalogue {k : ℤ} {x : Species}
+    (hx : x ∈ catalogue.lookup k) :
+    MonteCarloNumber.twoJ k = some x.record.twoJ ↔
+      25 < k ∧ k ∉ [104122, 104312, 104314, 104322, 104324] := by
+  obtain ⟨-, -, -, -, hnone, hne, -⟩ := catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
+  rw [← not_le, ← hnone]
+  cases hj : MonteCarloNumber.twoJ k with
+  | none => simp
+  | some j => simp [← hne j hj]
+
+/-- No entry of the catalogue has a `J^{PC}` that is unattainable for a quark-antiquark pair. The
+neutral state with `J^{PC} = 1^{-+}` in the quantum-number table (`9010113`) has no entry, because
+the flavour assignment is undefined on its Monte Carlo number. -/
+theorem not_hasUnattainableJPC_of_mem_lookup_catalogue {k : ℤ} {x : Species}
+    (hx : x ∈ catalogue.lookup k) : ¬ x.record.HasUnattainableJPC := by
+  obtain ⟨-, -, -, -, -, -, hJPC, -⟩ :=
+    catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
+  exact hJPC
+
+/-- No entry of the catalogue has a width quoted as a limit. -/
+theorem inr_notMem_width_of_mem_lookup_catalogue {k : ℤ} {x : Species}
+    (hx : x ∈ catalogue.lookup k) (l : Limit) : .inr l ∉ x.width := by
+  obtain ⟨-, -, -, -, -, -, -, -, hwidth⟩ :=
+    catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
+  exact fun hl => by simpa using (hwidth _ hl).1
+
+/-- Every width in the catalogue is nonnegative, and so is the lower end of its interval at
+multiplier one. -/
+theorem lower_one_nonneg_of_inl_mem_width_catalogue {k : ℤ} {x : Species}
+    (hx : x ∈ catalogue.lookup k) {w : Measured} (hw : .inl w ∈ x.width) : 0 ≤ w.lower 1 := by
+  obtain ⟨-, -, -, -, -, -, -, -, hwidth⟩ :=
+    catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
+  exact (hwidth _ hw).2 w rfl
+
+/-- The entries with a tabulated width of zero are the electron (`11`), the gluon (`21`), the photon
+(`22`) and the proton (`2212`). An entry whose width the file leaves blank, such as that of a
+neutrino, has no width rather than a zero one. -/
+theorem exists_inl_mem_width_value_eq_zero_iff_of_mem_lookup_catalogue {k : ℤ} {x : Species}
+    (hx : x ∈ catalogue.lookup k) :
+    (∃ w, .inl w ∈ x.width ∧ w.value = 0) ↔ k ∈ [11, 21, 22, 2212] := by
+  obtain ⟨-, -, -, -, -, -, -, hzero, -⟩ :=
+    catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
+  simpa [Option.map_eq_some_iff, Option.bind_eq_some_iff, Sum.getLeft?_eq_some_iff] using hzero
 
 /-! ### Examples -/
 
@@ -169,6 +250,15 @@ example :
     (catalogue.lookup 113).bind (·.record.cParity) = some (-1) ∧
     (catalogue.lookup 213).bind (·.record.cParity) = none ∧
     ((quantumNumbers? 213).bind (·.cColumn)) = some (.value (-1)) := by
+  decide +kernel
+
+-- The quantum-number table lists a neutral state with `J^{PC} = 1^{-+}`, which no quark-antiquark
+-- pair attains, under a number without a flavour assignment. It therefore has no entry.
+example :
+    (quantumNumbers? 9010113).map (fun f => (f.spin, f.parity, f.cColumn)) =
+      some (some (.value (.exact 2)), some (.value (-1)), some (.value 1)) ∧
+    ¬ (⟨1, -1, 1⟩ : QFT.Quarkonium.QuantumNumbers).QqbarAttainable ∧
+    9010113 ∉ catalogue := by
   decide +kernel
 
 end EpsilonEridani.Particles.PDG.Edition2026

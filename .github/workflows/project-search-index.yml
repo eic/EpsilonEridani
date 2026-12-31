@@ -1,0 +1,37 @@
+name: project-search-index
+
+# Keeps a LeanExplore search index of the project's own declarations, with Physlib's and
+# those of the part of TauCeti that the project builds on, at the newest commit of main. The build is physlib-search-index.yml's, called with the scope
+# `project`: see that workflow and docs/cache-infrastructure.md, "The Physlib search index".
+#
+# Dormant unless the repository variable PROJECT_SEARCH_INDEX is 'true'.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - EpsilonEridani/**
+      - lake-manifest.json
+      - .github/workflows/project-search-index.yml
+      - .github/workflows/physlib-search-index.yml
+      - scripts/physlib_search_index.py
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if the index of this commit is the published one
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    # Only main: the index is published as the one of main, whatever commit it was built from.
+    if: ${{ vars.PROJECT_SEARCH_INDEX == 'true' && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/physlib-search-index.yml
+    with:
+      scope: project
+      force: ${{ inputs.force == true }}
+    secrets:
+      LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}

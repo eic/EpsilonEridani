@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Isospin
 public import EpsilonEridani.QFT.Scattering.DIS.Isospin
+import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
 
 /-!
 # The nuclear modification ratio and the structure-function ratio
@@ -22,9 +23,9 @@ file defines them and proves the relations among them.
   functions. The inverse ratio is affine in the reference (`inv_modificationRatio_lineMap`), so the
   isoscalar one is the harmonic mean of the other two (`inv_modificationRatio_isoscalarAverage`).
   For a weight `w`, the weighted deviation `w f_i^N (R_i^A - 1)` integrates to
-  `∫ w f_i^A - ∫ w f_i^N` where the weighted nuclear density vanishes wherever the reference does
-  (`NuclearPdf.integral_mul_modificationRatio_sub_one`), and to at most that where the weighted
-  nuclear density is non-negative almost everywhere
+  `∫ w f_i^A - ∫ w f_i^N` if the weighted nuclear density vanishes almost everywhere on the zero
+  set of the reference (`NuclearPdf.integral_mul_modificationRatio_sub_one`), and to at most that
+  where the weighted nuclear density is non-negative almost everywhere
   (`NuclearPdf.integral_mul_modificationRatio_sub_one_le`). The equality case is characterized by
   almost-everywhere vanishing of the weighted nuclear density on the reference zero set
   (`NuclearPdf.integral_mul_modificationRatio_sub_one_eq_iff`). The
@@ -166,6 +167,21 @@ lemma modificationRatio_self (h : f.perNucleon i x Q2 ≠ 0) :
     f.modificationRatio f.perNucleon i x Q2 = 1 :=
   div_self h
 
+/-- The modification ratio of a nucleus made of unmodified free nucleons is one wherever the
+free-nucleon density does not vanish. -/
+lemma modificationRatio_ofFreeNucleon (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
+    (h : fN i x Q2 ≠ 0) : (ofFreeNucleon nuc fN hfN).modificationRatio fN i x Q2 = 1 := by
+  rw [modificationRatio_def, ofFreeNucleon_perNucleon, div_self h]
+
+/-- Where the reference density does not vanish, `R_i^A = 1 + δf_i^A / f_i^N`, with
+`δf_i^A = f_i^A - f_i^N` the nuclear modification. -/
+lemma modificationRatio_eq_one_add (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
+    (h : fN i x Q2 ≠ 0) :
+    f.modificationRatio fN i x Q2 =
+      1 + (f - ofFreeNucleon nuc fN hfN).modificationRatio fN i x Q2 := by
+  simp only [modificationRatio_def, perNucleon_sub, ofFreeNucleon_perNucleon, Pi.sub_apply,
+    sub_div, div_self h, add_sub_cancel]
+
 /-- The modification ratio is zero where the reference density vanishes. -/
 lemma modificationRatio_eq_zero_of_eq_zero (h : fN i x Q2 = 0) :
     f.modificationRatio fN i x Q2 = 0 := by
@@ -299,20 +315,22 @@ theorem intervalIntegrable_mul_modificationRatio_sub_one {a b : ℝ}
       rw [mul_assoc, mul_modificationRatio_sub_one fun h' => absurd h' h0, mul_sub]
       exact norm_sub_le _ _
 
-/-- **The weighted deviation of a modification ratio.** Where the weighted nuclear density
-`w f_i^A` vanishes wherever the reference density does, the integral of `w f_i^N (R_i^A - 1)` is
-the difference `∫ w f_i^A - ∫ w f_i^N` of the weighted integrals of the flavour in the nucleus
-and in the reference. The weight `x` compares momenta, the weight `1` numbers of partons. -/
+/-- **The weighted deviation of a modification ratio.** If the weighted nuclear density `w f_i^A`
+vanishes almost everywhere on the zero set of the reference density, the integral of
+`w f_i^N (R_i^A - 1)` is the difference `∫ w f_i^A - ∫ w f_i^N` of the weighted integrals of the
+flavour in the nucleus and in the reference. The weight `x` compares momenta, the weight `1`
+numbers of partons. -/
 theorem integral_mul_modificationRatio_sub_one {a b : ℝ}
     (hA : IntervalIntegrable (fun x => w x * f.perNucleon i x Q2) volume a b)
     (hN : IntervalIntegrable (fun x => w x * fN i x Q2) volume a b)
-    (h : ∀ x ∈ uIoc a b, fN i x Q2 = 0 → w x * f.perNucleon i x Q2 = 0) :
+    (h : ∀ᵐ x ∂volume.restrict (uIoc a b), fN i x Q2 = 0 → w x * f.perNucleon i x Q2 = 0) :
     ∫ x in a..b, w x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) =
       (∫ x in a..b, w x * f.perNucleon i x Q2) - ∫ x in a..b, w x * fN i x Q2 := by
   rw [← intervalIntegral.integral_sub hA hN]
-  refine intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall fun x hx => ?_)
+  refine intervalIntegral.integral_congr_ae_restrict ?_
+  filter_upwards [h] with x hx
   rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
-  · simp [h0, h x hx h0]
+  · simp [h0, hx h0]
   · rw [mul_assoc, mul_modificationRatio_sub_one fun h' => absurd h' h0, mul_sub]
 
 /-- For a non-negative weighted nuclear density, the weighted deviation is bounded almost

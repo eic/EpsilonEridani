@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.MomentumSumRule
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.NumberSumRule
 public import EpsilonEridani.QFT.Factorization.Convolution.Weighted
+import EpsilonEridani.Mathematics.Analysis.Convex.SpecificFunctions.BasicExtensions
 
 /-!
 # Nucleon light-cone momentum distributions and nuclear convolution
@@ -15,9 +16,14 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Weighted
 In the nucleon convolution model a nucleon carries light-cone momentum fraction `y` relative to
 `P_A / A`, and the parton it contains carries fraction `x / y` relative to that nucleon.
 The nucleon momentum density `φ_A` is probability normalised on `(0, A]`. Its first moment equals
-one only if nucleons carry all the nuclear momentum. Convolving an isospin-appropriate free
-nucleon PDF with this density is a model of the nuclear PDF; the convolution representation is
-an explicit hypothesis on the nuclear PDF.
+one only if nucleons carry all the nuclear momentum; its moments of order below zero or above one,
+such as the second, then exceed one
+(`NucleonsCarryAllMomentum.one_lt_integral_rpow_mul_density_of_neg_or_one_lt`,
+`NucleonsCarryAllMomentum.one_lt_integral_sq_mul_density`), and the second moment bounds those of
+order at most one from below
+(`NucleonsCarryAllMomentum.rpow_integral_sq_mul_density_le_integral_rpow_mul_density`).
+Convolving an isospin-appropriate free nucleon PDF with this density is a model of the nuclear PDF;
+the convolution representation is an explicit hypothesis on the nuclear PDF.
 
 The convolution and the factorisation of its moments use only the support and the unit integral
 of the density, so they are stated for a `NucleonLightConeDistribution`, which may change sign.
@@ -103,6 +109,21 @@ theorem integrable_density : Integrable φ.density :=
   ((intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le).1
     φ.intervalIntegrable_density).integrable_of_forall_notMem_eq_zero φ.density_eq_zero_of_notMem
 
+/-- The moments of natural order of a nucleon light-cone distribution converge. -/
+theorem intervalIntegrable_pow_mul_density (n : ℕ) :
+    IntervalIntegrable (fun y => y ^ n * φ.density y) volume 0 nuc.massNumber :=
+  φ.intervalIntegrable_density.continuousOn_mul (continuous_pow n).continuousOn
+
+/-- The first moment of a nucleon light-cone distribution converges. -/
+theorem intervalIntegrable_mul_density :
+    IntervalIntegrable (fun y => y * φ.density y) volume 0 nuc.massNumber := by
+  simpa only [pow_one] using φ.intervalIntegrable_pow_mul_density 1
+
+/-- The moments of non-negative real order of a nucleon light-cone distribution converge. -/
+theorem intervalIntegrable_rpow_mul_density {a : ℝ} (ha : 0 ≤ a) :
+    IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber :=
+  φ.intervalIntegrable_density.continuousOn_mul (Real.continuous_rpow_const ha).continuousOn
+
 /-- The distribution has unit integral over the whole real line, as it has unit integral over
 the nuclear interval and vanishes outside it. -/
 @[simp]
@@ -153,13 +174,39 @@ theorem mellinDisConvergent_unitDensity {N : ℂ} (hN : 1 ≤ N.re) :
   exact (mellinDisConvergent_one_iff_intervalIntegrable.mpr hi).of_re_le_re
     (by simpa only [Complex.one_re] using hN)
 
+/-- Moments of real order in the two momentum variables differ by the corresponding power of `A`. -/
+theorem rpow_mul_integral_rpow_mul_unitDensity (a : ℝ) :
+    (nuc.massNumber : ℝ) ^ a * (∫ u in (0 : ℝ)..1, u ^ a * φ.unitDensity u) =
+      ∫ y in (0 : ℝ)..nuc.massNumber, y ^ a * φ.density y := by
+  have h := φ.integral_comp_mul_mul_unitDensity (· ^ a) 0 1
+  rw [mul_zero, mul_one] at h
+  rw [← h, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun u hu => ?_
+  rw [uIcc_of_le zero_le_one] at hu
+  simp only [Real.mul_rpow nuc.cast_massNumber_pos.le hu.1, mul_assoc]
+
 /-- Natural moments in the two momentum variables differ by the corresponding power of `A`. -/
 theorem pow_mul_integral_pow_mul_unitDensity (n : ℕ) :
     (nuc.massNumber : ℝ) ^ n * (∫ u in (0 : ℝ)..1, u ^ n * φ.unitDensity u) =
       ∫ y in (0 : ℝ)..nuc.massNumber, y ^ n * φ.density y := by
-  rw [← intervalIntegral.integral_const_mul]
-  simpa only [mul_pow, mul_assoc, mul_zero, mul_one] using
-    φ.integral_comp_mul_mul_unitDensity (· ^ n) 0 1
+  simpa only [Real.rpow_natCast] using φ.rpow_mul_integral_rpow_mul_unitDensity n
+
+/-- The moment of real order `a` converges in the variable `u = y / A` if and only if it converges
+in the variable `y`. -/
+theorem intervalIntegrable_rpow_mul_unitDensity_iff {a : ℝ} :
+    IntervalIntegrable (fun u => u ^ a * φ.unitDensity u) volume 0 1 ↔
+      IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber := by
+  have hA : (0 : ℝ) < nuc.massNumber := nuc.cast_massNumber_pos
+  have hAa := (Real.rpow_pos_of_pos hA a).ne'
+  have hcomp := IntervalIntegrable.comp_mul_left_iff (f := fun y => y ^ a * φ.density y)
+    (a := 0) (b := nuc.massNumber) hA.ne'
+  rw [zero_div, div_self hA.ne'] at hcomp
+  rw [← hcomp]
+  refine ⟨fun h => (h.const_mul ((nuc.massNumber : ℝ) ^ a / nuc.massNumber)).congr fun u hu => ?_,
+    fun h => (h.const_mul (nuc.massNumber / (nuc.massNumber : ℝ) ^ a)).congr fun u hu => ?_⟩ <;>
+  · rw [uIoc_of_le zero_le_one] at hu
+    simp only [unitDensity_apply, Real.mul_rpow hA.le hu.1.le]
+    field_simp
 
 variable {Flavor : Type}
 
@@ -195,13 +242,35 @@ theorem intervalIntegrable_convolve_perNucleus (fN : Pdf Flavor) (i : Flavor) (Q
   have hi := mellinDisConvergent_one_iff_intervalIntegrable.mp (hφ.mellinConv hf)
   simpa only [convolve_perNucleus] using hi.const_mul (nuc.massNumber : ℝ)
 
+/-- If the `n`-th Mellin moment of the free density converges, the integrand of the `n`-th moment
+of the per-nucleon convolution is integrable on the nuclear interval. -/
+theorem intervalIntegrable_pow_mul_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
+    (n : ℕ) (hf : MellinDisConvergent (fun z => fN i z Q2) ((n : ℂ) + 1)) :
+    IntervalIntegrable (fun x => x ^ n * (φ.convolve fN).perNucleon i x Q2)
+      volume 0 nuc.massNumber := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := nuc.cast_massNumber_pos.ne'
+  have hi := mellinDisConvergent_natCast_add_one_iff_intervalIntegrable.1
+    ((φ.mellinDisConvergent_unitDensity (by simp)).mellinConv hf)
+  -- Substitute `x = A u`, which turns the per-nucleon convolution into the unit-interval one.
+  have hcomp := IntervalIntegrable.comp_mul_left_iff
+    (f := fun x => x ^ n * (φ.convolve fN).perNucleon i x Q2) (a := 0) (b := nuc.massNumber) hA
+  simp only [zero_div, div_self hA] at hcomp
+  refine hcomp.1 ?_
+  have hEq : (fun u : ℝ => (nuc.massNumber * u) ^ n *
+      (φ.convolve fN).perNucleon i (nuc.massNumber * u) Q2) = fun u =>
+        (nuc.massNumber : ℝ) ^ n / nuc.massNumber *
+          (u ^ n * mellinConv φ.unitDensity (fun z => fN i z Q2) u) := by
+    funext u
+    rw [convolve_perNucleon, mul_div_cancel_left₀ _ hA, mul_pow]
+    ring
+  rw [hEq]
+  exact hi.const_mul _
+
 /-- An absolutely integrable free density yields an integrable per-nucleon convolution. -/
 theorem intervalIntegrable_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
     (hf : MellinDisConvergent (fun z => fN i z Q2) 1) :
     IntervalIntegrable (fun x => (φ.convolve fN).perNucleon i x Q2) volume 0 nuc.massNumber := by
-  simpa only [mul_zero, mul_one] using
-    ((φ.convolve fN).intervalIntegrable_perNucleus_iff i Q2 0 1).1
-      (φ.intervalIntegrable_convolve_perNucleus fN i Q2 hf)
+  simpa using φ.intervalIntegrable_pow_mul_convolve_perNucleon fN i Q2 0 (by simpa using hf)
 
 /-- The nucleon convolution on the full nuclear support, `∫_x^A φ_A(y) f_N(x/y) dy/y`. -/
 theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ} (Q2 : ℝ)
@@ -280,6 +349,92 @@ def NucleonsCarryAllMomentum : Prop :=
 lemma nucleonsCarryAllMomentum_iff : φ.NucleonsCarryAllMomentum ↔
     ∫ y in (0 : ℝ)..nuc.massNumber, y * φ.density y = 1 := Iff.rfl
 
+variable {φ} in
+/-- **Moments of order below zero or above one exceed one.** If the nucleons carry all the nuclear
+momentum, the moment of order `a < 0` or `1 < a` of their light-cone momentum fraction is larger
+than one. The inequality is strict because a nucleon momentum distribution has a density, so `y` is
+not concentrated at `y = 1`. -/
+theorem NucleonsCarryAllMomentum.one_lt_integral_rpow_mul_density_of_neg_or_one_lt
+    (hφ : φ.NucleonsCarryAllMomentum) {a : ℝ} (ha : a < 0 ∨ 1 < a)
+    (hint : IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber) :
+    1 < ∫ y in (0 : ℝ)..nuc.massNumber, y ^ a * φ.density y := by
+  have hA : (0 : ℝ) ≤ nuc.massNumber := nuc.cast_massNumber_pos.le
+  have h0 := φ.intervalIntegrable_density.const_mul (1 - a)
+  have h1 := φ.intervalIntegrable_mul_density.const_mul a
+  have hB : ∀ y : ℝ, 0 < y → y ≠ 1 → 1 - a + a * y < y ^ a := fun y hy hy1 => by
+    have h : 1 + a * (y - 1) < (1 + (y - 1)) ^ a := ha.elim
+      (one_add_mul_self_lt_rpow_one_add_of_neg (by linarith) (sub_ne_zero.2 hy1))
+      (one_add_mul_self_lt_rpow_one_add (by linarith) (sub_ne_zero.2 hy1))
+    rw [add_sub_cancel] at h
+    linarith
+  have hne : ∀ᵐ y ∂volume.restrict (Ioc (0 : ℝ) nuc.massNumber), y ≠ 1 :=
+    ae_restrict_of_ae (Measure.ae_ne volume 1)
+  -- The integral of `(1 - a + a y) φ_A` is one, and it lies strictly below that of `y ^ a φ_A`.
+  have hone : ∫ y in (0 : ℝ)..nuc.massNumber, ((1 - a) * φ.density y + a * (y * φ.density y)) =
+      1 := by
+    rw [intervalIntegral.integral_add h0 h1, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul, φ.integral_density,
+      φ.nucleonsCarryAllMomentum_iff.1 hφ]
+    ring
+  rw [← hone]
+  refine intervalIntegral.integral_lt_integral_of_ae_le_of_measure_setOfPred_lt_ne_zero hA
+    (h0.add h1) hint ?_ fun hnull => ?_
+  · filter_upwards [hne, ae_restrict_mem measurableSet_Ioc] with y hy1 hy
+    linarith [mul_le_mul_of_nonneg_right (hB y hy.1 hy1).le (φ.density_nonneg y)]
+  -- Equality almost everywhere would force `φ_A = 0`, against its unit integral.
+  · have hφ0 : φ.density =ᵐ[volume.restrict (Ioc (0 : ℝ) nuc.massNumber)] 0 := by
+      filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull, hne,
+        ae_restrict_mem measurableSet_Ioc] with y hy' hy1 hy
+      by_contra hφy
+      refine hy' ?_
+      linarith [mul_lt_mul_of_pos_right (hB y hy.1 hy1) ((φ.density_nonneg y).lt_of_ne' hφy)]
+    have h := φ.integral_density
+    rw [intervalIntegral.integral_of_le hA, integral_congr_ae hφ0] at h
+    simp at h
+
+variable {φ} in
+/-- If the nucleons carry all the nuclear momentum, the second moment of their light-cone momentum
+fraction is larger than one, the square of the mean: the fraction has positive variance. -/
+theorem NucleonsCarryAllMomentum.one_lt_integral_sq_mul_density (hφ : φ.NucleonsCarryAllMomentum) :
+    1 < ∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y := by
+  simpa only [Real.rpow_two] using
+    hφ.one_lt_integral_rpow_mul_density_of_neg_or_one_lt (Or.inr one_lt_two)
+      (φ.intervalIntegrable_rpow_mul_density zero_le_two)
+
+variable {φ} in
+/-- **The lower bound on the fractional moments.** If the nucleons carry all the nuclear momentum,
+the moment of order `a ≤ 1` of their light-cone momentum fraction is at least `⟨y²⟩ ^ (a - 1)`, with
+`⟨y²⟩` the second moment. This is Jensen's inequality for the convex function `y ↦ y ^ (a - 1)` and
+the probability density `y φ_A(y)`. -/
+theorem NucleonsCarryAllMomentum.rpow_integral_sq_mul_density_le_integral_rpow_mul_density
+    (hφ : φ.NucleonsCarryAllMomentum) {a : ℝ} (ha : a ≤ 1)
+    (hint : IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber) :
+    (∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y) ^ (a - 1) ≤
+      ∫ y in (0 : ℝ)..nuc.massNumber, y ^ a * φ.density y := by
+  set m := ∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y with hm_def
+  have hm : 0 < m := one_pos.trans hφ.one_lt_integral_sq_mul_density
+  have h1 := φ.intervalIntegrable_mul_density
+  have h2 := φ.intervalIntegrable_pow_mul_density 2
+  -- The tangent line of `y ^ (a - 1)` at `y = m`, multiplied by `y`.
+  have hpt : ∀ y : ℝ, 0 < y →
+      m ^ (a - 1) * ((2 - a) * y + (a - 1) / m * y ^ 2) ≤ y ^ a := fun y hy => by
+    have hB := one_add_mul_self_le_rpow_one_add_of_nonpos (s := y / m - 1)
+      (by linarith [div_pos hy hm]) (sub_nonpos.2 ha)
+    rw [add_sub_cancel, Real.div_rpow hy.le hm.le, le_div_iff₀ (Real.rpow_pos_of_pos hm _)] at hB
+    calc m ^ (a - 1) * ((2 - a) * y + (a - 1) / m * y ^ 2)
+        = (1 + (a - 1) * (y / m - 1)) * m ^ (a - 1) * y := by ring
+      _ ≤ y ^ (a - 1) * y := mul_le_mul_of_nonneg_right hB hy.le
+      _ = y ^ a := by rw [← Real.rpow_add_one hy.ne', sub_add_cancel]
+  have hle := intervalIntegral.integral_mono_on_of_le_Ioo nuc.cast_massNumber_pos.le
+    (((h1.const_mul (2 - a)).add (h2.const_mul ((a - 1) / m))).const_mul (m ^ (a - 1))) hint
+    fun y hy => by
+      have := mul_le_mul_of_nonneg_right (hpt y hy.1) (φ.density_nonneg y)
+      linarith
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add (h1.const_mul _)
+    (h2.const_mul _), intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    φ.nucleonsCarryAllMomentum_iff.1 hφ, ← hm_def, div_mul_cancel₀ _ hm.ne'] at hle
+  linarith
+
 /-- The rescaling preserves non-negativity of the probability density. -/
 lemma unitDensity_nonneg (u : ℝ) : 0 ≤ φ.unitDensity u := by
   rw [NucleonLightConeDistribution.unitDensity_apply]
@@ -330,6 +485,25 @@ theorem convolutionRepresentation_iff_perNucleon_eq_integral (φ : NucleonMoment
     · rw [h i x Q2 hx, φ.convolve_perNucleon_eq_integral fN i Q2 hx]
     · rw [f.perNucleon_eq_zero_of_notMem i x Q2 hx,
         (φ.convolve fN).perNucleon_eq_zero_of_notMem i x Q2 hx]
+
+/-- Under the convolution representation, a free-nucleon density non-negative on `(0, 1]` gives a
+non-negative nuclear density. -/
+theorem ConvolutionRepresentation.perNucleon_nonneg {f : NuclearPdf nuc Flavor}
+    {φ : NucleonMomentumDistribution nuc} {fN : Pdf Flavor} (h : f.ConvolutionRepresentation φ fN)
+    (i : Flavor) (x Q2 : ℝ) (hfN : ∀ z ∈ Ioc (0 : ℝ) 1, 0 ≤ fN i z Q2) :
+    0 ≤ f.perNucleon i x Q2 := by
+  obtain rfl := (f.convolutionRepresentation_iff φ fN).1 h
+  exact φ.convolve_perNucleon_nonneg fN i x Q2 hfN
+
+/-- Under the convolution representation, the integrand of every convergent natural moment is
+integrable on the nuclear interval. -/
+theorem ConvolutionRepresentation.intervalIntegrable_pow_mul_perNucleon {f : NuclearPdf nuc Flavor}
+    {φ : NucleonMomentumDistribution nuc} {fN : Pdf Flavor} (h : f.ConvolutionRepresentation φ fN)
+    (i : Flavor) (Q2 : ℝ) (n : ℕ)
+    (hf : MellinDisConvergent (fun z => fN i z Q2) ((n : ℂ) + 1)) :
+    IntervalIntegrable (fun x => x ^ n * f.perNucleon i x Q2) volume 0 nuc.massNumber := by
+  obtain rfl := (f.convolutionRepresentation_iff φ fN).1 h
+  exact φ.intervalIntegrable_pow_mul_convolve_perNucleon fN i Q2 n hf
 
 /-- Under the convolution representation, every convergent natural moment factorises. -/
 theorem ConvolutionRepresentation.integral_pow_mul_perNucleon {f : NuclearPdf nuc Flavor}

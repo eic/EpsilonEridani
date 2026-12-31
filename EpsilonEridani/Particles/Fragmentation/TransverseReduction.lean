@@ -220,7 +220,7 @@ field and final states. -/
 @[simp]
 theorem transverseProfile_zero (s : ℝ) :
     K.transverseProfile μ e ψ u (s, 0) =
-      K.lightConeProfile μ (quarkAmplitudeOfField ψ u) s := by
+      K.lightConeProfile μ (amplitudeOfField ψ u) s := by
   simp [transverseProfile_apply, lightConeProfile_def]
 
 /-- At fraction `z`, take the real part of the transverse momentum integral
@@ -260,10 +260,10 @@ variable (r : X → Lorentz.Vector) (hr : Measurable fun x => K.frequency (r x))
 
 include hstate in
 private theorem integrable_transverseStateWeight :
-    Integrable (fun x => (K.stateWeight (quarkAmplitudeOfField ψ u) x : ℝ)) μ := by
+    Integrable (fun x => (K.stateWeight (amplitudeOfField ψ u) x : ℝ)) μ := by
   have hzero := hstate 0 0
   simp only [zero_smul, map_zero, Submodule.coe_zero, zero_add] at hzero
-  simpa only [coe_stateWeight, quarkAmplitudeOfField_apply, zero_smul, Complex.reCLM_apply,
+  simpa only [coe_stateWeight, amplitudeOfField_apply, zero_smul, Complex.reCLM_apply,
     ← RCLike.re_to_complex, inner_self_eq_norm_sq] using
     Complex.reCLM.integrable_comp hzero
 
@@ -274,7 +274,7 @@ private theorem transverseProfile_zero_eq_charFun (s : ℝ)
     (hphase : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection) (u x) =
       Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • ψ K 0 (u x)) :
     K.transverseProfile μ e ψ u (s, 0) =
-      charFun (K.spectralMeasure μ r (quarkAmplitudeOfField ψ u)) (-s) := by
+      charFun (K.spectralMeasure μ r (amplitudeOfField ψ u)) (-s) := by
   rw [K.transverseProfile_zero]
   have hA := aemeasurable_coe_nnreal_real_iff.mp
     (K.integrable_transverseStateWeight μ e ψ u hstate).aemeasurable
@@ -294,9 +294,10 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity (z : ℝ)
     (hc : ContinuousAt (fun b : Transverse => ∫ s : ℝ,
       Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
     K.transverseIntegratedDensity μ e ψ u z =
-      z * (K.spectralMeasure μ r (quarkAmplitudeOfField ψ u)).charFunDensity z⁻¹ := by
+      z * (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ := by
   rw [K.transverseIntegratedDensity_def μ e ψ u z,
-    inv_two_pi_sq_smul_integral_lightFrontFourier _ hφ _ hF hc]
+    integral_lightFrontFourier z⁻¹ hφ hF hc, ← Complex.ofReal_pow, ← Complex.real_smul,
+    smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
   simp_rw [fun s => K.transverseProfile_zero_eq_charFun μ e ψ u r hr hstate s (hphase s),
     charFunDensity_eq_integral_charFun_neg, div_eq_mul_inv, mul_assoc]
 
@@ -326,9 +327,9 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
   simp only [mem_Icc, not_and_or, not_le] at hz
   have hinv : z⁻¹ < 1 :=
     hz.elim (fun h => (inv_neg_iff.mpr h).trans zero_lt_one) inv_lt_one_of_one_lt₀
-  have hnull : K.spectralMeasure μ r (quarkAmplitudeOfField ψ u) (Iio (1 : ℝ)) = 0 := by
+  have hnull : K.spectralMeasure μ r (amplitudeOfField ψ u) (Iio (1 : ℝ)) = 0 := by
     simpa only [ae_iff, not_le, Iio_def] using
-      K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX
+      K.ae_one_le_spectralMeasure μ r (amplitudeOfField ψ u) hr hX
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hstate hphase z hφ hF hc,
     charFunDensity_eqOn_zero_of_measure_zero isOpen_Iio hnull hinv,
     Pi.zero_apply, mul_zero]
@@ -347,8 +348,8 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
       ContinuousAt (fun b : Transverse => ∫ s : ℝ,
         Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
     K.transverseIntegratedDensity μ e ψ u =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
-      K.collinearDensity μ r (quarkAmplitudeOfField ψ u) := by
-  let ν := K.spectralMeasure μ r (quarkAmplitudeOfField ψ u)
+      K.collinearDensity μ r (amplitudeOfField ψ u) := by
+  let ν := K.spectralMeasure μ r (amplitudeOfField ψ u)
   have : IsFiniteMeasure ν :=
     (K.isFiniteMeasure_spectralMeasure_iff μ r _ hr).mpr <|
       hasFiniteIntegral_iff_ofNNReal.mp
@@ -367,8 +368,8 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
       Measure.continuous_charFunDensity.measurable.ennreal_ofReal
   have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
     ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le hrn)
-  have hD := K.collinearDensity_ae_eq_mul μ r (quarkAmplitudeOfField ψ u)
-    (K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX) hac
+  have hD := K.collinearDensity_ae_eq_mul μ r (amplitudeOfField ψ u)
+    (K.ae_one_le_spectralMeasure μ r (amplitudeOfField ψ u) hr hX) hac
   filter_upwards [hD, ae_restrict_of_ae hrnInv, hreg] with z hDz hrnz hzreg
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hstate hphase z hφ
     hzreg.1 hzreg.2, hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]

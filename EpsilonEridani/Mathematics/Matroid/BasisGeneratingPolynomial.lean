@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Matroid.Map
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.GroupWithZero.Indicator
 public import Mathlib.Algebra.MvPolynomial.Rename
+import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
 
 /-!
@@ -167,11 +168,9 @@ theorem eval_basisGeneratingPolynomial_dual {K : Type*} [Semifield K] [M.Finite]
     eval_basisGeneratingPolynomial, mul_finsum_mem' _ _ finite_setOfPred_isBase]
   refine finsum_mem_congr rfl fun B hB => ?_
   -- On a base `B`, the product over `M.E` splits into the products over `B` and `M.E \ B`.
-  have hE := M.ground_finite
-  have hone : ∏ᶠ e ∈ B, x e * x⁻¹ e = 1 := finprod_mem_eq_one_of_forall_eq_one fun e he => by
-    rw [Pi.inv_apply, mul_inv_cancel₀ (hx e (hB.indep.isNonloop_of_mem he))]
-  rw [← finprod_mem_mul_sdiff hB.subset_ground hE, mul_right_comm,
-    ← finprod_mem_mul_distrib hB.finite, hone, one_mul]
+  simp only [Pi.inv_apply]
+  exact (finprod_mem_mul_finprod_mem_inv hB.subset_ground M.ground_finite
+    fun e he => hx e (hB.indep.isNonloop_of_mem he)).symm
 
 /-- **Relabelling.** Mapping a matroid along a function `f` injective on its ground set renames
 the variables of its basis generating polynomial along `f`. -/

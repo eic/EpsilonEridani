@@ -6,9 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Function.JacobianOneDim
 
 /-!
-# Integrals over whole spaces
+# Improper integrals
 
 ## Exhausting a space by balls
 
@@ -22,6 +23,13 @@ integral, for any centre, measure and Banach-space codomain.
 If `φ' = a φ + S` on the real line, integrating against a weight `g` moves the operator `d/ds - a`
 onto the weight: `∫ (g' + g a) φ = -∫ g S`
 (`MeasureTheory.integral_deriv_add_mul_mul_eq_neg_integral_mul`).
+
+## Inversion of a half-line
+
+The substitution `y = x⁻¹` turns an integral over `(c, ∞)`, for `c > 0`, into one over the bounded
+interval `(0, c⁻¹)` with the Jacobian `(x ^ 2)⁻¹`
+(`MeasureTheory.integral_Ioi_eq_integral_Ioo_inv`,
+`MeasureTheory.integrableOn_Ioi_iff_integrableOn_Ioo_inv`).
 -/
 
 public section
@@ -58,5 +66,25 @@ theorem integral_deriv_add_mul_mul_eq_neg_integral_mul {A : Type*} [NormedRing A
   simp only [add_mul]
   rw [integral_add hg'φ hgaφ, neg_eq_iff_eq_neg.1 hparts.symm]
   abel
+
+private theorem image_inv_Ioo_zero_inv {c : ℝ} (hc : 0 < c) :
+    (·⁻¹) '' Set.Ioo 0 c⁻¹ = Set.Ioi c := by
+  rw [Set.image_inv_eq_inv, Set.inv_Ioo_0_left (inv_pos.mpr hc), inv_inv]
+
+/-- The substitution `y = x⁻¹` in an integral over `(c, ∞)`, for `c > 0`. -/
+theorem integral_Ioi_eq_integral_Ioo_inv {c : ℝ} (hc : 0 < c) (g : ℝ → E) :
+    ∫ y in Set.Ioi c, g y = ∫ x in Set.Ioo 0 c⁻¹, (x ^ 2)⁻¹ • g x⁻¹ := by
+  rw [← image_inv_Ioo_zero_inv hc, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
+    (fun x hx => (hasDerivAt_inv hx.1.ne').hasDerivWithinAt) inv_injective.injOn]
+  simp
+
+/-- The substitution `y = x⁻¹` preserves integrability over `(c, ∞)`, for `c > 0`. -/
+theorem integrableOn_Ioi_iff_integrableOn_Ioo_inv {c : ℝ} (hc : 0 < c) (g : ℝ → E) :
+    IntegrableOn g (Set.Ioi c) ↔
+      IntegrableOn (fun x => (x ^ 2)⁻¹ • g x⁻¹) (Set.Ioo 0 c⁻¹) := by
+  rw [← image_inv_Ioo_zero_inv hc, integrableOn_image_iff_integrableOn_abs_deriv_smul
+    measurableSet_Ioo (fun x hx => (hasDerivAt_inv hx.1.ne').hasDerivWithinAt)
+    inv_injective.injOn]
+  simp
 
 end MeasureTheory

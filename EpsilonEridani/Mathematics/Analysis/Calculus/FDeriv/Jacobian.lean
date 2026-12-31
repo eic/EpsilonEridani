@@ -5,17 +5,21 @@ Authors: witeg4
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Jacobian determinants of maps between finite tuples
 
 A coordinate that is constant on a set forces the Jacobian determinant
 to vanish wherever the set is uniquely differentiable and the map is differentiable. The
-inclusion of real tuples into complex tuples has Jacobian determinant one.
+inclusion of real tuples into complex tuples has Jacobian determinant one. Pointwise
+`C¹` regularity on a set implies continuity of the Jacobian determinant there.
 -/
 
 public section
@@ -64,5 +68,17 @@ theorem det_fderiv_ofReal {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι →
       simp
     · simp [Pi.single_apply, hij, Ne.symm hij]
   rw [hm, Matrix.det_one]
+
+/-- The Jacobian determinant is continuous on a set where the map is `C¹` at each point. -/
+theorem continuousOn_det_fderiv {𝕜 𝕜' ι : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜 𝕜']
+    [Fintype ι] [DecidableEq ι] {F : (ι → 𝕜) → ι → 𝕜'} {s : Set (ι → 𝕜)}
+    (hF : ∀ x ∈ s, ContDiffAt 𝕜 1 F x) :
+    ContinuousOn (fun x ↦ (Matrix.of fun j ↦ fderiv 𝕜 F x (Pi.single j 1)).det) s := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  refine (continuous_matrix fun i j ↦ continuous_iff_continuousAt.mpr fun x ↦ ?_).matrix_det
+  exact (continuous_apply j).continuousAt.comp
+    ((((hF x x.prop).continuousAt_fderiv (by simp)).comp
+      continuous_subtypeVal.continuousAt).clm_apply continuousAt_const)
 
 end EpsilonEridani

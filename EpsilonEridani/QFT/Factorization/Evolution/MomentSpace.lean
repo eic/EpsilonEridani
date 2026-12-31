@@ -8,6 +8,10 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
+import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.Calculus.Deriv.Prod
 /-!
 
 # DGLAP Evolution in Moment Space
@@ -63,6 +67,8 @@ here.
   vanishing row sums make it fix the constant vector one (`momentEvolution_mulVec_one`), so a
   family of solutions summing to one at one scale sums to one at every scale
   (`sum_eq_one_of_isMomentSolution_of_sum_eq_zero`).
+- `sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero` is the corresponding statement on an open
+  interval of log scales on which the coupling is continuous, for any right null vector.
 - `isMomentSolution_momentVector` reduces an `x`-space solution to a moment-space one,
   under the assumption bundle `MomentReductionAssumptions`.
 
@@ -578,6 +584,25 @@ theorem momentEvolution_mulVec_one (S : DglapMomentSystem ι) (N : ℂ)
 
 end Evolution
 
+/-- **A right null vector is conserved on an open interval.** Let each member of a finite family
+`F h` solve the linear system `F' = a(τ) γ F` on an open interval `T` of log scales, stated as an
+open preconnected set, with a coefficient `a` continuous on `T`. If `γ *ᵥ u = 0` and the family sum
+`∑ h, F h τ` equals `u` at one log scale in `T`, then it equals `u` at every log scale in `T`. -/
+theorem sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero [Fintype ι] {H : Type*} [Fintype H]
+    {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ} (hTo : IsOpen T) (hTc : IsPreconnected T)
+    (ha : ContinuousOn a T) {F : H → ℝ → ι → ℂ}
+    (hF : ∀ h, ∀ τ ∈ T, HasDerivAt (F h) (((a τ : ℝ) : ℂ) • (γ *ᵥ F h τ)) τ) {u : ι → ℂ}
+    (hu : γ *ᵥ u = 0) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) (h₀ : ∑ h, F h τ₀ = u) :
+    ∑ h, F h τ = u :=
+  -- The family sum and the constant `u` solve the same linear system, so they agree by uniqueness.
+  hTo.eqOn_of_hasDerivAt_clm_apply hTc
+    (A := fun τ => a τ • (Matrix.mulVecCLM γ).restrictScalars ℝ)
+    (v := fun τ => ∑ h, F h τ) (w := fun _ => u) (ha.smul continuousOn_const)
+    (fun τ hτ => by
+      simpa [Matrix.mulVec_sum, Finset.smul_sum] using
+        HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) => hF h τ hτ)
+    (fun τ _ => by simpa [hu] using hasDerivAt_const τ u) hτ₀ h₀ hτ
+
 /-- **Sum-rule conservation for row sums.** If the anomalous-dimension matrix has vanishing row
 sums at `N` and each member of a finite family `F τ h` solves the moment-space system, then the
 family sum `∑ h, F τ h` equals the constant vector one at every scale once it does at one scale.
@@ -589,10 +614,12 @@ theorem sum_eq_one_of_isMomentSolution_of_sum_eq_zero [Fintype ι] {H : Type*} [
     {F : ℝ → H → ι → ℂ} (hF : ∀ h, IsMomentSolution S N fun τ => F τ h) {τ₀ : ℝ}
     (h₀ : ∑ h, F τ₀ h = 1) (τ : ℝ) :
     ∑ h, F τ h = 1 := by
-  classical
-  calc ∑ h, F τ h = ∑ h, momentEvolution S N τ₀ τ *ᵥ F τ₀ h :=
-        Finset.sum_congr rfl fun h _ => (hF h).eq_momentEvolution_mulVec τ₀ τ
-    _ = 1 := by rw [← Matrix.mulVec_sum, h₀, momentEvolution_mulVec_one S N hrow]
+  refine sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (F := fun h τ => F τ h) isOpen_univ
+    isPreconnected_univ (S.alphaSLogScale_continuous.div_const (2 * Real.pi)).continuousOn
+    (fun h τ _ => hasDerivAt_pi.2 fun i => by
+      simpa only [momentRhs_eq_smul_mulVec] using hF h i τ)
+    ?_ (Set.mem_univ τ₀) (Set.mem_univ τ) h₀
+  exact funext fun i => by simpa [Matrix.mulVec, dotProduct] using hrow i
 
 end Transpose
 
@@ -622,8 +649,9 @@ generator form of the equation, `IsDGLAPGeneratorLogScaleEquation.isMomentSoluti
 reaches the conclusion of `isMomentSolution_momentVector` without this structure: it derives the
 counterpart of `derivMoment` from integrability and domination hypotheses, but still takes the
 counterpart of `mellinFactorization`, the Mellin intertwining of the generator, as its hypothesis
-`hC`. For the leading-order timelike kernels that hypothesis is discharged by
-`mellinDis_dglapGenerator_loTimelikeKernelMatrix`. -/
+`hC`. For a flavour-blind matrix of kernels in normal form, and so for the leading-order spacelike
+kernels, that hypothesis is discharged by `mellinDis_dglapGenerator_flavorBlindMatrix`, and for
+the leading-order timelike kernels by `mellinDis_dglapGenerator_loTimelikeKernelMatrix`. -/
 structure MomentReductionAssumptions [Fintype Flavor]
     (P : SplittingKernel Flavor) (αs : RunningCoupling)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)

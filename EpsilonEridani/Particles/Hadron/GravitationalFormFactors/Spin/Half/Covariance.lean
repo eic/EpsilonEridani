@@ -198,14 +198,13 @@ theorem diracReflection_mul_formFactorVertex_mul_diracReflection {e : Vector 3}
     (he : ⟪e, e⟫ₘ < 0) (A B C Cbar : ℝ) (v w : Vector 3) :
     diracReflection e * formFactorVertex (K.reflect e he) A B C Cbar (ρ e v) (ρ e w) *
         diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • formFactorVertex K A B C Cbar v w := by
-  have hU (a : Vector 3) : diracReflection e * slash (ρ e a) = slash a * diracReflection e := by
-    rw [diracReflection_mul_diracSlash he.ne, LinearMap.BilinForm.reflection_reflection_apply]
   have hU' (a : Vector 3) (Z : Matrix (Fin 4) (Fin 4) ℂ) :
       diracReflection e * (slash (ρ e a) * Z) = slash a * (diracReflection e * Z) := by
-    rw [← mul_assoc, hU, mul_assoc]
+    rw [← mul_assoc, diracReflection_mul_diracSlash_reflection he.ne, mul_assoc]
   simp only [formFactorVertex_apply, toOnShellPair_reflect, avgMomentum_reflect, delta_reflect,
     tMom_reflect, minkowskiProduct_reflection_reflection, I_smul_endEquivMatrix_sigmaMatrix,
-    mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_assoc, hU, hU', mul_one,
+    mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_assoc,
+    diracReflection_mul_diracSlash_reflection he.ne, hU', mul_one,
     diracReflection_mul_self]
   module
 

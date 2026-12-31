@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
+public import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -46,15 +47,20 @@ what makes the second momentum identity hold.
 
 ## Main results
 
+* `pqq_plusCoeff_mul_inv_add_regular`, `integral_pqq_regular`: off `z = 1` the singular and
+  regular parts of `P_qq` add up to `C_F (1 + z²)/(1 - z)`, and its delta coefficient is minus the
+  integral of its regular part.
+* `ae_nonneg_pqq`, `integrableOn_pqq_mul_one_sub`: the unregularised `C_F (1 + z²)/(1 - z)` is
+  non-negative for `C_F ≥ 0`, and it is integrable on `(0, 1]` after multiplication by `1 - z`.
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
 * `forall_pairing_eq_pqq_iff`: up to the almost-everywhere class of its regular
   part, `P_qq` is the only kernel in normal form with a locally integrable regular part that acts
   as `C_F [(1 + z²)/(1 - z)]₊` on test functions.
 * `pairing_pgg`: `P_gg` is `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)]` plus its delta term.
 * `intervalIntegrable_pqq_regular_mul`, `intervalIntegrable_pgq_regular_mul`,
-  `intervalIntegrable_pqgSinglet_regular_mul`, `intervalIntegrable_pgg_regular_mul`: the test
-  functions against which the regular parts of `P_qq`, `P_gq`, `2 n_f P_qg` and `P_gg` are
-  integrable.
+  `intervalIntegrable_pqg_regular_mul`, `intervalIntegrable_pqgSinglet_regular_mul`,
+  `intervalIntegrable_pgg_regular_mul`: the test functions against which the regular parts of
+  `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable.
 * `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
   `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
   integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
@@ -104,7 +110,7 @@ namespace QFT
 namespace Factorization
 namespace Evolution
 
-open MeasureTheory QCD TopologicalSpace
+open MeasureTheory QCD Set TopologicalSpace
 open scoped Distributions
 
 variable (c : ColorFactors)
@@ -139,6 +145,17 @@ at smaller `N` the moment takes the junk value of the Bochner integral. -/
 noncomputable def pgg : KernelForm :=
   ⟨fun z => 2 * c.cA * (-1 + (1 - z) / z + z * (1 - z)), 2 * c.cA,
     11 / 6 * c.cA - 2 / 3 * c.nF * c.tF⟩
+
+/-- The leading-order splitting kernels in the basis `(Σ, g)`. The upper right entry includes
+the quark and antiquark multiplicity `2 n_f`. -/
+noncomputable def loSingletKernelMatrix : Matrix (Fin 2) (Fin 2) KernelForm :=
+  !![pqq c, pqgSinglet c; pgq c, pgg c]
+
+/-- The entries of the singlet kernel matrix in daughter-by-parent order. -/
+@[simp]
+theorem loSingletKernelMatrix_def :
+    loSingletKernelMatrix c = !![pqq c, pqgSinglet c; pgq c, pgg c] :=
+  (rfl)
 
 @[simp]
 theorem pqq_regular : (pqq c).regular = fun z => -c.cF * (1 + z) :=
@@ -222,6 +239,21 @@ theorem pgg_plusCoeff : (pgg c).plusCoeff = 2 * c.cA :=
 theorem pgg_deltaCoeff : (pgg c).deltaCoeff = 11 / 6 * c.cA - 2 / 3 * c.nF * c.tF :=
   (rfl)
 
+/-- The plus part of `P_gg` has nonnegative weight when the adjoint colour factor is
+nonnegative. -/
+theorem ae_nonneg_pgg_plusWeight (hcA : 0 ≤ c.cA) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ (pgg c).plusCoeff * (1 - z)⁻¹ := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+  rw [pgg_plusCoeff]
+  exact mul_nonneg (by positivity) (inv_nonneg.mpr (sub_nonneg.mpr hz.2))
+
+/-- The weight of the `P_gg` plus part is integrable after multiplication by `1 - z`. -/
+theorem integrableOn_pgg_plusWeight_mul_one_sub :
+    IntegrableOn (fun z => (pgg c).plusCoeff * (1 - z)⁻¹ * (1 - z)) (Ioc 0 1) := by
+  refine (integrableOn_const (C := (pgg c).plusCoeff) (by simp)).congr ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz1
+  rw [mul_assoc, inv_mul_cancel₀ (sub_ne_zero.mpr hz1.symm), mul_one]
+
 /-- The coefficient of `δ(1-z)` in `P_gg` is half the one-loop beta-function coefficient,
 `β₀ / 2 = (11/6) C_A - (2/3) n_f T_F`. This is what makes the gluon-column momentum identity
 `moment_pgg_two_add_moment_pqgSinglet_two_eq_zero` hold: the virtual term of `P_gg` carries the same
@@ -246,13 +278,19 @@ theorem intervalIntegrable_pgq_regular_mul {φ : ℝ → ℝ}
   (hφ.continuousOn_mul (g := fun z => c.cF * (1 + (1 - z) ^ 2)) (by fun_prop)).congr
     fun z _ => by simp only [pgq_regular]; ring
 
-/-- The regular part `2 n_f T_F (z² + (1 - z)²)` of `2 n_f P_qg` is continuous, hence bounded on
-`[0, 1]`, so it is integrable against every function integrable on `[0, 1]`. -/
+/-- The regular part `T_F (z² + (1 - z)²)` of `P_qg` is continuous, hence bounded on `[0, 1]`, so
+it is integrable against every function integrable on `[0, 1]`. -/
+theorem intervalIntegrable_pqg_regular_mul {φ : ℝ → ℝ} (hφ : IntervalIntegrable φ volume 0 1) :
+    IntervalIntegrable (fun z => (pqg c).regular z * φ z) volume 0 1 :=
+  hφ.continuousOn_mul (continuous_pqg_regular c).continuousOn
+
+/-- The regular part `2 n_f T_F (z² + (1 - z)²)` of `2 n_f P_qg` is, like that of `P_qg`,
+integrable against every function integrable on `[0, 1]`. -/
 theorem intervalIntegrable_pqgSinglet_regular_mul {φ : ℝ → ℝ}
     (hφ : IntervalIntegrable φ volume 0 1) :
     IntervalIntegrable (fun z => (pqgSinglet c).regular z * φ z) volume 0 1 := by
-  simpa only [pqgSinglet_regular] using
-    hφ.continuousOn_mul (g := fun z => 2 * c.nF * c.tF * (z ^ 2 + (1 - z) ^ 2)) (by fun_prop)
+  simpa only [pqgSinglet_def, KernelForm.smul_regular, mul_assoc] using
+    (intervalIntegrable_pqg_regular_mul c hφ).const_mul (2 * c.nF)
 
 /-- The regular part `2 C_A (-1 + (1 - z) / z + z (1 - z))` of `P_gg` is integrable against every
 `φ` for which `φ z / z` is integrable on `[0, 1]`. -/
@@ -403,6 +441,13 @@ theorem mellinDisConvergent_pqg_regular {N : ℂ} (hN : 0 < N.re) :
     MellinDisConvergent (pqg c).regular N :=
   (mellinDisConvergent_and_mellinDis_pqg_regular c hN).1
 
+/-- The regular part of the singlet-normalised `P_qg` has a convergent Mellin transform on
+`0 < Re N`. -/
+theorem mellinDisConvergent_pqgSinglet_regular {N : ℂ} (hN : 0 < N.re) :
+    MellinDisConvergent (pqgSinglet c).regular N := by
+  rw [pqgSinglet_def, KernelForm.smul_regular]
+  exact (mellinDisConvergent_pqg_regular c hN).const_mul _
+
 /-- The Mellin transform of the per-flavour `P_qg` regular part on `0 < Re N`. -/
 theorem mellinDis_pqg_regular {N : ℂ} (hN : 0 < N.re) :
     mellinDis (pqg c).regular N = c.tF * (1 / N - 2 / (N + 1) + 2 / (N + 2)) :=
@@ -413,6 +458,18 @@ theorem mellinDisConvergent_pgg_regular {N : ℂ} (hN : 1 < N.re) :
     MellinDisConvergent (pgg c).regular N :=
   (mellinDisConvergent_and_mellinDis_pgg_regular c hN).1
 
+/-- Every regular entry of the singlet splitting matrix has a convergent Mellin transform
+on `1 < Re N`. -/
+theorem mellinDisConvergent_loSingletKernelMatrix_regular {N : ℂ} (hN : 1 < N.re) (i j : Fin 2) :
+    MellinDisConvergent (loSingletKernelMatrix c i j).regular N := by
+  have hN0 := zero_lt_one.trans hN
+  fin_cases i <;> fin_cases j <;>
+    simp only [loSingletKernelMatrix_def, Matrix.of_apply]
+  · exact mellinDisConvergent_pqq_regular c hN0
+  · exact mellinDisConvergent_pqgSinglet_regular c hN0
+  · exact mellinDisConvergent_pgq_regular c hN
+  · exact mellinDisConvergent_pgg_regular c hN
+
 /-- The Mellin transform of the regular part of `P_gg` on `1 < Re N`. -/
 theorem mellinDis_pgg_regular {N : ℂ} (hN : 1 < N.re) :
     mellinDis (pgg c).regular N =
@@ -420,6 +477,42 @@ theorem mellinDis_pgg_regular {N : ℂ} (hN : 1 < N.re) :
   (mellinDisConvergent_and_mellinDis_pgg_regular c hN).2
 
 end Mellin
+
+/-- The unregularised kernel `C_F (1 + z²)/(1 - z)` of `P_qq` splits, off `z = 1`, into the singular
+term `2 C_F / (1 - z)` and the regular part `-C_F (1 + z)`. -/
+theorem pqq_plusCoeff_mul_inv_add_regular {z : ℝ} (hz : z ≠ 1) :
+    (pqq c).plusCoeff * (1 - z)⁻¹ + (pqq c).regular z = c.cF * ((1 + z ^ 2) / (1 - z)) := by
+  have h1z : 1 - z ≠ 0 := sub_ne_zero.2 hz.symm
+  simp only [pqq_plusCoeff, pqq_regular]
+  field_simp
+  ring
+
+/-- For `C_F ≥ 0`, the unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is
+`P_qq` (`pairing_pqq`), is non-negative almost everywhere on `(0, 1]`. -/
+theorem ae_nonneg_pqq (hc : 0 ≤ c.cF) :
+    ∀ᵐ z ∂volume.restrict (Set.Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
+  (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
+    mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
+
+/-- The unregularised kernel `C_F (1 + z²) / (1 - z)` times `1 - z` is integrable on `(0, 1]`, the
+hypothesis under which its plus functional acts on Lipschitz test functions. -/
+theorem integrableOn_pqq_mul_one_sub :
+    IntegrableOn (fun z => c.cF * ((1 + z ^ 2) / (1 - z)) * (1 - z)) (Set.Ioc 0 1) := by
+  have h : IntegrableOn (fun z : ℝ => c.cF * (1 + z ^ 2)) (Set.Ioc 0 1) :=
+    (by fun_prop : Continuous fun z : ℝ => c.cF * (1 + z ^ 2)).integrableOn_Ioc
+  refine h.congr_fun_ae ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
+  rw [mul_assoc, div_mul_cancel₀ _ (sub_ne_zero.2 (Ne.symm hz))]
+
+/-- The delta coefficient `(3/2) C_F` of `P_qq` is minus the integral of its regular part
+`-C_F (1 + z)`, which is what makes `P_qq` a pure plus distribution (`pairing_pqq`). -/
+theorem integral_pqq_regular : ∫ z in (0 : ℝ)..1, (pqq c).regular z = -(pqq c).deltaCoeff := by
+  have h : ∫ z in (0 : ℝ)..1, (1 + z) = 3 / 2 := by
+    rw [intervalIntegral.integral_add (intervalIntegrable_const (c := (1 : ℝ)))
+      intervalIntegral.intervalIntegrable_id]
+    norm_num
+  simp only [pqq_deltaCoeff, pqq_regular, intervalIntegral.integral_const_mul, h]
+  ring
 
 /-- **`P_qq` is `C_F [(1 + z²)/(1 - z)]₊`.** The normal form of `P_qq` pairs with a test
 function `φ` as the plus functional of `C_F (1 + z²)/(1 - z)`, for every `φ` whose pairing with
@@ -432,24 +525,13 @@ theorem pairing_pqq {φ : ℝ → ℝ}
   have hrφ := intervalIntegrable_pqq_regular_mul c hφ
   have hr : IntervalIntegrable (pqq c).regular volume 0 1 :=
     (by fun_prop : Continuous fun z : ℝ => -c.cF * (1 + z)).intervalIntegrable 0 1
-  -- Off `z = 1`, `2 C_F / (1 - z) - C_F (1 + z) = C_F (1 + z²)/(1 - z)`.
   have hK : (fun z => (pqq c).plusCoeff * (1 - z)⁻¹ + (pqq c).regular z) =ᵐ[volume.restrict
       (Set.Ioc 0 1)] fun z => c.cF * ((1 + z ^ 2) / (1 - z)) := by
     filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-    have h1z : (1 : ℝ) - z ≠ 0 := sub_ne_zero.2 (Ne.symm hz)
-    simp only [pqq_plusCoeff, pqq_regular]
-    field_simp
-    ring
-  -- The delta coefficient `(3/2) C_F` cancels against `∫₀¹ -C_F (1 + z) dz = -(3/2) C_F`.
-  have h32 : ∫ z in (0 : ℝ)..1, (1 + z) = 3 / 2 := by
-    rw [intervalIntegral.integral_add (intervalIntegrable_const (c := (1 : ℝ)))
-      intervalIntegral.intervalIntegrable_id]
-    norm_num
-  have hd : (pqq c).deltaCoeff + ∫ z in (0 : ℝ)..1, (pqq c).regular z = 0 := by
-    simp only [pqq_deltaCoeff, pqq_regular, intervalIntegral.integral_const_mul, h32]
-    ring
+    exact pqq_plusCoeff_mul_inv_add_regular c hz
   rw [(pqq c).pairing_eq_plusFunctional_add hφ₁ hrφ hr, plusFunctional_congr_ae_left φ hK,
-    plusFunctional_const_mul_left, hd, zero_mul, add_zero]
+    plusFunctional_const_mul_left, smul_eq_mul, integral_pqq_regular, add_neg_cancel, zero_mul,
+    add_zero]
 
 /-- **The normal form of `C_F [(1 + z²)/(1 - z)]₊` is `P_qq`.** A kernel in normal form whose
 regular part is locally integrable on `(0, 1]` acts on the test functions on `(0, ∞)` as

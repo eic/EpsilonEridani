@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Physlib.Relativity.MinkowskiMatrix
+public import Physlib.Relativity.PauliMatrices.Basic
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Physlib.Mathematics.LeviCivita.Basic
 public import Physlib.Mathematics.KroneckerDelta.Basic
@@ -40,6 +41,8 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
 - `EpsilonEridani.linearIndependent_γProd_complex`: the ordered gamma products are linearly
   independent over `ℂ`.
 - `spaceTime.isHermitian_γ0_mul_γ`: each `γ⁰ γ^μ` is Hermitian.
+- `EpsilonEridani.γ0_mul_γ_succ_submatrix`: each spatial `γ⁰ γⁱ` has the Pauli matrix
+  `σᵢ` in both off-diagonal blocks.
 - `spaceTime.isHermitian_γ0_mul_γDown`: each `γ⁰ γ_μ` is Hermitian.
 - `spaceTime.γ.gamma_anticomm`: the Clifford anticommutator `{γ^μ, γ^ν} = 2 η^{μν}`.
 - `spaceTime.γ.Slash.slash_mul_add_mul_slash`: the anticommutator `{/a, /b} = 2 (a·b)`.
@@ -160,6 +163,17 @@ forms. -/
 lemma isHermitian_γ0_mul_γ (μ : Fin 4) : (γ0 * γ μ).IsHermitian := by
   refine Matrix.IsHermitian.ext fun i j => ?_
   fin_cases μ <;> fin_cases i <;> fin_cases j <;> simp [γ0_eq, γ1_eq, γ2_eq, γ3_eq]
+
+open PauliMatrix in
+/-- In the Dirac representation, the spatial `γ⁰ γⁱ` exchanges the upper and lower Pauli
+doublets and acts on each by `σᵢ`. -/
+lemma _root_.EpsilonEridani.γ0_mul_γ_succ_submatrix (i : Fin 3) :
+    (γ0 * γ i.succ).submatrix (@finSumFinEquiv 2 2) (@finSumFinEquiv 2 2) =
+      Matrix.fromBlocks 0 (pauliMatrix (Sum.inr i)) (pauliMatrix (Sum.inr i)) 0 := by
+  ext a b
+  fin_cases i <;> fin_cases a <;> fin_cases b <;>
+    norm_num [Matrix.submatrix_apply, finSumFinEquiv, Fin.castAdd, Fin.castLE, Fin.natAdd,
+      γ0_eq_matrix, γ1_eq_matrix, γ2_eq_matrix, γ3_eq_matrix, pauliMatrix, Matrix.fromBlocks]
 
 /-- Each `γ⁰ γ_μ` is Hermitian, so the bilinears `ψ‾ γ_μ χ = ψ† γ⁰ γ_μ χ` are Hermitian
 forms. -/

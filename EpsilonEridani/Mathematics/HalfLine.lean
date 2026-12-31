@@ -35,6 +35,8 @@ their moments.
   extension by zero from `(a, b]` agrees with it on all of `(a, ∞)`.
 - `MeasureTheory.LocallyIntegrableOn.indicator_Ioc_Ioi`: the extension by zero of a function
   locally integrable on `(a, b]` is locally integrable on `(a, ∞)`.
+- `MeasureTheory.locallyIntegrableOn_Ioc_iff`: local integrability on `(a, b]` is local
+  integrability on `(a, b)` together with integrability near `b` from the left.
 - `MeasureTheory.IntegrableOn.rpow_smul_Ioc_of_le`: on `(0, 1]` the power weight `x ^ σ` decreases
   as `σ` grows, so integrability of `x ^ σ₀ • g x` there gives that of `x ^ σ • g x` for
   `σ₀ ≤ σ`.
@@ -176,6 +178,21 @@ theorem LocallyIntegrableOn.indicator_Ioc_Ioi {a b : ℝ} (hg : LocallyIntegrabl
     hg.integrableOn_compact_subset (fun x hx => ⟨hpos.trans_le hx.1, hx.2⟩) isCompact_Icc
   rw [integrableOn_indicator_iff measurableSet_Ioc.nullMeasurableSet]
   exact hIcc.mono_set fun x hx => ⟨csInf_le hkc.bddBelow hx.2, hx.1.2⟩
+
+/-- A function is locally integrable on `(a, b]` exactly when it is locally integrable on the open
+interval `(a, b)` and integrable near `b` from the left. -/
+theorem locallyIntegrableOn_Ioc_iff {a b : ℝ} (hab : a < b) :
+    LocallyIntegrableOn g (Ioc a b) ↔
+      LocallyIntegrableOn g (Ioo a b) ∧ IntegrableAtFilter g (𝓝[<] b) := by
+  refine ⟨fun h => ⟨h.mono_set Ioo_subset_Ioc_self, ?_⟩, fun ⟨h, hb⟩ x hx => ?_⟩
+  · exact (h b (right_mem_Ioc.2 hab)).filter_mono
+      (nhdsWithin_Ioo_eq_nhdsLT hab ▸ nhdsWithin_mono b Ioo_subset_Ioc_self)
+  · rw [← insert_right_Ioo hab]
+    rcases hx.2.eq_or_lt with rfl | hxb
+    · rw [nhdsWithin_insert, IntegrableAtFilter.sup_iff, nhdsWithin_Ioo_eq_nhdsLT hab]
+      exact ⟨⟨{x}, mem_pure.2 rfl, integrableOn_singleton (hx := by simp)⟩, hb⟩
+    · rw [nhdsWithin_insert_of_ne hxb.ne]
+      exact h x ⟨hx.1, hxb⟩
 
 /-- On `(0, 1]` the power weight `x ^ σ` decreases as `σ` grows: integrability of `x ^ σ₀ • g x`
 on `(0, 1]` gives that of `x ^ σ • g x` for every `σ ≥ σ₀`. -/

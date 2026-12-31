@@ -132,10 +132,8 @@ private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     rw [tensorGpdVertex_apply, hσ, K.minkowskiProduct_delta_normalizedLightConeDirection_eq, hP, hΔ]
     simp [add_mul, smul_smul]
     module
-  have hcomm : slash e * slash K.p = -(slash K.p * slash e) := by
-    have h := diracSlash_anticomm e K.p
-    rw [minkowskiProduct_symm e K.p, hp, Complex.ofReal_zero, mul_zero, zero_smul] at h
-    exact eq_neg_of_add_eq_zero_left h
+  have hcomm := diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
+    ((minkowskiProduct_symm e K.p).trans hp)
   have hmove : slash e * S₂ = -diracMassShellNumerator K.p (-M) * slash e := by
     simp only [diracMassShellNumerator_def, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
       hcomm, mul_one, one_mul, Complex.ofReal_neg, neg_add, neg_mul, _root_.neg_smul]

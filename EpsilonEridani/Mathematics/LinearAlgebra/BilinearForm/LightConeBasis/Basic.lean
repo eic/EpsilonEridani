@@ -41,15 +41,15 @@ four-dimensional Minkowski space, with `ε` the volume form, `E` is a rotation b
 of the transverse plane: it squares to minus the transverse projector
 (`EpsilonEridani.Relativity.LightConeBasis`).
 
-The material is stated for an arbitrary bilinear form over a commutative ring, except the
-following. The dimension results, the relative transverse part (which divides by `v⁺`), the
-existence of a vector with prescribed plus component, transverse part and square, the formula
-for the minus component from the square (these last two also need characteristic `≠ 2`) and the
-raised transverse antisymmetric tensor need a field (and, for the latter and
-`finrank_transverse_add_two_eq`, finite-dimensionality). The bound `v · v ≤ 2 v⁺ v⁻` needs an
-ordered ring and a reflexive form that is negative semidefinite on the transverse subspace; the
-transverse Cauchy–Schwarz inequality and the results on causal vectors need, in addition, that
-the form is symmetric.
+The material is stated for an arbitrary bilinear form over a commutative ring, except the following.
+The dimension results, the relative transverse part (which divides by `v⁺`), the existence of a
+vector with prescribed plus component, transverse part and square, the formula for the minus
+component from the square, the extension of a light-like vector and an orthogonal family to a
+light-cone basis (these last three also need characteristic `≠ 2`) and the raised transverse
+antisymmetric tensor need a field (and, for the latter and `finrank_transverse_add_two_eq`,
+finite-dimensionality). The bound `v · v ≤ 2 v⁺ v⁻` needs an ordered ring and a reflexive form that
+is negative semidefinite on the transverse subspace; the transverse Cauchy–Schwarz inequality and
+the results on causal vectors need, in addition, that the form is symmetric.
 The pairing is required in both orders, so no symmetry of `B` is needed for the decomposition
 itself; the splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only
 reflexivity.
@@ -103,6 +103,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq`: over a field of
   characteristic not two, a vector with prescribed non-zero plus component, transverse part and
   square.
+* `LightConeBasis.exists_nMinus_eq_and_forall_mem_transverse`: over a field of characteristic not
+  two, for a symmetric form, a light-like vector `n` and an orthogonal family of non-isotropic
+  vectors orthogonal to `n` extend to a light-cone basis with `n₋ = n` and the family transverse.
 * `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_add`: `v · v = 2 v⁺ v⁻ + v_T · v_T`.
 * `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero`:
   `v · v = 2 v⁺ v⁻` when `v_T = 0`.
@@ -888,6 +891,39 @@ theorem minus_eq_bilinForm_self_sub_div_of_plus_ne_zero [NeZero (2 : K)] (hB : B
     L.minus v = (B v v - B (L.transverseProj v) (L.transverseProj v)) / (2 * L.plus v) := by
   rw [eq_div_iff (mul_ne_zero two_ne_zero hv), L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB v]
   ring
+
+/-! ### Extending a light-like vector to a light-cone basis -/
+
+/-- Over a field of characteristic not two let `n` be a light-like vector of a symmetric form that
+is not orthogonal to every vector, and let `e` be a finite orthogonal family of non-isotropic
+vectors orthogonal to `n`. Then there is a light-cone basis with `n₋ = n` whose transverse subspace
+contains the family. -/
+theorem exists_nMinus_eq_and_forall_mem_transverse [NeZero (2 : K)] (hB : B.IsSymm) {ι : Type*}
+    [Finite ι] {n x : V} (hn : B n n = 0) (hx : B x n ≠ 0) {e : ι → V} (hne : ∀ i, B (e i) n = 0)
+    (he : B.iIsOrtho e) (he0 : ∀ i, B (e i) (e i) ≠ 0) :
+    ∃ L : LightConeBasis B, L.nMinus = n ∧ ∀ i, e i ∈ L.transverse := by
+  have := Fintype.ofFinite ι
+  -- Normalise `x` and remove its components along the family.
+  let w := (B x n)⁻¹ • x
+  let y := w - ∑ i, (B w (e i) / B (e i) (e i)) • e i
+  have hyn : B y n = 1 := by simp [y, w, hne, hx]
+  have hye (j : ι) : B y (e j) = 0 := by
+    have h : ∑ i, B w (e i) / B (e i) (e i) * B (e i) (e j) = B w (e j) := by
+      rw [Finset.sum_eq_single j (fun i _ hij => by rw [iIsOrtho_def.1 he i j hij, mul_zero])
+        (by simp), div_mul_cancel₀ _ (he0 j)]
+    simp [y, h]
+  have hny : B n y = 1 := by rw [hB.eq, hyn]
+  let L : LightConeBasis B :=
+    { nPlus := y - (B y y / 2) • n
+      nMinus := n
+      nPlus_nPlus_eq_zero := by simp [hn, hyn, hny, sub_sub]
+      nMinus_nMinus_eq_zero := hn
+      nPlus_nMinus_eq_one := by simp [hn, hyn]
+      nMinus_nPlus_eq_one := by simp [hn, hny] }
+  refine ⟨L, rfl, fun i => ?_⟩
+  have hni : B n (e i) = 0 := by rw [hB.eq, hne]
+  rw [L.mem_transverse_iff, plus_apply, minus_apply]
+  simp [L, hye, hni]
 
 end Field
 
