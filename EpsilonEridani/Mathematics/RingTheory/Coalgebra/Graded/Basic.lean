@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.Coalgebra.Basic
 
 If the comultiplication of a coalgebra `C`, graded by `𝒞 : ι → Submodule R C`, preserves degree,
 then `Δ c` is a sum of tensors `x ⊗ y` of homogeneous elements whose degrees add up to that of `c`.
-A linear map out of `C ⊗ C` is therefore determined at `Δ c` by its values on such tensors.
+A linear map out of `C ⊗ C` is therefore determined at `Δ c` by its values on such tensors. The
+statement and its proof generalise Tau Ceti's `LinearMap.convMul_apply_congr_of_mem`
+(`TauCeti.Algebra.Coalgebra.Graded.Convolution`) from convolution products to arbitrary linear maps.
 
 ## Main statements
 

@@ -6,7 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.TwistByDegree
+public import EpsilonEridani.Mathematics.RingTheory.GradedAlgebra.TwistByDegreeExtensions
 public import TauCeti.RingTheory.GradedAlgebra.Rescale
+import EpsilonEridani.Mathematics.Algebra.DirectSum.DecompositionExtensions
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.HomExtensions
 
@@ -31,7 +33,7 @@ monoid of characters.
 
 In perturbative renormalisation a change of the renormalisation scale acts in this way on the
 characters of the Hopf algebra of Feynman graphs graded by loop number, with `a` a power of the
-ratio of the scales that depends on the dimensional regulator (Connes–Kreimer).
+ratio of the scales whose exponent is proportional to the dimensional regulator (Connes–Kreimer).
 
 ## Main definitions
 
@@ -42,6 +44,8 @@ ratio of the scales that depends on the dimensional regulator (Connes–Kreimer)
 ## Main statements
 
 * `EpsilonEridani.map_rescale_comp_comulAlgHom`: rescaling preserves the comultiplication.
+* `EpsilonEridani.counitAlgHom_comp_rescale`: rescaling preserves the counit for right cancellative
+  degrees.
 * `EpsilonEridani.counitAlgHom_comp_rescale_of_isUnit`: rescaling by an invertible character
   preserves the counit.
 
@@ -84,6 +88,18 @@ theorem map_rescale_comp_comulAlgHom (χ : AddChar ι R) :
   simpa [GradedAlgebra.rescale_of_mem 𝒜 χ hx] using h
 
 include hΔ in
+/-- If addition of degrees is right cancellative, rescaling by an additive character of the degrees
+preserves the counit of a graded bialgebra whose comultiplication preserves degree. -/
+theorem counitAlgHom_comp_rescale [IsRightCancelAdd ι] (χ : AddChar ι R) :
+    (Bialgebra.counitAlgHom R H).comp (GradedAlgebra.rescale 𝒜 χ).toAlgHom =
+      Bialgebra.counitAlgHom R H :=
+  DirectSum.decompose_algHom_ext 𝒜 fun i x hx => by
+    rcases eq_or_ne i 0 with rfl | hi
+    · simp [GradedAlgebra.rescale_of_mem 𝒜 χ hx]
+    · simp [GradedAlgebra.rescale_of_mem 𝒜 χ hx,
+        Coalgebra.counit_eq_zero_of_mem_of_ne_zero hΔ hi hx]
+
+include hΔ in
 /-- Rescaling by an invertible additive character of the degrees preserves the counit of a graded
 bialgebra whose comultiplication preserves degree. -/
 theorem counitAlgHom_comp_rescale_of_isUnit {χ : AddChar ι R} (hχ : IsUnit χ) :
@@ -101,16 +117,7 @@ an endomorphism of a graded bialgebra whose comultiplication preserves degree. T
 assumed right cancellative, so that the counit vanishes in every degree `i ≠ 0`. -/
 noncomputable def rescaleBialgHom [IsRightCancelAdd ι] : AddChar ι R →* (H →ₐc[R] H) where
   toFun χ := .ofAlgHom (GradedAlgebra.rescale 𝒜 χ).toAlgHom
-    (by
-      ext x
-      induction x using DirectSum.Decomposition.inductionOn 𝒜 with
-      | zero => simp
-      | add x y hx hy => rw [map_add, map_add, hx, hy]
-      | @homogeneous i x =>
-        rcases eq_or_ne i 0 with rfl | hi
-        · simp
-        · simp [Coalgebra.counit_eq_zero_of_mem_of_ne_zero hΔ hi x.property])
-    (map_rescale_comp_comulAlgHom hΔ χ)
+    (counitAlgHom_comp_rescale hΔ χ) (map_rescale_comp_comulAlgHom hΔ χ)
   map_one' := by ext; simp
   map_mul' χ ψ := by ext; simp
 
