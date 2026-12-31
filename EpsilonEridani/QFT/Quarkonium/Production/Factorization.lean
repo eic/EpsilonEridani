@@ -22,8 +22,10 @@ hadron and scale. The pairing is preserved by dual evolution on the retained cha
 `LocalNRQCDProductionFactorization` specializes the hypothesis to the spin-summed local
 long-distance matrix elements of a graded Hermitian production basis. The channel degree is the
 sum of the two bilinear degrees. The cutoff on this degree is independent of the two error orders.
-The matrix elements have no spin or colour average, and their vacuum functional can depend on
-the process. Gauge-invariant octet production uses Wilson-line-completed matrix elements.
+The insertion projects onto the entire tagged out-state sector. The matrix elements have no
+spin or colour average, and their vacuum functional can depend on the process. Parity and singlet
+charge symmetry allow the corresponding odd interference terms to be dropped. Gauge-invariant
+octet production uses Wilson-line-completed matrix elements.
 
 ## Reference
 
@@ -160,11 +162,7 @@ structure ProductionPowerCounting (bilinears : Set ProductionBilinear)
 
 variable {bilinears : Set ProductionBilinear}
 
-/-- An ordered pair of power-counted bilinears of the same colour and parity. A homogeneous
-quark-antiquark bilinear of momentum order `n` has parity `(-1)^(n + 1)`.
-`longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne` justifies the parity restriction
-for a parity-invariant insertion and vacuum. In the singlet, a charge-invariant insertion and
-vacuum retain pairs with matching charge conjugation. -/
+/-- An ordered pair of power-counted bilinears sharing a colour contraction. -/
 structure ProductionChannel (bilinears : Set ProductionBilinear) where
   /-- The bilinear on the left of the hadron insertion. -/
   left : bilinears
@@ -172,12 +170,24 @@ structure ProductionChannel (bilinears : Set ProductionBilinear) where
   right : bilinears
   /-- Both sides of the production operator contract the same colour channel. -/
   color_eq : left.val.color = right.val.color
-  /-- The product of the two bilinears is parity even. -/
+
+/-- The two bilinears have matching intrinsic parity and, for the singlet, matching
+charge-conjugation sign. A momentum order `n` gives intrinsic parity `(-1)^(n + 1)`. -/
+structure ProductionChannel.IsParityChargeEven (c : ProductionChannel bilinears) : Prop where
+  /-- The two intrinsic parity signs agree. -/
   momentumOrder_mod_two_eq :
-    left.val.multiplet.momentumOrder % 2 = right.val.multiplet.momentumOrder % 2
-  /-- A singlet product must be even under charge conjugation. -/
-  chargeOdd_eq_of_singlet : left.val.color = .singlet →
-    left.val.multiplet.chargeOdd = right.val.multiplet.chargeOdd
+    c.left.val.multiplet.momentumOrder % 2 = c.right.val.multiplet.momentumOrder % 2
+  /-- The two charge signs agree in the singlet. -/
+  chargeOdd_eq_of_singlet : c.left.val.color = .singlet →
+    c.left.val.multiplet.chargeOdd = c.right.val.multiplet.chargeOdd
+
+/-- The symmetry test is decidable from the bilinear labels. -/
+instance (c : ProductionChannel bilinears) : Decidable c.IsParityChargeEven :=
+  decidable_of_iff
+    (c.left.val.multiplet.momentumOrder % 2 = c.right.val.multiplet.momentumOrder % 2 ∧
+      (c.left.val.color = .singlet →
+        c.left.val.multiplet.chargeOdd = c.right.val.multiplet.chargeOdd))
+    ⟨fun ⟨hP, hC⟩ ↦ ⟨hP, hC⟩, fun h ↦ ⟨h.momentumOrder_mod_two_eq, h.chargeOdd_eq_of_singlet⟩⟩
 
 /-- The production word consists of the same two bilinears used in the matrix element. -/
 def ProductionChannel.word (c : ProductionChannel bilinears) : FreeMonoid bilinears :=
@@ -193,7 +203,7 @@ theorem ProductionChannel.compositeDeg_word (deg : bilinears → ℕ × ℕ)
 /-- The two bilinears determine the ordered channel. -/
 theorem ProductionChannel.word_injective :
     Function.Injective (ProductionChannel.word (bilinears := bilinears)) := by
-  rintro ⟨l, r, _, _, _⟩ ⟨l', r', _, _, _⟩ h
+  rintro ⟨l, r, _⟩ ⟨l', r', _⟩ h
   have hw := FreeMonoid.ofList.inj h
   simp only [List.cons.injEq] at hw
   obtain ⟨rfl, rfl, _⟩ := hw
@@ -301,18 +311,20 @@ end ProductionBasis
 section NRQCD
 
 variable {P : ProductionPowerCounting bilinears}
-  {Process Hadron A : Type*} {N : ℕ}
+  {Process Hadron OutState V A : Type*} {N : ℕ}
+  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  {outState : OutState → V} {contains : Hadron → OutState → Prop}
   [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A]
   (vev : Process → ℝ → ℝ × ℝ → (A →ₚ[ℂ] ℂ))
   (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
-  (out : Hadron → {a : A // IsStarProjection a})
+  (out : TaggedHadronProjection A outState contains)
 
 /-- The ordered spin-summed matrix element, before taking its Hermitian component. -/
 noncomputable def ScalarProductionChannel.matrixElement
     (c : ScalarProductionChannel bilinears) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) : ℂ :=
   let K' : PairMultiplet c.channel.left.val.J := c.J_eq.symm ▸ c.channel.right.val.multiplet
   longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.channel.left.val.color
-    (out H).val c.channel.left.val.multiplet.kernel K'.kernel
+    (out.insertion H).val c.channel.left.val.multiplet.kernel K'.kernel
 
 /-- The ordered scalar entry evaluates the two matching magnetic kernel families with the
 full tagged-hadron projection inserted. -/
@@ -320,7 +332,7 @@ theorem ScalarProductionChannel.matrixElement_def
     (c : ScalarProductionChannel bilinears) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) :
     c.matrixElement vev DL DR χdag ψ out p H L x =
       longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.channel.left.val.color
-        (out H).val c.channel.left.val.multiplet.kernel
+        (out.insertion H).val c.channel.left.val.multiplet.kernel
         (c.J_eq.symm ▸ c.channel.right.val.multiplet : PairMultiplet c.channel.left.val.J).kernel :=
   (rfl)
 
@@ -342,12 +354,12 @@ theorem ScalarProductionChannel.hermitianMatrixElement_nonneg
     [StarOrderedRing A] (c : ScalarProductionChannel bilinears)
     (hc : c.channel.left = c.channel.right) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) :
     0 ≤ c.hermitianMatrixElement vev DL DR χdag ψ out p H L x := by
-  obtain ⟨⟨b, b', _, _, _⟩, _, im⟩ := c
+  obtain ⟨⟨b, b', _⟩, _, im⟩ := c
   dsimp only at hc
   subst b'
   obtain ⟨hre, him⟩ := Complex.nonneg_iff.mp
-    (longDistanceMatrixElement_self_nonneg (vev p L x) DL DR χdag ψ (out H).property.nonneg
-      b.val.color b.val.multiplet.kernel)
+    (longDistanceMatrixElement_self_nonneg (vev p L x) DL DR χdag ψ
+      (out.insertion H).property.nonneg b.val.color b.val.multiplet.kernel)
   cases im
   · simpa [hermitianMatrixElement_def, matrixElement_def, phase_def] using hre
   · simp [hermitianMatrixElement_def, matrixElement_def, phase_def, Complex.mul_re, ← him]
@@ -357,10 +369,9 @@ variable (basis : ProductionBasis P) (σ : Process → Hadron → ℝ × ℝ →
 
 /-- The spin-summed NRQCD production hypothesis for local operators, with real short-distance
 coefficients. The sum takes the Hermitian scalar basis operators through total degree `d`.
-The error orders `n` and `k` are independent of this cutoff. The channel set excludes
-opposite parities and opposite charge signs in the singlet. The matrix-element vanishing
-theorems justify these restrictions when the bilinears have the stated transformation laws
-and the insertion and vacuum are invariant under the corresponding symmetry. -/
+The error orders `n` and `k` are independent of this cutoff. The basis spans interference
+between all scalar pairs sharing a colour, including pairs of opposite parity and singlet pairs
+of opposite charge sign. -/
 def LocalNRQCDProductionFactorization
     (p : Process) (H : Hadron) (L : ℝ) (d n k : ℕ) : Prop :=
   ProductionFactorization σ C
@@ -374,6 +385,53 @@ theorem localNRQCDProductionFactorization_iff
       ProductionFactorization σ C
         (fun p H L x c ↦ c.val.hermitianMatrixElement vev DL DR χdag ψ out p H L x)
         (basis.truncation d) p H L n k := Iff.rfl
+
+/-- If parity and charge conjugation preserve the tagged insertion and the vacuum and the
+monomial bilinears obey the stated transformation laws, the finite sum may be restricted to
+the parity-even and charge-even (in the singlet) basis operators. Vacuum invariance is
+needed only eventually in the joint expansion limit. -/
+theorem LocalNRQCDProductionFactorization.iff_filter_isParityChargeEven
+    (p : Process) (H : Hadron) (L : ℝ) (d n k : ℕ) (θP θC : A →⋆ₐ[ℂ] A)
+    (hParity : ∀ (c : ColorChannel) (a : c.BilinearIndex N) w S,
+      θP (pairAnnihilationBilinear DL DR χdag ψ w (c.bilinearMatrix N a) S) =
+        (-1 : ℂ) ^ (w.length + 1) •
+          pairAnnihilationBilinear DL DR χdag ψ w (c.bilinearMatrix N a) S)
+    (hCharge : ∀ w S, θC (pairAnnihilationBilinear DL DR χdag ψ w 1 S) =
+      pairAnnihilationBilinear DL DR χdag ψ w 1 ((-1 : ℂ) ^ w.length • S.adjugate))
+    (hP : θP (out.insertion H).val = (out.insertion H).val)
+    (hC : θC (out.insertion H).val = (out.insertion H).val)
+    (hVac : ∀ᶠ x in 𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ),
+      (∀ a, vev p L x (θP a) = vev p L x a) ∧ (∀ a, vev p L x (θC a) = vev p L x a)) :
+    LocalNRQCDProductionFactorization vev DL DR χdag ψ out basis σ C p H L d n k ↔
+      ProductionFactorization σ C
+        (fun p H L x c ↦ c.val.hermitianMatrixElement vev DL DR χdag ψ out p H L x)
+        ((basis.truncation d).filter fun c ↦ c.val.channel.IsParityChargeEven) p H L n k := by
+  rw [localNRQCDProductionFactorization_iff]
+  unfold ProductionFactorization
+  refine Asymptotics.isBigO_congr ?_ .rfl
+  filter_upwards [hVac] with x ⟨hVP, hVC⟩
+  apply congrArg (fun z : ℝ ↦ σ p H x - RCLike.re z)
+  symm
+  refine Finset.sum_subset (Finset.filter_subset _ _) fun c hc hout ↦ ?_
+  have heven : ¬ c.val.channel.IsParityChargeEven := fun h ↦
+    hout (Finset.mem_filter.mpr ⟨hc, h⟩)
+  rw [ScalarProductionChannel.hermitianMatrixElement_def]
+  have hzero (b : ScalarProductionChannel bilinears) (hb : ¬ b.channel.IsParityChargeEven) :
+      b.matrixElement vev DL DR χdag ψ out p H L x = 0 := by
+    obtain ⟨⟨⟨⟨color, J, K⟩, hl⟩, ⟨⟨color', J', K'⟩, hr⟩, hcolor⟩, hJ, im⟩ := b
+    dsimp only at hJ
+    subst J'
+    rw [ScalarProductionChannel.matrixElement_def]
+    by_cases hp : K.momentumOrder % 2 = K'.momentumOrder % 2
+    · have hcharge : color = .singlet ∧ K.chargeOdd ≠ K'.chargeOdd := by
+        by_contra hn
+        exact hb ⟨hp, fun hs ↦ not_not.mp fun hd ↦ hn ⟨hs, hd⟩⟩
+      obtain ⟨rfl, hodd⟩ := hcharge
+      exact longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne (vev p L x)
+        DL DR χdag ψ θC K K' id id _ hCharge hC hVC hodd
+    · exact longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne (vev p L x)
+        DL DR χdag ψ θP color (hParity color) K K' id id _ hP hVP hp
+  simp [hzero c.val heven]
 
 /-- At fixed error orders, lowering the total-degree cutoff preserves NRQCD factorisation exactly
 when the omitted production matrix elements, weighted by their coefficients, obey the same bound. -/

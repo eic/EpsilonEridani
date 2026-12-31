@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairMultiplet
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.StarAlgebra.GNS.Basic
@@ -66,10 +67,27 @@ open scoped ComplexOrder
 
 namespace EpsilonEridani.QFT.Quarkonium
 
+/-- The insertion in the field algebra for each inclusive tagged-hadron sector.
+`outState` gives the outgoing state vectors, and `contains H s` identifies states containing
+the observed hadron `H`, including all recoil states and polarizations. The insertion must
+project onto their entire closed span in the outgoing Hilbert-space representation. -/
+structure TaggedHadronProjection {Hadron OutState V : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    (A : Type*) [Ring A] [Algebra ℂ A] [StarRing A]
+    (outState : OutState → V) (contains : Hadron → OutState → Prop) where
+  /-- The action of the field algebra on the outgoing Hilbert space. -/
+  representation : A →⋆ₐ[ℂ] (V →L[ℂ] V)
+  /-- The projection operator in the field algebra for each hadron tag. -/
+  insertion : Hadron → {a : A // IsStarProjection a}
+  /-- The projection includes the entire tagged out-state sector. -/
+  range_eq (H : Hadron) :
+    LinearMap.range (representation (insertion H).val).toLinearMap =
+      (Submodule.span ℂ (outState '' {s | contains H s})).topologicalClosure
+
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   [PartialOrder A] (vev : A →ₚ[ℂ] ℂ)
   (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
-  {ι κ : Type*} [Fintype κ]
+  {ι ι' κ : Type*} [Fintype κ]
 
 /-- The long-distance matrix element of two kernel families in the colour channel `c`: the vacuum
 expectation value `vev` of the production operator `kernelProduction` with the insertion `P` for
@@ -178,15 +196,18 @@ theorem longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne
 
 end SelectionRules
 
-/-- The matrix of long-distance matrix elements in the channel basis `K`, whose channels share
-the colour channel `c` and the kernel index type. It is linear in the insertion. -/
-def longDistanceMatrix (c : ColorChannel) (K : ι → κ → PairKernel) : A →ₗ[ℂ] Matrix ι ι ℂ :=
-  LinearMap.toMatrix₂Aux ℂ K K ∘ₗ longDistanceMatrixElement vev DL DR χdag ψ c
+/-- The matrix of long-distance matrix elements for row and column families `K` and `K'`
+with common colour and kernel index type. It is linear in the insertion. -/
+def longDistanceMatrix (c : ColorChannel) (K : ι → κ → PairKernel) (K' : ι' → κ → PairKernel) :
+    A →ₗ[ℂ] Matrix ι ι' ℂ :=
+  LinearMap.toMatrix₂Aux ℂ K K' ∘ₗ longDistanceMatrixElement vev DL DR χdag ψ c
 
+/-- The entry at row `m` and column `n` pairs the corresponding kernel families. -/
 @[simp]
-theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKernel) (P : A) (m n : ι) :
-    longDistanceMatrix vev DL DR χdag ψ c K P m n =
-      longDistanceMatrixElement vev DL DR χdag ψ c P (K m) (K n) := (rfl)
+theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKernel)
+    (K' : ι' → κ → PairKernel) (P : A) (m : ι) (n : ι') :
+    longDistanceMatrix vev DL DR χdag ψ c K K' P m n =
+      longDistanceMatrixElement vev DL DR χdag ψ c P (K m) (K' n) := (rfl)
 
 variable [StarOrderedRing A]
 
@@ -216,7 +237,7 @@ theorem longDistanceMatrixElement_self_nonneg (K : κ → PairKernel) :
 /-- **The matrix of long-distance matrix elements is positive semidefinite** for every family of
 channels that share the colour channel and the kernel index type. The family may be infinite. -/
 theorem posSemidef_longDistanceMatrix (K : ι → κ → PairKernel) :
-    (longDistanceMatrix vev DL DR χdag ψ c K P).PosSemidef := by
+    (longDistanceMatrix vev DL DR χdag ψ c K K P).PosSemidef := by
   -- The matrix element is linear in its first family, so its flip is the form that is
   -- conjugate-linear in the first argument.
   have hB : (longDistanceMatrixElement vev DL DR χdag ψ c P (κ := κ)).flip.IsNonneg :=
