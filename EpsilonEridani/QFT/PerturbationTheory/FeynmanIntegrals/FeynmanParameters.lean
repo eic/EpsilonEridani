@@ -49,10 +49,6 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
 variable {α β L M : Type*} {G : Graph α β}
 
-private theorem extend_smul_zero (t : ℝ) (x : E(G) → ℝ) :
-    Function.extend Subtype.val (t • x) (0 : β → ℝ) = t • Function.extend Subtype.val x 0 := by
-  simpa using Function.extend_smul t Subtype.val x (0 : β → ℝ)
-
 variable [Fintype E(G)]
   [NormedAddCommGroup M] [InnerProductSpace ℝ M] [FiniteDimensional ℝ M]
   [MeasurableSpace M] [BorelSpace M] [DecidableEq V(G)] [Fintype L] [Finite V(G)]
@@ -75,7 +71,10 @@ private theorem ofReal_pow_card_mul_weight {t : ℝ} (ht : 0 < t) {x : E(G) → 
       MvPolynomial.eval (Function.extend Subtype.val (t • x) 0) (symanzikU ℝ G) ^ (-d / 2) =
       t ^ (∑ e : E(G), ν e - G.loopNumber * d / 2) *
         MvPolynomial.eval (Function.extend Subtype.val x 0) (symanzikU ℝ G) ^ (-d / 2) := by
-    rw [extend_smul_zero, symanzikU_isHomogeneous.eval_smul, Real.mul_rpow (by positivity) hu.le,
+    have hext : Function.extend Subtype.val (t • x) (0 : β → ℝ) =
+        t • Function.extend Subtype.val x 0 :=
+      map_smul (Function.ExtendByZero.linearMap ℝ ℝ Subtype.val) t x
+    rw [hext, symanzikU_isHomogeneous.eval_smul, Real.mul_rpow (by positivity) hu.le,
       ← mul_assoc, ← Real.rpow_natCast, ← Real.rpow_mul ht.le, ← Real.rpow_add ht]
     congr 2
     ring
@@ -116,7 +115,10 @@ theorem euclideanLIntegral_eq_lintegral_feynmanParameters (hG : G.Connected) (o 
       f (t • x) / u (t • x) = t * (f x / u x) := by
     intro t ht x hx
     have := (hu hx).ne'
-    simp only [u, f, extend_smul_zero, symanzikU_isHomogeneous.eval_smul,
+    have hext : Function.extend Subtype.val (t • x) (0 : β → ℝ) =
+        t • Function.extend Subtype.val x 0 :=
+      map_smul (Function.ExtendByZero.linearMap ℝ ℝ Subtype.val) t x
+    simp only [u, f, hext, symanzikU_isHomogeneous.eval_smul,
       (symanzikF_isHomogeneous _ a p m).eval_smul] at this ⊢
     field_simp
     ring
