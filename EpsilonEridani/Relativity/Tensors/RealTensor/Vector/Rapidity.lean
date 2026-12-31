@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Artanh
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
-public import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
+public import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
