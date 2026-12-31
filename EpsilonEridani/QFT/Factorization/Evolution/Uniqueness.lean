@@ -11,19 +11,17 @@ import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 /-!
 # A solution of the evolution equation that vanishes at one scale vanishes at every scale
 
-The evolution equation is linear, so two solutions that agree at one scale differ by a solution that
-vanishes there. This file shows that such a solution vanishes at every scale of an open interval on
-which the coupling is continuous, if it satisfies the regularity hypotheses `IsMomentRegular` and
-the Mellin transform intertwines the generator with a matrix at every moment `n ≥ 1`. For the
-leading-order kernels the matrix is that of the anomalous dimensions, and the intertwining follows
-from the convergence of the Mellin integral of the plus distribution.
+This file shows that a solution of the evolution equation that vanishes at one scale vanishes at
+every scale of an open interval on which the coupling is continuous, if it satisfies the regularity
+hypotheses `IsMomentRegular` and the Mellin transform intertwines the generator with a matrix at
+every moment `n ≥ 1`. For the leading-order kernels the matrix is that of the anomalous dimensions,
+and the intertwining follows from the convergence of the Mellin integral of the plus distribution.
 
 The moments `n ≥ 1` of a solution satisfy linear ordinary differential equations, whose solution
 with zero initial value is zero. The moment `n = 0` is not available, because `P_gq` and `P_gg`
-behave as `1 / z` at small `z`; it is not needed, because the moments `n ≥ 1` of `f_i(x)` are all
-the moments of `x f_i(x)`, and an integrable function on a bounded interval is determined by its
-moments. The conclusion is therefore one for almost every `x`. At a point `x` at which the integral
-of the plus distribution in the convolution converges it holds without exception, by
+behave as `1 / z` at small `z`; it is not needed, because the moments `n ≥ 1` of `f_i(x)` are those
+of the integrable function `x f_i(x)`, and determine it for almost every `x`. The conclusion holds
+at every `x` at which the integral of the plus distribution in the convolution converges, by
 `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`.
 
 ## Main definitions

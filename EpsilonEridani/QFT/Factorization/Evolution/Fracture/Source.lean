@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Fragmentation.Fracture
+public import EpsilonEridani.QFT.Factorization.Evolution.Fracture.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.RealEmission
 import EpsilonEridani.Mathematics.TailIntegral
 
@@ -14,9 +14,8 @@ import EpsilonEridani.Mathematics.TailIntegral
 
 A fracture function `M_h^i(x, ζ, Q²)` counts hadrons `h` of momentum fraction `ζ` that accompany a
 parton `i` of momentum fraction `x`. As the scale rises such a hadron can also come from the
-evolution itself: a parton `j` of the target splits as `j → i + k`, the parton `i` enters the hard
-process with the fraction `x`, and the emitted parton `k`, with the fraction `w`, fragments into
-`h`. This is the source term of Trentadue and Veneziano.
+evolution itself: a parton `j` of the target splits as `j → i + k`, and the emitted parton `k`, of
+momentum fraction `w`, fragments into `h`. This is the source term of Trentadue and Veneziano.
 
 The rate per unit of log scale, and per `α_s / 2π`, for finding `i` at `x` and the emitted `k` at
 `w` is
@@ -48,19 +47,19 @@ the evolution kernels alone (`splittingMomentum_eq_sub`):
 * `splittingPairDensity c f i k x w`: the density `G_ik(x, w)` of the pair of partons.
 * `splittingMomentum c f i x`: the momentum of the partons emitted together with `i` at `x`.
 * `fractureSource c f D`: the source term `S_h^i(x, ζ, Q²)`.
+* `IsLOFractureEvolution c αs T f D M`: `M` solves the leading-order evolution equation with this
+  source, all integrals of which converge.
 
 ## Main results
 
 * `splittingMomentum_eq_sub`: the momentum of the emitted partons from the evolution kernels.
-* `splittingMomentum_nonneg`, `splittingMomentum_pos`: it is non-negative, and positive for a
-  species whose density and whose kernel for finding it in itself are positive, if the products of
-  the kernels and the densities are non-negative. `splittingPairDensity_nonneg` and
-  `fractureSource_nonneg` are the analogues for the pair density and the source.
+* `splittingMomentum_nonneg`, `splittingMomentum_pos`: its sign, from those of the products of the
+  kernels and the densities; `splittingPairDensity_nonneg` and `fractureSource_nonneg` are the
+  analogues for the pair density and the source.
 * `fractureSource_eq_sum_setIntegral`, `fractureSource_eq_sum_setIntegral_loSplittingFunction`: the
   source as an integral over the momentum of the emitted parton, and over the splitting variable.
 * `integral_mul_fractureSource`, `sum_integral_mul_fractureSource`: the momentum of one hadron
-  species in the source, and that of all, which is the momentum of the emitted partons when the
-  fragmentation functions satisfy their momentum sum rule.
+  species in the source, and that of all, which is the momentum of the emitted partons.
 
 ## References
 
@@ -205,10 +204,9 @@ theorem splittingMomentum_nonneg (hx : x ∈ Icc (0 : ℝ) 1) (h : ∀ j, ∀ w 
 
 /-- The partons emitted together with `i` carry positive momentum if the products `P_ij f_j` of the
 unregularised kernels and the densities are non-negative above `x`, that with `j = i` is positive
-there, and the test function of each density at `x` is integrable: the emission `i → i + g` alone
-contributes a positive momentum. The kernel `P_ii` is positive for a quark or an antiquark if
-`C_F > 0` (`loUnregularizedKernelMatrix_self_pos_of_ne_gluon`), and for the gluon if `C_A > 0`
-(`loUnregularizedKernelMatrix_gluon_gluon_pos`). -/
+there, and the test function of each density at `x` is integrable. The kernel `P_ii` is positive by
+`loUnregularizedKernelMatrix_self_pos_of_ne_gluon` for a quark or an antiquark, if `C_F > 0`, and by
+`loUnregularizedKernelMatrix_gluon_gluon_pos` for the gluon, if `C_A > 0`. -/
 theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
     (h : ∀ j, ∀ w ∈ Ioo 0 (1 - x),
@@ -402,6 +400,27 @@ theorem sum_integral_mul_fractureSource [Fintype Hadron] {f : PDF.Pdf (Species F
   rw [Finset.sum_congr rfl fun h _ => integral_mul_fractureSource c h i hx hf1 hf (hD h),
     Finset.sum_comm, splittingMomentum_apply]
   exact Finset.sum_congr rfl fun k _ => by rw [← Finset.mul_sum, hD1 k, mul_one]
+
+/-! ### The leading-order evolution equation -/
+
+/-- The fracture functions `M` solve the **leading-order evolution equation**, with the source from
+the parton densities `f` and the fragmentation functions `D`, at the log scales in `T`. The
+densities vanish above `1`, and at every interior point of the unit triangle the integrals on the
+right-hand side converge, so that none of them is zero by default. For the regular parts of the
+kernels, which are bounded by a multiple of `1 / z`, this follows from `intervalIntegrable_plus`. -/
+structure IsLOFractureEvolution (αs : RunningCoupling) (T : Set ℝ) (f : PDF.Pdf (Species Flavor))
+    (D : Frag Hadron (Species Flavor)) (M : Fracture Hadron (Species Flavor)) : Prop extends
+    IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T (fractureSource c f D) M where
+  /-- No parent parton carries more than the momentum of the target. -/
+  pdf_support : ∀ τ ∈ T, ∀ j y, 1 < y → f j y (Real.exp τ) = 0
+  /-- The integral of `[1 / (1 - z)]₊` in the convolution with `M_h^j(·, ζ)` converges. -/
+  intervalIntegrable_plus : ∀ h j x ζ, 0 < x → 0 < ζ → x + ζ < 1 → ∀ τ ∈ T,
+    IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction
+      (fun y => M h j y ζ (Real.exp τ)) x z - M h j x ζ (Real.exp τ))) volume 0 1
+  /-- The integral over the momentum `w` of the emitted parton `k` in the source converges. -/
+  integrableOn_source : ∀ h i k x ζ, 0 < x → 0 < ζ → x + ζ < 1 → ∀ τ ∈ T,
+    IntegrableOn (fun w => splittingPairDensity c (fun j y => f j y (Real.exp τ)) i k x w *
+      D h k (ζ / w) (Real.exp τ) / w) (Icc ζ 1)
 
 end Evolution
 end Factorization

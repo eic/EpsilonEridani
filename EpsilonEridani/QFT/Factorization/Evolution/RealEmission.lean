@@ -16,14 +16,13 @@ term. For the four channels it is the regular part plus `p / (1 - z)`, with `p` 
 `[1 / (1 - z)]₊` in the normal form of the kernel. Observables that detect the emitted parton `k`
 see these functions, whereas the evolution of the densities sees the regularised kernels.
 
-The leading-order splittings are the collinear splittings of `Species.IsCollinearSplitting`, which
-conserve the net flavour. The emitted parton is therefore determined by `a` and `b`, and the sum
-over the emitted species recovers the unregularised kernel matrix (`sum_loSplittingFunction`).
+The leading-order splittings are the collinear splittings of `Species.IsCollinearSplitting`. They
+conserve the net flavour, so `a` and `b` determine the emitted parton, and the sum over its species
+recovers the unregularised kernel matrix (`sum_loSplittingFunction`).
 
-On a test function that vanishes at `z = 1` the plus prescription and the `δ(1 - z)` term have no
-effect, so there the regularised and the unregularised kernels agree. The test function at `x` of
-the density `(y - x) f y` is of this kind. This gives the momentum balance of the leading-order
-kernels (`one_sub_mul_convolve_loKernelMatrix_sub`):
+On a test function that vanishes at `z = 1`, such as the test function at `x` of the density
+`(y - x) f y`, the plus prescription and the `δ(1 - z)` term have no effect. This gives the momentum
+balance of the leading-order kernels (`one_sub_mul_convolve_loKernelMatrix_sub`):
 
 `(1 - x) (P_st ⊗ f)(x) - (P_st ⊗ (1 - y) f)(x) = ∫ₓ¹ R_st(z) (x / z - x) f(x / z) dz / z`
 
@@ -39,12 +38,9 @@ where `R_st` is the unregularised kernel and `x / z - x` is the momentum of the 
 
 * `loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero`: on test functions vanishing at `z = 1`
   the leading-order kernels act as the unregularised functions.
-* `loUnregularizedKernelMatrix_quark_quark`, `loUnregularizedKernelMatrix_quark_gluon`,
-  `loUnregularizedKernelMatrix_gluon_quark`, `loUnregularizedKernelMatrix_gluon_gluon`: the four
-  kernels, with their antiquark analogues and the vanishing entries.
+* `loUnregularizedKernelMatrix_quark_quark` and its analogues: the entries of the matrix.
 * `loUnregularizedKernelMatrix_nonneg`, `loSplittingFunction_nonneg`: non-negativity on
-  `0 < z < 1`; `loSplittingFunction_mul_nonneg`: that of a product with the splitting function, from
-  the product with the kernel. `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` and
+  `0 < z < 1`. `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` and
   `loUnregularizedKernelMatrix_gluon_gluon_pos`: positivity of the diagonal entries.
 * `sum_loSplittingFunction`: the sum over the emitted species.
 * `one_sub_mul_convolve_loKernelMatrix_sub`: the momentum balance of the leading-order kernels.

@@ -19,13 +19,15 @@ equation of Trentadue and Veneziano,
 on `x, ζ > 0`, `x + ζ < 1`. The first term is the spacelike evolution of the parton `i` at a fixed
 hadron, with the generator `dglapGenerator`. The source `S` contains the hadrons from the partons
 emitted in the evolution. This file states the equation for any matrix of coefficient functionals
-and any source; the leading-order source is `fractureSource`, in `Evolution/Fracture/Source.lean`.
+and any source. A functional given by an integral is zero where the integral diverges, and the
+general equation does not exclude this: the leading-order equation `IsLOFractureEvolution`, in
+`Evolution/Fracture/Source.lean`, adds the convergence of its integrals.
 
 ## Main definitions
 
 * `fractureRhsLogScale C αs S M`: the right-hand side of the equation.
-* `IsFractureEvolutionLogScaleEquation C αs T S M`: the fracture functions `M` solve the evolution
-  equation with kernel matrix `C` and source `S` on the set `T` of log scales.
+* `IsFractureEvolutionLogScaleEquation C αs T S M`: the fracture functions `M` have the coupled
+  support and solve the equation with kernel matrix `C` and source `S` on the set `T` of log scales.
 
 ## Main results
 
@@ -64,21 +66,15 @@ theorem fractureRhsLogScale_def (C : Matrix ι ι CoefficientFunctional) (αs : 
   (rfl)
 
 /-- The fracture functions `M` solve the evolution equation with kernel matrix `C`, coupling `αs`
-and source `S` at the log scales in `T`: `∂_τ M_h^i(x, ζ, e^τ)` is `fractureRhsLogScale` at every
-interior point `x, ζ > 0`, `x + ζ < 1` of the unit triangle. -/
-def IsFractureEvolutionLogScaleEquation (C : Matrix ι ι CoefficientFunctional)
-    (αs : RunningCoupling) (T : Set ℝ) (S M : Fracture Hadron ι) : Prop :=
-  ∀ h i x ζ, 0 < x → 0 < ζ → x + ζ < 1 → ∀ τ ∈ T,
+and source `S` at the log scales in `T`. They vanish outside the unit triangle, so that at the
+hadron momentum `ζ` the generator only involves partons of momentum at most `1 - ζ`. -/
+structure IsFractureEvolutionLogScaleEquation (C : Matrix ι ι CoefficientFunctional)
+    (αs : RunningCoupling) (T : Set ℝ) (S M : Fracture Hadron ι) : Prop where
+  /-- The coupled support, as in the field `support` of `Fracture.Assumptions`. -/
+  support : ∀ τ ∈ T, ∀ h i x ζ, (x, ζ) ∉ unitTriangle → M h i x ζ (Real.exp τ) = 0
+  /-- The equation holds at every interior point `x, ζ > 0`, `x + ζ < 1` of the triangle. -/
+  hasDerivWithinAt : ∀ h i x ζ, 0 < x → 0 < ζ → x + ζ < 1 → ∀ τ ∈ T,
     HasDerivWithinAt (fun s => M h i x ζ (Real.exp s)) (fractureRhsLogScale C αs S M h i x ζ τ) T τ
-
-/-- Unfolding lemma for `IsFractureEvolutionLogScaleEquation`. -/
-theorem isFractureEvolutionLogScaleEquation_iff {C : Matrix ι ι CoefficientFunctional}
-    {αs : RunningCoupling} {T : Set ℝ} {S M : Fracture Hadron ι} :
-    IsFractureEvolutionLogScaleEquation C αs T S M ↔
-      ∀ h i x ζ, 0 < x → 0 < ζ → x + ζ < 1 → ∀ τ ∈ T,
-        HasDerivWithinAt (fun s => M h i x ζ (Real.exp s))
-          (fractureRhsLogScale C αs S M h i x ζ τ) T τ :=
-  Iff.rfl
 
 variable {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
   {S M : Fracture Hadron ι}
@@ -89,7 +85,7 @@ theorem IsFractureEvolutionLogScaleEquation.hasDerivAt
     (hM : IsFractureEvolutionLogScaleEquation C αs T S M) (h : Hadron) (i : ι) {x ζ τ : ℝ}
     (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ < 1) (hT : T ∈ nhds τ) :
     HasDerivAt (fun s => M h i x ζ (Real.exp s)) (fractureRhsLogScale C αs S M h i x ζ τ) τ :=
-  (hM h i x ζ hx hζ hxζ τ (mem_of_mem_nhds hT)).hasDerivAt hT
+  (hM.hasDerivWithinAt h i x ζ hx hζ hxζ τ (mem_of_mem_nhds hT)).hasDerivAt hT
 
 end Evolution
 end Factorization
