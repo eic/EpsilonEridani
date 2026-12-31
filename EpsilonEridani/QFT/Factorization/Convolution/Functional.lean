@@ -53,7 +53,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
   convolution against a collinear kernel with coefficient function `C` is the convolution with
   the functional `ofRegular C`.
 * `Convolution.mellinTestFunction_congr_of_eqOn`, `CoefficientFunctional.convolve_congr_of_eqOn`:
-  at `0 < x` the convolution only involves the values of the density on `(0, 1]`.
+  at `0 < x` the convolution only involves the values of the density on `(0, 1]`. At almost every
+  `z` the test function sees only their almost-everywhere class
+  (`Convolution.mellinTestFunction_congr_ae`).
 * `Convolution.mellinTestFunction_eq_ite`: `mellinTestFunction f x z` is `f (x / z) / z` for
   `x ≤ z` and `0` otherwise.
 * `Convolution.measurable_mellinTestFunction`,
@@ -234,6 +236,29 @@ theorem mellinTestFunction_congr_of_eqOn {f g : ℝ → ℝ} (hfg : EqOn f g (Io
       hfg ⟨div_pos hx hz, (div_le_one hz).mpr hxz⟩]
   · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
 
+/-- For `0 < x`, the test function of the collinear convolution at `x` depends almost everywhere on
+`(0, 1]` only on the almost-everywhere class of the density there: `y ↦ x / y` is differentiable on
+`[x, 1]`, so it carries null sets to null sets. -/
+theorem mellinTestFunction_congr_ae {f g : ℝ → ℝ} (hfg : f =ᵐ[volume.restrict (Ioc 0 1)] g) {x : ℝ}
+    (hx : 0 < x) :
+    mellinTestFunction f x =ᵐ[volume.restrict (Ioc 0 1)] mellinTestFunction g x := by
+  have hnull : volume ((fun y => x / y) '' {y | y ∈ Icc x 1 ∧ f y ≠ g y}) = 0 := by
+    refine addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
+      (fun y hy => ((differentiableAt_const x).fun_div differentiableAt_id
+        (hx.trans_le hy.1.1).ne').differentiableWithinAt) ?_
+    exact measure_mono_null (t := {y | ¬(y ∈ Ioc (0 : ℝ) 1 → f y = g y)})
+      (fun y hy h => hy.2 (h ⟨hx.trans_le hy.1.1, hy.1.2⟩))
+      (ae_iff.1 ((ae_restrict_iff' measurableSet_Ioc).1 hfg))
+  filter_upwards [ae_restrict_mem measurableSet_Ioc,
+    ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hnull)] with z hz hzn
+  rcases le_or_gt x z with hxz | hzx
+  · have h : f (x / z) = g (x / z) := by
+      by_contra hne
+      exact hzn ⟨x / z, ⟨⟨le_div_self hx.le hz.1 hz.2, (div_le_one hz.1).2 hxz⟩, hne⟩,
+        div_div_cancel₀ hx.ne'⟩
+    rw [mellinTestFunction_of_le f hxz, mellinTestFunction_of_le g hxz, h]
+  · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
+
 /-- **Dilation of the test function.** For `0 < z`, the test function of the collinear
 convolution at `x`, evaluated at `z * w`, is `z⁻¹` times the test function at `x / z` evaluated
 at `w`. This is the identity behind `CoefficientFunctional.convolve_conv`. -/
@@ -390,25 +415,13 @@ theorem eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus {g : ℝ → �
     (hx : x ∈ Ioo (0 : ℝ) 1) (h0 : ∀ᵐ y ∂volume.restrict (Ioc 0 1), g y = 0)
     (hg : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction g x z - g x)) volume 0 1) :
     g x = 0 := by
-  -- The involution `z ↦ x / z` of `[x, 1]` preserves null sets, so `g (x / z) = 0` for almost
-  -- every `z`, and the integrand is `-g x / (1 - z)` up to a null set.
-  have hnull : volume ((fun y => x / y) '' {y | y ∈ Icc x 1 ∧ g y ≠ 0}) = 0 := by
-    refine addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
-      (fun y hy => ((differentiableAt_const x).fun_div differentiableAt_id
-        (hx.1.trans_le hy.1.1).ne').differentiableWithinAt) ?_
-    exact measure_mono_null (t := {y | ¬(y ∈ Ioc (0 : ℝ) 1 → g y = 0)})
-      (fun y hy h => hy.2 (h ⟨hx.1.trans_le hy.1.1, hy.1.2⟩))
-      (ae_iff.1 ((ae_restrict_iff' measurableSet_Ioc).1 h0))
+  -- The test function vanishes almost everywhere, so the integrand is `-g x / (1 - z)`.
   have hae : (fun z => -g x * (1 - z)⁻¹) =ᵐ[volume.restrict (Ioo x 1)]
       fun z => (1 - z)⁻¹ * (mellinTestFunction g x z - g x) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo,
-      ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hnull)] with z hz hzn
-    have hz0 : 0 < z := hx.1.trans hz.1
-    have hgz : g (x / z) = 0 := by
-      by_contra hne
-      exact hzn ⟨x / z, ⟨⟨le_div_self hx.1.le hz0 hz.2.le, (div_le_one hz0).2 hz.1.le⟩, hne⟩,
-        div_div_cancel₀ hx.1.ne'⟩
-    rw [mellinTestFunction_of_le g hz.1.le, hgz, zero_div, zero_sub, mul_comm]
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset
+      ((Ioo_subset_Ioo_left hx.1.le).trans Ioo_subset_Ioc_self)
+      (mellinTestFunction_congr_ae (g := fun _ => 0) h0 hx.1)] with z hz
+    rw [hz, mellinTestFunction_eq_ite, zero_div, ite_self, zero_sub, mul_comm]
   exact neg_eq_zero.1 (eq_zero_of_integrableOn_of_ae_eq_const_mul_sub_inv hx.2
     (((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 hg).mono_set
       (Ioo_subset_Ioo_left hx.1.le)) hae)

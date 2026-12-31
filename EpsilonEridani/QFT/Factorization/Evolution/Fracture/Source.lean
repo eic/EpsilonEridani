@@ -30,6 +30,9 @@ evaluated at `ζ`:
 
 `S_h^i(x, ζ) = ∑_k ∫_ζ^{1-x} (dw / w) G_ik(x, w) D_h^k(ζ / w)`.
 
+The convolution extends over `ζ ≤ w ≤ 1`. The upper limit `1 - x` comes from the support of the
+densities: the parent carries at most the momentum of the target, `f_j(y) = 0` for `y > 1`.
+
 In the variable `z = x / (x + w)` the emitted parton carries `w = x (1 - z) / z`, and this is the
 form in the literature, with `x ≤ z ≤ x / (x + ζ)`
 (`fractureSource_eq_sum_setIntegral_loSplittingFunction`).
@@ -103,8 +106,8 @@ theorem splittingPairDensity_apply (f : Species Flavor → ℝ → ℝ) (i k : S
       (∑ j, loSplittingFunction c i j k (x / (x + w)) * f j (x + w)) / (x + w) :=
   (rfl)
 
-/-- The parent parton carries at most the momentum of the target, so `G_ik(x, w) = 0` for
-`w > 1 - x`. -/
+/-- When the densities vanish above `1`, the parent parton carries at most the momentum of the
+target, so `G_ik(x, w) = 0` for `w > 1 - x`. -/
 theorem splittingPairDensity_eq_zero_of_one_sub_lt {f : Species Flavor → ℝ → ℝ}
     (hf : ∀ j y, 1 < y → f j y = 0) (i k : Species Flavor) {x w : ℝ} (hxw : 1 - x < w) :
     splittingPairDensity c f i k x w = 0 := by
@@ -269,7 +272,8 @@ theorem fractureSource_apply (f : PDF.Pdf (Species Flavor)) (D : Frag Hadron (Sp
 
 /-- **The source over the momentum of the emitted parton.** The emitted parton `k` carries
 `ζ ≤ w ≤ 1 - x` and the hadron the fraction `ζ / w` of it:
-`S_h^i(x, ζ) = ∑_k ∫_ζ^{1-x} (dw / w) G_ik(x, w) D_h^k(ζ / w)`. -/
+`S_h^i(x, ζ) = ∑_k ∫_ζ^{1-x} (dw / w) G_ik(x, w) D_h^k(ζ / w)`, for `x, ζ > 0` and `x + ζ ≤ 1`, when
+the densities vanish above `1`. -/
 theorem fractureSource_eq_sum_setIntegral {f : PDF.Pdf (Species Flavor)}
     (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
     (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ ≤ 1) :
@@ -287,7 +291,8 @@ theorem fractureSource_eq_sum_setIntegral {f : PDF.Pdf (Species Flavor)}
 
 /-- **The source over the splitting variable**, the form of Trentadue and Veneziano. The parton `i`
 keeps the fraction `z` of the momentum `x / z` of its parent, the emitted parton carries
-`x (1 - z) / z`, and `z` runs from `x` to `x / (x + ζ)`. -/
+`x (1 - z) / z`, and `z` runs from `x` to `x / (x + ζ)`. This holds for `x, ζ > 0` and `x + ζ ≤ 1`,
+when the densities vanish above `1`. -/
 theorem fractureSource_eq_sum_setIntegral_loSplittingFunction {f : PDF.Pdf (Species Flavor)}
     (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
     (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ ≤ 1) :

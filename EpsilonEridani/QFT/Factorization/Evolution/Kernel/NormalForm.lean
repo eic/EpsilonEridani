@@ -105,8 +105,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
   in the density where its integrals converge. At `x = 1` it is multiplication by a constant
   (`KernelForm.convolve_pairing_one`), and linear with no convergence.
 * `KernelForm.commutesWithIntegral_pairing`: the convolution with a kernel whose regular part is
-  continuous on `(0, 1]` commutes with integrals of densities, where the integral of the plus
-  distribution converges.
+  continuous on `(0, 1]` commutes with the integral of a family `gₐ` of densities, when `gₐ x` is
+  integrable in `a` and the integrand of `[1 / (1 - z)]₊` is integrable jointly in `(a, z)`.
 * `KernelForm.convolve_pairing_const_one`: for `0 < x < 1`,
   `(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the

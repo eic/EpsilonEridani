@@ -244,7 +244,8 @@ theorem isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNuc
   refine isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon hfN
     (fun i j => (dependsOn_loKernelMatrix c i j).mono Ioc_subset_Iic_self)
     (fun i j a _ => loKernelMatrix_apply_smul c i j a) hf hN fun i j xA hxA h1 τ hτ =>
-      loKernelMatrix_apply_mellinTestFunction_sub c i j hxA (hfi j xA hxA h1 τ hτ) ?_
+      loKernelMatrix_apply_mellinTestFunction_sub c i j hxA (fun _ => hfi j xA hxA h1 τ hτ)
+        fun _ => ?_
   rw [mellinTestFunction_perNucleus_ofFreeNucleon hfN j _ hxA.1, perNucleus_apply,
     ofFreeNucleon_perNucleon]
   simp only [Pi.smul_apply, smul_eq_mul]

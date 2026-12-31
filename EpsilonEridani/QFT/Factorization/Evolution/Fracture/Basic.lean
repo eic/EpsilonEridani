@@ -164,7 +164,7 @@ theorem IsFractureEvolutionLogScaleEquation.sub_of_loKernelMatrix {Hadron Flavor
     IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T (S - S') (M - M') :=
   hM.sub hM' fun h i j x ζ hx hζ hxζ τ hτ =>
     loKernelMatrix_apply_mellinTestFunction_sub c i j ⟨hx, by linarith⟩
-      (hMi h j x ζ hx hζ hxζ τ hτ) (hMi' h j x ζ hx hζ hxζ τ hτ)
+      (fun _ => hMi h j x ζ hx hζ hxζ τ hτ) fun _ => hMi' h j x ζ hx hζ hxζ τ hτ
 
 end Evolution
 end Factorization

@@ -25,7 +25,7 @@ effect, so there the regularised and the unregularised kernels agree. The test f
 the density `(y - x) f y` is of this kind. This gives the momentum balance of the leading-order
 kernels (`one_sub_mul_convolve_loKernelMatrix_sub`):
 
-`(1 - x) (P_st ⊗ f)(x) - (P_st ⊗ (1 - y) f)(x) = ∫₀¹ R_st(z) (x / z - x) f(x / z) dz / z`
+`(1 - x) (P_st ⊗ f)(x) - (P_st ⊗ (1 - y) f)(x) = ∫ₓ¹ R_st(z) (x / z - x) f(x / z) dz / z`
 
 where `R_st` is the unregularised kernel and `x / z - x` is the momentum of the emitted parton.
 
@@ -331,10 +331,10 @@ theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ 
     mellinTestFunction_const_mul, loKernelMatrix_apply_smul, sub_sub_cancel,
     loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1
       (intervalIntegrable_mellinTestFunction_sub_mul_div hx.1 hφ) hψ₁]
-  · refine (hf.const_mul (1 - x)).congr fun z _ => ?_
+  · refine fun _ => (hf.const_mul (1 - x)).congr fun z _ => ?_
     simp only [mellinTestFunction_const_mul, Pi.smul_apply, smul_eq_mul]
     ring
-  · simpa only [sub_self, zero_mul, sub_zero] using hψ₁
+  · exact fun _ => by simpa only [sub_self, zero_mul, sub_zero] using hψ₁
 
 end Evolution
 end Factorization

@@ -206,7 +206,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_loKernelMatrix {c : Color
 /-- **Uniqueness of the leading-order evolution.** Let `f` and `g` solve the leading-order evolution
 equation on an open interval `T` of log scales on which the coupling is continuous. Both satisfy the
 regularity hypotheses `IsMomentRegular`, the integral of `[1 / (1 - z)]₊` in the convolution with
-each of their components converges at every `0 < x ≤ 1`, and its Mellin integrand at index two is
+each of their components converges at every `0 < x < 1`, and its Mellin integrand at index two is
 integrable on the unit square, at every scale in `T`. If `f` and `g` agree for almost every `x` at
 one scale, they do so at every scale in `T`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_of_loKernelMatrix {c : ColorFactors}
@@ -216,9 +216,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_of_loKernelMatrix {c : ColorFacto
     (hTc : IsPreconnected T) (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T)
     (hfreg : IsMomentRegular (loKernelMatrix c) αs T f)
     (hgreg : IsMomentRegular (loKernelMatrix c) αs T g)
-    (hfi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+    (hfi : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
-    (hgi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+    (hgi : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun y => g j y (Real.exp τ)) x z - g j x (Real.exp τ))) volume 0 1)
     (hfplus : ∀ j, ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
       (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
@@ -230,7 +230,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_of_loKernelMatrix {c : ColorFacto
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ) = g i x (Real.exp τ) := by
   have h := (hf.sub_of_loKernelMatrix c hg hfi hgi).ae_eq_zero_of_loKernelMatrix hTo hTc hα
     (hfreg.sub hgreg hTo fun i j x hx τ hτ =>
-      loKernelMatrix_apply_mellinTestFunction_sub c i j hx (hfi j x hx τ hτ) (hgi j x hx τ hτ))
+      loKernelMatrix_apply_mellinTestFunction_sub c i j hx
+        (fun hx1 => hfi j x ⟨hx.1, hx1⟩ τ hτ) fun hx1 => hgi j x ⟨hx.1, hx1⟩ τ hτ)
     (fun j s hs => by
       simp only [Pi.sub_apply, CoefficientFunctional.plusConvolveIntegrand_sub_right]
       exact (hfplus j s hs).sub (hgplus j s hs)) hτ₀ hτ
