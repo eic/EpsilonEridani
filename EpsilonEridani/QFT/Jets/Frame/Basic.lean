@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.P
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Normalization
 
 /-!
 # Reference frames: energy, spatial part and opening angle
@@ -96,8 +97,9 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
 * `Frame.angle_eq_zero_or_eq_pi_of_finrank_eq_one`: in one spatial dimension the opening angle of
-  two momenta of nonzero spatial norm is `0` or `π`; `Frame.angle_eq_zero_of_finrank_eq_one`: it is
-  `0` for two momenta in the same direction. Both are for `g` nonpositive on spatial momenta.
+  two momenta of nonzero spatial norm is `0` or `π`;
+  `Frame.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg`: it is `0` for two momenta in
+  the same direction. Both are for `g` nonpositive on spatial momenta.
 * `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
   every momentum.
 * `Frame.spatialNorm_ne_zero_left_of_angle_eq_zero`,
@@ -314,20 +316,16 @@ theorem exists_energy_eq_zero_apply_self_neg
 
 /-- Two orthonormal spatial directions exist when the space of spatial momenta has dimension at
 least two and `g` is negative definite on it. -/
-theorem exists_orthonormal_pair [Module.Finite ℝ V]
+theorem exists_orthonormal_pair
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) :
     ∃ e₁ e₂, F.energy e₁ = 0 ∧ F.energy e₂ = 0 ∧ g e₁ e₁ = -1 ∧ g e₂ e₂ = -1 ∧ g e₁ e₂ = 0 := by
+  have := Module.finite_of_finrank_pos (zero_lt_two.trans_le hdim)
   have hunit {x : V} (hx : F.energy x = 0) (hx0 : x ≠ 0) : ∃ c : ℝ, g (c • x) (c • x) = -1 := by
     have hxs : F.spatialPart x = x := F.spatialPart_eq_self_of_energy_eq_zero hx
     have hlt := hneg x (by rwa [hxs])
     rw [hxs] at hlt
-    refine ⟨(Real.sqrt (-g x x))⁻¹, ?_⟩
-    have hsq := Real.mul_self_sqrt (neg_pos.2 hlt).le
-    have h0 := (Real.sqrt_pos.2 (neg_pos.2 hlt)).ne'
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-    field_simp
-    linarith
+    exact ⟨_, g.apply_inv_sqrt_neg_smul_self hlt⟩
   obtain ⟨x, hx⟩ := Module.finrank_pos_iff_exists_ne_zero.1 (zero_lt_two.trans_le hdim)
   obtain ⟨c, hc⟩ := hunit x.property (by simpa using hx)
   let f := (g (c • (x : V))).domRestrict (LinearMap.ker F.energy)
@@ -730,7 +728,8 @@ private theorem spatialNorm_mul_spatialNorm_of_finrank_eq_one
 
 /-- In one spatial dimension, for `g` nonpositive on spatial momenta, two momenta in the same
 direction, `g a_s b_s < 0`, are at angle zero. -/
-theorem angle_eq_zero_of_finrank_eq_one (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+theorem angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) {a b : V}
     (hab : g (F.spatialPart a) (F.spatialPart b) < 0) : F.angle a b = 0 := by
   rw [angle_eq_zero_iff, cosAngle_def, F.spatialNorm_mul_spatialNorm_of_finrank_eq_one hs hdim,
@@ -746,7 +745,7 @@ theorem angle_eq_zero_or_eq_pi_of_finrank_eq_one
   have h := F.spatialNorm_mul_spatialNorm_of_finrank_eq_one hs hdim a b
   have h0 : g (F.spatialPart a) (F.spatialPart b) ≠ 0 := abs_ne_zero.1 (h ▸ mul_ne_zero ha hb)
   rcases h0.lt_or_gt with hab | hab
-  · exact .inl (F.angle_eq_zero_of_finrank_eq_one hs hdim hab)
+  · exact .inl (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg hs hdim hab)
   · right
     rw [angle_def, cosAngle_def, h, abs_of_pos hab, neg_div, div_self h0, Real.arccos_neg_one]
 

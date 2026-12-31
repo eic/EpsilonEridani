@@ -59,7 +59,7 @@ theorem not_isPairTieFree_of_angle_eq_zero {m : ClusteringMeasure V}
   have hp : Finset.univ.val.map p = p 0 ::ₘ p 1 ::ₘ p 2 ::ₘ 0 := by
     simp [Fin.univ_val_map, List.ofFn_succ, ← Multiset.coe_singleton]
   have h' := h.eq_of_pairDist_eq (p 0) (p 1) (p 0) (p 2) (p 2 ::ₘ 0) (p 1 ::ₘ 0) hp.symm
-    (by rw [hp, Multiset.cons_swap (p 1)]) (by rw [hm _ _ h₁]; exact hy)
+    (by rw [hp, Multiset.cons_swap (p 1)]) (by rw [hm _ _ h₁]; exact_mod_cast hy)
     ((hm _ _ h₁).trans (hm _ _ h₂).symm)
   exact hne (Sym2.congr_right.1 h')
 
@@ -97,8 +97,9 @@ private theorem not_ae_isPairTieFree_comp (hs : ∀ v, g (F.spatialPart v) (F.sp
   obtain ⟨x, ⟨hx₁, hx₂, hx⟩, hfree⟩ := (Measure.dense_of_ae h).inter_open_nonempty _
     ((isOpen_lt (hg 1) continuous_const).inter
       ((isOpen_lt (hg 2) continuous_const).inter (isOpen_ne_fun (hc 1) (hc 2)))) ⟨x₀, h₁, h₂, hne⟩
-  exact F.not_isPairTieFree_of_angle_eq_zero hm hy (F.angle_eq_zero_of_finrank_eq_one hs hdim hx₁)
-    (F.angle_eq_zero_of_finrank_eq_one hs hdim hx₂) hx hfree
+  exact F.not_isPairTieFree_of_angle_eq_zero hm hy
+    (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg hs hdim hx₁)
+    (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg hs hdim hx₂) hx hfree
 
 variable [MeasurableSpace V]
 

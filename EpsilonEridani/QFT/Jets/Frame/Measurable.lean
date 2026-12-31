@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -15,7 +15,8 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 The cosine of the opening angle of two momenta is continuous only where both spatial norms are
 nonzero (`Frame.continuousAt_cosAngle`). On a finite-dimensional momentum space with its canonical
-topology it is measurable in the pair of momenta everywhere: `Frame.measurable_cosAngle`.
+topology it is measurable in the pair of momenta everywhere (`Frame.measurable_cosAngle`), and so is
+the opening angle (`Frame.measurable_angle`).
 -/
 
 public section
@@ -34,5 +35,10 @@ theorem measurable_cosAngle : Measurable fun x : V × V => F.cosAngle x.1 x.2 :=
   exact F.continuous_apply_spatialPart.measurable.neg.div
     ((F.continuous_spatialNorm.measurable.comp measurable_fst).mul
       (F.continuous_spatialNorm.measurable.comp measurable_snd))
+
+/-- The opening angle is measurable in the pair of momenta. -/
+theorem measurable_angle : Measurable fun x : V × V => F.angle x.1 x.2 := by
+  simp_rw [angle_def]
+  exact Real.measurable_arccos.comp F.measurable_cosAngle
 
 end EpsilonEridani.QFT.Jets.Frame

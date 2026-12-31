@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.HalfAngleRef
 public import EpsilonEridani.QFT.Jets.Frame.MassShell
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import EpsilonEridani.Mathematics.Algebra.Order.Ring.SumTwoSquares
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.LinearInvolution
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.ZeroSet
@@ -39,9 +40,6 @@ other momentum both have a nonzero component in the plane.
 * `Frame.spatialPart_reflection`, `Frame.spatialNorm_reflection`,
   `Frame.onShellMomentum_reflection`: it commutes with taking the spatial part and, for symmetric
   `g`, preserves the spatial norm and commutes with `Frame.onShellMomentum`.
-* `Frame.apply_spatialPart_reflection_halfAngleDirection_add` and
-  `Frame.apply_spatialPart_reflection_halfAngleDirection_add_self`: the products of spatial parts
-  for a reflected and shifted momentum, as trigonometric polynomials in `φ`.
 * `Frame.ae_cosAngle_reflection_halfAngleDirection_add_ne`: for almost every `φ` the cosine of the
   opening angle between the reflected and shifted momentum and a fixed one differs from a given
   number, if both the momentum that is reflected and the fixed one have a nonzero component in the
@@ -95,7 +93,7 @@ theorem energy_halfAngleDirection {e₁ e₂ : V} (h₁ : F.energy e₁ = 0) (h�
 
 /-- The product of the spatial parts of `y`, reflected in the direction at angle `φ / 2` and shifted
 by `u`, and of `b` is a first-order trigonometric polynomial in `φ`. -/
-theorem apply_spatialPart_reflection_halfAngleDirection_add (hg : g.IsSymm) {e₁ e₂ : V}
+private theorem apply_spatialPart_reflection_halfAngleDirection_add (hg : g.IsSymm) {e₁ e₂ : V}
     (hE₁ : F.energy e₁ = 0) (hE₂ : F.energy e₂ = 0) (h₁ : g e₁ e₁ = -1) (h₂ : g e₂ e₂ = -1)
     (h₁₂ : g e₁ e₂ = 0) (φ : ℝ) (y u b : V) :
     g (F.spatialPart (g.reflection (halfAngleDirection e₁ e₂ φ) y + u)) (F.spatialPart b) =
@@ -109,7 +107,7 @@ theorem apply_spatialPart_reflection_halfAngleDirection_add (hg : g.IsSymm) {e�
 
 /-- The square of the spatial part of `y`, reflected in the direction at angle `φ / 2` and shifted
 by `u`, is a first-order trigonometric polynomial in `φ`. -/
-theorem apply_spatialPart_reflection_halfAngleDirection_add_self (hg : g.IsSymm) {e₁ e₂ : V}
+private theorem apply_spatialPart_reflection_halfAngleDirection_add_self (hg : g.IsSymm) {e₁ e₂ : V}
     (hE₁ : F.energy e₁ = 0) (hE₂ : F.energy e₂ = 0) (h₁ : g e₁ e₁ = -1) (h₂ : g e₂ e₂ = -1)
     (h₁₂ : g e₁ e₂ = 0) (φ : ℝ) (y u : V) :
     g (F.spatialPart (g.reflection (halfAngleDirection e₁ e₂ φ) y + u))

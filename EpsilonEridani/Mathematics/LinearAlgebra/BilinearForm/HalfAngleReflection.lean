@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.ZeroSet
+import EpsilonEridani.Mathematics.Algebra.Order.Ring.SumTwoSquares
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 
 /-!

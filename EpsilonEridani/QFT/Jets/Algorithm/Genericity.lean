@@ -49,14 +49,14 @@ senses the form `g` is symmetric and negative definite on spatial parts, as a Mi
 ## Proof
 
 The pseudojets of a reachable state are sums over disjoint nonempty blocks of particles
-(`exists_finpartition_pseudojets_of_reflTransGen_clusterStep_eScheme`), so finitely many possible
-ties have to be excluded. Of two different pairs, one has a block `A` that the other has not; for a
-tie with a beam distance let `A` be either block of the pair. Reflect the momentum of one particle
-of `A` in the spatial direction at angle `φ / 2` in a fixed plane. This changes no energy and no
-other block, so a tie at two values of `φ` puts the opening angle of the pair containing `A` at the
-same value. For almost every tuple of momenta the opening angle takes a given value only for a null
-set of `φ` (`Frame.ae_cosAngle_reflection_halfAngleDirection_add_ne`). As the reflections preserve
-the measure, Fubini's theorem shows that the tie has measure zero.
+(`exists_finpartition_pseudojets_jets_of_reflTransGen_clusterStep_eScheme`), so finitely many
+possible ties have to be excluded. Of two different pairs, one has a block `A` that the other has
+not; for a tie with a beam distance let `A` be either block of the pair. Reflect the momentum of one
+particle of `A` in the spatial direction at angle `φ / 2` in a fixed plane. This changes no energy
+and no other block, so a tie at two values of `φ` puts the opening angle of the pair containing `A`
+at the same value. For almost every tuple of momenta the opening angle takes a given value only for
+a null set of `φ` (`Frame.ae_cosAngle_reflection_halfAngleDirection_add_ne`). As the reflections
+preserve the measure, Fubini's theorem shows that the tie has measure zero.
 
 The dimension hypothesis is needed: see `EpsilonEridani.QFT.Jets.Algorithm.OneDimensionalTies`.
 Events at fixed total momentum, distributed by `n`-body phase space, are not covered.
@@ -124,9 +124,9 @@ theorem isAngular_genKtMeasure (hg : g.IsSymm)
     rw [funext (F.genKtBeamDist_def p)]
     exact (F.continuous_energy.measurable.pow_const 2).pow_const p
   refine ⟨?_, by simpa using hbeam, fun {a b a' b'} ha hb ha0 hb0 h => ?_, fun h => ?_⟩
-  · simp only [genKtMeasure_pairDist, genKtDist_def, angle_def]
+  · simp only [genKtMeasure_pairDist, genKtDist_def]
     exact (((hbeam.comp measurable_fst).min (hbeam.comp measurable_snd)).mul
-      ((Real.measurable_arccos.comp F.measurable_cosAngle).pow_const 2)).div_const _
+      (F.measurable_angle.pow_const 2)).div_const _
   · have hw : 0 < min (F.genKtBeamDist p a) (F.genKtBeamDist p b) :=
       lt_min (F.genKtBeamDist_pos_of_energy_ne_zero p ha0)
         (F.genKtBeamDist_pos_of_energy_ne_zero p hb0)
@@ -317,7 +317,8 @@ theorem ae_isPairTieFree_of_isReflectionInvariantNondegenerate (hg : g.IsSymm)
     rcases eq_or_ne i k with rfl | hi <;> simp [F.energy_reflection hv, *]
   filter_upwards [hne, hpair, hbeam] with p hne hpair hbeam yCut t ht
   -- the pseudojets are the sums over disjoint nonempty blocks
-  obtain ⟨I, -, P, hP⟩ := exists_finpartition_pseudojets_of_reflTransGen_clusterStep_eScheme p ht
+  obtain ⟨I, -, P, -, hP, -⟩ :=
+    exists_finpartition_pseudojets_jets_of_reflTransGen_clusterStep_eScheme p ht
   have h0 {A : Finset ι} (hA : A ∈ P.parts) : A.Nonempty := P.nonempty_of_mem_parts hA
   have hd {A B : Finset ι} (hA : A ∈ P.parts) (hB : B ∈ P.parts) (h : A ≠ B) : Disjoint A B :=
     P.disjoint hA hB h
