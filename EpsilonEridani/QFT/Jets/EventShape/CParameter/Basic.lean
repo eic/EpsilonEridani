@@ -134,8 +134,8 @@ theorem cParameterWeight_zero_left (b : V) : F.cParameterWeight 0 b = 0 := by
 theorem cParameterWeight_zero_right (a : V) : F.cParameterWeight a 0 = 0 := by
   simp [cParameterWeight_def]
 
-theorem cParameterWeight_comm (hg : g.IsSymm) (a b : V) :
-    F.cParameterWeight a b = F.cParameterWeight b a := by
+theorem cParameterWeight_comm (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (a b : V) : F.cParameterWeight a b = F.cParameterWeight b a := by
   rw [cParameterWeight_def, cParameterWeight_def, F.cosAngle_comm hg, mul_comm (F.spatialNorm a)]
 
 /-- Reversing the first momentum does not change the pair weight. -/
@@ -233,7 +233,7 @@ theorem cParameter_singleton (p : V) : F.cParameter {p} = 0 := by
   simp [cParameter_def]
 
 /-- The `C` parameter of a two-particle final state, `C = 3 |a| |b| sin² θ_ab / (|a| + |b|)²`. -/
-theorem cParameter_pair (hg : g.IsSymm) (a b : V) :
+theorem cParameter_pair (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (a b : V) :
     F.cParameter {a, b} =
       3 * F.cParameterWeight a b / (F.spatialNorm a + F.spatialNorm b) ^ 2 := by
   rw [cParameter_def]

@@ -125,7 +125,8 @@ private theorem angle_add_triC_lt : restFrameFour.angle (triA + triB) triC <
     restFrameFour.angle triA triB := by
   rw [angle_def, angle_def, cosAngle_tri (.inl rfl) (.inr (.inl rfl)) triA_ne_triB]
   exact Real.arccos_lt_arccos (by norm_num) one_half_lt_cosAngle_add_triC
-    (restFrameFour.cosAngle_le_one gFour_isSymm apply_spatialPart_self_restFrameFour_nonpos _ _)
+    (restFrameFour.cosAngle_le_one (gFour_isSymm.restrict _)
+      apply_spatialPart_self_restFrameFour_nonpos _ _)
 
 /-- The members of the triple have the same generalised-`k_T` beam distance. -/
 private theorem genKtBeamDist_tri (p : ℝ) {x : Fin 4 → ℝ} (hx : x = triA ∨ x = triB ∨ x = triC) :

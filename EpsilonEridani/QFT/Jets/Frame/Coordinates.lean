@@ -119,13 +119,9 @@ theorem exists_isSpatialCoordinates_of_finrank_range_le [Module.Finite ℝ V]
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ}
     (hd : finrank ℝ (LinearMap.range (g.restrict (LinearMap.range F.spatialPart))) ≤ d) :
     ∃ x : V →ₗ[ℝ] (Fin d → ℝ), F.IsSpatialCoordinates x := by
-  have hB : (-g.restrict (LinearMap.range F.spatialPart)).IsPosSemidef := by
-    refine (LinearMap.BilinForm.isPosSemidef_iff_forall_nonneg _ ⟨fun a b => ?_⟩).2 ?_
-    · simpa using hg.eq a b
-    · rintro ⟨_, v, rfl⟩
-      simpa using hs v
-  obtain ⟨x, hx⟩ := hB.exists_linearMap_apply_eq_dotProduct_of_finrank_range_le
-    (d := d) (by rwa [LinearMap.range_neg])
+  obtain ⟨x, hx⟩ := (F.isPosSemidef_neg_restrict_range_spatialPart hg hs)
+    |>.exists_linearMap_apply_eq_dotProduct_of_finrank_range_le (d := d)
+      (by rwa [LinearMap.range_neg])
   refine ⟨x ∘ₗ F.spatialPart.rangeRestrict, fun a b => ?_⟩
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← hx]
   simp

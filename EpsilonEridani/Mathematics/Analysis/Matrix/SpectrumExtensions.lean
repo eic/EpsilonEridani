@@ -34,7 +34,7 @@ theorem IsHermitian.sq_re_trace_le_rank_mul_re_trace_mul_self {𝕜 n : Type*} [
     rw [hA.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
   -- Both power sums of the eigenvalues only see the nonzero ones.
   have h₁ : RCLike.re A.trace = ∑ i with hA.eigenvalues i ≠ 0, hA.eigenvalues i := by
-    rw [hA.trace_eq_sum_eigenvalues, ← RCLike.ofReal_sum, RCLike.ofReal_re, sum_filter_ne_zero]
+    rw [hA.re_trace_eq_sum_eigenvalues, sum_filter_ne_zero]
   have h₂ : RCLike.re (A * A).trace = ∑ i with hA.eigenvalues i ≠ 0, hA.eigenvalues i ^ 2 := by
     rw [← sq, hA.trace_pow_eq_sum_eigenvalues_pow, sum_filter_of_ne (by simp)]
     simp only [← RCLike.ofReal_pow, ← RCLike.ofReal_sum, RCLike.ofReal_re]

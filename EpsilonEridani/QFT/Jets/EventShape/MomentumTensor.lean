@@ -8,7 +8,9 @@ module
 public import EpsilonEridani.QFT.Jets.Frame.Coordinates
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The linearised momentum tensor
@@ -38,6 +40,8 @@ The `C` parameter is expressed through this tensor in
 * `Frame.linearizedMomentumTensor_map_smul`: the tensor is unchanged when every momentum is rescaled
   by the same nonzero factor.
 * `Frame.posSemidef_linearizedMomentumTensor`: the tensor is positive semidefinite.
+* `Frame.rank_linearizedMomentumTensor_le`: its rank is at most the dimension of the span of the
+  coordinate vectors of the final state, so at most two for a planar event.
 * `Frame.isCollinearSafe_linearizedMomentumTensor`: the tensor is collinear safe.
 * `Frame.IsSpatialCoordinates.trace_linearizedMomentumTensor`: it has unit trace when the total
   spatial norm is nonzero.
@@ -132,7 +136,7 @@ theorem posSemidef_linearizedMomentumTensor (s : Multiset V) :
   refine PosSemidef.smul (Multiset.sum_induction _ _ (fun _ _ => PosSemidef.add) .zero ?_)
     (inv_nonneg.2 (Multiset.sum_nonneg ?_))
   · refine Multiset.forall_mem_map_iff.2 fun p _ => ?_
-    simpa using (posSemidef_vecMulVec_self_star (x p)).smul (inv_nonneg.2 (F.spatialNorm_nonneg p))
+    exact (posSemidef_vecMulVec_self (x p)).smul (inv_nonneg.2 (F.spatialNorm_nonneg p))
   · exact Multiset.forall_mem_map_iff.2 fun p _ => F.spatialNorm_nonneg p
 
 /-- The linearised momentum tensor is collinear safe: the sums in its numerator and in its
@@ -150,6 +154,26 @@ theorem isCollinearSafe_linearizedMomentumTensor :
     rcases eq_or_ne c 0 with rfl | hc₀
     · simp
     · field_simp
+
+/-- The rank of the linearised momentum tensor is at most the dimension of the span of the
+coordinate vectors of the momenta of the final state. -/
+theorem rank_linearizedMomentumTensor_le (s : Multiset V) :
+    (F.linearizedMomentumTensor x s).rank ≤
+      finrank ℝ (Submodule.span ℝ (x '' {p | p ∈ s})) := by
+  have : Module.Finite ℝ (Submodule.span ℝ (x '' {p | p ∈ s})) :=
+    Module.Finite.span_of_finite ℝ (s.finite_toSet.image x)
+  -- Each column lies in the span, since each summand has columns proportional to some `x p`.
+  refine Submodule.finrank_mono (Submodule.span_le.2 ?_)
+  rintro _ ⟨j, rfl⟩
+  rw [SetLike.mem_coe, linearizedMomentumTensor_def, col_smul, Pi.smul_apply]
+  refine Submodule.smul_mem _ _ (Multiset.sum_induction
+    (fun A : Matrix ι ι ℝ => A.col j ∈ Submodule.span ℝ (x '' {p | p ∈ s})) _
+    (fun A B hA hB => ?_) (by simp) (Multiset.forall_mem_map_iff.2 fun p hp => ?_))
+  · rw [col_add, Pi.add_apply]
+    exact add_mem hA hB
+  · rw [col_smul, Pi.smul_apply, col_vecMulVec, op_smul_eq_smul]
+    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _
+      (Submodule.subset_span (Set.mem_image_of_mem x hp)))
 
 variable {F x} [Fintype ι]
 

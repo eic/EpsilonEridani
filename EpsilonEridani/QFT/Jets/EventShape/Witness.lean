@@ -45,7 +45,7 @@ open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gFour_isSymm)
 /-- Two back-to-back massless momenta, the two-jet configuration, have `C = 0`. -/
 theorem cParameter_restFrameFour_backToBack :
     restFrameFour.cParameter {![1, 1, 0, 0], ![1, -1, 0, 0]} = 0 := by
-  rw [cParameter_pair _ gFour_isSymm]
+  rw [cParameter_pair _ (gFour_isSymm.restrict _)]
   simp [cParameterWeight_def, spatialNorm_restFrameFour_apply, cosAngle_restFrameFour_apply]
 
 /-- The symmetric three-jet ("Mercedes") configuration of three massless momenta of equal energy

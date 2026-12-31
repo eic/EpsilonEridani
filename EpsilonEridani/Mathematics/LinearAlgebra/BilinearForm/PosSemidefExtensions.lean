@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.SesquilinearForm.Star
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # A positive semidefinite real form as a dot product
@@ -36,6 +37,7 @@ namespace LinearMap.BilinForm
 
 open Module (finrank)
 open Matrix (star_dotProduct_conjTranspose_mul_mulVec)
+open scoped Matrix
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   {B : LinearMap.BilinForm ℝ V}
@@ -49,10 +51,9 @@ theorem IsPosSemidef.exists_linearMap_apply_eq_dotProduct_of_finrank_range_le
   have hM : (toMatrix b B).PosSemidef :=
     (LinearMap.isPosSemidef_iff_posSemidef_toMatrix b).1 (isPosSemidef_iff.1 hB)
   have hr : (toMatrix b B).rank ≤ Fintype.card (Fin d) := by
-    have h : LinearMap.toMatrix b b.dualBasis B = toMatrix b B := by
-      ext i j
-      simp [LinearMap.toMatrix_apply, hB.isSymm.eq (b i) (b j)]
-    rwa [Fintype.card_fin, ← h, LinearMap.rank_toMatrix]
+    have h : LinearMap.toMatrix b b.dualBasis B = (toMatrix b B)ᵀ :=
+      b.toMatrix_dualBasis_eq_transpose_toMatrix₂ b B
+    rwa [Fintype.card_fin, ← Matrix.rank_transpose, ← h, LinearMap.rank_toMatrix]
   obtain ⟨A, hA⟩ := hM.exists_eq_conjTranspose_mul_self_of_rank_le hr
   refine ⟨A.mulVecLin ∘ₗ b.equivFun.toLinearMap, fun v w => ?_⟩
   have h := star_dotProduct_conjTranspose_mul_mulVec A A (b.repr v) (b.repr w)

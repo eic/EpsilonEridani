@@ -76,7 +76,7 @@ private theorem sum_coneWeight_self (R : ℝ) (t : Multiset V) :
 
 private theorem coneWeight_eq (R : ℝ) (n p : V) :
     F.coneWeight R n p = (F.cosAngle p n - Real.cos R) * F.spatialNorm n * F.spatialNorm p := by
-  rw [coneWeight, ← F.cosAngle_mul_spatialNorm_mul_spatialNorm hg hs p n]
+  rw [coneWeight, ← F.cosAngle_mul_spatialNorm_mul_spatialNorm (hg.restrict _) hs p n]
   ring
 
 private theorem coneWeight_nonneg_iff {R : ℝ} (hR : 0 ≤ R) (hπ : R ≤ Real.pi)
@@ -85,7 +85,7 @@ private theorem coneWeight_nonneg_iff {R : ℝ} (hR : 0 ≤ R) (hπ : R ≤ Real
   have hn' := lt_of_le_of_ne (F.spatialNorm_nonneg n) hn.symm
   have hp' := lt_of_le_of_ne (F.spatialNorm_nonneg p) hp.symm
   rw [F.coneWeight_eq hg hs R n p, mul_nonneg_iff_of_pos_right hp',
-    mul_nonneg_iff_of_pos_right hn', sub_nonneg, ← F.cos_angle hg hs]
+    mul_nonneg_iff_of_pos_right hn', sub_nonneg, ← F.cos_angle (hg.restrict _) hs]
   exact Real.strictAntiOn_cos.le_iff_ge ⟨hR, hπ⟩ ⟨F.angle_nonneg p n, F.angle_le_pi p n⟩
 
 private theorem spatialNorm_sum_ne_zero_of_coneScore_max {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.pi)
@@ -97,7 +97,7 @@ private theorem spatialNorm_sum_ne_zero_of_coneScore_max {R : ℝ} (hR : 0 ≤ R
   intro ht0
   -- Removing a particle from a cancelling sum exposes its opposite spatial momentum.
   have hsum : (t.erase p).sum + p = t.sum := (add_comm _ _).trans (Multiset.sum_erase hp)
-  have hl := F.spatialNorm_add_le hg hs (a := -(t.erase p).sum) (b := t.sum)
+  have hl := F.spatialNorm_add_le (hg.restrict _) hs (a := -(t.erase p).sum) (b := t.sum)
   rw [spatialNorm_neg, ht0, add_zero, ← hsum, neg_add_cancel_left] at hl
   have hmax' := hmax (t.erase p) ((Multiset.erase_le p t).trans ht)
   have hparts := (Multiset.sum_map_erase (f := F.spatialNorm) hp).symm
@@ -183,7 +183,8 @@ theorem exists_isStableCone_sum_of_mem {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.
     exact (hmax c hc).antisymm (le_of_mul_le_mul_left (hlow.trans hhigh) htpos)
   have hproj := hhigh.antisymm (by simpa only [hmc] using hlow)
   -- A nonzero spatial constituent of the maximizer belongs to the closed cone.
-  obtain ⟨q, hq, hq0⟩ := F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero hg hs ht0
+  obtain ⟨q, hq, hq0⟩ :=
+    F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg.restrict _) hs ht0
   have hqc : q ∈ c := F.mem_cone.2 ⟨Multiset.mem_of_le ht hq,
     (F.coneWeight_nonneg_iff hg hs hR hπ.le ht0 hq0).1
       (F.coneWeight_nonneg_of_mem_max hg hs ht hmax hq)⟩
@@ -204,7 +205,8 @@ theorem exists_isStableCone_iff_of_lt_pi {R : ℝ} (hπ : R < Real.pi) {s : Mult
   constructor
   · rintro ⟨n, hn⟩
     obtain ⟨p, hp, hp0⟩ :=
-      F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero hg hs hn.spatialNorm_sum_ne_zero
+      F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg.restrict _) hs
+        hn.spatialNorm_sum_ne_zero
     obtain ⟨hps, hangle⟩ := F.mem_cone.1 hp
     exact ⟨(F.angle_nonneg p n).trans hangle, p, hps, hp0⟩
   · rintro ⟨hR, p, hp, hp0⟩
