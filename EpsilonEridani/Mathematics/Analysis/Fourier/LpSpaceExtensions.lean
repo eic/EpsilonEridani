@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # The Fourier transform on `L²` and linear maps
@@ -32,7 +33,8 @@ applied to the values of the function.
 `TauCeti.Analysis.Fourier.Postcomposition`. That module cannot be imported together with
 `Physlib.Mathematics.ForMathlib.HasTemperateGrowth`, because its dependency
 `TauCeti.Analysis.Distribution.TemperateGrowth` declares `Function.HasTemperateGrowth.prod` too.
--/
+The Schwartz-level step of its proof is `ContinuousLinearMap.fourier_comp`, imported from
+`TauCeti.Analysis.Fourier.Continuous`, which has no such dependency. -/
 
 public section
 
@@ -110,9 +112,7 @@ theorem fourier_compLpL {G : Type*} [NormedAddCommGroup G] [InnerProductSpace �
   rw [SchwartzMap.toLpCLM_apply, h, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq, h]
   congr 1
   ext w
-  simp only [SchwartzMap.fourier_coe, SchwartzMap.postcompCLM_apply, Real.fourier_eq]
-  rw [← L.integral_comp_comm]
-  · simp only [Circle.smul_def, map_smul]
-  · exact (Real.fourierIntegral_convergent_iff w).2 φ.integrable
+  simp only [SchwartzMap.fourier_coe, SchwartzMap.postcompCLM_apply]
+  exact L.fourier_comp φ.integrable w
 
 end MeasureTheory.Lp

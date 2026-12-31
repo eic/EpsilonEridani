@@ -100,6 +100,45 @@ theorem convolutionB1_smul (c : ℝ) :
   simp only [convolutionB1_def, convolutionF1_smul]
   ring
 
+/-- The tensor structure function is additive in the pair of nucleon structure functions, provided
+the folds of the spin projections that it combines converge. -/
+theorem convolutionB1_add {Gp Gn : ℝ → ℝ → ℝ}
+    (hFp : ∀ i : Fin 3, Integrable (fun p : ℝ × ℝ ↦ 2 / p.1 * Fp (x / p.1) p.2)
+      (d.protonOffShellDistribution quantizationAxis (tripletState i)))
+    (hGp : ∀ i : Fin 3, Integrable (fun p : ℝ × ℝ ↦ 2 / p.1 * Gp (x / p.1) p.2)
+      (d.protonOffShellDistribution quantizationAxis (tripletState i)))
+    (hFn : ∀ i : Fin 3, Integrable (fun p : ℝ × ℝ ↦ 2 / p.1 * Fn (x / p.1) p.2)
+      (d.neutronOffShellDistribution quantizationAxis (tripletState i)))
+    (hGn : ∀ i : Fin 3, Integrable (fun p : ℝ × ℝ ↦ 2 / p.1 * Gn (x / p.1) p.2)
+      (d.neutronOffShellDistribution quantizationAxis (tripletState i))) :
+    d.convolutionB1 (Fp + Gp) (Fn + Gn) x =
+      d.convolutionB1 Fp Fn x + d.convolutionB1 Gp Gn x := by
+  simp only [convolutionB1_def,
+    d.convolutionF1_add quantizationAxis (tripletState 1) (hFp 1) (hGp 1) (hFn 1) (hGn 1),
+    d.convolutionF1_add quantizationAxis (tripletState 0) (hFp 0) (hGp 0) (hFn 0) (hGn 0),
+    d.convolutionF1_add quantizationAxis (tripletState 2) (hFp 2) (hGp 2) (hFn 2) (hGn 2)]
+  ring
+
+/-- For nucleon structure functions that do not depend on the invariant mass, the tensor structure
+function is the same combination of the folds of the free nucleon structure functions against the
+light-cone momentum distributions of the spin-triplet states: the value at spin projection zero
+minus the average over the projections `±1`. -/
+theorem convolutionB1_eq_integral_lightConeDistribution {fp fn : ℝ → ℝ}
+    (hfp : Measurable fp) (hfn : Measurable fn) :
+    d.convolutionB1 (fun z _ ↦ fp z) (fun z _ ↦ fn z) x =
+      (∫ α, 2 / α * fp (x / α) ∂d.protonLightConeDistribution quantizationAxis (tripletState 1) +
+        ∫ α, 2 / α * fn (x / α) ∂d.neutronLightConeDistribution quantizationAxis (tripletState 1)) -
+        (∫ α, 2 / α * fp (x / α) ∂d.protonLightConeDistribution quantizationAxis (tripletState 0) +
+        ∫ α, 2 / α * fn (x / α) ∂d.neutronLightConeDistribution quantizationAxis (tripletState 0) +
+        ∫ α, 2 / α * fp (x / α) ∂d.protonLightConeDistribution quantizationAxis (tripletState 2) +
+        ∫ α, 2 / α * fn (x / α) ∂d.neutronLightConeDistribution quantizationAxis (tripletState 2)) /
+        2 := by
+  rw [convolutionB1_def,
+    d.convolutionF1_eq_integral_lightConeDistribution quantizationAxis (tripletState 1) hfp hfn,
+    d.convolutionF1_eq_integral_lightConeDistribution quantizationAxis (tripletState 0) hfp hfn,
+    d.convolutionF1_eq_integral_lightConeDistribution quantizationAxis (tripletState 2) hfp hfn]
+  ring
+
 /-- **The Callan–Gross relation of the tensor structure functions.** If the structure functions of
 the nucleons are related by `F₂ = 2 z F₁`, then `x b₁(x)`, with `x` twice the Bjorken variable of
 the deuteron, is the structure function `F₂` of the deuteron at spin projection zero minus its
@@ -131,10 +170,25 @@ theorem convolutionB1_eq_zero_of_dStateProbability_eq_zero (h : d.wave.dStatePro
   rw [convolutionB1_def, hF 0, hF 2, Pi.zero_apply]
   ring
 
+/-- The tensor structure function is integrable over `x > 0` if the nucleon structure functions
+are integrable over `z > 0`, uniformly in the invariant mass. -/
+theorem integrableOn_convolutionB1 {Cp Cn : ℝ}
+    (hFp : Measurable (Function.uncurry Fp)) (hFn : Measurable (Function.uncurry Fn))
+    (hip : ∀ v < d.protonMass ^ 2, IntegrableOn (Fp · v) (Ioi 0))
+    (hin : ∀ v < d.neutronMass ^ 2, IntegrableOn (Fn · v) (Ioi 0))
+    (hCp : ∀ v < d.protonMass ^ 2, ∫ z in Ioi 0, |Fp z v| ≤ Cp)
+    (hCn : ∀ v < d.neutronMass ^ 2, ∫ z in Ioi 0, |Fn z v| ≤ Cn) :
+    IntegrableOn (d.convolutionB1 Fp Fn) (Ioi 0) := by
+  have hint (i : Fin 3) :=
+    d.integrableOn_convolutionF1 quantizationAxis (tripletState i) hFp hFn hip hin hCp hCn
+  exact (hint 1).sub (((hint 0).add (hint 2)).div_const 2)
+
 /-- **The sum rule for the leading tensor structure function.** Let the nucleon structure functions
 be integrable over `z > 0`, uniformly in the invariant mass, with integrals `Ip` and `In` that do
 not depend on it. Then the integral of `b₁` over `x > 0` vanishes: each spin projection of the
-deuteron contains the same number of nucleons. -/
+deuteron contains the same number of nucleons. Under these hypotheses `b₁` is integrable over
+`x > 0` (`Deuteron.integrableOn_convolutionB1`), so the vanishing integral is a genuine
+moment. -/
 theorem setIntegral_Ioi_convolutionB1_eq_zero {Cp Cn Ip In : ℝ}
     (hFp : Measurable (Function.uncurry Fp)) (hFn : Measurable (Function.uncurry Fn))
     (hip : ∀ v < d.protonMass ^ 2, IntegrableOn (Fp · v) (Ioi 0))
