@@ -18,6 +18,7 @@ empty interior, so that the family is not smooth in a neighbourhood of the point
 ## Main statements
 
 * `ContDiffOn.uncurry_right`: the slices `x ↦ f x y` are `C^n`.
+* `ContDiffOn.differentiableAt_uncurry_right`: the slices `x ↦ f x y` are differentiable.
 * `ContDiffOn.continuousOn_fderiv_uncurry_right`: `y ↦ fderiv 𝕜 (fun x ↦ f x y) x₀` is continuous.
 -/
 
@@ -34,6 +35,13 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 theorem ContDiffOn.uncurry_right {n : WithTop ℕ∞} (hf : ContDiffOn 𝕜 n f.uncurry (s ×ˢ t)) {y : F}
     (hy : y ∈ t) : ContDiffOn 𝕜 n (fun x ↦ f x y) s :=
   hf.comp (contDiff_prodMk_left y).contDiffOn fun _ hx ↦ ⟨hx, hy⟩
+
+/-- If `(x, y) ↦ f x y` is `C^n` on `s ×ˢ t` with `n ≠ 0` and `s` is a neighbourhood of `x₀`, then
+`x ↦ f x y` is differentiable at `x₀` for every `y ∈ t`. -/
+theorem ContDiffOn.differentiableAt_uncurry_right {n : WithTop ℕ∞}
+    (hf : ContDiffOn 𝕜 n f.uncurry (s ×ˢ t)) {x₀ : E} (hs : s ∈ 𝓝 x₀) {y : F} (hy : y ∈ t)
+    (hn : n ≠ 0) : DifferentiableAt 𝕜 (fun x ↦ f x y) x₀ :=
+  ((hf.uncurry_right hy).contDiffAt hs).differentiableAt hn
 
 /-- If `(x, y) ↦ f x y` is `C¹` on `s ×ˢ t` and `s` is a neighbourhood of `x₀`, then the derivative
 of `x ↦ f x y` at `x₀` is continuous in `y ∈ t`. -/

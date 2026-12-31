@@ -62,12 +62,13 @@ theorem ContDiffOn.hasFDerivAt_circleLaurentCoeff
     (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ sphere a ρ)) (hU : U ∈ 𝓝 p) (hρ : 0 < ρ) (n : ℤ) :
     HasFDerivAt (fun q ↦ circleLaurentCoeff (F q) a ρ n)
       (circleLaurentCoeff (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) a ρ n) p := by
-  have hint := (hasFDerivAt_circleIntegral_of_contDiffOn hU
-    (contDiffOn_sub_zpow_smul hF hρ (-n - 1))).const_smul (2 * Real.pi * Complex.I : ℂ)⁻¹
-  rw [circleIntegral.integral_congr hρ.le fun z hz ↦ fderiv_fun_const_smul
-    (((hF.uncurry_right hz).contDiffAt hU).differentiableAt one_ne_zero) _] at hint
+  rw [← abs_of_pos hρ] at hF
+  have hker : ContinuousOn (fun z ↦ (z - a) ^ (-n - 1)) (sphere a |ρ|) :=
+    (continuousOn_id.sub continuousOn_const).zpow₀ _ fun z hz ↦
+      .inl (sub_ne_zero.2 (ne_of_mem_sphere hz (abs_pos.2 hρ.ne').ne'))
   simp only [circleLaurentCoeff_def]
-  exact hint
+  exact (hasFDerivAt_circleIntegral_smul_of_contDiffOn hU hker hF).const_smul
+    (2 * Real.pi * Complex.I : ℂ)⁻¹
 
 /-- The derivative in the direction `v` of a circle Laurent coefficient of a `C¹` family is the
 circle Laurent coefficient of the derivative of the family in the direction `v`. -/

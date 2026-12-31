@@ -36,18 +36,18 @@ open Complex Metric Set Topology
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
   [NormedSpace ℂ G] [CompleteSpace G] {F : E → ℂ → G} {U : Set E} {D : Set ℂ}
 
-/-- **Holomorphy of the parameter derivative.** If `(p, z) ↦ F p z` is `C¹` on an open product
-`U × D` and `F p` is holomorphic on `D` for every `p ∈ U`, then the derivative of `F` in the
-parameter is holomorphic in `z` on `D`. -/
+/-- **Holomorphy of the parameter derivative.** If `(q, z) ↦ F q z` is `C¹` on
+`U × D` for a neighbourhood `U` of `p` and an open set `D`, and `F q` is holomorphic on `D` for
+every `q ∈ U`, then the derivative of `F` in the parameter at `p` is holomorphic in `z` on `D`. -/
 theorem ContDiffOn.differentiableOn_fderiv_slice (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ D))
-    (hU : IsOpen U) (hD : IsOpen D) (hol : ∀ p ∈ U, DifferentiableOn ℂ (F p) D) {p : E}
-    (hp : p ∈ U) : DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) D := by
+    {p : E} (hU : U ∈ 𝓝 p) (hD : IsOpen D) (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) D) :
+    DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) D := by
   intro z₀ hz₀
   obtain ⟨s, hs, hsD⟩ := nhds_basis_closedBall.mem_iff.1 (hD.mem_nhds hz₀)
   lift s to NNReal using hs.le
   have hsphere : sphere z₀ s ⊆ D := sphere_subset_closedBall.trans hsD
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere z₀ s) :=
-    (hF.continuousOn_fderiv_uncurry_right (hU.mem_nhds hp)).mono hsphere
+    (hF.continuousOn_fderiv_uncurry_right hU).mono hsphere
   -- Near `z₀` the parameter derivative is the Cauchy integral of its values on a circle:
   -- differentiate Cauchy's formula for `F q` under the integral sign.
   have hcauchy : ∀ z ∈ ball z₀ (s : ℝ), fderiv ℝ (fun q ↦ F q z) p =
@@ -55,18 +55,13 @@ theorem ContDiffOn.differentiableOn_fderiv_slice (hF : ContDiffOn ℝ 1 F.uncurr
     intro z hz
     have hne : ∀ w ∈ sphere z₀ (s : ℝ), w - z ≠ 0 := fun w hw h ↦
       (mem_ball.1 hz).ne (sub_eq_zero.1 h ▸ mem_sphere.1 hw)
-    have hker : ContDiffOn ℝ 1 (Function.uncurry fun q w ↦ (w - z)⁻¹ • F q w)
-        (U ×ˢ sphere z₀ |(s : ℝ)|) := by
+    have hker : ContinuousOn (fun w ↦ (w - z)⁻¹) (sphere z₀ |(s : ℝ)|) := by
       rw [abs_of_pos hs]
-      have hk : ContDiffOn ℝ 1 (fun x : E × ℂ ↦ x.2 - z) (U ×ˢ sphere z₀ (s : ℝ)) := by fun_prop
-      exact (hk.inv fun x hx ↦ hne x.2 hx.2).smul (hF.mono (prod_mono_right hsphere))
-    have hint := (hasFDerivAt_circleIntegral_of_contDiffOn (hU.mem_nhds hp) hker).const_smul
-      (2 * Real.pi * I : ℂ)⁻¹
-    rw [circleIntegral.integral_congr s.coe_nonneg fun w hw ↦ (fderiv_fun_const_smul
-      (((hF.uncurry_right (hsphere hw)).contDiffAt (hU.mem_nhds hp)).differentiableAt one_ne_zero)
-      (w - z)⁻¹).symm]
+      exact (continuousOn_id.sub continuousOn_const).inv₀ hne
+    have hint := (hasFDerivAt_circleIntegral_smul_of_contDiffOn hU hker
+      (hF.mono (prod_mono_right (by rwa [abs_of_pos hs])))).const_smul (2 * Real.pi * I : ℂ)⁻¹
     refine (hint.congr_of_eventuallyEq ?_).fderiv
-    filter_upwards [hU.mem_nhds hp] with q hq
+    filter_upwards [hU] with q hq
     exact (((hol q hq).mono hsD).diffContOnCl_ball subset_rfl
       |>.two_pi_i_inv_smul_circleIntegral_sub_inv_smul hz).symm
   have hps := hasFPowerSeriesOn_cauchy_integral (hcont.circleIntegrable s.coe_nonneg) hs

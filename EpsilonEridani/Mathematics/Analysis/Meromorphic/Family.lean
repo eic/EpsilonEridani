@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
 public import EpsilonEridani.Mathematics.RingTheory.LaurentSeries.PolePart
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.Parameter
 import EpsilonEridani.Mathematics.Analysis.Complex.Parameter.Deriv
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
@@ -51,6 +52,8 @@ families of germs are written `φ : E → TauCeti.meromorphicGerms ℂ a`, with 
 
 ## Main statements
 
+* `EpsilonEridani.isMeromorphicFamilyOn_of_contDiffOn`: a `C^m` function of the parameter alone is
+  such a family, of order at least `0`.
 * `EpsilonEridani.isMeromorphicFamilyOn_zpow_smul`: `(z - a) ^ k • H p z` is such a family when `H`
   is `C^m`, and holomorphic in `z` on a full disc.
 * `EpsilonEridani.IsMeromorphicFamilyOn.add`, `EpsilonEridani.IsMeromorphicFamilyOn.smul` and
@@ -63,8 +66,8 @@ families of germs are written `φ : E → TauCeti.meromorphicGerms ℂ a`, with 
   family of order at least `0`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_coeff_laurentSeries`: the Laurent coefficients
   are `C^m` functions of the parameter.
-* `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_eval_principalPart`: so is the value of the pole
-  part.
+* `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_uncurry_eval_principalPart`: the value at `w` of
+  the principal part is jointly `C^m` in the parameter and `w`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_coeff_laurentSeries_apply`: the Laurent coefficients
   of the derivative are the derivatives of the Laurent coefficients.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_coeff_polePart_apply` and
@@ -124,10 +127,11 @@ theorem isMeromorphicFamilyOn_zpow_smul [CompleteSpace G] {m : WithTop ℕ∞} {
       (hH.mono (prod_mono_right sdiff_subset)), fun p hp ↦ hpow.smul ((hol p hp).mono sdiff_subset),
     fun p hp ↦ (hmer p hp).1, fun p hp ↦ (hmer p hp).2⟩
 
-/-- A constant function is a family, with no pole. -/
-theorem isMeromorphicFamilyOn_const {m : WithTop ℕ∞} (c : G) :
-    IsMeromorphicFamilyOn m (fun (_ : E) (_ : ℂ) ↦ c) a r 0 U :=
-  ⟨contDiffOn_const, fun _ _ ↦ differentiableOn_const c, fun _ _ ↦ .const c a,
+/-- A `C^m` function of the parameter alone is a family, with no pole. -/
+theorem isMeromorphicFamilyOn_of_contDiffOn {m : WithTop ℕ∞} {c : E → G}
+    (hc : ContDiffOn ℝ m c U) : IsMeromorphicFamilyOn m (fun p _ ↦ c p) a r 0 U :=
+  ⟨hc.comp contDiffOn_fst mapsTo_fst_prod, fun p _ ↦ differentiableOn_const (c p),
+    fun p _ ↦ .const (c p) a,
     fun _ _ ↦ analyticAt_const.meromorphicOrderAt_nonneg⟩
 
 /-- The zero function is a family, for every bound on the order. -/
@@ -207,7 +211,9 @@ theorem prod {ι : Type*} {s : Finset ι} {f : ι → E → ℂ → ℂ} {k : ι
     IsMeromorphicFamilyOn m (fun p z ↦ ∏ i ∈ s, f i p z) a r (∑ i ∈ s, k i) U := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa only [Finset.prod_empty, Finset.sum_empty] using isMeromorphicFamilyOn_const 1
+  | empty =>
+    simpa only [Finset.prod_empty, Finset.sum_empty] using
+      isMeromorphicFamilyOn_of_contDiffOn contDiffOn_const
   | insert i s hi ih =>
     simp only [Finset.prod_insert hi, Finset.sum_insert hi]
     exact (h i (Finset.mem_insert_self i s)).mul
@@ -258,8 +264,8 @@ theorem fderiv [CompleteSpace G] {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn
     (hU : IsOpen U) (hr : 0 < r) :
     IsMeromorphicFamilyOn m (fun p z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p) a r k U := by
   have h1 : IsMeromorphicFamilyOn 1 F a r k U := h.mono le_add_self le_rfl le_rfl subset_rfl
-  have hol (p : E) (hp : p ∈ U) := h1.contDiffOn.differentiableOn_fderiv_slice hU
-    (isOpen_eball.sdiff isClosed_singleton) h1.differentiableOn hp
+  have hol (p : E) (hp : p ∈ U) := h1.contDiffOn.differentiableOn_fderiv_slice
+    (hU.mem_nhds hp) (isOpen_eball.sdiff isClosed_singleton) h1.differentiableOn
   obtain ⟨ρ, hρ, hρr⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
   have hρ0 : 0 < ρ := ENNReal.ofReal_pos.1 hρr.1
   have hmer (p : E) (hp : p ∈ U) :=
@@ -300,8 +306,8 @@ theorem contDiffOn_coeff_laurentSeries {m : ℕ∞} (h : IsMeromorphicFamilyOn m
 /-- **Laurent coefficients commute with differentiation in a parameter.** The derivative in the
 direction `v` of the `n`-th Laurent coefficient of a `C¹` family is the `n`-th Laurent coefficient
 of the derivative of the family in the direction `v`. -/
-theorem fderiv_coeff_laurentSeries_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : IsOpen U)
-    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) (hp : p ∈ U) {v : E}
+theorem fderiv_coeff_laurentSeries_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : U ∈ 𝓝 p)
+    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) {v : E}
     (hψ : (ψ : Germ (𝓝[≠] a) ℂ) = fun z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p v) (n : ℤ) :
     _root_.fderiv ℝ (fun q ↦ (laurentSeries a (φ q)).coeff n) p v =
       (laurentSeries a ψ).coeff n := by
@@ -309,13 +315,14 @@ theorem fderiv_coeff_laurentSeries_apply (h : IsMeromorphicFamilyOn 1 F a r k U)
   have hρ0 : 0 < ρ := ENNReal.ofReal_pos.1 hρr.1
   have hcoeff : (fun q ↦ (laurentSeries a (φ q)).coeff n) =ᶠ[𝓝 p]
       fun q ↦ circleLaurentCoeff (F q) a ρ n := by
-    filter_upwards [hU.mem_nhds hp] with q hq
+    filter_upwards [hU] with q hq
     exact meromorphicGerms.coeff_laurentSeries_eq_circleLaurentCoeff (hφ q hq)
       (h.differentiableOn q hq) hρ0 hρr.2 n
-  have h' := (h.mono (m := 0 + 1) (by simp) le_rfl le_rfl subset_rfl).fderiv_apply hU hr v
-  rw [hcoeff.fderiv_eq, (h.contDiffOn_sphere hρ0 hρr.2).fderiv_circleLaurentCoeff_apply
-    (hU.mem_nhds hp) hρ0, meromorphicGerms.coeff_laurentSeries_eq_circleLaurentCoeff hψ
-      (h'.differentiableOn p hp) hρ0 hρr.2]
+  have h' := (h.mono (m := 0 + 1) (by simp) le_rfl le_rfl interior_subset).fderiv_apply
+    isOpen_interior hr v
+  rw [hcoeff.fderiv_eq, (h.contDiffOn_sphere hρ0 hρr.2).fderiv_circleLaurentCoeff_apply hU hρ0,
+    meromorphicGerms.coeff_laurentSeries_eq_circleLaurentCoeff hψ
+      (h'.differentiableOn p (mem_interior_iff_mem_nhds.2 hU)) hρ0 hρr.2]
 
 /-- The coefficients of the pole part of a `C^m` family, as a formal Laurent series, are `C^m`
 functions of the parameter. -/
@@ -330,14 +337,14 @@ theorem contDiffOn_coeff_polePart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a 
 /-- **Minimal subtraction commutes with differentiation in a parameter**, for formal Laurent
 series: the coefficients of the pole part of a `C¹` family have as derivatives in the direction `v`
 the coefficients of the pole part of the derivative of the family in the direction `v`. -/
-theorem fderiv_coeff_polePart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : IsOpen U)
-    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) (hp : p ∈ U) {v : E}
+theorem fderiv_coeff_polePart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : U ∈ 𝓝 p)
+    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) {v : E}
     (hψ : (ψ : Germ (𝓝[≠] a) ℂ) = fun z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p v) (n : ℤ) :
     _root_.fderiv ℝ (fun q ↦ (LaurentSeries.polePart ℂ (laurentSeries a (φ q))).coeff n) p v =
       (LaurentSeries.polePart ℂ (laurentSeries a ψ)).coeff n := by
   simp only [LaurentSeries.coeff_polePart]
   split_ifs
-  · exact h.fderiv_coeff_laurentSeries_apply hU hr hφ hp hψ n
+  · exact h.fderiv_coeff_laurentSeries_apply hU hr hφ hψ n
   · simp
 
 /-- The coefficients of the principal part of a `C^m` family are `C^m` functions of the
@@ -352,14 +359,14 @@ theorem contDiffOn_coeff_principalPart {m : ℕ∞} (h : IsMeromorphicFamilyOn m
 
 /-- The coefficients of the principal part of a `C¹` family have as derivatives in the direction `v`
 the coefficients of the principal part of the derivative of the family in the direction `v`. -/
-theorem fderiv_coeff_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : IsOpen U)
-    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) (hp : p ∈ U) {v : E}
+theorem fderiv_coeff_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : U ∈ 𝓝 p)
+    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) {v : E}
     (hψ : (ψ : Germ (𝓝[≠] a) ℂ) = fun z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p v) (i : ℕ) :
     _root_.fderiv ℝ (fun q ↦ (principalPart (φ q)).coeff i) p v = (principalPart ψ).coeff i := by
   rcases eq_or_ne i 0 with rfl | hi
   · simp [meromorphicGerms.coeff_zero_principalPart]
   · simpa only [← meromorphicGerms.coeff_laurentSeries_neg _ hi] using
-      h.fderiv_coeff_laurentSeries_apply hU hr hφ hp hψ _
+      h.fderiv_coeff_laurentSeries_apply hU hr hφ hψ _
 
 /-- The degree of the principal part of a member of the family is bounded uniformly on `U`. -/
 private theorem natDegree_principalPart_le {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U)
@@ -378,34 +385,47 @@ private theorem eval_principalPart_eq_sum {m : WithTop ℕ∞} (h : IsMeromorphi
       ∑ i ∈ Finset.range ((-k).toNat + 1), (principalPart χ).coeff i * w ^ i :=
   eval_eq_sum_range' (Nat.lt_succ_of_le (h.natDegree_principalPart_le hp hχ)) w
 
+/-- The value at `w` of the principal part of a `C^m` family is jointly `C^m` in the parameter and
+`w`. -/
+theorem contDiffOn_uncurry_eval_principalPart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U)
+    (hU : IsOpen U) (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) :
+    ContDiffOn ℝ m (Function.uncurry fun q w ↦ (principalPart (φ q)).eval w) (U ×ˢ univ) :=
+  (ContDiffOn.sum fun i _ ↦ ((h.contDiffOn_coeff_principalPart hU hr hφ i).comp contDiffOn_fst
+    mapsTo_fst_prod).mul (contDiffOn_snd.pow i)).congr fun x hx ↦
+      h.eval_principalPart_eq_sum hx.1 (hφ x.1 hx.1) x.2
+
 /-- The value at `w` of the principal part of a `C^m` family is a `C^m` function of the parameter.
 For `w = (z - a)⁻¹` it is the pole part of the family as a function of `z`. -/
 theorem contDiffOn_eval_principalPart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U)
     (hU : IsOpen U) (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) (w : ℂ) :
     ContDiffOn ℝ m (fun q ↦ (principalPart (φ q)).eval w) U :=
-  (ContDiffOn.sum fun i _ ↦ (h.contDiffOn_coeff_principalPart hU hr hφ i).mul
-    contDiffOn_const).congr fun q hq ↦ h.eval_principalPart_eq_sum hq (hφ q hq) w
+  (h.contDiffOn_uncurry_eval_principalPart hU hr hφ).uncurry_right (mem_univ w)
 
 /-- **Minimal subtraction commutes with differentiation in a parameter**, for functions: the
 derivative in the direction `v` of the value at `w` of the pole part of a `C¹` family is the value
 at `w` of the pole part of the derivative of the family in the direction `v`. For `w = (z - a)⁻¹`
 both sides are functions of `z`. -/
-theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : IsOpen U)
-    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) (hp : p ∈ U) {v : E}
+theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : U ∈ 𝓝 p)
+    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) {v : E}
     (hψ : (ψ : Germ (𝓝[≠] a) ℂ) = fun z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p v) (w : ℂ) :
     _root_.fderiv ℝ (fun q ↦ (principalPart (φ q)).eval w) p v = (principalPart ψ).eval w := by
-  have h' := (h.mono (m := 0 + 1) (by simp) le_rfl le_rfl subset_rfl).fderiv_apply hU hr v
+  have hp : p ∈ interior U := mem_interior_iff_mem_nhds.2 hU
+  have hV : IsMeromorphicFamilyOn 1 F a r k (interior U) :=
+    h.mono le_rfl le_rfl le_rfl interior_subset
+  have h' := (hV.mono (m := 0 + 1) (by simp) le_rfl le_rfl subset_rfl).fderiv_apply
+    isOpen_interior hr v
   have hdiff (i : ℕ) : DifferentiableAt ℝ (fun q ↦ (principalPart (φ q)).coeff i) p :=
-    ((h.contDiffOn_coeff_principalPart (m := 1) hU hr hφ i).contDiffAt
-      (hU.mem_nhds hp)).differentiableAt one_ne_zero
+    ((hV.contDiffOn_coeff_principalPart (m := 1) isOpen_interior hr
+      (fun q hq ↦ hφ q (interior_subset hq)) i).contDiffAt
+        (isOpen_interior.mem_nhds hp)).differentiableAt one_ne_zero
   have hsum : (fun q ↦ (principalPart (φ q)).eval w) =ᶠ[𝓝 p]
       fun q ↦ ∑ i ∈ Finset.range ((-k).toNat + 1), (principalPart (φ q)).coeff i * w ^ i := by
-    filter_upwards [hU.mem_nhds hp] with q hq using h.eval_principalPart_eq_sum hq (hφ q hq) w
+    filter_upwards [hU] with q hq using h.eval_principalPart_eq_sum hq (hφ q hq) w
   rw [hsum.fderiv_eq, h'.eval_principalPart_eq_sum hp hψ w,
     fderiv_fun_sum fun i _ ↦ (hdiff i).mul_const _, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [fderiv_mul_const (hdiff i), smul_apply,
-    h.fderiv_coeff_principalPart_apply hU hr hφ hp hψ i, smul_eq_mul, mul_comm]
+    h.fderiv_coeff_principalPart_apply hU hr hφ hψ i, smul_eq_mul, mul_comm]
 
 /-- **Closure under the pole part.** The pole part of a `C^m` family, as a function of `p` and `z`,
 is a `C^m` family on the same punctured disc and with the same bound on the order. -/
@@ -414,10 +434,9 @@ theorem eval_principalPart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U) 
     IsMeromorphicFamilyOn m (fun p z ↦ (principalPart (φ p)).eval (z - a)⁻¹) a r k U := by
   have hne : ∀ x ∈ U ×ˢ (eball a r \ {a}), x.2 - a ≠ 0 := fun x hx ↦ sub_ne_zero.2 hx.2.2
   refine ⟨?_, fun p _ z hz ↦ ?_, fun p _ ↦ meromorphicAt_eval_inv_sub _ a, fun p hp ↦ ?_⟩
-  · refine (ContDiffOn.sum fun i _ ↦ ((h.contDiffOn_coeff_principalPart hU hr hφ i).comp
-      contDiffOn_fst (mapsTo_fst_prod (t := eball a r \ {a}))).mul
-        (((contDiffOn_snd.sub contDiffOn_const).inv hne).pow i)).congr fun x hx ↦
-          h.eval_principalPart_eq_sum hx.1 (hφ x.1 hx.1) (x.2 - a)⁻¹
+  · exact (h.contDiffOn_uncurry_eval_principalPart hU hr hφ).comp
+      (contDiffOn_fst.prodMk ((contDiffOn_snd.sub contDiffOn_const).inv hne))
+        fun x hx ↦ ⟨hx.1, mem_univ _⟩
   · have hsub : DifferentiableAt ℂ (fun z : ℂ ↦ (z - a)⁻¹) z :=
       (differentiableAt_id.sub_const a).inv (sub_ne_zero.2 hz.2)
     exact ((Polynomial.differentiableAt (principalPart (φ p))).comp z
