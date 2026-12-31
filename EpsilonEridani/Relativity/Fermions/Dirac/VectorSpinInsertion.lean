@@ -9,11 +9,11 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
+import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import PhyslibAlpha.Relativity.Causality.LightCone
-import PhyslibFrontier.Relativity.Tensors.RealTensor.Vector.ToHermitianMatrix
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
@@ -45,7 +45,7 @@ public section
 
 namespace EpsilonEridani
 
-open Fermion Fermion.Dirac Lorentz.Vector Matrix Polynomial
+open Fermion Fermion.Dirac Lorentz.Vector Matrix PauliMatrix Polynomial
 open scoped Lorentz.Vector ComplexOrder
 
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
@@ -56,25 +56,35 @@ theorem charpoly_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
     (mat (vectorSpinInsertion v)).charpoly =
       (X - C ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ)) ^ 2 *
         (X - C ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ)) ^ 2 := by
-  have htr : (toHermitianMatrix v).adjugate.trace = (toHermitianMatrix v).trace := by
-    rw [adjugate_fin_two, trace_fin_two, trace_fin_two]
-    exact add_comm _ _
-  have h2 : (toHermitianMatrix v).trace = 2 * (v.timeComponent : ℂ) := by
-    have h := congrArg trace (toHermitianMatrix_add_adjugate v)
-    rw [trace_add, htr, trace_smul, trace_one, Fintype.card_fin, Complex.real_smul] at h
-    push_cast at h
-    linear_combination h / 2
-  have h (M : Matrix (Fin 2) (Fin 2) ℂ) (ht : M.trace = (toHermitianMatrix v).trace)
-      (hd : M.det = (toHermitianMatrix v).det) :
-      M.charpoly = (X - C ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ)) *
-        (X - C ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ)) := by
-    rw [charpoly_fin_two, ht, hd, h2, det_toHermitianMatrix, minkowskiProduct_self_eq_sq_sub]
+  have h (a : Fin 3 → ℝ) (ha : a ⬝ᵥ a = ‖v.spatialPart‖ ^ 2) :
+      ((v.timeComponent : ℂ) • 1 + vectorMatrix a).charpoly =
+        (X - C ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ)) *
+          (X - C ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ)) := by
+    have ht := trace_vectorMatrix a
+    have hd := det_vectorMatrix a
+    rw [trace_fin_two] at ht
+    rw [det_fin_two, ha] at hd
+    have hdet : ((v.timeComponent : ℂ) • 1 + vectorMatrix a).det =
+        (v.timeComponent : ℂ) ^ 2 - ((‖v.spatialPart‖ ^ 2 : ℝ) : ℂ) := by
+      simp only [det_fin_two, Matrix.add_apply, Matrix.smul_apply, one_apply_eq, ne_eq,
+        zero_ne_one, one_ne_zero, not_false_eq_true, one_apply_ne, smul_eq_mul]
+      linear_combination hd + (v.timeComponent : ℂ) * ht
+    rw [charpoly_fin_two, hdet, trace_add, trace_vectorMatrix, trace_smul, trace_one,
+      Fintype.card_fin]
     simp only [Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_pow, map_add, map_sub,
-      map_mul, map_pow, map_ofNat]
+      map_mul, map_pow, map_ofNat, smul_eq_mul, add_zero, Nat.cast_ofNat]
     ring
-  rw [toMatrix_vectorSpinInsertion, PauliMatrix.sum_minkowskiMatrix_smul_pauliMatrix,
-    ← toHermitianMatrix_apply, ← adjugate_toHermitianMatrix, ← reindex_apply, charpoly_reindex,
-    charpoly_fromBlocks_zero₁₂, h _ htr (by simp [det_adjugate]), h _ rfl rfl]
+  have hs : v.spatialPart.ofLp ⬝ᵥ v.spatialPart.ofLp = ‖v.spatialPart‖ ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, dotProduct]
+    simp only [sq]
+  have hupper : ∑ μ, v μ • pauliMatrix μ =
+      (v.timeComponent : ℂ) • 1 + vectorMatrix v.spatialPart.ofLp := by
+    simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one, timeComponent]
+  have hlower : ∑ μ, (minkowskiMatrix μ μ * v μ) • pauliMatrix μ =
+      (v.timeComponent : ℂ) • 1 + vectorMatrix (-v.spatialPart.ofLp) := by
+    simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one, timeComponent]
+  rw [toMatrix_vectorSpinInsertion, hupper, hlower, ← reindex_apply, charpoly_reindex,
+    charpoly_fromBlocks_zero₁₂, h _ hs, h _ (by rw [neg_dotProduct_neg, hs])]
   ring
 
 /-- The determinant of the chiral matrix of `γ⁰ γ·v` is `(v · v)²`. -/
