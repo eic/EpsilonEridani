@@ -33,6 +33,11 @@ name: physlib-search-index
 #   main.tar.gz               the index
 #   main.json                 {"commit", "physlib_ref", "tauceti_ref", "sha256", "size"} of it
 # It also holds the part of the pinned TauCeti that the project builds on: see TAUCETI_MODULES.
+#
+# A third scope, `mathlib`, is built when mathlib-search-index.yml calls this workflow: an
+# index of Mathlib alone at the commit lake-manifest.json pins, with objects named as for
+# Physlib, under <artifact endpoint>/eic/lean-explore/mathlib-index/ ("mathlib_ref" in place
+# of "physlib_ref"). Dormant unless the repository variable MATHLIB_SEARCH_INDEX is 'true'.
 # scripts/physlib_search_index.py says what each scope holds and how its objects are named.
 
 on:
@@ -51,7 +56,7 @@ on:
   workflow_call:
     inputs:
       scope:
-        description: physlib or project (scripts/physlib_search_index.py)
+        description: physlib, project or mathlib (scripts/physlib_search_index.py)
         type: string
         default: physlib
       force:
@@ -76,6 +81,7 @@ env:
   LEAN_EXPLORE_REV: d26da61614fbb61cc3b262f3790fca81c7124b94
   BUCKET_PREFIX: eic/lean-explore/physlib-index
   PROJECT_BUCKET_PREFIX: eic/lean-explore/project-index
+  MATHLIB_BUCKET_PREFIX: eic/lean-explore/mathlib-index
   # How much of TauCeti the project scope indexes. Always the modules that a file of the
   # project imports itself, and those that at least TAUCETI_MIN_IMPORTERS of them import:
   # through other TauCeti modules too (transitive) or themselves only (direct). With
@@ -91,7 +97,8 @@ jobs:
     if: >-
       ${{ (inputs.scope || 'physlib') == 'physlib' && vars.PHYSLIB_SEARCH_INDEX == 'true'
           || inputs.scope == 'project' && vars.PROJECT_SEARCH_INDEX == 'true'
-             && github.ref == 'refs/heads/main' }}
+             && github.ref == 'refs/heads/main'
+          || inputs.scope == 'mathlib' && vars.MATHLIB_SEARCH_INDEX == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -126,6 +133,7 @@ jobs:
           name="$(value name)"; subject="$(value subject)"
           prefix="$BUCKET_PREFIX"
           [ "$SCOPE" != project ] || prefix="$PROJECT_BUCKET_PREFIX"
+          [ "$SCOPE" != mathlib ] || prefix="$MATHLIB_BUCKET_PREFIX"
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           if [ -z "$PUBLIC_ENDPOINT" ]; then
             echo "::notice::the public artifact endpoint is not configured; nothing to publish to"
@@ -163,6 +171,9 @@ jobs:
       - name: Check out LeanExplore at the pinned commit
         run: |
           set -euo pipefail
+          # When this job began. The Embed step measures its budget from here, so that its
+          # deadline counts the steps before it and still leaves the job time to save.
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
           [[ "$NAME" =~ ^([0-9a-f]{40}|main)$ ]]
           git init -q .
           git fetch -q --depth 1 "$LEAN_EXPLORE_REPOSITORY" "$LEAN_EXPLORE_REV"
@@ -197,8 +208,8 @@ jobs:
 
       # Otherwise the newest published index: embeddings are reused for docstrings that did not
       # change. The newest of this scope, or else of Physlib alone, so that the first index of
-      # the project does not embed Physlib again. Any failure here only means that every
-      # docstring is embedded again.
+      # the project does not embed Physlib again; for Mathlib, only its own. Any failure here
+      # only means that every docstring is embedded again.
       - name: Restore the published index
         env:
           PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
@@ -211,18 +222,18 @@ jobs:
           restore() {  # <prefix> <the description that names the newest index>
             local base="${PUBLIC_ENDPOINT%/}/$1" object sha
             fetch 60 "$base/$2" newest.json || { echo "no published index under $1"; return 1; }
-            # A pointer names its archive by the Physlib commit; a description is beside it.
-            read -r object sha <<< "$(python - "${2%.json}" <<'PY'
+            # A pointer names its archive by the library's commit; a description is beside it.
+            read -r object sha <<< "$(python - "${2%.json}" "$SCOPE" <<'PY'
           import json, re, sys
           newest = json.load(open("newest.json"))
           object, sha = sys.argv[1], newest["sha256"]
           if object == "latest":
-              object = newest["physlib_ref"]
+              object = newest["mathlib_ref" if sys.argv[2] == "mathlib" else "physlib_ref"]
           assert re.fullmatch(r"[0-9a-f]{40}|main", object) and re.fullmatch(r"[0-9a-f]{64}", sha)
           print(object, sha)
           PY
             )" || { echo "::warning::$1/$2 is not in the expected form"; return 1; }
-            fetch 900 "$base/$object.tar.gz" published.tar.gz \
+            fetch 1800 "$base/$object.tar.gz" published.tar.gz \
               || { echo "::warning::could not download $1/$object.tar.gz"; return 1; }
             echo "$sha  published.tar.gz" | sha256sum -c - \
               || { echo "::warning::$1/$object.tar.gz does not match $2"; return 1; }
@@ -237,6 +248,7 @@ jobs:
             rm published.tar.gz
             echo "restored $1/$object.tar.gz"
           }
+          if [ "$SCOPE" = mathlib ]; then restore "$MATHLIB_BUCKET_PREFIX" latest.json || true; exit 0; fi
           if [ "$SCOPE" = project ] && restore "$PROJECT_BUCKET_PREFIX" main.json; then exit 0; fi
           restore "$BUCKET_PREFIX" latest.json || true
 
@@ -310,10 +322,18 @@ jobs:
           PY
 
       # In batches, each committed to the database, with the time each took: a run that is stopped
-      # keeps what it embedded (saved below), and the log shows the rate.
+      # keeps what it embedded (saved below), and the log shows the rate. The step stops itself
+      # before a batch that, at the rate of the last, would run the job past EMBED_MINUTES of
+      # its start (JOB_START, written by the job's first step); counting from the job, not from
+      # this step, leaves the rest of the job's 240 minutes for the save below, which a job
+      # that GitHub stops at its limit may never reach. The next run continues from what was
+      # saved.
       - name: Embed
+        env:
+          EMBED_MINUTES: 180
         run: |
           nproc; free -g | sed -n 2p
+          deadline=$(( JOB_START + EMBED_MINUTES * 60 ))
           left() {
             python - <<'PY'
           import glob, sqlite3
@@ -323,12 +343,18 @@ jobs:
               " and informalization_embedding is null").fetchone()[0])
           PY
           }
+          batch=0  # the seconds the last batch took; the next is expected to take as many
           while n="$(left)"; [ "$n" -gt 0 ]; do
+            if [ $(( $(date +%s) + batch )) -gt "$deadline" ]; then
+              echo "::error::$n docstrings are left: the next batch would run the job past $EMBED_MINUTES minutes; they are saved, and the next run of this workflow continues from them"
+              exit 1
+            fi
             start=$(date +%s)
             python -m lean_explore.extract --registry registry.json \
               --no-parse-docs --no-informalize --embeddings --embedding-limit 2000 --no-index \
               2>&1 | grep -E "Applied|Generated|Error|error" || true
-            echo "left before this batch: $n; batch took $(( $(date +%s) - start )) s"
+            batch=$(( $(date +%s) - start ))
+            echo "left before this batch: $n; batch took $batch s"
             [ "$(left)" -lt "$n" ] || { echo "no progress"; exit 1; }
           done
 
@@ -372,7 +398,7 @@ jobs:
     needs: [resolve, index]
     if: ${{ needs.index.outputs.packed == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       NAME: ${{ needs.resolve.outputs.name }}
       PREFIX: ${{ needs.resolve.outputs.prefix }}
@@ -395,7 +421,7 @@ jobs:
             && [ ! -L staging/search-index.tar.gz ] \
             || { echo "::error::expected exactly one regular file, search-index.tar.gz"; exit 1; }
           size="$(stat -c %s staging/search-index.tar.gz)"
-          [ "$size" -gt 1000000 ] && [ "$size" -lt 2000000000 ] \
+          [ "$size" -gt 1000000 ] && [ "$size" -lt 4000000000 ] \
             || { echo "::error::unexpected archive size $size"; exit 1; }
           gzip -t staging/search-index.tar.gz
           sha="$(sha256sum staging/search-index.tar.gz | cut -d' ' -f1)"
@@ -440,9 +466,9 @@ jobs:
           # project's index replaces the one before it under the same name, so between the
           # first two requests its description is of the archive that was replaced; a reader
           # sees a checksum that does not match, and reads both again.
-          put staging/search-index.tar.gz application/gzip "$base/$NAME.tar.gz" 900
+          put staging/search-index.tar.gz application/gzip "$base/$NAME.tar.gz" 3600
           put description.json application/json "$base/$NAME.json" 120
-          [ "$SCOPE" != physlib ] || put description.json application/json "$base/latest.json" 120
+          [ "$SCOPE" = project ] || put description.json application/json "$base/latest.json" 120
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
       - name: Confirm the description on the public endpoint
