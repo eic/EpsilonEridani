@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
+import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.ZPowExtensions
 import TauCeti.Analysis.Complex.Laurent.Expansion
 
 /-!
@@ -18,6 +19,13 @@ a bound on `ρ` that depends on the representative `f`. When `f` is holomorphic 
 of radius `r`, every `ρ` with `0 < ρ < r` will do. A single circle then serves a whole family of
 functions that are holomorphic on a common punctured disc, and the coefficients can be compared
 between members of the family.
+
+Tau Ceti also shows, for a meromorphic complex-valued function and all sufficiently small `ρ`, that
+the order is at least `k` exactly when the coefficients of degree less than `k` vanish
+(`MeromorphicAt.eventually_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero`). For a function
+holomorphic on the punctured disc of radius `r` this file states the criterion on every circle of
+radius `0 < ρ < r`, for values in a complex Banach space, and with meromorphy as a part of the
+conclusion instead of a hypothesis.
 
 ## Main statements
 
@@ -70,20 +78,23 @@ disc of radius `r` about `a`, with values in a complex Banach space, and let `0 
 is meromorphic at `a` of order at least `k` if and only if its circle Laurent coefficients of degree
 less than `k` on the circle of radius `ρ` about `a` vanish.
 
-For `k = 0` this is Tau Ceti's criterion for a removable singularity,
-`TauCeti.HasLaurentSeriesOnAnnulus.exists_analyticAt_eventuallyEq_iff`. The general case applies it
-to `(z - a) ^ (-k) • f z`, whose coefficient of degree `n` is that of `f` of degree `n + k`. -/
+This is a version of Tau Ceti's
+`MeromorphicAt.eventually_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero`, which assumes that
+`f` is meromorphic and complex-valued, and holds for all sufficiently small `ρ`. For `k = 0` it is
+Tau Ceti's criterion for a removable singularity,
+`TauCeti.HasLaurentSeriesOnAnnulus.exists_analyticAt_eventuallyEq_iff`. -/
 theorem DifferentiableOn.meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E}
     (hf : DifferentiableOn ℂ f (eball a r \ {a})) (hρ : 0 < ρ)
     (hρr : ENNReal.ofReal ρ < r) (k : ℤ) :
     MeromorphicAt f a ∧ (k : WithTop ℤ) ≤ meromorphicOrderAt f a ↔
       ∀ n < k, circleLaurentCoeff f a ρ n = 0 := by
-  -- Both sides say that `(z - a) ^ (-k) • f z` extends analytically across `a`.
+  -- Both sides say that `(z - a) ^ (-k) • f z` extends analytically across `a`: its coefficient of
+  -- degree `n` is that of `f` of degree `n + k`, so this is Tau Ceti's criterion for a removable
+  -- singularity.
   have hg : DifferentiableOn ℂ (fun z ↦ (z - a) ^ (-k) • f z) (eball a r \ closedBall a 0) := by
     rw [closedBall_zero]
-    have hsub : DifferentiableOn ℂ (fun z ↦ z - a) (eball a r \ {a}) := by fun_prop
-    exact (hsub.zpow (Or.inl fun z hz ↦ sub_ne_zero.2 hz.2)).smul hf
+    exact hf.sub_zpow_smul (fun ha ↦ ha.2 rfl) _
   have hext := (hg.hasLaurentSeriesOnAnnulus le_rfl hρ hρr).exists_analyticAt_eventuallyEq_iff
   simp only [circleLaurentCoeff_sub_zpow_smul_apply] at hext
   have hiff (g : ℂ → E) : f =ᶠ[𝓝[≠] a] (fun z ↦ (z - a) ^ k • g z) ↔

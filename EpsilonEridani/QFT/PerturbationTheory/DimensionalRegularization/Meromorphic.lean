@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
-public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.Basic
 public import Mathlib.Analysis.Complex.Basic
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions

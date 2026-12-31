@@ -86,11 +86,10 @@ theorem hasFDerivAt_circleIntegral_smul_of_contDiffOn {g : ℂ → ℂ} {x₀ : 
     (hg : ContinuousOn g (sphere c |R|)) (hf : ContDiffOn ℝ 1 f.uncurry (u ×ˢ sphere c |R|)) :
     HasFDerivAt (fun x ↦ ∮ z in C(c, R), g z • f x z)
       (∮ z in C(c, R), g z • fderiv ℝ (fun x ↦ f x z) x₀) x₀ := by
-  have hf' : ContDiffOn ℝ (0 + 1) f.uncurry (interior u ×ˢ sphere c |R|) := by
-    simpa only [zero_add] using hf.mono (prod_mono_left interior_subset)
+  have hf' := hf.mono (prod_mono_left interior_subset)
   exact hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv (interior_mem_nhds.2 hu) hg
-    hf'.continuousOn (fun z hz ↦ (hf'.uncurry_right hz).differentiableOn (by simp))
-    (hf'.fderiv_left isOpen_interior).continuousOn
+    hf'.continuousOn (fun _ hz ↦ hf'.differentiableOn_uncurry_right hz)
+    (hf'.continuousOn_fderiv_uncurry isOpen_interior)
 
 end EpsilonEridani
 

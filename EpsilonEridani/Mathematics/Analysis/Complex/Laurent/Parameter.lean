@@ -12,13 +12,15 @@ import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricCircleIntegralExte
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Complex.Parameter.Deriv
+import EpsilonEridani.Mathematics.Topology.MetricSpace.EBallExtensions
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
-import TauCeti.Topology.MetricSpace.EBall
 
 /-!
 # Laurent coefficients of a family of functions
 
-Let `F : E → ℂ → G` be a family of functions depending on a parameter in a real normed space.
+Let `F : E → ℂ → G` be a family of functions depending on a parameter in a normed space, real for
+the statements on smoothness, and real or complex for those on the derivative of a coefficient on a
+circle.
 
 **Coefficients on a circle.** Let `ρ > 0`. The circle Laurent coefficients
 `TauCeti.circleLaurentCoeff (F q) a ρ n` depend only on the values of `F q` on the circle of radius
@@ -84,13 +86,16 @@ and `ρ > 0`. Suppose that `(q, z) ↦ F q z` is continuous on `U × C(a, ρ)`, 
 differentiable on `U` for every `z` on the circle, with a derivative that is continuous on
 `U × C(a, ρ)`. Then the derivative at `p` of a circle Laurent coefficient of `F q` is the circle
 Laurent coefficient of the derivative of `F` in the parameter. -/
-theorem hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (hU : U ∈ 𝓝 p) (hρ : 0 < ρ)
+theorem hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv {𝕜 E G : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] {F : E → ℂ → G} {U : Set E} {p : E}
+    (hU : U ∈ 𝓝 p) (hρ : 0 < ρ)
     (hF : ContinuousOn F.uncurry (U ×ˢ sphere a ρ))
-    (hd : ∀ z ∈ sphere a ρ, DifferentiableOn ℝ (fun q ↦ F q z) U)
-    (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv ℝ (fun q ↦ F q x.2) x.1) (U ×ˢ sphere a ρ))
+    (hd : ∀ z ∈ sphere a ρ, DifferentiableOn 𝕜 (fun q ↦ F q z) U)
+    (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv 𝕜 (fun q ↦ F q x.2) x.1) (U ×ˢ sphere a ρ))
     (n : ℤ) :
     HasFDerivAt (fun q ↦ circleLaurentCoeff (F q) a ρ n)
-      (circleLaurentCoeff (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) a ρ n) p := by
+      (circleLaurentCoeff (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p) a ρ n) p := by
   have hker : ContinuousOn (fun z ↦ (z - a) ^ (-n - 1)) (sphere a ρ) :=
     (continuousOn_id.sub continuousOn_const).zpow₀ _ fun z hz ↦
       .inl (sub_ne_zero.2 (ne_of_mem_sphere hz hρ.ne'))
@@ -102,14 +107,17 @@ theorem hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (hU : U ∈ 𝓝 p
 /-- Under the hypotheses of `hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv`, the derivative
 at `p` in the direction `v` of a circle Laurent coefficient of `F q` is the circle Laurent
 coefficient of the derivative of `F` in the direction `v`. -/
-theorem fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv (hU : U ∈ 𝓝 p) (hρ : 0 < ρ)
+theorem fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv {𝕜 E G : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] {F : E → ℂ → G} {U : Set E} {p : E}
+    (hU : U ∈ 𝓝 p) (hρ : 0 < ρ)
     (hF : ContinuousOn F.uncurry (U ×ˢ sphere a ρ))
-    (hd : ∀ z ∈ sphere a ρ, DifferentiableOn ℝ (fun q ↦ F q z) U)
-    (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv ℝ (fun q ↦ F q x.2) x.1) (U ×ˢ sphere a ρ))
+    (hd : ∀ z ∈ sphere a ρ, DifferentiableOn 𝕜 (fun q ↦ F q z) U)
+    (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv 𝕜 (fun q ↦ F q x.2) x.1) (U ×ˢ sphere a ρ))
     (n : ℤ) (v : E) :
-    fderiv ℝ (fun q ↦ circleLaurentCoeff (F q) a ρ n) p v =
-      circleLaurentCoeff (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a ρ n := by
-  have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere a ρ) :=
+    fderiv 𝕜 (fun q ↦ circleLaurentCoeff (F q) a ρ n) p v =
+      circleLaurentCoeff (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p v) a ρ n := by
+  have hcont : ContinuousOn (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p) (sphere a ρ) :=
     hF'.comp (by fun_prop : Continuous fun z : ℂ ↦ (p, z)).continuousOn
       fun z hz ↦ ⟨mem_of_mem_nhds hU, hz⟩
   rw [(hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv hU hρ hF hd hF' n).fderiv,
@@ -135,12 +143,9 @@ theorem ContDiffOn.parametric_coeff_laurentSeries {m : ℕ∞}
     (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) (eball a r \ {a})) (hU : IsOpen U) (hr : 0 < r)
     (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) (n : ℤ) :
     ContDiffOn ℝ m (fun q ↦ (laurentSeries a (φ q)).coeff n) U := by
-  obtain ⟨ρ, hρ, hρr⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
-  have hρ0 : 0 < ρ := ENNReal.ofReal_pos.1 hρr.1
-  have hsphere : sphere a ρ ⊆ eball a r \ {a} := by
-    simpa only [closedBall_zero] using sphere_subset_eball_sdiff_closedBall (c := a) hρ0 hρr.2
-  exact ((hF.mono (prod_mono_right hsphere)).parametric_circleLaurentCoeff hU hρ0 n).congr
-    fun q hq ↦ coeff_laurentSeries_eq_circleLaurentCoeff (hφ q hq) (hol q hq) hρ0 hρr.2 n
+  obtain ⟨ρ, hρ, hρr, hsphere⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
+  exact ((hF.mono (prod_mono_right hsphere)).parametric_circleLaurentCoeff hU hρ n).congr
+    fun q hq ↦ coeff_laurentSeries_eq_circleLaurentCoeff (hφ q hq) (hol q hq) hρ hρr n
 
 /-- **Laurent coefficients commute with differentiation in a parameter.** Let `U` be a neighbourhood
 of `p` and `r > 0`, and let `F q` represent the germ `φ q` for `q ∈ U`. Suppose that `F` is jointly
@@ -154,17 +159,12 @@ theorem ContDiffOn.fderiv_coeff_laurentSeries_apply
     (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) {v : E}
     (hψ : (ψ : Germ (𝓝[≠] a) ℂ) = fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) (n : ℤ) :
     fderiv ℝ (fun q ↦ (laurentSeries a (φ q)).coeff n) p v = (laurentSeries a ψ).coeff n := by
-  obtain ⟨ρ, hρ, hρr⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
-  have hρ0 : 0 < ρ := ENNReal.ofReal_pos.1 hρr.1
-  have hsphere : sphere a ρ ⊆ eball a r \ {a} := by
-    simpa only [closedBall_zero] using sphere_subset_eball_sdiff_closedBall (c := a) hρ0 hρr.2
+  obtain ⟨ρ, hρ, hρr, hsphere⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   -- The hypotheses of differentiation under the integral sign, on the interior of `U`.
   have hV : interior U ∈ 𝓝 p := interior_mem_nhds.2 hU
-  have hF1 : ContDiffOn ℝ (0 + 1) F.uncurry (interior U ×ˢ (eball a r \ {a})) := by
-    simpa only [zero_add] using hF.mono (prod_mono_left interior_subset)
-  have hd (z : ℂ) (hz : z ∈ eball a r \ {a}) : DifferentiableOn ℝ (fun q ↦ F q z) (interior U) :=
-    (hF1.uncurry_right hz).differentiableOn (by simp)
-  have hF' := (hF1.fderiv_left isOpen_interior).continuousOn
+  have hF1 := hF.mono (prod_mono_left interior_subset)
+  have hd (z : ℂ) (hz : z ∈ eball a r \ {a}) := hF1.differentiableOn_uncurry_right hz
+  have hF' := hF1.continuousOn_fderiv_uncurry isOpen_interior
   have hderiv : DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) (eball a r \ {a}) :=
     (ContinuousLinearMap.apply ℝ ℂ v).comp_differentiableOn_of_map_smul
       (fun c L ↦ smul_apply L c v)
@@ -173,11 +173,11 @@ theorem ContDiffOn.fderiv_coeff_laurentSeries_apply
   have hcoeff : (fun q ↦ (laurentSeries a (φ q)).coeff n) =ᶠ[𝓝 p]
       fun q ↦ circleLaurentCoeff (F q) a ρ n := by
     filter_upwards [hU] with q hq
-    exact coeff_laurentSeries_eq_circleLaurentCoeff (hφ q hq) (hol q hq) hρ0 hρr.2 n
-  rw [hcoeff.fderiv_eq, fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv hV hρ0
+    exact coeff_laurentSeries_eq_circleLaurentCoeff (hφ q hq) (hol q hq) hρ hρr n
+  rw [hcoeff.fderiv_eq, fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv hV hρ
       (hF1.continuousOn.mono (prod_mono_right hsphere)) (fun z hz ↦ hd z (hsphere hz))
       (hF'.mono (prod_mono_right hsphere)),
-    coeff_laurentSeries_eq_circleLaurentCoeff hψ hderiv hρ0 hρr.2]
+    coeff_laurentSeries_eq_circleLaurentCoeff hψ hderiv hρ hρr]
 
 /-- Under the hypotheses of `ContDiffOn.parametric_coeff_laurentSeries` (`U` open, `r > 0`), the
 coefficients of the pole part of the Laurent expansion of `φ q` are `C^m` functions of `q ∈ U`. -/

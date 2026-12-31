@@ -15,9 +15,9 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 # The parameter derivative of a family of holomorphic functions
 
 Let `F : E → ℂ → G` be a family of functions of a complex variable `z`, with values in a complex
-Banach space and depending on a parameter `p` in a real normed space. If `F` and its derivative in
-`p` are jointly continuous and each `F p` is holomorphic, then the derivative in `p` is again
-holomorphic in `z`.
+Banach space and depending on a parameter `p` in a real or complex normed space. If `F` and its
+derivative in `p` are jointly continuous and each `F p` is holomorphic, then the derivative in `p`
+is again holomorphic in `z`.
 
 Tau Ceti proves this for a complex variable in any normed space when the family is jointly `C²`
 (`TauCeti.differentiableAt_fderiv_slice`), from the symmetry of mixed second derivatives. In one
@@ -44,24 +44,25 @@ complex Banach space, `U` a neighbourhood of `p` and `D` an open set. Suppose th
 is continuous on `U × D`, that `q ↦ F q z` is differentiable on `U` for every `z ∈ D`, with a
 derivative that is continuous on `U × D`, and that `F q` is holomorphic on `D` for every `q ∈ U`.
 Then the derivative of `F` in the parameter at `p` is holomorphic in `z` on `D`. -/
-theorem differentiableOn_fderiv_of_continuousOn_fderiv {E G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G] {F : E → ℂ → G}
-    {U : Set E} {D : Set ℂ} {p : E} (hU : U ∈ 𝓝 p) (hD : IsOpen D)
-    (hF : ContinuousOn F.uncurry (U ×ˢ D)) (hd : ∀ z ∈ D, DifferentiableOn ℝ (fun q ↦ F q z) U)
-    (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv ℝ (fun q ↦ F q x.2) x.1) (U ×ˢ D))
+theorem differentiableOn_fderiv_of_continuousOn_fderiv {𝕜 E G : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] [CompleteSpace G] {F : E → ℂ → G} {U : Set E}
+    {D : Set ℂ} {p : E} (hU : U ∈ 𝓝 p) (hD : IsOpen D)
+    (hF : ContinuousOn F.uncurry (U ×ˢ D)) (hd : ∀ z ∈ D, DifferentiableOn 𝕜 (fun q ↦ F q z) U)
+    (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv 𝕜 (fun q ↦ F q x.2) x.1) (U ×ˢ D))
     (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) D) :
-    DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) D := by
+    DifferentiableOn ℂ (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p) D := by
   intro z₀ hz₀
   obtain ⟨s, hs, hsD⟩ := nhds_basis_closedBall.mem_iff.1 (hD.mem_nhds hz₀)
   lift s to NNReal using hs.le
   have hsphere : sphere z₀ s ⊆ D := sphere_subset_closedBall.trans hsD
-  have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere z₀ s) :=
+  have hcont : ContinuousOn (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p) (sphere z₀ s) :=
     hF'.comp (by fun_prop : Continuous fun z : ℂ ↦ (p, z)).continuousOn
       fun z hz ↦ ⟨mem_of_mem_nhds hU, hsphere hz⟩
   -- Near `z₀` the parameter derivative is the Cauchy integral of its values on a circle:
   -- differentiate Cauchy's formula for `F q` under the integral sign.
-  have hcauchy : ∀ z ∈ ball z₀ (s : ℝ), fderiv ℝ (fun q ↦ F q z) p =
-      (2 * Real.pi * I : ℂ)⁻¹ • ∮ w in C(z₀, s), (w - z)⁻¹ • fderiv ℝ (fun q ↦ F q w) p := by
+  have hcauchy : ∀ z ∈ ball z₀ (s : ℝ), fderiv 𝕜 (fun q ↦ F q z) p =
+      (2 * Real.pi * I : ℂ)⁻¹ • ∮ w in C(z₀, s), (w - z)⁻¹ • fderiv 𝕜 (fun q ↦ F q w) p := by
     intro z hz
     have hne : ∀ w ∈ sphere z₀ (s : ℝ), w - z ≠ 0 := fun w hw h ↦
       (mem_ball.1 hz).ne (sub_eq_zero.1 h ▸ mem_sphere.1 hw)

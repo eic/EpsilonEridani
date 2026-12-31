@@ -27,6 +27,12 @@ is a family of germs defined for all `p`.
   `meromorphicGermOf f a`.
 * `EpsilonEridani.meromorphicGermOf_eq_iff`: if `f` is meromorphic at `a`, then
   `meromorphicGermOf f a` is the only germ that `f` represents.
+* `EpsilonEridani.meromorphicGermOf_congr`: the germ depends only on the values of `f` near `a`, off
+  `a`.
+* `EpsilonEridani.meromorphicGermOf_add`, `EpsilonEridani.meromorphicGermOf_mul`,
+  `EpsilonEridani.meromorphicGermOf_smul`, `EpsilonEridani.meromorphicGermOf_sum` and
+  `EpsilonEridani.meromorphicGermOf_prod`: for functions meromorphic at `a`, the germ is compatible
+  with the algebraic operations.
 * `MeromorphicAt.exists_analyticAt_sub_eval_principalPart_inv_sub`: a function meromorphic at `a`
   minus its principal part agrees near `a`, off `a`, with a function analytic at `a`.
 -/
@@ -36,7 +42,7 @@ public section
 open Filter Polynomial TauCeti Topology
 open TauCeti.meromorphicGerms (principalPart)
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f : 𝕜 → 𝕜} {a : 𝕜}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜} {a : 𝕜}
 
 namespace EpsilonEridani
 
@@ -67,6 +73,82 @@ it. -/
 theorem meromorphicGermOf_eq_iff (hf : MeromorphicAt f a) {φ : meromorphicGerms 𝕜 a} :
     meromorphicGermOf f a = φ ↔ (φ : Germ (𝓝[≠] a) 𝕜) = f := by
   rw [← SetLike.coe_eq_coe, coe_meromorphicGermOf hf, eq_comm]
+
+/-- Functions that agree on a punctured neighbourhood of `a` have the same germ. -/
+theorem meromorphicGermOf_congr (h : f =ᶠ[𝓝[≠] a] g) :
+    meromorphicGermOf f a = meromorphicGermOf g a := by
+  by_cases hf : MeromorphicAt f a
+  · rw [meromorphicGermOf_eq_iff hf, coe_meromorphicGermOf (hf.congr h), Germ.coe_eq]
+    exact h.symm
+  · rw [meromorphicGermOf_of_not_meromorphicAt hf,
+      meromorphicGermOf_of_not_meromorphicAt fun hg ↦ hf (hg.congr h.symm)]
+
+/-- The germ of a constant function is the constant; in particular the germs of `0` and `1` are `0`
+and `1`. -/
+@[simp]
+theorem meromorphicGermOf_const (c : 𝕜) :
+    meromorphicGermOf (fun _ ↦ c) a = algebraMap 𝕜 (meromorphicGerms 𝕜 a) c := by
+  rw [meromorphicGermOf_eq_mk (.const c a), meromorphicGerms.mk_const]
+
+/-- The germ of a sum of functions meromorphic at `a` is the sum of the germs. -/
+@[simp]
+theorem meromorphicGermOf_add (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
+    meromorphicGermOf (fun z ↦ f z + g z) a = meromorphicGermOf f a + meromorphicGermOf g a := by
+  rw [meromorphicGermOf_eq_iff (hf.fun_add hg), Subring.coe_add, coe_meromorphicGermOf hf,
+    coe_meromorphicGermOf hg]
+  exact (Germ.coe_add f g).symm
+
+/-- The germ of a product of functions meromorphic at `a` is the product of the germs. -/
+@[simp]
+theorem meromorphicGermOf_mul (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
+    meromorphicGermOf (fun z ↦ f z * g z) a = meromorphicGermOf f a * meromorphicGermOf g a := by
+  rw [meromorphicGermOf_eq_iff (hf.fun_mul hg), Subring.coe_mul, coe_meromorphicGermOf hf,
+    coe_meromorphicGermOf hg]
+  exact (Germ.coe_mul f g).symm
+
+/-- The germ of a constant multiple of a function meromorphic at `a` is the multiple of the germ. -/
+theorem meromorphicGermOf_smul (c : 𝕜) (hf : MeromorphicAt f a) :
+    meromorphicGermOf (fun z ↦ c • f z) a = c • meromorphicGermOf f a := by
+  simp only [smul_eq_mul, meromorphicGermOf_mul (.const c a) hf, meromorphicGermOf_const,
+    Algebra.smul_def]
+
+/-- The germ of the negative of a function meromorphic at `a` is the negative of the germ. -/
+@[simp]
+theorem meromorphicGermOf_neg (hf : MeromorphicAt f a) :
+    meromorphicGermOf (fun z ↦ -f z) a = -meromorphicGermOf f a := by
+  simpa only [neg_smul, one_smul] using meromorphicGermOf_smul (-1) hf
+
+/-- The germ of a difference of functions meromorphic at `a` is the difference of the germs. -/
+@[simp]
+theorem meromorphicGermOf_sub (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
+    meromorphicGermOf (fun z ↦ f z - g z) a = meromorphicGermOf f a - meromorphicGermOf g a := by
+  simp only [sub_eq_add_neg, meromorphicGermOf_add hf hg.fun_neg, meromorphicGermOf_neg hg]
+
+/-- The germ of a finite sum of functions meromorphic at `a` is the sum of the germs. -/
+@[simp]
+theorem meromorphicGermOf_sum {ι : Type*} {s : Finset ι} {f : ι → 𝕜 → 𝕜}
+    (hf : ∀ i ∈ s, MeromorphicAt (f i) a) :
+    meromorphicGermOf (fun z ↦ ∑ i ∈ s, f i z) a = ∑ i ∈ s, meromorphicGermOf (f i) a := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, MeromorphicAt (f j) a := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+    simp only [Finset.sum_insert hi, ← ih hs]
+    exact meromorphicGermOf_add (hf i (Finset.mem_insert_self i s)) (.fun_sum hs)
+
+/-- The germ of a finite product of functions meromorphic at `a` is the product of the germs. -/
+@[simp]
+theorem meromorphicGermOf_prod {ι : Type*} {s : Finset ι} {f : ι → 𝕜 → 𝕜}
+    (hf : ∀ i ∈ s, MeromorphicAt (f i) a) :
+    meromorphicGermOf (fun z ↦ ∏ i ∈ s, f i z) a = ∏ i ∈ s, meromorphicGermOf (f i) a := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, MeromorphicAt (f j) a := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+    simp only [Finset.prod_insert hi, ← ih hs]
+    exact meromorphicGermOf_mul (hf i (Finset.mem_insert_self i s)) (.fun_prod hs)
 
 end EpsilonEridani
 

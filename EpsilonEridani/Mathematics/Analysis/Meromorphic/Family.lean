@@ -8,11 +8,12 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.Parameter
 public import EpsilonEridani.Mathematics.Analysis.Meromorphic.Germ
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
+import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.ZPowExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Complex.Parameter.Deriv
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
+import EpsilonEridani.Mathematics.Topology.MetricSpace.EBallExtensions
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.Topology.MetricSpace.EBall
 
 /-!
 # Smooth families of meromorphic functions, and differentiation of the pole part
@@ -47,11 +48,10 @@ the principal part of this germ, as a polynomial in `(z - a)⁻¹`, or the pole 
 expansion.
 
 The expansion and the principal part are Tau Ceti's: `TauCeti.meromorphicGerms.laurentSeries` is the
-Laurent expansion of a germ and `TauCeti.meromorphicGerms.principalPart` its principal part. The
-proofs use Tau Ceti's bound on the degree of the principal part by the order of the pole
-(`TauCeti.meromorphicGerms.natDegree_principalPart_mk_le`), and its characterisation of the
-principal part by an analytic remainder (`TauCeti.meromorphicGerms.principalPart_eq_iff`,
-`TauCeti.meromorphicGerms.exists_analyticAt_coe_sub_evalInvSub_principalPart`). The smoothness and
+Laurent expansion of a germ and `TauCeti.meromorphicGerms.principalPart` its principal part, whose
+degree is bounded by the order of the pole
+(`TauCeti.meromorphicGerms.natDegree_principalPart_mk_le`) and which leaves an analytic remainder
+(`TauCeti.meromorphicGerms.exists_analyticAt_coe_sub_evalInvSub_principalPart`). The smoothness and
 the derivatives of single coefficients, which need no common bound `k`, are in
 `EpsilonEridani.Mathematics.Analysis.Complex.Laurent.Parameter`.
 
@@ -128,14 +128,11 @@ theorem isMeromorphicFamilyOn_zpow_smul [CompleteSpace G] {m : WithTop ℕ∞} {
     (hr : 0 < r) (hH : ContDiffOn ℝ m H.uncurry (U ×ˢ (eball a r \ {a})))
     (hol : ∀ p ∈ U, DifferentiableOn ℂ (H p) (eball a r)) (k : ℤ) :
     IsMeromorphicFamilyOn m (fun p z ↦ (z - a) ^ k • H p z) a r k U := by
-  have hpow : DifferentiableOn ℂ (fun z : ℂ ↦ (z - a) ^ k) (eball a r \ {a}) := by
-    have hsub : DifferentiableOn ℂ (fun z ↦ z - a) (eball a r \ {a}) := by fun_prop
-    exact hsub.zpow (Or.inl fun z hz ↦ sub_ne_zero.2 hz.2)
   have hmer (p : E) (hp : p ∈ U) :=
     (meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt (k := k)).2
       ⟨H p, (hol p hp).analyticAt (eball_mem_nhds a hr), .rfl⟩
   exact ⟨hH.sub_zpow_smul (fun x hx ↦ hx.2.2) k,
-    fun p hp ↦ hpow.smul ((hol p hp).mono sdiff_subset),
+    fun p hp ↦ ((hol p hp).mono sdiff_subset).sub_zpow_smul (fun ha ↦ ha.2 rfl) k,
     fun p hp ↦ (hmer p hp).1, fun p hp ↦ (hmer p hp).2⟩
 
 /-- A `C^m` function of the parameter alone is a family, with no pole. -/
@@ -272,27 +269,22 @@ meromorphic at `a`. -/
 theorem fderiv [CompleteSpace G] {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn (m + 1) F a r k U)
     (hU : IsOpen U) (hr : 0 < r) :
     IsMeromorphicFamilyOn m (fun p z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p) a r k U := by
-  have h1 : ContDiffOn ℝ (0 + 1) F.uncurry (U ×ˢ (eball a r \ {a})) :=
-    h.contDiffOn.of_le (add_le_add_left zero_le 1)
-  have hd (z : ℂ) (hz : z ∈ eball a r \ {a}) : DifferentiableOn ℝ (fun q ↦ F q z) U :=
-    (h1.uncurry_right hz).differentiableOn (by simp)
-  have h' := (h1.fderiv_left hU).continuousOn
+  have h1 : ContDiffOn ℝ 1 F.uncurry (U ×ˢ (eball a r \ {a})) := h.contDiffOn.of_le le_add_self
+  have hd (z : ℂ) (hz : z ∈ eball a r \ {a}) := h1.differentiableOn_uncurry_right hz
+  have h' := h1.continuousOn_fderiv_uncurry hU
   have hol (p : E) (hp : p ∈ U) := differentiableOn_fderiv_of_continuousOn_fderiv
     (hU.mem_nhds hp) (isOpen_eball.sdiff isClosed_singleton) h1.continuousOn hd h'
       h.differentiableOn
-  obtain ⟨ρ, hρ, hρr⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
-  have hρ0 : 0 < ρ := ENNReal.ofReal_pos.1 hρr.1
-  have hsphere : sphere a ρ ⊆ eball a r \ {a} := by
-    simpa only [closedBall_zero] using sphere_subset_eball_sdiff_closedBall (c := a) hρ0 hρr.2
+  obtain ⟨ρ, hρ, hρr, hsphere⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   have hmer (p : E) (hp : p ∈ U) :=
-    ((hol p hp).meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero hρ0
-      hρr.2 k).2 fun n hn ↦ by
+    ((hol p hp).meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero hρ
+      hρr k).2 fun n hn ↦ by
       have hzero : (fun q ↦ circleLaurentCoeff (F q) a ρ n) =ᶠ[𝓝 p] fun _ ↦ 0 := by
         filter_upwards [hU.mem_nhds hp] with q hq
         exact ((h.differentiableOn q hq
-          ).meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero hρ0 hρr.2 k).1
+          ).meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero hρ hρr k).1
             ⟨h.meromorphicAt q hq, h.le_meromorphicOrderAt q hq⟩ n hn
-      rw [← (hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (hU.mem_nhds hp) hρ0
+      rw [← (hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (hU.mem_nhds hp) hρ
         (h1.continuousOn.mono (prod_mono_right hsphere)) (fun z hz ↦ hd z (hsphere hz))
         (h'.mono (prod_mono_right hsphere)) n).fderiv, hzero.fderiv_eq, fderiv_const_apply]
   exact ⟨h.contDiffOn.fderiv_left hU, hol, fun p hp ↦ (hmer p hp).1, fun p hp ↦ (hmer p hp).2⟩
