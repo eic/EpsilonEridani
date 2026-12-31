@@ -38,8 +38,8 @@ finite cutoff `Λ` of its legs, because of its rung. The statements are therefor
   does not satisfy this, and needs a regulator before the limit is taken.
 
 None of these is a positivity assumption, and the limit is not asserted to exist. The model of
-`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel` satisfies all three, with a staple
-that differs from the identity in the limit when its parameter `q` is non-zero.
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel.Basic` satisfies all three, with a
+staple that differs from the identity in the limit when its parameter `q` is non-zero.
 
 ## Main definitions
 

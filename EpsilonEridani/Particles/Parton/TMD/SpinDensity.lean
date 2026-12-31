@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel.Basic
 public import EpsilonEridani.Particles.Parton.TMD.Positivity
 public import EpsilonEridani.Particles.Parton.TMD.TimeReversal
 import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
@@ -50,7 +50,7 @@ It makes no statement about distributions defined with a rapidity regulator, a s
 renormalization, which need not preserve positivity.
 
 The hypotheses hold for the spectator model of
-`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel`, whose staple does not become
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel.Basic`, whose staple does not become
 trivial in the limit when the model parameter `q` is non-zero, and
 `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel` shows that at a given
 `(x, k_T)` the model takes every set of values with a positive-semidefinite matrix. Non-zero T-odd
