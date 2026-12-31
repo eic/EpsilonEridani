@@ -84,12 +84,6 @@ variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
 
 /-! ### The pair of partons -/
 
-private theorem loSplittingFunction_mul_nonneg {b a : Species Flavor} (k : Species Flavor) {z r : ℝ}
-    (h : 0 ≤ loUnregularizedKernelMatrix c b a z * r) : 0 ≤ loSplittingFunction c b a k z * r := by
-  by_cases hs : IsCollinearSplitting a b k
-  · rwa [loSplittingFunction_of_isCollinearSplitting c hs]
-  · rw [loSplittingFunction_of_not_isCollinearSplitting c hs, zero_mul]
-
 variable [Fintype Flavor]
 
 /-- The density `G_ik(x, w) = ∑_j R_{j → ik}(x / (x + w)) f_j(x + w) / (x + w)` of pairs of a parton
@@ -150,21 +144,21 @@ theorem integrableOn_mul_splittingPairDensity {f : Species Flavor → ℝ → �
   refine IntegrableOn.mono_set (t := Icc 0 1) ?_ (Icc_subset_Icc_left hx.le)
   rw [← intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one]
   simpa only [← Finset.sum_fn] using IntervalIntegrable.sum Finset.univ fun j _ =>
-    intervalIntegrable_loSplittingFunction_mul_mellinTestFunction c i j k hx (hf j)
+    intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul c i j k hx (hf j)
 
 /-- **The momentum of the emitted partons is fixed by the evolution kernels**: at `0 < x ≤ 1`, when
-the integral of `[1 / (1 - z)]₊` in the convolution with each density converges at `x`,
+for `x < 1` the integral of `[1 / (1 - z)]₊` in the convolution with each density converges,
 `∑_k ∫₀^{1-x} w G_ik(x, w) dw = (1 - x) ∑_j (P_ij ⊗ f_j)(x) - ∑_j (P_ij ⊗ (1 - y) f_j)(x)`. The left
 side contains the unregularised splitting functions and the right side the regularised kernels. -/
 theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ}
     (i : Species Flavor) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
-    (hf : ∀ j, IntervalIntegrable
+    (hf : ∀ j, x < 1 → IntervalIntegrable
       (fun z => (1 - z)⁻¹ * (mellinTestFunction (f j) x z - f j x)) volume 0 1) :
     splittingMomentum c f i x =
       (1 - x) * dglapGenerator (loKernelMatrix c) f i x -
         dglapGenerator (loKernelMatrix c) (fun j y => (1 - y) * f j y) i x := by
   have hint (j k : Species Flavor) :=
-    intervalIntegrable_loSplittingFunction_mul_mellinTestFunction c i j k hx.1
+    intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul c i j k hx.1
       (intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 (hf j))
   have h1 (k : Species Flavor) : ∫ w in 0..1 - x, w * splittingPairDensity c f i k x w =
       ∑ j, ∫ z in (0 : ℝ)..1, loSplittingFunction c i j k z *
@@ -256,16 +250,35 @@ theorem fractureSource_apply (f : PDF.Pdf (Species Flavor)) (D : Frag Hadron (Sp
         (fun z => D h k z Q2) ζ :=
   (rfl)
 
+/-- The source respects the support of the fracture functions: it vanishes for `ζ > 1 - x`, when the
+densities vanish above `1`. -/
+theorem fractureSource_eq_zero_of_one_sub_lt {f : PDF.Pdf (Species Flavor)}
+    (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
+    (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hxζ : 1 - x < ζ) :
+    fractureSource c f D h i x ζ Q2 = 0 := by
+  rw [fractureSource_apply]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  by_cases hζ : ζ ∈ Ioc (0 : ℝ) 1
+  · rw [mellinConv_apply_of_mem _ _ hζ]
+    refine setIntegral_eq_zero_of_forall_eq_zero fun w hw => ?_
+    rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf i k (hxζ.trans_le hw.1), zero_mul,
+      zero_div]
+  · exact mellinConv_apply_eq_zero_of_notMem _ _ hζ
+
 /-- **The source over the momentum of the emitted parton.** The emitted parton `k` carries
 `ζ ≤ w ≤ 1 - x` and the hadron the fraction `ζ / w` of it:
-`S_h^i(x, ζ) = ∑_k ∫_ζ^{1-x} (dw / w) G_ik(x, w) D_h^k(ζ / w)`, for `x, ζ > 0` and `x + ζ ≤ 1`, when
-the densities vanish above `1`. -/
+`S_h^i(x, ζ) = ∑_k ∫_ζ^{1-x} (dw / w) G_ik(x, w) D_h^k(ζ / w)`, for `x, ζ > 0`, when the densities
+vanish above `1`. For `x + ζ > 1` both sides are zero. -/
 theorem fractureSource_eq_sum_setIntegral {f : PDF.Pdf (Species Flavor)}
     (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
-    (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ ≤ 1) :
+    (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) :
     fractureSource c f D h i x ζ Q2 =
       ∑ k, ∫ w in Icc ζ (1 - x), splittingPairDensity c (fun j y => f j y Q2) i k x w *
         D h k (ζ / w) Q2 / w := by
+  rcases lt_or_ge 1 (x + ζ) with hxζ | hxζ
+  · rw [fractureSource_eq_zero_of_one_sub_lt c D h i hf (by linarith),
+      Icc_eq_empty (by linarith)]
+    simp
   rw [fractureSource_apply]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [mellinConv_apply_of_mem _ _ ⟨hζ, by linarith⟩]
@@ -277,15 +290,15 @@ theorem fractureSource_eq_sum_setIntegral {f : PDF.Pdf (Species Flavor)}
 
 /-- **The source over the splitting variable**, the form of Trentadue and Veneziano. The parton `i`
 keeps the fraction `z` of the momentum `x / z` of its parent, the emitted parton carries
-`x (1 - z) / z`, and `z` runs from `x` to `x / (x + ζ)`. This holds for `x, ζ > 0` and `x + ζ ≤ 1`,
-when the densities vanish above `1`. -/
+`x (1 - z) / z`, and `z` runs from `x` to `x / (x + ζ)`. This holds for `x, ζ > 0`, when
+the densities vanish above `1`. -/
 theorem fractureSource_eq_sum_setIntegral_loSplittingFunction {f : PDF.Pdf (Species Flavor)}
     (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
-    (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ ≤ 1) :
+    (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) :
     fractureSource c f D h i x ζ Q2 =
       ∑ k, ∫ z in Icc x (x / (x + ζ)), (∑ j, loSplittingFunction c i j k z * f j (x / z) Q2) / z *
         (D h k (ζ / (x * (1 - z) / z)) Q2 / (x * (1 - z) / z)) := by
-  rw [fractureSource_eq_sum_setIntegral c D h i hf hx hζ hxζ]
+  rw [fractureSource_eq_sum_setIntegral c D h i hf hx hζ]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [setIntegral_Icc_eq_setIntegral_comp_div_sub _ hx hζ.le]
   refine setIntegral_congr_fun measurableSet_Icc fun z hz => ?_
@@ -307,29 +320,6 @@ theorem fractureSource_nonneg {f : PDF.Pdf (Species Flavor)} {D : Frag Hadron (S
   exact Finset.sum_nonneg fun k _ => mellinConv_apply_nonneg (fun w hw =>
     splittingPairDensity_nonneg c k (add_nonneg hx hw.1.le) fun j => hf j w hw) (hD k) ζ
 
-/-- The source vanishes for `ζ ≤ 0`, whatever the densities. -/
-theorem fractureSource_eq_zero_of_nonpos (f : PDF.Pdf (Species Flavor))
-    (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) (x : ℝ) {ζ : ℝ}
-    (hζ : ζ ≤ 0) (Q2 : ℝ) : fractureSource c f D h i x ζ Q2 = 0 := by
-  rw [fractureSource_apply]
-  exact Finset.sum_eq_zero fun k _ =>
-    mellinConv_apply_eq_zero_of_notMem _ _ fun hmem => hζ.not_gt hmem.1
-
-/-- The source respects the support of the fracture functions: it vanishes for `ζ > 1 - x`, when the
-densities vanish above `1`. -/
-theorem fractureSource_eq_zero_of_one_sub_lt {f : PDF.Pdf (Species Flavor)}
-    (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
-    (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hxζ : 1 - x < ζ) :
-    fractureSource c f D h i x ζ Q2 = 0 := by
-  rw [fractureSource_apply]
-  refine Finset.sum_eq_zero fun k _ => ?_
-  by_cases hζ : ζ ∈ Ioc (0 : ℝ) 1
-  · rw [mellinConv_apply_of_mem _ _ hζ]
-    refine setIntegral_eq_zero_of_forall_eq_zero fun w hw => ?_
-    rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf i k (hxζ.trans_le hw.1), zero_mul,
-      zero_div]
-  · exact mellinConv_apply_eq_zero_of_notMem _ _ hζ
-
 private theorem mellinDisConvergent_splittingPairDensity {f : Species Flavor → ℝ → ℝ}
     (hf1 : ∀ j y, 1 < y → f j y = 0)
     (i k : Species Flavor) {x : ℝ} (hx : 0 < x)
@@ -342,14 +332,6 @@ private theorem mellinDisConvergent_splittingPairDensity {f : Species Flavor →
     by_contra! h
     exact hw.2 ⟨hw.1.1.le, h⟩), mul_zero]
 
-omit [DecidableEq Flavor] [Fintype Flavor] in
-/-- The momentum integral of the fragmentation function `D_h^k` converges as a Mellin integral. -/
-private theorem mellinDisConvergent_frag {D : Frag Hadron (Species Flavor)} {h : Hadron}
-    {k : Species Flavor} {Q2 : ℝ} (hD : IntegrableOn (fun z => z * D h k z Q2) (Icc 0 1)) :
-    MellinDisConvergent (fun z => D h k z Q2) ((1 : ℕ) + 1) :=
-  mellinDisConvergent_natCast_add_one_iff.2
-    (by simpa only [pow_one] using hD.mono_set Ioc_subset_Icc_self)
-
 /-- The momentum integrand of one summand of the source, from the emitted parton `k`. -/
 private theorem integrableOn_mul_mellinConv_splittingPairDensity {f : Species Flavor → ℝ → ℝ}
     {D : Frag Hadron (Species Flavor)} {h : Hadron} (i : Species Flavor) {k : Species Flavor}
@@ -360,7 +342,8 @@ private theorem integrableOn_mul_mellinConv_splittingPairDensity {f : Species Fl
       (fun z => D h k z Q2) ζ) (Ioc 0 1) := by
   simpa only [pow_one] using mellinDisConvergent_natCast_add_one_iff.1
     ((mellinDisConvergent_splittingPairDensity c hf1 i k hx hf).mellinConv
-      (mellinDisConvergent_frag hD))
+      (mellinDisConvergent_natCast_add_one_iff.2
+        (by simpa only [pow_one] using hD.mono_set Ioc_subset_Icc_self)))
 
 /-- The momentum integrand `ζ S_h^i(x, ζ)` of the source is integrable on `(0, 1]` at `0 < x`,
 when the densities vanish above `1`, the test function of each density at `x` is integrable, and
@@ -398,7 +381,8 @@ theorem integral_mul_fractureSource {f : PDF.Pdf (Species Flavor)}
     integrableOn_mul_mellinConv_splittingPairDensity c i hx.1 hf1 hf (hD k)]
   refine Finset.sum_congr rfl fun k _ => ?_
   have h1 := moment_mellinConv _ _ 1 (mellinDisConvergent_splittingPairDensity c hf1 i k hx.1 hf)
-    (mellinDisConvergent_frag (hD k))
+    (mellinDisConvergent_natCast_add_one_iff.2
+      (by simpa only [pow_one] using (hD k).mono_set Ioc_subset_Icc_self))
   simp only [pow_one] at h1
   rw [h1, hsupp fun w hw => by
     rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf1 i k hw.1, mul_zero]]

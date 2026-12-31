@@ -364,18 +364,37 @@ theorem convolve_pairing_congr_of_eqOn_Ico (P : KernelForm) {f g : ℝ → ℝ} 
   filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae (Measure.ae_ne volume x)]
     with z hz hzx using h hz.2 hzx
 
+/-- At `x = 1` the convolution with a kernel in normal form is multiplication by its value on the
+constant density one: on `(0, 1]` the test function of `f` at `x = 1` is supported at `z = 1`. -/
+theorem convolve_pairing_one (P : KernelForm) (f : ℝ → ℝ) :
+    CoefficientFunctional.convolve P.pairing f 1 =
+      f 1 * CoefficientFunctional.convolve P.pairing (fun _ => 1) 1 := by
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def,
+    ← P.pairing_apply_smul]
+  refine P.dependsOn_pairing fun z hz => ?_
+  rcases hz.2.lt_or_eq with h | rfl
+  · simp [Convolution.mellinTestFunction_of_lt _ h]
+  · simp
+
 /-- A kernel in normal form whose regular part is continuous on `(0, 1]` commutes with the integral
-of a family `gₐ` of densities at `0 < x ≤ 1`, when `gₐ x` is integrable in `a` and the integrand of
-`[1 / (1 - z)]₊` is integrable in `(a, z)`. The regular part needs no further hypothesis: the test
-functions vanish below `x`, and it is bounded on `[x, 1]`. -/
+of a family `gₐ` of densities at `0 < x ≤ 1`, when `gₐ x` is integrable in `a` and, for
+`x < 1`, the integrand of `[1 / (1 - z)]₊` is integrable in `(a, z)`. The regular part needs no
+further hypothesis: the test functions vanish below `x`, and it is bounded on `[x, 1]`. -/
 theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
     (P : KernelForm) (hP : ContinuousOn P.regular (Ioc 0 1)) {g : κ → ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
-    (h : Integrable (fun p : κ × ℝ =>
+    (h : x < 1 → Integrable (fun p : κ × ℝ =>
       (1 - p.2)⁻¹ * (Convolution.mellinTestFunction (g p.1) x p.2 - g p.1 x))
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     CoefficientFunctional.CommutesWithIntegral P.pairing ν
       fun a => Convolution.mellinTestFunction (g a) x := by
+  rcases hx.2.eq_or_lt with rfl | hx1
+  · have key (a : κ) := P.convolve_pairing_one (g a)
+    simp only [CoefficientFunctional.convolve_def] at key
+    refine ⟨by simpa only [key] using h1.mul_const _, ?_⟩
+    simp only [key, integral_mul_const, ← Convolution.mellinTestFunction_integral]
+    simpa only [CoefficientFunctional.convolve_def] using P.convolve_pairing_one _
+  replace h := h hx1
   simp only [← Convolution.mellinTestFunction_one _ hx.2] at h h1
   have hφ := integrable_of_integrable_plusOneMinus_integrand h1 h
   rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
@@ -401,18 +420,6 @@ theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Mea
       · simp [Convolution.mellinTestFunction_of_lt _ hzx]
   · rw [funext plusOneMinus_def]
     exact CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h
-
-/-- At `x = 1` the convolution with a kernel in normal form is multiplication by its value on the
-constant density one: on `(0, 1]` the test function of `f` at `x = 1` is supported at `z = 1`. -/
-theorem convolve_pairing_one (P : KernelForm) (f : ℝ → ℝ) :
-    CoefficientFunctional.convolve P.pairing f 1 =
-      f 1 * CoefficientFunctional.convolve P.pairing (fun _ => 1) 1 := by
-  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def,
-    ← P.pairing_apply_smul]
-  refine P.dependsOn_pairing fun z hz => ?_
-  rcases hz.2.lt_or_eq with h | rfl
-  · simp [Convolution.mellinTestFunction_of_lt _ h]
-  · simp
 
 /-- **The convolution with a kernel in normal form is linear in the density**, at `x ≤ 1`: it
 commutes with the combination `w ⬝ᵥ f` of a family of densities, provided that at `x < 1`, for

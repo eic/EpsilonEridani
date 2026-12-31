@@ -43,12 +43,13 @@ where `R_st` is the unregularised kernel and `x / z - x` is the momentum of the 
   `loUnregularizedKernelMatrix_gluon_quark`, `loUnregularizedKernelMatrix_gluon_gluon`: the four
   kernels, with their antiquark analogues and the vanishing entries.
 * `loUnregularizedKernelMatrix_nonneg`, `loSplittingFunction_nonneg`: non-negativity on
-  `0 < z < 1`. `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` and
+  `0 < z < 1`; `loSplittingFunction_mul_nonneg`: that of a product with the splitting function, from
+  the product with the kernel. `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` and
   `loUnregularizedKernelMatrix_gluon_gluon_pos`: positivity of the diagonal entries.
 * `sum_loSplittingFunction`: the sum over the emitted species.
 * `one_sub_mul_convolve_loKernelMatrix_sub`: the momentum balance of the leading-order kernels.
-  `intervalIntegrable_loSplittingFunction_mul_mellinTestFunction`: its integrand is integrable for
-  each emitted species.
+  `intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul`: the integrability of
+  its integrand for each emitted species.
 
 ## References
 
@@ -273,31 +274,34 @@ theorem sum_loSplittingFunction [Fintype Flavor] (b a : Species Flavor) (z : ℝ
       exact netFlavor_injective (add_left_cancel (h.netFlavor_add.trans hk.netFlavor_add.symm))
     · simp
   · push Not at h
-    rw [Finset.sum_eq_zero fun k _ => loSplittingFunction_of_not_isCollinearSplitting c (h k) z,
-      loUnregularizedKernelMatrix_def]
+    rw [Finset.sum_eq_zero fun k _ => loSplittingFunction_of_not_isCollinearSplitting c (h k) z]
     rcases b with i | i | _ <;> rcases a with j | j | _
-    · rw [flavorBlindMatrix_quark_quark, ite_eq_right, Pi.zero_apply]
-      rintro rfl
-      exact h _ (.quark i)
+    · exact (loUnregularizedKernelMatrix_quark_quark_of_ne c (by rintro rfl; exact h _ (.quark i))
+        z).symm
     · simp
     · exact (h _ (.quarkPair i)).elim
     · simp
-    · rw [flavorBlindMatrix_antiquark_antiquark, ite_eq_right, Pi.zero_apply]
-      rintro rfl
-      exact h _ (.antiquark i)
+    · exact (loUnregularizedKernelMatrix_antiquark_antiquark_of_ne c
+        (by rintro rfl; exact h _ (.antiquark i)) z).symm
     · exact (h _ (IsCollinearSplitting.quarkPair i).swap).elim
     · exact (h _ (IsCollinearSplitting.quark j).swap).elim
     · exact (h _ (IsCollinearSplitting.antiquark j).swap).elim
     · exact (h _ .gluon).elim
 
+/-- The product of a splitting function with `r` is non-negative if that of the unregularised kernel
+with `r` is. -/
+theorem loSplittingFunction_mul_nonneg {b a : Species Flavor} (k : Species Flavor) {z r : ℝ}
+    (h : 0 ≤ loUnregularizedKernelMatrix c b a z * r) : 0 ≤ loSplittingFunction c b a k z * r := by
+  by_cases hs : IsCollinearSplitting a b k
+  · rwa [loSplittingFunction_of_isCollinearSplitting c hs]
+  · rw [loSplittingFunction_of_not_isCollinearSplitting c hs, zero_mul]
+
 /-- For non-negative colour factors the splitting functions are non-negative on `0 < z < 1`. -/
 theorem loSplittingFunction_nonneg (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
     (b a k : Species Flavor) {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) :
     0 ≤ loSplittingFunction c b a k z := by
-  by_cases h : IsCollinearSplitting a b k
-  · rw [loSplittingFunction_of_isCollinearSplitting c h]
-    exact loUnregularizedKernelMatrix_nonneg c hF hA hTF b a hz
-  · exact (loSplittingFunction_of_not_isCollinearSplitting c h z).ge
+  simpa only [mul_one] using loSplittingFunction_mul_nonneg c k (r := 1)
+    (by simpa only [mul_one] using loUnregularizedKernelMatrix_nonneg c hF hA hTF b a hz)
 
 /-- The splitting functions are integrable against `φ` on `[0, 1]` when `φ z / z` and
 `φ z / (1 - z)` are. -/
@@ -315,23 +319,24 @@ theorem intervalIntegrable_loSplittingFunction_mul (b a k : Species Flavor)
 /-- The splitting function of `a → b(z) + k(1 - z)`, weighted by the momentum `y - x` of the emitted
 parton at `y = x / z`, is integrable against `f` at `0 < x` when the test function of `f` is
 integrable: the weight cancels the soft singularity at `z = 1`. -/
-theorem intervalIntegrable_loSplittingFunction_mul_mellinTestFunction (b a k : Species Flavor)
-    {f : ℝ → ℝ} {x : ℝ} (hx : 0 < x) (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1) :
+theorem intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul
+    (b a k : Species Flavor) {f : ℝ → ℝ} {x : ℝ} (hx : 0 < x)
+    (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1) :
     IntervalIntegrable (fun z => loSplittingFunction c b a k z *
       mellinTestFunction (fun y => (y - x) * f y) x z) volume 0 1 :=
   intervalIntegrable_loSplittingFunction_mul c b a k
     (intervalIntegrable_mellinTestFunction_sub_mul_div hx hf)
     (intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx hf)
 
-/-- **The momentum balance of the leading-order kernels.** Let the integral of `[1 / (1 - z)]₊` in
-the convolution with `f` converge at `0 < x ≤ 1`. Then the convolution with `f` times the momentum
-`1 - x` left after the splitting, minus the convolution with `f` times the momentum `1 - y` left
+/-- **The momentum balance of the leading-order kernels.** At `0 < x ≤ 1`, let the integral of
+`[1 / (1 - z)]₊` in the convolution with `f` converge if `x < 1`. The convolution with `f` times the
+momentum `1 - x` left after the splitting, minus that with `f` times the momentum `1 - y` left
 before it, is the integral of the unregularised kernel weighted by the momentum `y - x` of the
-emitted parton, with `y = x / z`. The plus distribution and the `δ(1 - z)` term cancel in the
-difference. -/
+emitted parton, with `y = x / z`: the plus distribution and the `δ(1 - z)` term cancel. -/
 theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1)
-    (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
+    (hf : x < 1 → IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
     (1 - x) * CoefficientFunctional.convolve (loKernelMatrix c s t) f x -
         CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
       ∫ z in (0 : ℝ)..1, loUnregularizedKernelMatrix c s t z *
@@ -346,7 +351,9 @@ theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ 
     mellinTestFunction_const_mul, loKernelMatrix_apply_smul, sub_sub_cancel,
     loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1
       (intervalIntegrable_mellinTestFunction_sub_mul_div hx.1 hφ) hψ₁]
-  · refine (hf.const_mul (1 - x)).congr fun z _ => ?_
+  · rcases hx.2.eq_or_lt with rfl | hx1
+    · simp [mellinTestFunction_eq_ite]
+    refine ((hf hx1).const_mul (1 - x)).congr fun z _ => ?_
     simp only [mellinTestFunction_const_mul, Pi.smul_apply, smul_eq_mul]
     ring
   · simpa only [sub_self, zero_mul, sub_zero] using hψ₁

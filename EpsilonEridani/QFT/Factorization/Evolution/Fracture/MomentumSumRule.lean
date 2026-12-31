@@ -119,7 +119,8 @@ private theorem commutesWithIntegral_mul (hreg : IsFractureEvolutionRegular c α
       (volume.restrict (Ioc 0 (1 - x)))
       fun ζ => mellinTestFunction (fun y => ζ * M h j y ζ (Real.exp τ)) x :=
   commutesWithIntegral_loKernelMatrix c i j (g := fun ζ y => ζ * M h j y ζ (Real.exp τ))
-    (Ioo_subset_Ioc_self hx) (hreg.integrableOn h j x hx τ hτ) (integrable_plus_prod hreg hx hτ h j)
+    (Ioo_subset_Ioc_self hx) (hreg.integrableOn h j x hx τ hτ)
+    fun _ => integrable_plus_prod hreg hx hτ h j
 
 /-- The generator of the fracture functions at the hadron momentum `ζ`, times `ζ`, as a sum of
 convolutions with the densities `ζ M_h^j(·, ζ)`. -/
@@ -291,7 +292,7 @@ private theorem dglapGenerator_momentumDefect (i : Species Flavor) :
   rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (dependsOn_loKernelMatrix c i j) hx.1
       fun y hy => momentumDefect_eq_dotProduct hsupp hy j,
     convolve_loKernelMatrix_dotProduct c i j _ _ (Ioo_subset_Ioc_self hx)
-      (intervalIntegrable_plus_defectPart hreg hx hτ hfp j), defectWeight_dotProduct]
+      fun r _ _ => intervalIntegrable_plus_defectPart hreg hx hτ hfp j r, defectWeight_dotProduct]
   simp only [defectPart]
 
 /-- **The evolution of the momentum defect.** Let `f` solve the leading-order evolution equation and
@@ -318,8 +319,8 @@ theorem hasDerivAt_momentumDefect (hTo : IsOpen T)
   refine ((HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) =>
     hM.hasDerivAt_integral_mul hTo hreg h i hx hτ (hS h)).fun_sub hf').congr_deriv ?_
   rw [dglapGenerator_momentumDefect hreg hx hτ hfp hsupp,
-    splittingMomentum_eq_sub c i (Ioo_subset_Ioc_self hx) hfp, dglapGeneratorRhsLogScale_def,
-    ← Finset.mul_sum, Finset.sum_add_distrib]
+    splittingMomentum_eq_sub c i (Ioo_subset_Ioc_self hx) fun j _ => hfp j,
+    dglapGeneratorRhsLogScale_def, ← Finset.mul_sum, Finset.sum_add_distrib]
   ring
 
 end Defect
@@ -357,7 +358,8 @@ theorem isDGLAPGeneratorLogScaleEquation_momentumDefect :
   rcases hx.2.lt_or_eq with hx1 | rfl
   · have hx' : x ∈ Ioo (0 : ℝ) 1 := ⟨hx.1, hx1⟩
     have hp := fun j => hfp j x hx' τ hτ
-    have hφ := fun j => intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 (hp j)
+    have hφ := fun j =>
+      intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 fun _ => hp j
     have h := hasDerivAt_momentumDefect hreg hx' hτ hp (hsupp τ hτ) hTo hf hM i fun h =>
       (integrableOn_mul_fractureSource c h i hx.1 (hf1 τ hτ) hφ
         fun k => hD h k τ hτ).mono_set (Ioc_subset_Ioc_right (by linarith [hx.1]))
@@ -396,10 +398,6 @@ end Source
 /-! ### Failure without the source -/
 
 section NoSource
-
-private theorem div_add_mem_Ioo {x w : ℝ} (hx : 0 < x) (hw : 0 < w) :
-    x / (x + w) ∈ Ioo (0 : ℝ) 1 :=
-  ⟨by positivity, (div_lt_one (by positivity)).2 (by linarith)⟩
 
 variable {x τ : ℝ} (hTo : IsOpen T)
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
@@ -455,11 +453,12 @@ theorem eventually_momentumDefect_ne_zero_of_source_eq_zero_of_ne_gluon
     (hfi : ∀ y ∈ Ioo x 1, 0 < f i y (Real.exp τ)) :
     ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f i x (Real.exp s) ≠ 0 := by
   have hpos (w : ℝ) (hw : w ∈ Ioo 0 (1 - x)) := mul_pos
-    (loUnregularizedKernelMatrix_self_pos_of_ne_gluon c hF hi (div_add_mem_Ioo hx.1 hw.1))
+    (loUnregularizedKernelMatrix_self_pos_of_ne_gluon c hF hi ⟨div_pos hx.1 (add_pos hx.1 hw.1),
+      (div_lt_one (add_pos hx.1 hw.1)).2 (by linarith [hw.1])⟩)
     (hfi (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   refine eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hreg hsupp hx hτ hfp h₀ hα i
     (splittingMomentum_pos c hx (fun j =>
-      intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le (hfp j))
+      intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le fun _ => hfp j)
       (fun j w hw => ?_) hpos).ne'
   have hg := hfg (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩
   rcases eq_or_ne i j with rfl | hij
@@ -482,18 +481,20 @@ theorem eventually_momentumDefect_gluon_ne_zero_of_source_eq_zero
     ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f .gluon x (Real.exp s) ≠ 0 := by
   have hpos (w : ℝ) (hw : w ∈ Ioo 0 (1 - x)) := mul_pos
     (loUnregularizedKernelMatrix_gluon_gluon_pos (Flavor := Flavor) c hA
-      (div_add_mem_Ioo hx.1 hw.1)) (hfg (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩)
+      ⟨div_pos hx.1 (add_pos hx.1 hw.1), (div_lt_one (add_pos hx.1 hw.1)).2 (by linarith [hw.1])⟩)
+    (hfg (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   refine eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hreg hsupp hx hτ hfp h₀ hα
     .gluon (splittingMomentum_pos c hx (fun j =>
-      intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le (hfp j))
+      intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le fun _ => hfp j)
       (fun j w hw => ?_) hpos).ne'
-  have hz := div_add_mem_Ioo hx.1 hw.1
+  have hxw := add_pos hx.1 hw.1
+  have hx0 := hx.1
   have hj := hf0 j (x + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩
   rcases j with q | q | _
   on_goal 3 => exact (hpos w hw).le
   all_goals
     simp only [loUnregularizedKernelMatrix_gluon_quark, loUnregularizedKernelMatrix_gluon_antiquark]
-    exact mul_nonneg (div_nonneg (by positivity) hz.1.le) hj
+    positivity
 
 end NoSource
 

@@ -347,14 +347,21 @@ theorem intervalIntegrable_mellinTestFunction_div {f : ℝ → ℝ} {x : ℝ} (h
   · simp only [max_eq_right hxz, div_eq_inv_mul]
   · simp only [mellinTestFunction_of_lt f hzx, mul_zero, zero_div]
 
-/-- If the integral of `[1 / (1 - z)]₊` in the convolution with `f` at `x ≤ 1` converges, then the
-test function of `f` at `x` is integrable on `[0, 1]`. -/
+/-- If the integral of `[1 / (1 - z)]₊` in the convolution with `f` at `x < 1` converges, then the
+test function of `f` at `x` is integrable on `[0, 1]`. At `x = 1` it always is: it vanishes for
+`z < 1`. -/
 theorem intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand {f : ℝ → ℝ} {x : ℝ}
-    (hx : x ≤ 1)
-    (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
-    IntervalIntegrable (mellinTestFunction f x) volume 0 1 :=
-  intervalIntegrable_of_plusOneMinus_integrand
-    (by simpa only [mellinTestFunction_one f hx] using hf)
+    (hx : x ≤ 1) (hf : x < 1 → IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
+    IntervalIntegrable (mellinTestFunction f x) volume 0 1 := by
+  rcases hx.lt_or_eq with hx1 | rfl
+  · exact intervalIntegrable_of_plusOneMinus_integrand
+      (by simpa only [mellinTestFunction_one f hx] using hf hx1)
+  · refine (intervalIntegrable_const (c := (0 : ℝ))).congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_uIoc, ae_restrict_of_ae (Measure.ae_ne volume 1)]
+      with z hz hz1
+    rw [uIoc_of_le zero_le_one] at hz
+    exact (mellinTestFunction_of_lt f (hz.2.lt_of_ne hz1)).symm
 
 /-- The test function at `x` of the density `(y - x) f y`, divided by `z`, is integrable on `[0, 1]`
 when the test function of `f` is. -/
@@ -403,7 +410,7 @@ theorem intervalIntegrable_plusOneMinus_integrand_one_sub_mul {f : ℝ → ℝ} 
       (mellinTestFunction (fun y => (1 - y) * f y) x z - (1 - x) * f x)) volume 0 1 := by
   refine ((hf.const_mul (1 - x)).sub
     (intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1
-      (intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 hf))).congr
+      (intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 fun _ => hf))).congr
     fun z _ => ?_
   simp only [mellinTestFunction_one_sub_mul, mellinTestFunction_const_mul, Pi.sub_apply,
     Pi.smul_apply, smul_eq_mul]

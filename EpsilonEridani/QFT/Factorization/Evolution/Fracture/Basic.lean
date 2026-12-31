@@ -30,7 +30,6 @@ and any source; the leading-order source is `fractureSource`, in `Evolution/Frac
 ## Main results
 
 * `IsFractureEvolutionLogScaleEquation.hasDerivAt`: the derivative of a solution in the scale.
-* `IsFractureEvolutionLogScaleEquation.mono`: restriction to a smaller set of log scales.
 
 ## References
 
@@ -81,14 +80,8 @@ theorem isFractureEvolutionLogScaleEquation_iff {C : Matrix ι ι CoefficientFun
           (fractureRhsLogScale C αs S M h i x ζ τ) T τ :=
   Iff.rfl
 
-variable {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T T' : Set ℝ}
+variable {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
   {S M : Fracture Hadron ι}
-
-/-- A solution on a set of log scales is a solution on every subset. -/
-theorem IsFractureEvolutionLogScaleEquation.mono
-    (hM : IsFractureEvolutionLogScaleEquation C αs T S M) (h : T' ⊆ T) :
-    IsFractureEvolutionLogScaleEquation C αs T' S M :=
-  fun k i x ζ hx hζ hxζ τ hτ => (hM k i x ζ hx hζ hxζ τ (h hτ)).mono h
 
 /-- A solution has the derivative `fractureRhsLogScale` at every log scale of which `T` is a
 neighbourhood, at every interior point of the unit triangle. -/

@@ -399,39 +399,40 @@ section Density
 open EpsilonEridani.QFT.Factorization.Convolution
 
 /-- The convolution with an entry of the leading-order kernel matrix commutes with a finite linear
-combination of densities at `0 < x ≤ 1`, provided that the integral of the plus distribution
-`[1 / (1 - z)]₊` in the convolution converges for every density. -/
+combination of densities at `0 < x ≤ 1`, provided that at `x < 1` the integral of the plus
+distribution `[1 / (1 - z)]₊` in the convolution converges for every density of non-zero weight. -/
 theorem convolve_loKernelMatrix_dotProduct {ι : Type*} [Fintype ι] (s t : Species Flavor)
     (w : ι → ℝ) (f : ι → ℝ → ℝ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
-    (hf : ∀ r, IntervalIntegrable
+    (hf : ∀ r, w r ≠ 0 → x < 1 → IntervalIntegrable
       (fun z => (1 - z)⁻¹ * (mellinTestFunction (f r) x z - f r x)) volume 0 1) :
     CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => w ⬝ᵥ fun r => f r y) x =
       w ⬝ᵥ fun r => CoefficientFunctional.convolve (loKernelMatrix c s t) (f r) x := by
-  have hφ (r : ι) := intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 (hf r)
-  have hφz (r : ι) := intervalIntegrable_mellinTestFunction_div hx.1 (hφ r)
-  have key (P : KernelForm) (hP : ∀ r, IntervalIntegrable
+  have hφ (r : ι) (hr : w r ≠ 0) :=
+    intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 (hf r hr)
+  have hφz (r : ι) (hr : w r ≠ 0) := intervalIntegrable_mellinTestFunction_div hx.1 (hφ r hr)
+  have key (P : KernelForm) (hP : ∀ r, w r ≠ 0 → IntervalIntegrable
       (fun z => P.regular z * mellinTestFunction (f r) x z) volume 0 1) :
       CoefficientFunctional.convolve P.pairing (fun y => w ⬝ᵥ fun r => f r y) x =
         w ⬝ᵥ fun r => CoefficientFunctional.convolve P.pairing (f r) x :=
-    P.convolve_pairing_dotProduct w f hx.2 (fun r _ _ => hP r) fun r _ _ => Or.inr (hf r)
+    P.convolve_pairing_dotProduct w f hx.2 (fun r hr _ => hP r hr) fun r hr h => Or.inr (hf r hr h)
   rw [loKernelMatrix_def]
   exact flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
       CoefficientFunctional.convolve C (fun y => w ⬝ᵥ fun r => f r y) x =
         w ⬝ᵥ fun r => CoefficientFunctional.convolve C (f r) x)
     (by simp [dotProduct])
-    (key _ fun r => intervalIntegrable_pqq_regular_mul c (hφ r))
-    (key _ fun r => intervalIntegrable_pqg_regular_mul c (hφ r))
-    (key _ fun r => intervalIntegrable_pgq_regular_mul c (hφz r))
-    (key _ fun r => intervalIntegrable_pgg_regular_mul c (hφz r)) s t
+    (key _ fun r hr => intervalIntegrable_pqq_regular_mul c (hφ r hr))
+    (key _ fun r hr => intervalIntegrable_pqg_regular_mul c (hφ r hr))
+    (key _ fun r hr => intervalIntegrable_pgq_regular_mul c (hφz r hr))
+    (key _ fun r hr => intervalIntegrable_pgg_regular_mul c (hφz r hr)) s t
 
 /-- Every entry of the leading-order kernel matrix commutes with the integral of a family `gₐ` of
-densities at `0 < x ≤ 1`, when `gₐ x` is integrable in `a` and the integrand of `[1 / (1 - z)]₊` is
-integrable in `(a, z)`. The regular parts need no further hypothesis. -/
+densities at `0 < x ≤ 1`, when `gₐ x` is integrable in `a` and, for `x < 1`, the integrand of
+`[1 / (1 - z)]₊` is integrable in `(a, z)`. The regular parts need no further hypothesis. -/
 theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {ν : Measure κ}
     [SFinite ν] (s t : Species Flavor) {g : κ → ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
-    (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction (g p.1) x p.2 - g p.1 x))
-      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    (h : x < 1 → Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ *
+      (mellinTestFunction (g p.1) x p.2 - g p.1 x)) (ν.prod (volume.restrict (Ioc 0 1)))) :
     CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c s t) ν
       fun a => mellinTestFunction (g a) x := by
   have hne : ∀ z ∈ Ioc (0 : ℝ) 1, z ≠ 0 := fun z hz => hz.1.ne'
@@ -1000,7 +1001,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
   hf.dotProduct_of_mem_nonSingletSector_of_pairing hw
     (fun s hs x hx τ hτ => intervalIntegrable_pqq_regular_mul c
       (Convolution.intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le
-        (hplus s hs x hx τ hτ)))
+        fun _ => hplus s hs x hx τ hτ))
     fun s hs x hx τ hτ => Or.inr (hplus s hs x hx τ hτ)
 
 /-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
