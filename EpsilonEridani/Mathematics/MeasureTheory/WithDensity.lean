@@ -34,8 +34,8 @@ for polynomial bases on bounded real intervals with constant weight `1`.
 
 The reciprocal pushforward of an absolutely continuous, σ-finite real measure has a density
 given by the reciprocal change of variables, using TauCeti's `map_withDensity_abs_deriv_mul`.
-`map_inv_absolutelyContinuous` gives absolute continuity of the reciprocal pushforward
-with respect to Lebesgue measure.
+`quasiMeasurePreserving_inv_volume` shows that taking reciprocals preserves Lebesgue-null sets
+under preimages.
 For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
 
 The pushforward of a density `d (y, a)` on `ℝ × α` under a fibrewise rescaling `(y, a) ↦ c a * y`
@@ -71,10 +71,10 @@ theorem map_inv_eq_withDensity {ν : Measure ℝ} [SigmaFinite ν] (hac : ν ≪
     Measure.map_id, abs_neg, abs_inv, abs_sq] using
     (congrArg (Measure.map (fun z : ℝ => z⁻¹)) hmap).symm
 
-/-- Inversion preserves absolute continuity with respect to Lebesgue measure. -/
-theorem map_inv_absolutelyContinuous {ν : Measure ℝ} (hac : ν ≪ volume) :
-    ν.map (fun ω : ℝ => ω⁻¹) ≪ volume := by
-  refine (hac.map measurable_inv).trans ?_
+/-- Taking reciprocals is quasi-measure-preserving for Lebesgue measure on `ℝ`. -/
+theorem quasiMeasurePreserving_inv_volume :
+    QuasiMeasurePreserving (fun ω : ℝ => ω⁻¹) volume volume := by
+  refine ⟨measurable_inv.aemeasurable, ?_⟩
   rw [map_inv_eq_withDensity (ν := volume) Measure.AbsolutelyContinuous.rfl]
   exact withDensity_absolutelyContinuous _ _
 
@@ -94,14 +94,6 @@ theorem map_inv_eq_withDensity_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
   rw [← restrict_withDensity measurableSet_Ioc, ← map_inv_eq_withDensity hac,
     Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hν)]
-
-/-- Inversion sends an absolutely continuous measure on `[1, ∞)` to a measure
-absolutely continuous with respect to Lebesgue measure on `(0, 1]`. -/
-theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ}
-    (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
-    ν.map (fun ω : ℝ => ω⁻¹) ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
-  have h := (map_inv_absolutelyContinuous hac).restrict (Ioc (0 : ℝ) 1)
-  rwa [Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hν)] at h
 
 /-- The pushforward of a measure with density `d` on `ℝ × α` under the fibrewise rescaling
 `(y, a) ↦ c a * y`, with `c a ≠ 0` almost everywhere, has the density

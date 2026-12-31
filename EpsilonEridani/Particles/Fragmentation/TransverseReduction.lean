@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Fragmentation.Collinear
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
 public import EpsilonEridani.Relativity.LightConeBasis
+import EpsilonEridani.Mathematics.Analysis.Bochner.CharFun.Inversion
 import Mathlib.MeasureTheory.Group.Integral
 
 /-!
@@ -194,8 +195,13 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity (z : ℝ)
   rw [K.transverseIntegratedDensity_def μ e ψ u z,
     integral_lightFrontFourier z⁻¹ hφ hF hc, ← Complex.ofReal_pow, ← Complex.real_smul,
     smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
-  simp_rw [fun s => K.transverseProfile_zero_eq_charFun μ e ψ u r hr hA s (hphase s),
-    charFunDensity_eq_integral_charFun_neg, div_eq_mul_inv, mul_assoc]
+  simp_rw [fun s => K.transverseProfile_zero_eq_charFun μ e ψ u r hr hA s (hphase s)]
+  -- Reflect the inversion integral to match the phase of the light-front transform.
+  rw [Measure.charFunDensity_def, ← integral_neg_eq_self
+    (fun s : ℝ => Complex.exp (↑(z⁻¹ * s) * Complex.I) *
+      charFun (K.spectralMeasure μ r (amplitudeOfField ψ u)) (-s)) volume]
+  simp only [neg_neg, Complex.ofReal_mul, Complex.ofReal_neg, mul_neg, neg_mul,
+    mul_comm ((z⁻¹ : ℝ) : ℂ), div_eq_mul_inv, mul_assoc]
 
 include hr hA hphase in
 /-- Under the light-cone translation law and transverse inversion hypotheses, the density is
@@ -226,9 +232,12 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
   have hnull : K.spectralMeasure μ r (amplitudeOfField ψ u) (Iio (1 : ℝ)) = 0 := by
     simpa only [ae_iff, not_le, Iio_def] using
       K.ae_one_le_spectralMeasure μ r (amplitudeOfField ψ u) hr hX
+  have hzero : (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ = 0 := by
+    by_contra hne
+    exact Measure.subset_compl_support_of_isOpen isOpen_Iio hnull hinv
+      (support_charFunDensity_subset hne)
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase z hφ hF hc,
-    charFunDensity_eqOn_zero_of_measure_zero _ isOpen_Iio hnull hinv,
-    Pi.zero_apply, mul_zero]
+    hzero, mul_zero]
 
 include hr hphase in
 /-- The transverse momentum integral and the collinear density agree almost everywhere on

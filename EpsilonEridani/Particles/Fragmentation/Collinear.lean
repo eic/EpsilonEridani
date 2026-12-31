@@ -5,12 +5,13 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Bochner.CharFun.Inversion
+public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import EpsilonEridani.Particles.Fragmentation.Basic
 public import EpsilonEridani.Particles.Fragmentation.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
 # Collinear densities from fragmentation spectra
@@ -82,7 +83,9 @@ theorem fractionMeasure_absolutelyContinuous
     (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [K.fractionMeasure_def]
-  exact map_inv_absolutelyContinuous_of_ae_one_le hac hω
+  have h := ((hac.map measurable_inv).trans
+    quasiMeasurePreserving_inv_volume.absolutelyContinuous).restrict (Ioc (0 : ℝ) 1)
+  rwa [Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hω)] at h
 
 /-- The fraction spectrum of a square-integrable amplitude is absolutely continuous on `(0, 1]` as
 soon as the `z ^ 3`-weighted final-state sums vanish on every Lebesgue-null set of fractions. In
@@ -191,13 +194,18 @@ theorem collinearDensity_ae_eq_mul_charFunDensity
     (hchar : Integrable (charFun (K.spectralMeasure μ r A))) :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * (K.spectralMeasure μ r A).charFunDensity z⁻¹ := by
-  have hrn := rnDeriv_ae_eq_charFunDensity (K.spectralMeasure μ r A) hchar
-  have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
-    ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le hrn)
+  have hν := Measure.eq_withDensity_charFunDensity hchar
+  have hrn : (K.spectralMeasure μ r A).rnDeriv volume =ᵐ[volume]
+      fun ω => ENNReal.ofReal ((K.spectralMeasure μ r A).charFunDensity ω) := by
+    nth_rw 1 [hν]
+    exact Measure.rnDeriv_withDensity volume
+      Measure.continuous_charFunDensity.measurable.ennreal_ofReal
+  have hrnInv := quasiMeasurePreserving_inv_volume.ae_eq_comp hrn
   have hD := K.collinearDensity_ae_eq_mul μ r A hω (by
-    rw [Measure.eq_withDensity_charFunDensity hchar]
+    rw [hν]
     exact withDensity_absolutelyContinuous _ _)
   filter_upwards [hD, ae_restrict_of_ae hrnInv] with z hDz hrnz
+  simp only [Function.comp_apply] at hrnz
   rw [hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]
 
 /-- The number density of the observed hadron as a measure in its momentum fraction: the fraction
