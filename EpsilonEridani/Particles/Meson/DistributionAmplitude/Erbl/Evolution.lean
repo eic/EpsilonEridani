@@ -9,12 +9,9 @@ public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Semigrou
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricIntegralExtensions
+import EpsilonEridani.Mathematics.Analysis.ODE.ScalarLinearExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.QFT.Factorization.Evolution.PowerLaw
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # Leading-order evolution of a distribution amplitude with a running coupling
@@ -344,55 +341,6 @@ theorem IsErblSolutionOn.reflect (h : φ.IsErblSolutionOn c a s) :
   simp only [gegenbauerCoeff_reflect]
   exact ((h n τ hτ).const_mul _).congr_deriv (by ring)
 
-/-- **An integrating factor for an interval-integrable coefficient.** If `g` is interval integrable
-between `τ₀` and `τ` and `P` solves the scalar equation `dP/dt = g P` within a set of log scales
-containing the interval between them, then `P τ` is the exponential of the integral of `g` times
-`P τ₀`. The coefficient need not be continuous: `P` is absolutely continuous because it is
-continuous with an interval-integrable derivative, and the product of `P` with the integrating
-factor `exp (-∫_{τ₀}^{·} g)` has derivative zero almost everywhere, so it is constant. -/
-private theorem eq_exp_integral_mul_of_hasDerivWithinAt {g P : ℝ → ℝ} {s : Set ℝ}
-    (hs : uIcc τ₀ τ ⊆ s) (hg : IntervalIntegrable g volume τ₀ τ)
-    (hP : ∀ t ∈ s, HasDerivWithinAt P (g t * P t) s t) :
-    P τ = Real.exp (∫ u in τ₀..τ, g u) * P τ₀ := by
-  -- `P` is continuous on the interval, with an interval-integrable derivative there
-  have hcont : ContinuousOn P (uIcc τ₀ τ) :=
-    fun t ht => (hP t (hs ht)).continuousWithinAt.mono hs
-  have hint : IntervalIntegrable (fun t => g t * P t) volume τ₀ τ :=
-    hg.mul_continuousOn hcont
-  have hder : ∀ t ∈ Ioo (min τ₀ τ) (max τ₀ τ), HasDerivAt P (g t * P t) t := fun t ht =>
-    (hP t (hs (Ioo_subset_Icc_self ht))).hasDerivAt
-      (Filter.mem_of_superset (Icc_mem_nhds ht.1 ht.2) hs)
-  -- the primitive of `g` based at `τ₀`
-  have hGac : AbsolutelyContinuousOnInterval (fun t => ∫ u in τ₀..t, g u) τ₀ τ :=
-    hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
-  have hGder : ∀ᵐ t, t ∈ uIcc τ₀ τ → HasDerivAt (fun t => ∫ u in τ₀..t, g u) (g t) t := by
-    filter_upwards [hg.ae_hasDerivAt_integral] with t ht hmem
-    exact ht hmem τ₀ left_mem_uIcc
-  -- `P` and the integrating factor are absolutely continuous, and so is their product
-  have hPac : AbsolutelyContinuousOnInterval P τ₀ τ :=
-    hcont.absolutelyContinuousOnInterval_of_hasDerivAt_off_countable (s := ∅) (by simp)
-      (fun t ht => hder t ht.1) hint
-  have hEac : AbsolutelyContinuousOnInterval (fun t => Real.exp (-∫ u in τ₀..t, g u)) τ₀ τ :=
-    hGac.neg.comp_of_contDiffAt fun _ _ => Real.contDiff_exp.contDiffAt
-  -- the product of the integrating factor and `P` has derivative zero almost everywhere
-  have hQ : ∀ᵐ t, t ∈ uIcc τ₀ τ →
-      HasDerivAt (fun t => Real.exp (-∫ u in τ₀..t, g u) * P t) 0 t := by
-    filter_upwards [hGder, volume.ae_ne (min τ₀ τ), volume.ae_ne (max τ₀ τ)] with
-      t hG hmin hmax hmem
-    have htioo : t ∈ Ioo (min τ₀ τ) (max τ₀ τ) := by
-      rw [← Icc_min_max, Set.mem_Icc] at hmem
-      exact ⟨lt_of_le_of_ne hmem.1 hmin.symm, lt_of_le_of_ne hmem.2 hmax⟩
-    refine ((hG hmem).neg.exp.mul (hder t htioo)).congr_deriv ?_
-    ring
-  obtain ⟨C, hC⟩ := (hEac.mul hPac).const_of_ae_hasDerivAt_zero hQ
-  have hτ : Real.exp (-∫ u in τ₀..τ, g u) * P τ = C := hC τ right_mem_uIcc
-  have hτ₀ : Real.exp (-∫ u in τ₀..τ₀, g u) * P τ₀ = C := hC τ₀ left_mem_uIcc
-  rw [intervalIntegral.integral_same, neg_zero, Real.exp_zero, one_mul] at hτ₀
-  rw [← hτ₀] at hτ
-  calc P τ = Real.exp (∫ u in τ₀..τ, g u) * (Real.exp (-∫ u in τ₀..τ, g u) * P τ) := by
-        rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
-    _ = Real.exp (∫ u in τ₀..τ, g u) * P τ₀ := by rw [← hτ]
-
 /-- **Leading-order evolution of the Gegenbauer coefficients.** Between two log scales, for a
 coupling interval integrable between them, the `n`-th coefficient of a solution is multiplied by
 `exp (-γ_n ∫_{τ₀}^{τ} a / (2π))`. -/
@@ -402,9 +350,10 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a
       Real.exp (-erblAnomalousDimension c n * integratedCouplingLogScale a τ₀ τ) *
         φ.gegenbauerCoeff n (Real.exp τ₀) := by
   rw [integratedCouplingLogScale_def, ← intervalIntegral.integral_const_mul]
-  exact eq_exp_integral_mul_of_hasDerivWithinAt hs
-    ((ha.div_const (2 * Real.pi)).const_mul (-erblAnomalousDimension c n))
-    (isErblSolutionOn_iff_gegenbauerCoeff.1 h n)
+  have hderiv := isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n
+  simp_rw [← smul_eq_mul (_ * _) (φ.gegenbauerCoeff n _)] at hderiv
+  rw [← smul_eq_mul (Real.exp _)]
+  exact ((ha.div_const _).const_mul _).eq_exp_integral_smul_of_hasDerivWithinAt_smul hderiv
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL
 equation between the log scales `τ₀` and `τ`, with a coupling `a = α_s` for which `a / (4π)` solves
