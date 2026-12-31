@@ -66,8 +66,8 @@ K-matrix of the elastic amplitude `e^{iδ} sin δ / ρ` of phase shift `δ` is `
 * `kMatrixAmplitude_eq_mul_nonsing_inv`: the amplitudes of one K-matrix at two matrices `D` and
   `D'` are related by `T' = T (1 + i (D - D') T)⁻¹`, for `1 - i D K` invertible.
 * `conjTranspose_kMatrixAmplitude`: `Tᴴ` is the amplitude of `Kᴴ` at `-Dᴴ`.
-* `mul_kMatrixAmplitude_mul`: a factor `H` of the phase-space matrix is absorbed into the K-matrix,
-  `H T = K' (1 - i D K')⁻¹` for `K' = H K` and the amplitude `T` of `K` at `D H`.
+* `mul_kMatrixAmplitude_mul`: factors of the phase-space matrix are absorbed into the K-matrix,
+  `H₁ T H₂ = K' (1 - i D K')⁻¹` for `K' = H₁ K H₂` and the amplitude `T` of `K` at `H₂ D H₁`.
 * `im_star_dotProduct_poleKMatrix_mulVec`: for a Hermitian background, the imaginary part of the
   pole parametrisation as a quadratic form, which is zero or has the sign of `Im s`.
 * `analyticAt_kMatrixAmplitude_apply` and `meromorphicAt_kMatrixAmplitude_apply`: for `D` and `K`
@@ -270,12 +270,23 @@ theorem injOn_kMatrixAmplitude (D : Matrix n n ℂ) :
     Set.InjOn (kMatrixAmplitude D) {K | IsUnit (1 - I • (D * K)).det} :=
   (bijOn_kMatrixAmplitude D).injOn
 
-/-- **A factor of the phase-space matrix is absorbed into the K-matrix.** If `T` is the amplitude of
-`K` at `D H`, then `H T` is the amplitude of `H K` at `D`. For diagonal `H` and `D` this moves a
-weight of the phase-space factors, which may depend on the energy, into the K-matrix. -/
-theorem mul_kMatrixAmplitude_mul (D H K : Matrix n n ℂ) :
-    H * kMatrixAmplitude (D * H) K = kMatrixAmplitude D (H * K) := by
-  simp only [kMatrixAmplitude_def, Matrix.mul_assoc]
+/-- **Factors of the phase-space matrix are absorbed into the K-matrix.** If `T` is the amplitude of
+`K` at `H₂ D H₁`, then `H₁ T H₂` is the amplitude of `H₁ K H₂` at `D`, for rectangular `H₁` and
+`H₂`. For diagonal `D` and `H₁ = H₂ = √h` this moves a weight `h` of the phase-space factors, which
+may depend on the energy, into the K-matrix. -/
+theorem mul_kMatrixAmplitude_mul {m : Type*} [Fintype m] [DecidableEq m] (D : Matrix m m ℂ)
+    (H₁ : Matrix m n ℂ) (H₂ : Matrix n m ℂ) (K : Matrix n n ℂ) :
+    H₁ * kMatrixAmplitude (H₂ * D * H₁) K * H₂ = kMatrixAmplitude D (H₁ * K * H₂) := by
+  -- `A H₂ = H₂ B` for `A = 1 - i H₂ D H₁ K` and `B = 1 - i D H₁ K H₂`, invertible together.
+  have hdet : (1 - I • (H₂ * D * H₁ * K)).det = (1 - I • (D * (H₁ * K * H₂))).det := by
+    have h := det_one_sub_mul_comm H₂ (I • (D * H₁ * K))
+    simpa only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc] using h
+  have hinv : (1 - I • (H₂ * D * H₁ * K))⁻¹ * H₂ = H₂ * (1 - I • (D * (H₁ * K * H₂)))⁻¹ :=
+    nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul (by rw [hdet]) (by
+      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
+        Matrix.mul_smul, Matrix.mul_assoc])
+  simp only [kMatrixAmplitude_def, Matrix.mul_assoc] at hinv ⊢
+  rw [hinv]
 
 /-- **One K-matrix at two phase-space matrices.** The amplitudes `T = K (1 - i D K)⁻¹` and
 `T' = K (1 - i D' K)⁻¹` of the same K-matrix are related by `T' = T (1 + i (D - D') T)⁻¹`, wherever
@@ -369,17 +380,9 @@ theorem sqrtPhaseSpaceMatrix_mul_kMatrixAmplitude_mul_sqrtPhaseSpaceMatrix {ρ :
     sqrtPhaseSpaceMatrix ρ * kMatrixAmplitude (phaseSpaceMatrix ρ) K * sqrtPhaseSpaceMatrix ρ =
       sqrtPhaseSpaceMatrix ρ * K * sqrtPhaseSpaceMatrix ρ *
         (1 - I • (sqrtPhaseSpaceMatrix ρ * K * sqrtPhaseSpaceMatrix ρ))⁻¹ := by
-  rw [kMatrixAmplitude_def]
-  set R := sqrtPhaseSpaceMatrix ρ with hR
-  set A := 1 - I • (phaseSpaceMatrix ρ * K)
-  set B := 1 - I • (R * K * R)
-  -- `A R = R B`, and `A` and `B` are invertible together, so `A⁻¹ R = R B⁻¹`.
-  have hAR : A * R = R * B := by
-    simp only [A, B, ← sqrtPhaseSpaceMatrix_mul_self hρ, ← hR, Matrix.sub_mul, Matrix.mul_sub,
-      Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
-  have hinv : A⁻¹ * R = R * B⁻¹ := nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul
-    (by rw [det_one_sub_I_smul_phaseSpaceMatrix_mul hρ]) hAR.symm
-  simp only [Matrix.mul_assoc, hinv]
+  have h := mul_kMatrixAmplitude_mul 1 (sqrtPhaseSpaceMatrix ρ) (sqrtPhaseSpaceMatrix ρ) K
+  rwa [Matrix.mul_one, sqrtPhaseSpaceMatrix_mul_self hρ, kMatrixAmplitude_def 1,
+    Matrix.one_mul] at h
 
 /-- **The S-matrix of a K-matrix is a Cayley transform.** For non-negative phase-space factors and
 `1 - i ρ K` invertible, the S-matrix of `K (1 - i ρ K)⁻¹` is the Cayley transform

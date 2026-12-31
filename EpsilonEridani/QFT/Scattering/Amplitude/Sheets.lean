@@ -51,14 +51,21 @@ normalisation `2 p / √s` of the phase-space factor by the energy also depends 
 masses.
 
 A weight `h(s)` that depends on `s`, with phase-space factors `hᵢ(s) kᵢ`, is absorbed into the
-K-matrix: for the amplitude `T` of `K` with the weight, `h T` is the amplitude of this file for the
-K-matrix `h K` (`mul_kMatrixAmplitude_mul`). The results on regularity and continuation, which allow
-any K-matrix as a function of `s`, then apply to `h T` wherever `h` is analytic. The results on
-unitarity, complex conjugation and the physical sheet put conditions on the K-matrix that `h K` need
-not satisfy when `K` does. In particular the absence of poles on the physical sheet off the real
-axis (`analyticAt_sheetAmplitude_one_apply`) is proved for the phase-space factors `kᵢ` only, and
-does not cover the relativistic momenta of unequal masses or `2 p / √s`; its proof uses that the
-real part of `kᵢ` has the sign of `Im s`.
+K-matrix in the same way (`mul_kMatrixAmplitude_mul`): for the amplitude `T` of `K` with the weight
+and a choice of the roots `√hᵢ(s)`, `√h T √h` is the amplitude of this file for the K-matrix
+`√h K √h`. The results of this file then apply to `√h T √h` as follows.
+
+* The results on regularity and continuation allow any K-matrix as a function of `s`, and apply
+  wherever `√h` is analytic. They also apply to `h T`, with the K-matrix `h K`, wherever `h` is
+  analytic.
+* Complex conjugation (`sheetAmplitude_conj`) applies where `√h(s*) = (√h(s))*`, for a K-matrix with
+  `K(s*) = K(s)ᴴ`, and unitarity (`sMatrix_sheetAmplitude_one_mem_unitaryGroup`) at the real points
+  where `√h` is real and `K` is Hermitian, since `√h K √h` then has the same property as `K`.
+* The absence of poles on the physical sheet off the real axis
+  (`analyticAt_sheetAmplitude_one_apply`) needs a condition on the imaginary part of the K-matrix
+  that `√h K √h` need not satisfy when `K` does. It is proved for the phase-space factors `kᵢ` only,
+  and does not cover the relativistic momenta of unequal masses or `2 p / √s`; its proof uses that
+  the real part of `kᵢ` has the sign of `Im s`.
 
 ## Main definitions
 
