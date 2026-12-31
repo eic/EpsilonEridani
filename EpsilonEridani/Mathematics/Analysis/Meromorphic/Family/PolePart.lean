@@ -36,8 +36,9 @@ the integral sign at every `p` of which `U` is a neighbourhood. There the pole p
 the derivative.
 
 If `U` is open, `r > 0` and the index `m` is a natural number or `∞`, the pole part of a `C^m`
-family is again a `C^m` family with the same `r`, `k` and `U`. The smoothness of the pole part is
-that of circle integrals depending on a parameter, which is not stated for the analytic index `ω`.
+family is again a `C^m` family with the same `k` and `U`, on the whole punctured plane. The
+smoothness of the pole part is that of circle integrals depending on a parameter, which is not
+stated for the analytic index `ω`.
 
 The values of a family are here in `ℂ`. The germ of `F p` at `a` is `meromorphicGermOf (F p) a`,
 defined for every `p`, and the pole part of `F p` is the principal part of this germ, as a
@@ -61,7 +62,8 @@ or `∞`, and those on the derivative at `p` are for a `C¹` family and `U` a ne
 
 * `EpsilonEridani.IsMeromorphicFamilyOn.eval_principalPart_inv_sub` and
   `EpsilonEridani.IsMeromorphicFamilyOn.sub_eval_principalPart_inv_sub`: the pole part of a `C^m`
-  family is a `C^m` family, and the family minus its pole part is one of order at least `0`.
+  family is a `C^m` family on the whole punctured plane, and the family minus its pole part is one
+  of order at least `0`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_uncurry_eval_principalPart`: the value at `w` of
   the principal part of a `C^m` family is jointly `C^m` in the parameter and `w`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_coeff_polePart_apply` and
@@ -158,13 +160,14 @@ theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) 
     h.differentiableOn h.meromorphicAt hU hr (h'.meromorphicAt p hp)]
 
 /-- **Closure under the pole part.** Let `U` be open, `r > 0` and `m` finite or `∞`. The pole part
-of a `C^m` family, as a function of `p` and `z`, is a `C^m` family on the same punctured disc and
-with the same bound on the order. -/
+of a `C^m` family, as a function of `p` and `z`, is a `C^m` family with the same bound on the order.
+It is a polynomial in `(z - a)⁻¹`, so it is a family on the whole punctured plane, whatever the
+radius `r` for `F`. -/
 theorem eval_principalPart_inv_sub {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U) (hU : IsOpen U)
     (hr : 0 < r) :
     IsMeromorphicFamilyOn m
-      (fun p z ↦ (principalPart (meromorphicGermOf (F p) a)).eval (z - a)⁻¹) a r k U := by
-  have hne : ∀ x ∈ U ×ˢ (eball a r \ {a}), x.2 - a ≠ 0 := fun x hx ↦ sub_ne_zero.2 hx.2.2
+      (fun p z ↦ (principalPart (meromorphicGermOf (F p) a)).eval (z - a)⁻¹) a ⊤ k U := by
+  have hne : ∀ x ∈ U ×ˢ (eball a ⊤ \ {a}), x.2 - a ≠ 0 := fun x hx ↦ sub_ne_zero.2 hx.2.2
   refine ⟨?_, fun p _ z hz ↦ ?_, fun p _ ↦ meromorphicAt_eval_inv_sub _ a, fun p hp ↦ ?_⟩
   · exact (h.contDiffOn_uncurry_eval_principalPart hU hr).comp
       (contDiffOn_fst.prodMk ((contDiffOn_snd.sub contDiffOn_const).inv hne))
@@ -187,7 +190,7 @@ theorem sub_eval_principalPart_inv_sub {m : ℕ∞} (h : IsMeromorphicFamilyOn m
     (hU : IsOpen U) (hr : 0 < r) :
     IsMeromorphicFamilyOn m
       (fun p z ↦ F p z - (principalPart (meromorphicGermOf (F p) a)).eval (z - a)⁻¹) a r 0 U := by
-  have hsub := h.sub (h.eval_principalPart_inv_sub hU hr)
+  have hsub := h.sub ((h.eval_principalPart_inv_sub hU hr).mono le_rfl le_top le_rfl subset_rfl)
   refine ⟨hsub.contDiffOn, hsub.differentiableOn, hsub.meromorphicAt, fun p hp ↦ ?_⟩
   obtain ⟨g, hg, hFg⟩ := (h.meromorphicAt p hp).exists_analyticAt_sub_eval_principalPart_inv_sub
   exact hg.meromorphicOrderAt_nonneg.trans_eq (meromorphicOrderAt_congr hFg).symm

@@ -18,7 +18,8 @@ through the germ `EpsilonEridani.meromorphicGermOf f a` of a function `f`.
 ## Main statements
 
 * `EpsilonEridani.meromorphicGermOf_eval_inv_sub`: the germ of a polynomial in `(z - a)⁻¹` is Tau
-  Ceti's `TauCeti.meromorphicGerms.evalInvSub`.
+  Ceti's `TauCeti.meromorphicGerms.evalInvSub`; `EpsilonEridani.meromorphicGermOf_eval_inv` is the
+  case `a = 0`.
 * `MeromorphicAt.exists_analyticAt_sub_eval_principalPart_inv_sub`: a function meromorphic at `a`
   minus its principal part agrees near `a`, off `a`, with a function analytic at `a`.
 -/
@@ -36,6 +37,13 @@ germ `TauCeti.meromorphicGerms.evalInvSub` of the polynomial. -/
 theorem EpsilonEridani.meromorphicGermOf_eval_inv_sub (P : 𝕜[X]) :
     meromorphicGermOf (fun z ↦ P.eval (z - a)⁻¹) a = meromorphicGerms.evalInvSub a P :=
   (meromorphicGermOf_eq_iff (meromorphicAt_eval_inv_sub P a)).2 (coe_evalInvSub P)
+
+/-- The germ at `0` of a polynomial in `z⁻¹`: the case `a = 0` of `meromorphicGermOf_eval_inv_sub`,
+in the form to which `simp` reduces `z - 0`. -/
+@[simp]
+theorem EpsilonEridani.meromorphicGermOf_eval_inv (P : 𝕜[X]) :
+    meromorphicGermOf (fun z ↦ P.eval z⁻¹) 0 = meromorphicGerms.evalInvSub 0 P := by
+  simpa only [sub_zero] using meromorphicGermOf_eval_inv_sub (a := 0) P
 
 /-- **Subtraction of the principal part.** If `f` is meromorphic at `a`, then `f` minus its
 principal part, a polynomial in `(z - a)⁻¹`, agrees on a punctured neighbourhood of `a` with a
