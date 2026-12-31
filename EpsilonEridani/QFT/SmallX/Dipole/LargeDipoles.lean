@@ -40,7 +40,8 @@ amplitude.
 - `SmallX.tendsto_golecBiernatWusthoff_largeDipoles`: the Golec-Biernat-Wüsthoff amplitude at a
   non-zero saturation scale tends to one.
 - `SmallX.apply_le_four_mul_apply_of_posSemidef_dipoleSMatrix`: a lower bound for isotropic
-  colour-transparent amplitudes with a positive-semidefinite S-matrix.
+  colour-transparent amplitudes with a positive-semidefinite S-matrix, on any Euclidean affine
+  space of dimension at least two.
 -/
 
 public section
@@ -88,7 +89,8 @@ instance : largeDipoles.NeBot := by
   obtain ⟨x, hx⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin 2)) (le_max_right R 0)
   exact ⟨(x, 0), hR _ (by simp [hx])⟩
 
-/-- Limits for large dipoles can be exchanged with integrals by dominated convergence. -/
+/-- The filter of large dipoles has a countable basis. This is the hypothesis on the filter in the
+dominated convergence theorem `MeasureTheory.tendsto_integral_filter_of_dominated_convergence`. -/
 instance : largeDipoles.IsCountablyGenerated :=
   inferInstanceAs (comap _ atTop).IsCountablyGenerated
 
@@ -106,16 +108,15 @@ theorem tendsto_golecBiernatWusthoff_largeDipoles {Qs : ℝ} (hQs : Qs ≠ 0) :
 `N` is colour transparent, has a positive-semidefinite S-matrix and depends only on the size of the
 dipole, then `N x y ≤ 4 N x' y'` for every dipole `(x', y')` of at least half the size of `(x, y)`.
 A non-zero `N`, for instance a non-zero admissible one, is thus bounded below by a positive constant
-for large dipoles. -/
+for large dipoles. The endpoints may lie in any Euclidean affine space of dimension at least two. -/
 theorem apply_le_four_mul_apply_of_posSemidef_dipoleSMatrix
-    {N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ}
+    {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+    [NormedAddTorsor V P] (hV : 2 ≤ Module.rank ℝ V) {N : P → P → ℝ}
     (hS : (dipoleSMatrix N).PosSemidef) (h₀ : ∀ x, N x x = 0)
-    (hiso : ∀ x y x' y', ‖x - y‖ = ‖x' - y'‖ → N x y = N x' y')
-    {x y x' y' : EuclideanSpace ℝ (Fin 2)} (h : ‖x - y‖ / 2 ≤ ‖x' - y'‖) :
+    (hiso : ∀ x y x' y', dist x y = dist x' y' → N x y = N x' y')
+    {x y x' y' : P} (h : dist x y / 2 ≤ dist x' y') :
     N x y ≤ 4 * N x' y' := by
-  obtain ⟨z, hxz, hzy⟩ := EuclideanGeometry.exists_dist_eq_and_dist_eq (by simp)
-    (by rwa [dist_eq_norm] : dist x y / 2 ≤ ‖x' - y'‖)
-  rw [dist_eq_norm] at hxz hzy
+  obtain ⟨z, hxz, hzy⟩ := EuclideanGeometry.exists_dist_eq_and_dist_eq hV h
   have := apply_le_two_mul_add_of_posSemidef_dipoleSMatrix hS (h₀ x) (h₀ y) (h₀ z)
   rw [hiso _ _ _ _ hxz, hiso _ _ _ _ hzy] at this
   linarith

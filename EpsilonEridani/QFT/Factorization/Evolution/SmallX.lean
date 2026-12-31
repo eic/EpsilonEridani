@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+import TauCeti.Analysis.Normed.Operator.Exponential
 /-!
 
 # Small-`x` evolution: the Cauchy problem for BFKL and Balitsky-Kovchegov
@@ -54,6 +55,8 @@ DGLAP in moment space is a *linear* system with a unique *global* solution:
 - `bkSolution_unique_on_Icc` and `bkSolution_unique` are uniqueness, on an interval and
   globally.
 - `bk_exists_local` is local existence in rapidity.
+- `bfklEvolution` is the evolution operator of the linearized system, with the cocycle law
+  `bfklEvolution_comp_adjacent`, and `bfklFlow` the solution it generates.
 - `bfkl_exists_unique` is global well-posedness of the linearized (BFKL) system.
 - `exists_no_global_bkSolution` is the failure of global existence for the quadratic system.
 - `norm_bkRhs_sub_bfkl` is the quantitative dilute limit: BFKL approximates BK to an error
@@ -344,28 +347,42 @@ scale-dependent multiple of a single matrix and the exponent is the integrated c
 that matrix. -/
 
 /-- The BFKL evolution operator from rapidity `Y₀` to rapidity `Y`: the exponential of the
-kernel. -/
+kernel. The definition is opaque outside this module; unfold it with `bfklEvolution_def`. -/
+@[no_expose]
 def bfklEvolution (S : SmallXSystem E) (Y₀ Y : ℝ) : E →L[ℝ] E :=
   NormedSpace.exp ((Y - Y₀) • S.bfklKernel)
 
 /-- The BFKL evolution operator as an operator exponential. -/
 lemma bfklEvolution_def (S : SmallXSystem E) (Y₀ Y : ℝ) :
-    bfklEvolution S Y₀ Y = NormedSpace.exp ((Y - Y₀) • S.bfklKernel) := rfl
+    bfklEvolution S Y₀ Y = NormedSpace.exp ((Y - Y₀) • S.bfklKernel) := (rfl)
 
-/-- The BFKL solution with initial amplitude `N₀` at rapidity `Y₀`. -/
+/-- Evolution over an empty rapidity interval is the identity. -/
+@[simp]
+lemma bfklEvolution_self (S : SmallXSystem E) (Y : ℝ) : bfklEvolution S Y Y = 1 := by
+  rw [bfklEvolution_def, sub_self, zero_smul, NormedSpace.exp_zero]
+
+/-- The cocycle law: evolution from `Y₀` to `Y₁` followed by evolution from `Y₁` to `Y₂` is
+evolution from `Y₀` to `Y₂`. -/
+lemma bfklEvolution_comp_adjacent [CompleteSpace E] (S : SmallXSystem E) (Y₀ Y₁ Y₂ : ℝ) :
+    (bfklEvolution S Y₁ Y₂).comp (bfklEvolution S Y₀ Y₁) = bfklEvolution S Y₀ Y₂ := by
+  simp only [bfklEvolution_def]
+  rw [← ContinuousLinearMap.exp_add_smul, sub_add_sub_cancel]
+
+/-- The BFKL solution with initial amplitude `N₀` at rapidity `Y₀`. The definition is opaque outside
+this module; unfold it with `bfklFlow_apply`. -/
+@[no_expose]
 def bfklFlow (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) : ℝ → E :=
   fun Y => bfklEvolution S Y₀ Y N₀
 
 /-- The BFKL solution at rapidity `Y` is the evolution operator applied to the initial
 amplitude. -/
 lemma bfklFlow_apply (S : SmallXSystem E) (N₀ : E) (Y₀ Y : ℝ) :
-    bfklFlow S N₀ Y₀ Y = bfklEvolution S Y₀ Y N₀ := rfl
+    bfklFlow S N₀ Y₀ Y = bfklEvolution S Y₀ Y N₀ := (rfl)
 
 @[simp]
 lemma bfklFlow_self (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) :
     bfklFlow S N₀ Y₀ Y₀ = N₀ := by
-  simp only [bfklFlow, bfklEvolution, sub_self, zero_smul, NormedSpace.exp_zero]
-  rfl
+  rw [bfklFlow_apply, bfklEvolution_self, one_apply_eq_self]
 
 /-- The BFKL flow solves the BFKL equation. The derivative is computed by differentiating
 the operator exponential along the scalar path `Y ↦ Y - Y₀` and commuting the kernel past

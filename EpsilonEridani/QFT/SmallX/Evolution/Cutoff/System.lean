@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.SmallX
+public import EpsilonEridani.QFT.SmallX.Dipole.LargeDipoles
 public import EpsilonEridani.QFT.SmallX.Dipole.Space
 public import EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Kernel
 
@@ -63,6 +64,8 @@ Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4.
   Balitsky-Kovchegov right-hand side is at most that of the BFKL equation.
 - `SmallX.tendsto_toAmplitude_cutoffSmallXSystem_bfklKernel`: convergence to the leading-order BFKL
   operator as the cut-off is removed.
+- `SmallX.tendsto_toAmplitude_bfklKernel_largeDipoles`: the limit of the cut-off BFKL operator for
+  large dipoles.
 -/
 
 public section
@@ -396,6 +399,42 @@ theorem tendsto_toAmplitude_cutoffSmallXSystem_bfklKernel (αbar : ℝ) (N : dip
       (comap (↑) (𝓝 (0 : ℝ))) (𝓝 (bfklOperator αbar (toAmplitude N) x y)) := by
   simp only [toAmplitude_cutoffSmallXSystem_bfklKernel, bfklOperator_def]
   exact ((tendsto_integral_cutoffDipoleKernel_mul hN).const_mul _).comp tendsto_comap
+
+/-- **The BFKL operator on large dipoles.** If the amplitude `N` tends to `c` for large dipoles, the
+cut-off BFKL operator applied to `N` tends to `Γ c`, with `Γ` the emission rate of the parent
+dipole. -/
+theorem tendsto_toAmplitude_bfklKernel_largeDipoles (αbar : ℝ) (hε : 0 < ε) {N : dipoleSpace}
+    {c : ℝ} (hN : Tendsto (fun p ↦ toAmplitude N p.1 p.2) largeDipoles (𝓝 c)) :
+    Tendsto (fun p ↦ toAmplitude ((cutoffSmallXSystem αbar hε).bfklKernel N) p.1 p.2)
+      largeDipoles (𝓝 (αbar / (2 * Real.pi) * cutoffEmissionRate ε * c)) := by
+  have hcoord (p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :
+      toAmplitude ((cutoffSmallXSystem αbar hε).bfklKernel N) p.1 p.2 = αbar / (2 * Real.pi) *
+        ∫ u, emissionProfile ε u *
+          bfklBracket (toAmplitude N) p.1 p.2 (emissionPoint p.1 p.2 u) := by
+    simp only [toAmplitude_cutoffSmallXSystem_bfklKernel]
+    rw [integral_cutoffDipoleKernel_mul]
+    intro h
+    simp [bfklBracket_def, ← h]
+  simp only [hcoord, mul_assoc, cutoffEmissionRate_def, ← integral_mul_const]
+  refine (tendsto_integral_filter_of_dominated_convergence
+    (fun u ↦ emissionProfile ε u * (3 * ‖N‖)) (.of_forall fun p ↦ ?_)
+    (.of_forall fun p ↦ .of_forall fun u ↦ ?_) ((integrable_emissionProfile hε).mul_const _)
+    ?_).const_mul _
+  · exact (measurable_emissionProfile ε).aestronglyMeasurable.mul
+      ((uniformContinuous_bfklBracket_toAmplitude N).continuous.comp
+        ((Continuous.prodMk_right p).comp (continuous_emissionPoint p.1 p.2))).aestronglyMeasurable
+  · rw [norm_mul, Real.norm_of_nonneg (emissionProfile_nonneg ε u)]
+    exact mul_le_mul_of_nonneg_left (norm_bfklBracket_toAmplitude_le N _ _ _)
+      (emissionProfile_nonneg ε u)
+  · have hsize : Tendsto (fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
+        ‖p.1 - p.2‖) largeDipoles atTop := tendsto_largeDipoles_iff.1 tendsto_id
+    filter_upwards [Measure.ae_ne volume (0 : ℂ), Measure.ae_ne volume (1 : ℂ)] with u h₀ h₁
+    have hl : Tendsto (fun p ↦ (p.1, emissionPoint p.1 p.2 u)) largeDipoles largeDipoles :=
+      tendsto_largeDipoles_iff.2 (tendsto_norm_sub_emissionPoint_atTop hsize h₀)
+    have hr : Tendsto (fun p ↦ (emissionPoint p.1 p.2 u, p.2)) largeDipoles largeDipoles :=
+      tendsto_largeDipoles_iff.2 (tendsto_norm_emissionPoint_sub_atTop hsize h₁)
+    simpa [bfklBracket_def] using
+      (((hN.comp hl).add (hN.comp hr)).sub hN).const_mul (emissionProfile ε u)
 
 end SmallX
 end QFT

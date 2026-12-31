@@ -82,7 +82,8 @@ dipole amplitude and its unitarity bound.
 - `SmallX.norm_kolmogorovFeature_sub_sq_dipoleSMatrix`: twice the amplitude is the squared
   distance between the canonical Kolmogorov features of its S-matrix at transparent endpoints.
 - `SmallX.apply_le_two_mul_add_of_posSemidef_dipoleSMatrix`: the quasi-triangle inequality
-  `N x y ≤ 2 (N x z + N z y)`, for a kernel on an arbitrary index type.
+  `N x y ≤ 2 (N x z + N z y)`, for a kernel `N` on an arbitrary index type with a
+  positive-semidefinite S-matrix that is transparent at `x`, `y` and `z`.
 - `SmallX.IsAdmissible.apply_comm`: an admissible amplitude is symmetric in its endpoints.
 - `SmallX.IsAdmissible.mem_Icc`: the unitarity bound `N x y ∈ [0, 1]`, whose lower half is
   derived and whose upper half is the `le_one` field of admissibility, with
@@ -158,8 +159,9 @@ theorem norm_kolmogorovFeature_sub_sq_dipoleSMatrix {α : Type*} (N : α → α 
 
 /-- **A quasi-triangle inequality for dipole amplitudes.** Colour transparency at the three
 positions and a positive-semidefinite S-matrix give `N x y ≤ 2 (N x z + N z y)`: up to a factor,
-`N` is the square of a distance. If a dipole scatters, then for every position `z` at least one of
-the dipoles `(x, z)` and `(z, y)` does. The kernel may live on an arbitrary index type. -/
+`N` is the square of a distance. If the dipole `(x, y)` scatters, then for every position `z` with
+`N z z = 0` at least one of the dipoles `(x, z)` and `(z, y)` does. The kernel may live on an
+arbitrary index type. -/
 theorem apply_le_two_mul_add_of_posSemidef_dipoleSMatrix {α : Type*} {N : α → α → ℝ}
     (hS : (dipoleSMatrix N).PosSemidef) {x y z : α} (hx : N x x = 0) (hy : N y y = 0)
     (hz : N z z = 0) : N x y ≤ 2 * (N x z + N z y) := by

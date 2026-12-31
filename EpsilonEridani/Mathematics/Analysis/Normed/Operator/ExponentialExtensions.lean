@@ -42,11 +42,15 @@ theorem apply_exp_apply_of_apply_eq_mul (φ : X →L[𝕜] R) {A : X →L[𝕜] 
     (comp_exp_of_comp_eq φ (B := ContinuousLinearMap.mul 𝕜 R κ) (ext h)) x
   simpa only [comp_apply, TauCeti.exp_mulLeft_apply] using h'
 
-/-- The exponential of a product of two bounded operators is the product of their exponentials. -/
+/-- The exponential of the operator `A.prodMap B`, which acts by `A` on the first factor of `X × Y`
+and by `B` on the second, acts by `exp A` on the first factor and by `exp B` on the second. -/
+@[simp]
 theorem exp_prodMap {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
     (A : X →L[𝕜] X) (B : Y →L[𝕜] Y) : exp (A.prodMap B) = (exp A).prodMap (exp B) := by
   have h₁ := comp_exp_of_comp_eq (fst 𝕜 X Y) (A := A.prodMap B) (B := A) (by ext <;> simp)
   have h₂ := comp_exp_of_comp_eq (snd 𝕜 X Y) (A := A.prodMap B) (B := B) (by ext <;> simp)
-  exact ext fun q ↦ Prod.ext (DFunLike.congr_fun h₁ q) (DFunLike.congr_fun h₂ q)
+  refine ext fun q ↦ Prod.ext ?_ ?_
+  · simpa only [comp_apply, coe_fst', coe_prodMap', Prod.map_fst] using DFunLike.congr_fun h₁ q
+  · simpa only [comp_apply, coe_snd', coe_prodMap', Prod.map_snd] using DFunLike.congr_fun h₂ q
 
 end ContinuousLinearMap
