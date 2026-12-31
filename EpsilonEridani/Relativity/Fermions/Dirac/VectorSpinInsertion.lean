@@ -13,6 +13,7 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import PhyslibAlpha.Relativity.Causality.LightCone
+import PhyslibFrontier.Relativity.Tensors.RealTensor.Vector.ToHermitianMatrix
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
@@ -44,18 +45,10 @@ public section
 
 namespace EpsilonEridani
 
-open Fermion Fermion.Dirac Matrix Polynomial
+open Fermion Fermion.Dirac Lorentz.Vector Matrix Polynomial
 open scoped Lorentz.Vector ComplexOrder
 
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
-
-private theorem norm_spatialPart_sq (v : Lorentz.Vector) :
-    ((‖v.spatialPart‖ : ℝ) : ℂ) ^ 2 =
-      (v (Sum.inr 0) : ℂ) ^ 2 + (v (Sum.inr 1) : ℂ) ^ 2 + (v (Sum.inr 2) : ℂ) ^ 2 := by
-  rw [← Complex.ofReal_pow, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three,
-    Lorentz.Vector.spatialPart_apply_eq_toCoord, Lorentz.Vector.spatialPart_apply_eq_toCoord,
-    Lorentz.Vector.spatialPart_apply_eq_toCoord, Complex.ofReal_add, Complex.ofReal_add,
-    Complex.ofReal_pow, Complex.ofReal_pow, Complex.ofReal_pow]
 
 /-- **The eigenvalues of `γ⁰ γ·v`** are `v⁰ + |𝐯|` and `v⁰ - |𝐯|`, each with multiplicity two: the
 characteristic polynomial of its chiral matrix is `(X - (v⁰ + |𝐯|))² (X - (v⁰ - |𝐯|))²`. -/
@@ -63,26 +56,26 @@ theorem charpoly_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
     (mat (vectorSpinInsertion v)).charpoly =
       (X - C ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ)) ^ 2 *
         (X - C ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ)) ^ 2 := by
-  have h (M : Matrix (Fin 2) (Fin 2) ℂ) (ht : M.trace = 2 * (v.timeComponent : ℂ))
-      (hd : M.det = (v.timeComponent : ℂ) ^ 2 - ((‖v.spatialPart‖ : ℝ) : ℂ) ^ 2) :
-      M.charpoly = (X - C ((v.timeComponent : ℂ) + (‖v.spatialPart‖ : ℝ))) *
-        (X - C ((v.timeComponent : ℂ) - (‖v.spatialPart‖ : ℝ))) := by
-    rw [charpoly_fin_two, ht, hd]
-    simp only [map_add, map_sub, map_mul, map_pow, map_ofNat]
+  have htr : (toHermitianMatrix v).adjugate.trace = (toHermitianMatrix v).trace := by
+    rw [adjugate_fin_two, trace_fin_two, trace_fin_two]
+    exact add_comm _ _
+  have h2 : (toHermitianMatrix v).trace = 2 * (v.timeComponent : ℂ) := by
+    have h := congrArg trace (toHermitianMatrix_add_adjugate v)
+    rw [trace_add, htr, trace_smul, trace_one, Fintype.card_fin, Complex.real_smul] at h
+    push_cast at h
+    linear_combination h / 2
+  have h (M : Matrix (Fin 2) (Fin 2) ℂ) (ht : M.trace = (toHermitianMatrix v).trace)
+      (hd : M.det = (toHermitianMatrix v).det) :
+      M.charpoly = (X - C ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ)) *
+        (X - C ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ)) := by
+    rw [charpoly_fin_two, ht, hd, h2, det_toHermitianMatrix, minkowskiProduct_self_eq_sq_sub]
+    simp only [Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_pow, map_add, map_sub,
+      map_mul, map_pow, map_ofNat]
     ring
-  rw [toMatrix_vectorSpinInsertion, ← reindex_apply, charpoly_reindex, charpoly_fromBlocks_zero₁₂,
-    h, h]
-  · push_cast
-    ring
-  all_goals
-    simp only [norm_spatialPart_sq, Fintype.sum_sum_type, Fin.sum_univ_three, Fin.isValue,
-      Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, PauliMatrix.pauliMatrix,
-      trace_fin_two, det_fin_two, minkowskiMatrix.inl_0_inl_0, minkowskiMatrix.inr_i_inr_i,
-      Matrix.add_apply, Matrix.smul_apply, one_apply_eq, ne_eq, zero_ne_one, one_ne_zero,
-      not_false_eq_true, one_apply_ne, of_apply, cons_val', cons_val_zero, cons_val_one,
-      cons_val_fin_one, Complex.real_smul]
-    push_cast
-    first | ring1 | linear_combination (v (Sum.inr 1) : ℂ) ^ 2 * Complex.I_sq
+  rw [toMatrix_vectorSpinInsertion, PauliMatrix.sum_minkowskiMatrix_smul_pauliMatrix,
+    ← toHermitianMatrix_apply, ← adjugate_toHermitianMatrix, ← reindex_apply, charpoly_reindex,
+    charpoly_fromBlocks_zero₁₂, h _ htr (by simp [det_adjugate]), h _ rfl rfl]
+  ring
 
 /-- The determinant of the chiral matrix of `γ⁰ γ·v` is `(v · v)²`. -/
 theorem det_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
