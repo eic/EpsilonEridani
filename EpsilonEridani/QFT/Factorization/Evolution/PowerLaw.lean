@@ -53,6 +53,11 @@ the coupling ratio is positive and its complex power is the principal one.
   `exp (T w) = (α_s(τ) / α_s(τ₀)) ^ (-(2/β₀) w)` for every complex `w`;
   `exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution` is the same with real powers, for a
   real exponent.
+* `exp_mul_neg_two_div_mul_log_div_eq_rpow`: the power law
+  `exp (g (-(2/β₀) log (α_s(τ) / α_s(τ₀)))) = (α_s(τ) / α_s(τ₀)) ^ (-(2/β₀) g)` for a positive
+  coupling ratio alone; the normalisation of the real exponent is derived here, once, and both
+  `exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution` and the finite Gegenbauer expansion
+  of the ERBL evolution go through it.
 * `IsMomentSolution.apply_eq_cpow_mul_of_isOneLoopRGSolution`: a channel that receives no
   contribution from the other channels, such as a non-singlet one, evolves as
   `F(τ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ(N) / β₀) F(τ₀)`.
@@ -230,16 +235,30 @@ theorem exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution (hβ : β₀ �
   push_cast
   ring
 
+/-- **The evolution exponential of the logarithmic primitive as a power of a positive coupling
+ratio.** For every `β₀` and `g`, and a positive coupling ratio `r = a τ / a τ₀`, the exponential of
+`g` times the logarithmic primitive `-(2/β₀) log r` is the power `r ^ (-(2/β₀) g)`. This is the
+power law of `exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution` in the form that needs
+only the positivity of the ratio, and not the one-loop equation on the whole interval between the
+two scales; for `β₀ = 0` both exponents vanish and the identity is trivial. The normalisation of
+the real exponent is derived here, once: both
+`exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution` and the finite Gegenbauer expansion of
+the ERBL evolution go through this statement. -/
+theorem exp_mul_neg_two_div_mul_log_div_eq_rpow (hr : 0 < a τ / a τ₀) (g : ℝ) :
+    Real.exp (g * (-(2 / β₀) * Real.log (a τ / a τ₀))) =
+      (a τ / a τ₀) ^ (-(2 / β₀) * g) := by
+  rw [Real.rpow_def_of_pos hr]
+  exact congrArg Real.exp (by ring)
+
 /-- **The evolution exponential at one loop is a real power of the coupling ratio** for a real
 exponent: if `a / (4π)` solves the one-loop renormalisation-group equation between `τ₀` and `τ`,
 with `β₀ ≠ 0` and `a(τ₀) ≠ 0`, then `exp (g ∫_{τ₀}^{τ} a / (2π)) = (a(τ) / a(τ₀)) ^ (-(2/β₀) g)`. -/
 theorem exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution (hβ : β₀ ≠ 0)
     (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) (g : ℝ) :
     Real.exp (g * integratedCouplingLogScale a τ₀ τ) = (a τ / a τ₀) ^ (-(2 / β₀) * g) := by
-  have hpos := div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc right_mem_uIcc h₀
-  apply Complex.ofReal_injective
-  rw [Complex.ofReal_exp, Complex.ofReal_cpow hpos.le, mul_comm g]
-  exact_mod_cast exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution hβ ha h₀ (g : ℂ)
+  rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀]
+  exact exp_mul_neg_two_div_mul_log_div_eq_rpow (div_pos_of_isOneLoopRGSolution ha
+    isPreconnected_uIcc left_mem_uIcc right_mem_uIcc h₀) g
 
 /-! ### The evolved moments -/
 

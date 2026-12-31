@@ -236,21 +236,29 @@ private theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp {f : ℝ
 as it is for `φ` Hölder continuous on `[0, 1]` (`integrable_erblKernel_mul_sub_erblKernel_mul`).
 Then `φ` lies in the domain of the generator of the ERBL evolution, which maps it to `V φ`. -/
 theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
-    (hφ : MemLp (fun u => φ u / (u * (1 - u))) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
-    (hV : MemLp (fun u => erbl c φ u / (u * (1 - u))) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
+    (hφ : MemLp (fun u => (u * (1 - u))⁻¹ • φ u) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
+    (hV : MemLp (fun u => (u * (1 - u))⁻¹ • erbl c φ u) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
     (hint : Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 - erblKernel p.2 p.1 * φ p.1)
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
     (hφ.toLp _, hV.toLp _) ∈
       (erblSemigroup c hc).toStronglyContinuousSemigroup.generator.graph := by
   refine (mem_graph_generator_erblSemigroup_iff c hc).2 fun n => ?_
   have hφ' : IntegrableOn φ (Icc 0 1) :=
-    integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1 <| by
-      simpa only [div_eq_inv_mul, smul_eq_mul] using hφ.integrable one_le_two
+    integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
+      (hφ.integrable one_le_two)
   have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
   simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
-  rw [integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure,
-    integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure]
+  -- the weight of the space cancels the denominator of a reduced amplitude
+  have keyV : ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hV.toLp _ u
+        ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+      ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * erbl c φ u :=
+    integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure hV _
+  have keyφ : ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hφ.toLp _ u
+        ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+      ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u :=
+    integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure hφ _
+  rw [keyV, keyφ]
   simp_rw [erbl_def, mul_left_comm _ c.cF]
   rw [integral_const_mul, h, ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)

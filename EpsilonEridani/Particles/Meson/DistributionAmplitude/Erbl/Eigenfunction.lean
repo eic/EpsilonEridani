@@ -426,8 +426,7 @@ of the ERBL operator on the space weighted by `1 / (u (1 - u))`. -/
 theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
     ∫ u, q.eval u * (erblPolynomial p).eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u, p.eval u * (erblPolynomial q).eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  simp_rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-    ← integral_Icc_eq_integral_Ioc, smul_eq_mul]
+  simp_rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral, smul_eq_mul]
   have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q
     (φ := fun v => v * (1 - v) * p.eval v) (by fun_prop : Continuous _).integrableOn_Icc
     (integrable_erblKernel_mul_sub_erblKernel_mul_eval p)

@@ -81,6 +81,8 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
   agrees with it almost everywhere at a scale if and only if it has these coefficients there.
 * `DistributionAmplitude.isReflectionInvariant_ofGegenbauerCoeff_iff`: a finite expansion is
   reflection invariant if and only if the prescribed coefficients of odd degree vanish.
+* `DistributionAmplitude.reflect_ofGegenbauerCoeff`: the reflection of a finite expansion is the
+  expansion with the coefficients multiplied by `(-1)ⁿ`.
 * `DistributionAmplitude.gegenbauerCoeff_flat`: the coefficients of the flat amplitude,
   `(2n + 3) (1 + (-1)ⁿ) / (3 (n + 1) (n + 2))`, which decay only like `1 / n`.
 
@@ -476,6 +478,32 @@ theorem isReflectionInvariant_ofGegenbauerCoeff_iff :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · by_cases hN : n ≤ N <;> simp [hn, hN]
+
+/-- **Reflection of a finite Gegenbauer expansion acts coefficient by coefficient**: the reflection
+of the expansion with the coefficients `b_n` is the expansion with the coefficients `(-1)ⁿ b_n`, by
+the parity `C_n^{(3/2)}(-x) = (-1)ⁿ C_n^{(3/2)}(x)` of the polynomials. The zeroth coefficient is
+one in both expansions, so the value of `b` at `0` is not used. -/
+@[simp]
+theorem reflect_ofGegenbauerCoeff :
+    (ofGegenbauerCoeff N b).reflect = ofGegenbauerCoeff N fun n Q2 => (-1) ^ n * b n Q2 := by
+  ext u Q2
+  by_cases hu : u ∈ Icc (0 : ℝ) 1
+  · rw [reflect_apply, ofGegenbauerCoeff_apply_of_mem N b (sub_mem_Icc_zero_iff_right.2 hu),
+      ofGegenbauerCoeff_apply_of_mem N _ hu, sub_sub_cancel]
+    have hsum : ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+          (gegenbauerThreeHalves ℝ k).eval (2 * (1 - u) - 1) =
+        ∑ k ∈ Finset.range (N + 1),
+          (if k = 0 then 1 else (-1) ^ k * b k Q2) *
+            (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := by
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [show 2 * (1 - u) - 1 = -(2 * u - 1) by ring, gegenbauerThreeHalves_eval_neg]
+      split_ifs with hk
+      · simp [hk]
+      · ring
+    rw [hsum]
+    ring
+  · rw [reflect_apply, eq_zero_of_notMem_Icc _ (sub_mem_Icc_zero_iff_right.not.2 hu),
+      eq_zero_of_notMem_Icc _ hu]
 
 /-- The expansion with no terms beyond the zeroth is the asymptotic amplitude. -/
 @[simp]
