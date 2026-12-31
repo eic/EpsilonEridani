@@ -33,6 +33,8 @@ dipole kernel, thus becomes an integral over `u` with a kernel independent of th
 
 - `SmallX.norm_sub_emissionPoint` and `SmallX.norm_emissionPoint_sub`: the sizes of the daughter
   dipoles.
+- `SmallX.exists_norm_sub_eq_and_norm_sub_eq`: the two daughter dipoles can have any common size
+  that is at least half the size of the parent.
 - `SmallX.emissionPoint_bijective`: every position has exactly one coordinate relative to a
   non-degenerate dipole.
 - `SmallX.uniformContinuous_emissionPoint`: at a fixed coordinate, the emission point is uniformly
@@ -108,6 +110,31 @@ theorem norm_emissionPoint_sub (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) :
     abel
   rw [h, LinearIsometryEquiv.norm_map, norm_mul, LinearIsometryEquiv.norm_map, norm_sub_rev y x,
     mul_comm]
+
+/-- Every length `r` that is at least half the size of a dipole is the common size of the two
+daughter dipoles for some emission point, on the perpendicular bisector of the parent if the parent
+is non-degenerate. -/
+theorem exists_norm_sub_eq_and_norm_sub_eq {r : ℝ} (hr : ‖x - y‖ / 2 ≤ r) :
+    ∃ z, ‖x - z‖ = r ∧ ‖z - y‖ = r := by
+  rcases eq_or_ne x y with rfl | hxy
+  · obtain ⟨v, hv⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin 2)) (c := r) (by simpa using hr)
+    exact ⟨x + v, by simpa using hv, by simpa using hv⟩
+  have hd : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
+  have hs : 1 / 2 ≤ r / ‖x - y‖ := by
+    rw [le_div_iff₀ hd]
+    linarith
+  set s := r / ‖x - y‖
+  have ht : 0 ≤ s ^ 2 - 1 / 4 := by nlinarith
+  have h₀ : ‖(⟨1 / 2, √(s ^ 2 - 1 / 4)⟩ : ℂ)‖ = s := by
+    rw [Complex.norm_def, Complex.normSq_mk, Real.mul_self_sqrt ht,
+      show (1 / 2 : ℝ) * (1 / 2) + (s ^ 2 - 1 / 4) = s ^ 2 by ring, Real.sqrt_sq (by linarith)]
+  have h₁ : ‖(⟨1 / 2, √(s ^ 2 - 1 / 4)⟩ - 1 : ℂ)‖ = s := by
+    rw [← norm_neg, ← Complex.norm_conj]
+    convert h₀ using 2
+    apply Complex.ext <;> norm_num
+  refine ⟨emissionPoint x y ⟨1 / 2, √(s ^ 2 - 1 / 4)⟩, ?_, ?_⟩
+  · rw [norm_sub_emissionPoint, h₀, mul_div_cancel₀ r hd.ne']
+  · rw [norm_emissionPoint_sub, h₁, mul_div_cancel₀ r hd.ne']
 
 /-- At a fixed relative coordinate, the emission point is uniformly continuous in the endpoints of
 the parent dipole. -/

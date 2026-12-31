@@ -81,6 +81,8 @@ dipole amplitude and its unitarity bound.
   kernel `N` to be symmetric, for a kernel on an arbitrary index type.
 - `SmallX.norm_kolmogorovFeature_sub_sq_dipoleSMatrix`: twice the amplitude is the squared
   distance between the canonical Kolmogorov features of its S-matrix at transparent endpoints.
+- `SmallX.apply_le_two_mul_add_of_posSemidef_dipoleSMatrix`: the quasi-triangle inequality
+  `N x y ≤ 2 (N x z + N z y)`, for a kernel on an arbitrary index type.
 - `SmallX.IsAdmissible.apply_comm`: an admissible amplitude is symmetric in its endpoints.
 - `SmallX.IsAdmissible.mem_Icc`: the unitarity bound `N x y ∈ [0, 1]`, whose lower half is
   derived and whose upper half is the `le_one` field of admissibility, with
@@ -151,6 +153,22 @@ theorem norm_kolmogorovFeature_sub_sq_dipoleSMatrix {α : Type*} (N : α → α 
   rw [hS.norm_kolmogorovFeature_sub_sq]
   simp [dipoleSMatrix_apply, hx, hy]
   ring
+
+/-- **A quasi-triangle inequality for dipole amplitudes.** Colour transparency at the three
+positions and a positive-semidefinite S-matrix give `N x y ≤ 2 (N x z + N z y)`: up to a factor,
+`N` is the square of a distance. If a dipole scatters, then for every position `z` at least one of
+the dipoles `(x, z)` and `(z, y)` does. The kernel may live on an arbitrary index type. -/
+theorem apply_le_two_mul_add_of_posSemidef_dipoleSMatrix {α : Type*} {N : α → α → ℝ}
+    (hS : (dipoleSMatrix N).PosSemidef) {x y z : α} (hx : N x x = 0) (hy : N y y = 0)
+    (hz : N z z = 0) : N x y ≤ 2 * (N x z + N z y) := by
+  have h := norm_sub_le_norm_sub_add_norm_sub (hS.kolmogorovFeature x) (hS.kolmogorovFeature z)
+    (hS.kolmogorovFeature y)
+  have hxy := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hx hy
+  have hxz := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hx hz
+  have hzy := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hz hy
+  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h 2,
+    sq_nonneg (‖hS.kolmogorovFeature x - hS.kolmogorovFeature z‖ -
+      ‖hS.kolmogorovFeature z - hS.kolmogorovFeature y‖)]
 
 /-- A dipole amplitude `N x y` at fixed rapidity, for a quark at `x` and an antiquark at `y`, is
 *admissible* when it is colour transparent, its S-matrix `1 - N` is a positive-semidefinite
