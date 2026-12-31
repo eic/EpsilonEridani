@@ -306,10 +306,8 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
     positivity
   have hmem : ofLightFront 0 (s / 2) ((2 : ℝ)⁻¹ • (0 : Transverse)) -
       ofLightFront 0 (-(s / 2)) (-((2 : ℝ)⁻¹ • (0 : Transverse))) ∈ ℝ ∙ ofLightFront 0 1 0 := by
-    refine Submodule.mem_span_singleton.2 ⟨s, ?_⟩
-    simp only [_root_.smul_zero, neg_zero, ofLightFront_zero_left_zero_right_eq_smul (s / 2),
-      ofLightFront_zero_left_zero_right_eq_smul (-(s / 2))]
-    module
+    simpa only [_root_.smul_zero, neg_zero] using
+      ofLightFront_sub_mem_span_singleton (-(s / 2)) (s / 2)
   rw [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_of_sub_mem_span_singleton W ρ ψ A f L hmem,
     GPD.quarkLightConeProfile_def,
     GPD.OffForwardKinematics.normalizedLightConeDirection_ofLightFrontMomenta]

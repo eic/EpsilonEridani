@@ -9,8 +9,8 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
+import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
 import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Bochner.Fourier.Criterion
 
 /-!
@@ -81,22 +81,11 @@ theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transvers
     0 ≤ lightFrontFourier kPlus kT φ := by
   -- `ℝ × Transverse` carries the sup norm; the Fourier theory lives on the `L²` product.
   let V := WithLp 2 (ℝ × Transverse)
-  let ζ : V := WithLp.toLp 2 (-(kPlus / (2 * Real.pi)), (2 * Real.pi)⁻¹ • kT)
   have hpd : IsPositiveDefiniteSub fun v : V => φ v.ofLp :=
     hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × Transverse)).toAddMonoidHom
-  have h := fourier_nonneg_of_isPositiveDefiniteSub
-    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd ζ
-  convert h using 1
-  rw [lightFrontFourier_def, Real.fourier_eq',
-    ← (WithLp.volume_preserving_ofLp ℝ Transverse).integral_comp
-      (MeasurableEquiv.toLp 2 (ℝ × Transverse)).symm.measurableEmbedding]
-  refine integral_congr_ae (Eventually.of_forall fun v => ?_)
-  simp only [smul_eq_mul, Function.comp_apply]
-  congr 3
-  simp only [ζ, WithLp.prod_inner_apply, inner_smul_right, real_inner_comm kT]
-  simp
-  field_simp
-  ring
+  rw [lightFrontFourier_eq_fourier_withLp]
+  exact fourier_nonneg_of_isPositiveDefiniteSub
+    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd _
 
 /-! ### Positive-definiteness at light-cone infinity -/
 

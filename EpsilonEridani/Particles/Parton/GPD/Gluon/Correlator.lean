@@ -69,19 +69,15 @@ theorem gluonLightConeProfile_def (i j : Fin 2) (s : ℝ) :
 
 /-- At zero transverse separation, the gluon GTMD profile restricts to the straight-link profile
 for either staple topology and any cutoff. -/
+@[simp]
 theorem _root_.EpsilonEridani.Particles.Parton.GTMD.gluonLightFrontProfile_mk_zero
     (L : GTMD.GluonLinkTopology) (Λ : ℝ) (i j : Fin 2) (s : ℝ) :
     GTMD.gluonLightFrontProfile W ρ F L Λ v u i j (s, 0) =
       gluonLightConeProfile W ρ F v u i j s := by
-  have hmem : ofLightFront 0 (s / 2) 0 - ofLightFront 0 (-(s / 2)) 0 ∈
-      ℝ ∙ ofLightFront 0 1 0 := by
-    refine Submodule.mem_span_singleton.2 ⟨s, ?_⟩
-    rw [ofLightFront_zero_left_zero_right_eq_smul (s / 2),
-      ofLightFront_zero_left_zero_right_eq_smul (-(s / 2)), ← sub_smul]
-    ring_nf
   simpa only [GTMD.gluonLightFrontProfile_def, _root_.smul_zero, neg_zero,
     gluonLightConeProfile_def] using
-    GTMD.gluonBilocal_of_sub_mem_span_singleton W ρ F L hmem Λ i j v.val u.val
+    GTMD.gluonBilocal_of_sub_mem_span_singleton W ρ F L
+      (ofLightFront_sub_mem_span_singleton (-(s / 2)) (s / 2)) Λ i j v.val u.val
 
 /-- Gauge covariance of the fields and of the straight links gives gauge invariance of the
 contracted colour trace. -/
@@ -92,6 +88,15 @@ theorem gluonLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (i j : 
       v u i j s = gluonLightConeProfile W ρ F v u i j s := by
   simpa only [GTMD.gluonLightFrontProfile_mk_zero] using
     GTMD.gluonLightFrontProfile_gaugeLink_smul W ρ F (.weizsaeckerWilliams true) 0 v u Ω i j (s, 0)
+
+/-- Gauge transformations of the link and the fields preserve profile integrability. -/
+@[simp]
+theorem integrable_gluonLightConeProfile_gaugeLink_smul_iff
+    (Ω : Lorentz.Vector → G) (i j : Fin 2) :
+    Integrable (gluonLightConeProfile (Ω • W) ρ
+      (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
+      v u i j) ↔ Integrable (gluonLightConeProfile W ρ F v u i j) := by
+  rw [funext (gluonLightConeProfile_gaugeLink_smul W ρ F v u Ω i j)]
 
 /-- Exchanging the external states and transposing the transverse indices conjugates
 the profile at the reversed separation. -/
@@ -113,6 +118,19 @@ def regularGluonCorrelator (i j : Fin 2) (_h : Integrable (gluonLightConeProfile
     (x : ℝ) : ℂ :=
   (4 / (P⁺ : ℂ)) * momentumFractionFourier (gluonLightConeProfile W ρ F v u i j) (x * P⁺)
 
+/-- The gluon correlator is the momentum-fraction Fourier transform with prefactor `4 / P⁺`. -/
+theorem regularGluonCorrelator_def (i j : Fin 2)
+    (h : Integrable (gluonLightConeProfile W ρ F v u i j)) (x : ℝ) :
+    regularGluonCorrelator W ρ F v u i j h x =
+      (4 / (P⁺ : ℂ)) * momentumFractionFourier (gluonLightConeProfile W ρ F v u i j) (x * P⁺) :=
+  (rfl)
+
+/-- The regular gluon correlator vanishes at zero average plus momentum. -/
+theorem regularGluonCorrelator_eq_zero_of_plusComponent_eq_zero {i j : Fin 2}
+    (h : Integrable (gluonLightConeProfile W ρ F v u i j)) (x : ℝ) (hP : P⁺ = 0) :
+    regularGluonCorrelator W ρ F v u i j h x = 0 := by
+  rw [regularGluonCorrelator_def, hP, Complex.ofReal_zero, div_zero, zero_mul]
+
 /-- The gluon correlator as a longitudinal Fourier integral with its colour-trace prefactor. -/
 theorem regularGluonCorrelator_eq_integral (i j : Fin 2)
     (h : Integrable (gluonLightConeProfile W ρ F v u i j)) (x : ℝ) :
@@ -120,18 +138,21 @@ theorem regularGluonCorrelator_eq_integral (i j : Fin 2)
       ((Real.pi : ℂ) * (P⁺ : ℂ))⁻¹ *
         ∫ s : ℝ, Complex.exp (↑(x * P⁺ * s) * Complex.I) *
           gluonLightConeProfile W ρ F v u i j s := by
-  simp only [regularGluonCorrelator, momentumFractionFourier_eq_integral, _root_.mul_inv_rev,
+  simp only [regularGluonCorrelator_def, momentumFractionFourier_eq_integral, _root_.mul_inv_rev,
     div_eq_mul_inv]
   ring
 
 /-- Gauge transformations of the link and the fields leave the gluon correlator invariant. -/
 @[simp]
 theorem regularGluonCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) {i j : Fin 2}
-    (h : Integrable (gluonLightConeProfile W ρ F v u i j)) (x : ℝ) :
+    (h : Integrable (gluonLightConeProfile (Ω • W) ρ
+      (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
+      v u i j)) (x : ℝ) :
     regularGluonCorrelator (Ω • W) ρ
       (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
-      v u i j (by rwa [funext (gluonLightConeProfile_gaugeLink_smul W ρ F v u Ω i j)]) x =
-      regularGluonCorrelator W ρ F v u i j h x := by
+      v u i j h x =
+      regularGluonCorrelator W ρ F v u i j
+        ((integrable_gluonLightConeProfile_gaugeLink_smul_iff W ρ F v u Ω i j).mp h) x := by
   simp only [regularGluonCorrelator_eq_integral, gluonLightConeProfile_gaugeLink_smul]
 
 /-- Exchanging the momenta and transposing the gluon indices conjugates the correlator
@@ -141,8 +162,8 @@ theorem regularGluonCorrelator_swap {i j : Fin 2}
     regularGluonCorrelator W ρ F u v j i
         (integrable_gluonLightConeProfile_swap W ρ F v u h) x =
       conj (regularGluonCorrelator W ρ F v u i j h x) := by
-  unfold regularGluonCorrelator
-  rw [add_comm p' p, map_mul, momentumFractionFourier_eq_conj_of_eq_conj_neg
+  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, add_comm p' p, map_mul,
+    momentumFractionFourier_eq_conj_of_eq_conj_neg
     (gluonLightConeProfile_swap W ρ F v u i j)]
   simp only [map_div₀, map_ofNat, Complex.conj_ofReal]
 
