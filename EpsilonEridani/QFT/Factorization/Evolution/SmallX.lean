@@ -59,7 +59,8 @@ DGLAP in moment space is a *linear* system with a unique *global* solution:
   globally.
 - `bk_exists_local` is local existence in rapidity.
 - `bfklEvolution` is the evolution operator of the linearized system, with the cocycle law
-  `bfklEvolution_comp_adjacent`, and `bfklFlow` the solution it generates.
+  `bfklEvolution_comp_adjacent`, and `bfklFlow` the solution it generates, which can be restarted at
+  any intermediate rapidity (`bfklFlow_adjacent`).
 - `bfkl_exists_unique` is global well-posedness of the linearized (BFKL) system.
 - `exists_no_global_bkSolution` is the failure of global existence for the quadratic system.
 - `norm_bkRhs_sub_bfkl` is the quantitative dilute limit: BFKL approximates BK to an error
@@ -373,6 +374,13 @@ lemma bfklEvolution_comp_adjacent [CompleteSpace E] (S : SmallXSystem E) (Y₀ Y
   simp only [bfklEvolution_def]
   rw [← ContinuousLinearMap.exp_add_smul, sub_add_sub_cancel]
 
+/-- The cocycle law applied to an amplitude: evolving `N` from `Y₀` to `Y₁` and the result from `Y₁`
+to `Y₂` is evolving `N` from `Y₀` to `Y₂`. -/
+@[simp]
+lemma bfklEvolution_apply_adjacent [CompleteSpace E] (S : SmallXSystem E) (Y₀ Y₁ Y₂ : ℝ) (N : E) :
+    bfklEvolution S Y₁ Y₂ (bfklEvolution S Y₀ Y₁ N) = bfklEvolution S Y₀ Y₂ N := by
+  rw [← ContinuousLinearMap.comp_apply, bfklEvolution_comp_adjacent]
+
 /-- The BFKL solution with initial amplitude `N₀` at rapidity `Y₀`. The definition is opaque outside
 this module; unfold it with `bfklFlow_apply`. -/
 @[no_expose]
@@ -388,6 +396,13 @@ lemma bfklFlow_apply (S : SmallXSystem E) (N₀ : E) (Y₀ Y : ℝ) :
 lemma bfklFlow_self (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) :
     bfklFlow S N₀ Y₀ Y₀ = N₀ := by
   rw [bfklFlow_apply, bfklEvolution_self, one_apply_eq_self]
+
+/-- Restarting the BFKL solution at an intermediate rapidity `Y₁`, from the amplitude it has reached
+there, continues the same solution. -/
+@[simp]
+lemma bfklFlow_adjacent [CompleteSpace E] (S : SmallXSystem E) (N₀ : E) (Y₀ Y₁ Y₂ : ℝ) :
+    bfklFlow S (bfklFlow S N₀ Y₀ Y₁) Y₁ Y₂ = bfklFlow S N₀ Y₀ Y₂ := by
+  simp only [bfklFlow_apply, bfklEvolution_apply_adjacent]
 
 /-- The BFKL flow solves the BFKL equation. The derivative is computed by differentiating
 the operator exponential along the scalar path `Y ↦ Y - Y₀` and commuting the kernel past
