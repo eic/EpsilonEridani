@@ -14,20 +14,23 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 /-!
 # Conditional parton density in diffractive scattering
 
-For a fixed parton amplitude and target selection, integrating the joint diffractive density
-in β gives the target-survival marginal in (ξ, t). At a positive marginal density, dividing
-by it gives a probability density in β. The joint spectrum disintegrates over its σ-finite
-marginal when the physical-region spectrum is absolutely continuous and σ-finite and the
-β-slices are integrable for Lebesgue-almost every (ξ, t). The hypotheses of the reduction theorem
-give σ-finiteness of each selected joint spectrum. Slice integrability is a separate hypothesis.
-With finite nonzero total weight, the joint and marginal can both be normalized to probability
-densities, with the same conditional quotient.
+For a fixed parton amplitude and target selection, the extended nonnegative integral of the
+joint diffractive density in β gives the target-survival marginal density in (ξ, t). The
+physical-region spectrum must be σ-finite and absolutely continuous, as in the reduction
+theorem. The marginal density may be infinite even for a σ-finite joint spectrum.
+
+When β-slice mass is finite for Lebesgue-almost every (ξ, t), the marginal is σ-finite and
+the quotient by its density gives the conditional probability law for marginal-almost every
+(ξ, t). For example, a joint density `1 / β` on `0 < β ≤ 1`, `1/2 ≤ ξ ≤ 1`, `-1 ≤ t ≤ 0`
+has a σ-finite inclusive marginal in `x = ξ β` and infinite β-slice mass on that rectangle.
+Finite joint mass implies finite slice mass almost everywhere and permits comparison with
+`Measure.condKernel`. A finite nonzero selected weight also allows global probability
+normalization of the joint and marginal densities with the same conditional quotient.
 
 These are squared-matrix-element densities at a fixed flavour and scale in the physical scheme.
-Their conditional-probability interpretation uses positivity in that scheme, as in the
-leading-order interpretation of [Diffraction §2.2][roadmap].
-
-[roadmap]: https://github.com/eic/EpsilonEridaniRoadmaps/blob/main/EpsilonEridaniRoadmaps/Diffraction/README.md#22-the-conditional-density-theorem
+Their conditional-probability interpretation uses positivity in that scheme. The marginal
+formula uses Tau Ceti's `Measure.fst_withDensity_prod`. Mathlib's
+`ProbabilityTheory.eq_condKernel_of_measure_eq_compProd` identifies the finite disintegration.
 
 ## References
 
@@ -48,10 +51,9 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
   {P : Lorentz.Vector} {maxSqMass : ℝ} {μ : Measure Ω} {p : Ω → Lorentz.Vector}
   (n : Lorentz.Vector) (a : Ω → E) (T : TargetSelection P maxSqMass μ p)
 
-/-- The target-survival density at `q = (ξ, t)`, with the same squared matrix element as the
-joint diffractive density and with the parton fraction β integrated out. This is the
-unnormalized marginal density on integrable slices. The Bochner integral is zero on
-nonintegrable slices. -/
+/-- The real-valued target-survival density at `q = (ξ, t)`, obtained by integrating the
+joint diffractive density in β. This agrees with the extended marginal density on integrable
+slices. The Bochner integral is zero on nonintegrable slices. -/
 def targetSurvivalDensity (q : ℝ × ℝ) : ℝ :=
   ∫ β : ℝ, diffractiveDensity n a T (β, q)
 
@@ -178,15 +180,20 @@ private theorem ae_integrable_diffractiveDensity_slice [IsFiniteMeasure ρ]
   rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hInt
   exact hInt.prod_left_ae
 
-/-- The (ξ, t) marginal has the target-survival density provided the physical-region spectrum
-is σ-finite and absolutely continuous, with integrable β-slices for Lebesgue-almost every
-(ξ, t). In particular this marginal is σ-finite, since its density is real-valued. -/
-theorem snd_restrict_diffractiveSpectrum [SigmaFinite ρ] (hac : ρ ≪ volume)
-    (hSlice : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)),
-      Integrable (fun β => diffractiveDensity n a T (β, q))) :
-    (ρ).snd = volume.withDensity fun q => ENNReal.ofReal (targetSurvivalDensity n a T q) := by
+/-- The (ξ, t) marginal of the σ-finite, absolutely continuous physical-region spectrum has
+density given by the extended nonnegative integral in β, including on slices of infinite mass. -/
+theorem snd_restrict_diffractiveSpectrum [SigmaFinite ρ] (hac : ρ ≪ volume) :
+    (ρ).snd = volume.withDensity fun q =>
+      ∫⁻ β : ℝ, ENNReal.ofReal (diffractiveDensity n a T (β, q)) := by
   rw [← Measure.fst_map_swap, map_swap_eq_withDensity_diffractiveDensity n a T hac,
     Measure.fst_withDensity_prod (by fun_prop)]
+  rfl
+
+private theorem snd_restrict_diffractiveSpectrum_of_ae_integrable [SigmaFinite ρ]
+    (hac : ρ ≪ volume) (hSlice : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)),
+      Integrable (fun β => diffractiveDensity n a T (β, q))) :
+    (ρ).snd = volume.withDensity fun q => ENNReal.ofReal (targetSurvivalDensity n a T q) := by
+  rw [snd_restrict_diffractiveSpectrum n a T hac]
   exact withDensity_congr_ae (ofReal_targetSurvivalDensity_ae_eq n a T hSlice).symm
 
 /-- The quotient kernel reconstructs the physical-region spectrum from its σ-finite
@@ -196,7 +203,7 @@ theorem compProd_conditionalBetaKernel [SigmaFinite ρ] (hac : ρ ≪ volume)
     (hSlice : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)),
       Integrable (fun β => diffractiveDensity n a T (β, q))) :
     (ρ).snd ⊗ₘ conditionalBetaKernel n a T = (ρ).map Prod.swap := by
-  rw [snd_restrict_diffractiveSpectrum n a T hac hSlice,
+  rw [snd_restrict_diffractiveSpectrum_of_ae_integrable n a T hac hSlice,
     map_swap_eq_withDensity_diffractiveDensity n a T hac]
   have hK : IsSFiniteKernel ((Kernel.const (ℝ × ℝ) volume).withDensity
       (fun q β => ENNReal.ofReal (conditionalBetaDensity n a T q β))) :=
@@ -222,7 +229,7 @@ theorem ae_isProbabilityMeasure_conditionalBetaKernel [SigmaFinite ρ] (hac : ρ
     (hSlice : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)),
       Integrable (fun β => diffractiveDensity n a T (β, q))) :
     ∀ᵐ q ∂(ρ).snd, IsProbabilityMeasure (conditionalBetaKernel n a T q) := by
-  rw [snd_restrict_diffractiveSpectrum n a T hac hSlice,
+  rw [snd_restrict_diffractiveSpectrum_of_ae_integrable n a T hac hSlice,
     ae_withDensity_iff (measurable_targetSurvivalDensity n a T).ennreal_ofReal]
   exact .of_forall fun q hq => by
     rw [conditionalBetaKernel_apply]
@@ -281,7 +288,8 @@ theorem withDensity_targetSurvivalProbabilityDensity [IsFiniteMeasure ρ]
   change _ = ((ρ univ)⁻¹ • ρ).map Prod.snd
   rw [Measure.map_smul _ measurable_snd.aemeasurable]
   change _ = (ρ univ)⁻¹ • (ρ).snd
-  rw [snd_restrict_diffractiveSpectrum n a T hac (ae_integrable_diffractiveDensity_slice n a T hac)]
+  rw [snd_restrict_diffractiveSpectrum_of_ae_integrable n a T hac
+    (ae_integrable_diffractiveDensity_slice n a T hac)]
   exact withDensity_smul _ (by fun_prop)
 
 /-- The normalized target-survival marginal has total mass one. -/
