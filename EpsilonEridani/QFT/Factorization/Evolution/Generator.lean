@@ -95,11 +95,11 @@ in `CoefficientFunctional`.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
   `dglapGenerator_loKernelMatrix_gluon`: the rows of the leading-order generator, as convolutions
   with the four kernels.
-* `convolve_loKernelMatrix_dotProduct`, `convolve_loKernelMatrix_congr_of_eqOn_Icc`,
-  `dglapGenerator_loKernelMatrix_apply_one_eq_zero`, `commutesWithIntegral_loKernelMatrix`: the
-  convolution with a leading-order kernel is linear in the density, depends on its values on
-  `[x, 1]` only, vanishes at `x = 1` with the densities, and commutes with integrals of densities,
-  where the integral of the plus distribution converges.
+* `dglapGenerator_eq_zero_of_forall_mem_Icc`: the generator vanishes at `x` on densities that vanish
+  on `[x, 1]`; `dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc` is the leading-order case.
+* `convolve_loKernelMatrix_dotProduct`, `commutesWithIntegral_loKernelMatrix`: the convolution with
+  a leading-order kernel is linear in the density and commutes with integrals of densities, where
+  the integral of the plus distribution converges.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
   linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
@@ -205,6 +205,19 @@ theorem dglapGenerator_sub (C D : Matrix ι ι CoefficientFunctional) (f : ι �
   funext s x
   simp only [dglapGenerator_apply, Matrix.sub_apply, CoefficientFunctional.convolve_sub,
     Finset.sum_sub_distrib, Pi.sub_apply]
+
+/-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of the
+matrix depend only on the values of the test function on `(0, 1]` and vanish on the zero test
+function. -/
+theorem dglapGenerator_eq_zero_of_forall_mem_Icc {C : Matrix ι ι CoefficientFunctional} {s : ι}
+    (hC : ∀ t, DependsOn (C s t) (Ioc 0 1)) (hC0 : ∀ t, C s t 0 = 0) {f : ι → ℝ → ℝ} {x : ℝ}
+    (hx : 0 < x) (hf : ∀ t, ∀ y ∈ Icc x 1, f t y = 0) : dglapGenerator C f s x = 0 := by
+  rw [dglapGenerator_apply]
+  refine Finset.sum_eq_zero fun t _ => ?_
+  rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (g := fun _ => 0) (hC t) hx (hf t),
+    CoefficientFunctional.convolve_def]
+  refine (congrArg (C s t) (funext fun z => ?_)).trans (hC0 t)
+  simp [Convolution.mellinTestFunction_eq_ite]
 
 /-- If every entry `C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N`, so does
 the component `(C ⊗ f)_s`. -/
@@ -391,9 +404,7 @@ theorem convolve_loKernelMatrix_dotProduct {ι : Type*} [Fintype ι] (s t : Spec
       (fun z => (1 - z)⁻¹ * (mellinTestFunction (f r) x z - f r x)) volume 0 1) :
     CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => w ⬝ᵥ fun r => f r y) x =
       w ⬝ᵥ fun r => CoefficientFunctional.convolve (loKernelMatrix c s t) (f r) x := by
-  have hφ (r : ι) : IntervalIntegrable (mellinTestFunction (f r) x) volume 0 1 :=
-    intervalIntegrable_of_plusOneMinus_integrand
-      (by simpa only [mellinTestFunction_one _ hx.2.le] using hf r)
+  have hφ (r : ι) := intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le (hf r)
   have hφz (r : ι) := intervalIntegrable_mellinTestFunction_div hx.1 (hφ r)
   have key (P : KernelForm) (hP : ∀ r, IntervalIntegrable
       (fun z => P.regular z * mellinTestFunction (f r) x z) volume 0 1) :
@@ -410,34 +421,6 @@ theorem convolve_loKernelMatrix_dotProduct {ι : Type*} [Fintype ι] (s t : Spec
     (key _ fun r => intervalIntegrable_pgq_regular_mul c (hφz r))
     (key _ fun r => intervalIntegrable_pgg_regular_mul c (hφz r)) s t
 
-/-- The convolution with an entry of the leading-order kernel matrix at `0 < x` depends only on the
-values of the density on `[x, 1]`. -/
-theorem convolve_loKernelMatrix_congr_of_eqOn_Icc (s t : Species Flavor) {f g : ℝ → ℝ} {x : ℝ}
-    (hx : 0 < x) (hfg : EqOn f g (Icc x 1)) :
-    CoefficientFunctional.convolve (loKernelMatrix c s t) f x =
-      CoefficientFunctional.convolve (loKernelMatrix c s t) g x := by
-  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def]
-  refine dependsOn_loKernelMatrix c s t fun z hz => ?_
-  rcases le_or_gt x z with hxz | hzx
-  · rw [mellinTestFunction_of_le f hxz, mellinTestFunction_of_le g hxz,
-      hfg ⟨le_div_self hx.le hz.1 hz.2, (div_le_one hz.1).2 hxz⟩]
-  · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
-
-/-- At `x = 1` the leading-order generator acts on the values of the densities at `1` alone, so it
-vanishes there on densities that vanish at `1`. -/
-theorem dglapGenerator_loKernelMatrix_apply_one_eq_zero [Fintype Flavor]
-    {g : Species Flavor → ℝ → ℝ} (hg : ∀ j, g j 1 = 0) (i : Species Flavor) :
-    dglapGenerator (loKernelMatrix c) g i 1 = 0 := by
-  rw [dglapGenerator_apply]
-  refine Finset.sum_eq_zero fun j _ => ?_
-  rw [loKernelMatrix_def]
-  exact flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
-    CoefficientFunctional.convolve C (g j) 1 = 0) (by simp)
-    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul])
-    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul])
-    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul])
-    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul]) i j
-
 /-- Every entry of the leading-order kernel matrix commutes with the integral of a family `gₐ` of
 densities at `0 < x < 1`, when `gₐ x` is integrable in `a` and the integrand of `[1 / (1 - z)]₊` is
 integrable in `(a, z)`. The regular parts need no further hypothesis. -/
@@ -448,44 +431,27 @@ theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {�
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c s t) ν
       fun a => mellinTestFunction (g a) x := by
-  simp only [← mellinTestFunction_one _ hx.2.le] at h h1
-  have hφ := CoefficientFunctional.integrable_of_integrable_plusOneMinus_integrand h1 h
-  have key (P : KernelForm) (hP : ContinuousOn P.regular (Ioc 0 1)) :
-      CoefficientFunctional.CommutesWithIntegral P.pairing ν
-        fun a => mellinTestFunction (g a) x := by
-    rw [KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
-    refine ((CoefficientFunctional.commutesWithIntegral_ofRegular ?_).add
-      (.smul ?_ _)).add (CoefficientFunctional.commutesWithIntegral_deltaAtOne _ h1)
-    · -- The test functions vanish below `x`, and the regular part is bounded on `[x, 1]`.
-      obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
-        (hP.mono (Icc_subset_Ioc hx.1 le_rfl : Icc x 1 ⊆ Ioc 0 1))
-      have hm : AEStronglyMeasurable (fun z => (Icc x 1).indicator P.regular z)
-          (volume.restrict (Ioc 0 1)) :=
-        ((aestronglyMeasurable_indicator_iff measurableSet_Icc).2
-          ((hP.mono (Icc_subset_Ioc hx.1 le_rfl)).aestronglyMeasurable measurableSet_Icc)).restrict
-      rw [Measure.restrict_congr_set Ioc_ae_eq_Icc.symm]
-      refine (hφ.bdd_mul (c := C) (f := fun p => (Icc x 1).indicator P.regular p.2)
-        hm.comp_snd (.of_forall fun p => ?_)).congr ?_
-      · by_cases hp : p.2 ∈ Icc x 1
-        · simpa only [indicator_of_mem hp] using hC _ hp
-        · simpa only [indicator_of_notMem hp, norm_zero] using
-            (norm_nonneg _).trans (hC x (left_mem_Icc.2 hx.2.le))
-      · filter_upwards [Measure.quasiMeasurePreserving_snd.ae
-          (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
-        rcases le_or_gt x p.2 with hxz | hzx
-        · rw [indicator_of_mem (⟨hxz, hp.2⟩ : p.2 ∈ Icc x 1)]
-        · simp [mellinTestFunction_of_lt _ hzx]
-    · rw [funext plusOneMinus_def]
-      exact CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h
   have hne : ∀ z ∈ Ioc (0 : ℝ) 1, z ≠ 0 := fun z hz => hz.1.ne'
   rw [loKernelMatrix_def]
   refine flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
       CoefficientFunctional.CommutesWithIntegral C ν fun a => mellinTestFunction (g a) x)
     CoefficientFunctional.commutesWithIntegral_zero
-    (key _ ?_) (key _ (continuous_pqg_regular c).continuousOn) (key _ ?_) (key _ ?_) s t
+    ((pqq c).commutesWithIntegral_pairing ?_ hx h1 h)
+    ((pqg c).commutesWithIntegral_pairing (continuous_pqg_regular c).continuousOn hx h1 h)
+    ((pgq c).commutesWithIntegral_pairing ?_ hx h1 h)
+    ((pgg c).commutesWithIntegral_pairing ?_ hx h1 h) s t
   · rw [pqq_regular]; fun_prop
   · rw [pgq_regular]; fun_prop (disch := assumption)
   · rw [pgg_regular]; fun_prop (disch := assumption)
+
+/-- At `0 < x` the leading-order generator vanishes on densities that vanish on `[x, 1]`; at `x = 1`
+this needs only that the densities vanish there. -/
+theorem dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc [Fintype Flavor]
+    {g : Species Flavor → ℝ → ℝ} {x : ℝ} (hx : 0 < x) (hg : ∀ j, ∀ y ∈ Icc x 1, g j y = 0)
+    (i : Species Flavor) : dglapGenerator (loKernelMatrix c) g i x = 0 :=
+  dglapGenerator_eq_zero_of_forall_mem_Icc (dependsOn_loKernelMatrix c i)
+    (fun j => CoefficientFunctional.apply_zero_of_smul fun a _ => loKernelMatrix_apply_smul c i j a)
+    hx hg
 
 end Density
 

@@ -43,10 +43,9 @@ module proves it for the three generators and shows that it is preserved by the 
   satisfies a one-sided Lipschitz condition at `z = 1` with a constant integrable in `a`.
 * `CoefficientFunctional.CommutesWithIntegral.convolve_integral_right`: the convolution with an
   integral of densities is the integral of the convolutions.
-* `CoefficientFunctional.integrable_of_integrable_plusOneMinus_integrand`,
-  `CoefficientFunctional.intervalIntegrable_plusOneMinus_integrand_integral`: joint integrability of
-  the subtracted integrand of `[1 / (1 - z)]₊` gives that of the test functions, and convergence of
-  the integral of `[1 / (1 - z)]₊` for the integral of the densities.
+* `CoefficientFunctional.intervalIntegrable_plusOneMinus_integrand_integral`: joint integrability of
+  the subtracted integrand of `[1 / (1 - z)]₊` for a family of densities gives convergence of the
+  integral of `[1 / (1 - z)]₊` for the integral of the densities.
 
 ## References
 
@@ -177,28 +176,6 @@ theorem commutesWithIntegral_plusFunctional_of_abs_sub_le {L : κ → ℝ}
   have hz : 0 ≤ 1 - p.2 := sub_nonneg.mpr hp.2
   rw [norm_mul, norm_mul, Real.norm_of_nonneg hz, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (hφp p.2 hp) (norm_nonneg _)
-
-omit [SFinite ν] in
-/-- A family of test functions whose subtracted integrand against `1 / (1 - z)` is integrable in
-`(a, z)`, and whose values at `z = 1` are integrable in `a`, is itself integrable in `(a, z)`. -/
-theorem integrable_of_integrable_plusOneMinus_integrand
-    (h1 : Integrable (fun a => φ a 1) ν)
-    (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (φ p.1 p.2 - φ p.1 1))
-      (ν.prod (volume.restrict (Ioc 0 1)))) :
-    Integrable (fun p : κ × ℝ => φ p.1 p.2) (ν.prod (volume.restrict (Ioc 0 1))) := by
-  have hmem : ∀ᵐ p ∂ν.prod (volume.restrict (Ioc (0 : ℝ) 1)), p.2 ∈ Ioc (0 : ℝ) 1 ∧ p.2 ≠ 1 :=
-    Measure.quasiMeasurePreserving_snd.ae ((ae_restrict_mem measurableSet_Ioc).and
-      (ae_restrict_of_ae (Measure.ae_ne volume 1)))
-  have hsub : Integrable (fun p : κ × ℝ => φ p.1 p.2 - φ p.1 1)
-      (ν.prod (volume.restrict (Ioc 0 1))) := by
-    refine (h.bdd_mul (c := 1) (f := fun p => 1 - p.2) (by fun_prop) ?_).congr ?_
-    · filter_upwards [hmem] with p hp
-      rw [Real.norm_of_nonneg (sub_nonneg.2 hp.1.2)]
-      linarith [hp.1.1]
-    · filter_upwards [hmem] with p hp
-      exact mul_inv_cancel_left₀ (sub_ne_zero.2 hp.2.symm) _
-  exact (hsub.add (h1.comp_fst (volume.restrict (Ioc 0 1)))).congr
-    (.of_forall fun p => sub_add_cancel _ _)
 
 /-! ## The convolution with an integral of densities -/
 

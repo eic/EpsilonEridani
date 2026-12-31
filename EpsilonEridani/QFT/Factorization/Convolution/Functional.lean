@@ -106,9 +106,13 @@ fraction, which holds both, and relates it to the function-valued kernels of
   integral of their test functions.
 * `Convolution.intervalIntegrable_mellinTestFunction_div`: if the test function of a density at
   `0 < x` is integrable on `[0, 1]`, then so is the test function divided by `z`.
-  `Convolution.intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul` and
-  `Convolution.intervalIntegrable_plusOneMinus_integrand_one_sub_mul`: convergence of the integral
-  of `[1 / (1 - z)]₊` for the densities `(y - x) f y` and `(1 - y) f y`.
+  `Convolution.intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand`: the test function
+  is integrable when the integral of `[1 / (1 - z)]₊` in the convolution converges.
+* `Convolution.intervalIntegrable_mellinTestFunction_sub_mul_div`,
+  `Convolution.intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul`,
+  `Convolution.intervalIntegrable_plusOneMinus_integrand_one_sub_mul`: convergence of the integrals
+  against `1 / z` and `[1 / (1 - z)]₊` for the densities `(y - x) f y` and `(1 - y) f y`, whose test
+  functions are related by `Convolution.mellinTestFunction_one_sub_mul`.
 * `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`: a density that vanishes
   almost everywhere vanishes wherever the integral of `[1 / (1 - z)]₊` in its convolution converges.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
@@ -317,6 +321,28 @@ theorem intervalIntegrable_mellinTestFunction_div {f : ℝ → ℝ} {x : ℝ} (h
   · simp only [max_eq_right hxz, div_eq_inv_mul]
   · simp only [mellinTestFunction_of_lt f hzx, mul_zero, zero_div]
 
+/-- If the integral of `[1 / (1 - z)]₊` in the convolution with `f` at `x ≤ 1` converges, then the
+test function of `f` at `x` is integrable on `[0, 1]`. -/
+theorem intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand {f : ℝ → ℝ} {x : ℝ}
+    (hx : x ≤ 1)
+    (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
+    IntervalIntegrable (mellinTestFunction f x) volume 0 1 :=
+  intervalIntegrable_of_plusOneMinus_integrand
+    (by simpa only [mellinTestFunction_one f hx] using hf)
+
+/-- The test function at `x` of the density `(y - x) f y`, divided by `z`, is integrable on `[0, 1]`
+when the test function of `f` is. -/
+theorem intervalIntegrable_mellinTestFunction_sub_mul_div {f : ℝ → ℝ} {x : ℝ} (hx : 0 < x)
+    (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1) :
+    IntervalIntegrable (fun z => mellinTestFunction (fun y => (y - x) * f y) x z / z)
+      volume 0 1 := by
+  refine intervalIntegrable_mellinTestFunction_div hx
+    ((((intervalIntegrable_mellinTestFunction_div hx hf).sub hf).const_mul x).congr fun z _ => ?_)
+  rcases le_or_gt x z with hxz | hzx
+  · simp only [mellinTestFunction_of_le _ hxz]
+    ring
+  · simp [mellinTestFunction_of_lt _ hzx]
+
 /-- The test function at `x` of the density `(y - x) f y` vanishes at `z = 1` and cancels the
 singularity of `1 / (1 - z)`: their product is integrable on `[0, 1]` when the test function of `f`
 is. -/
@@ -333,6 +359,15 @@ theorem intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul {f : ℝ �
     field_simp
   · simp [mellinTestFunction_of_lt _ hzx]
 
+/-- The test function at `x` of the density `(1 - y) f y`, from `1 - y = (1 - x) - (y - x)`. -/
+theorem mellinTestFunction_one_sub_mul (f : ℝ → ℝ) (x : ℝ) :
+    mellinTestFunction (fun y => (1 - y) * f y) x =
+      mellinTestFunction (fun y => (1 - x) * f y) x -
+        mellinTestFunction (fun y => (y - x) * f y) x := by
+  rw [← mellinTestFunction_sub]
+  congr 1 with y
+  ring
+
 /-- If the integral of `[1 / (1 - z)]₊` in the convolution with `f` converges at `0 < x < 1`, then
 so does the one in the convolution with `(1 - y) f y`. -/
 theorem intervalIntegrable_plusOneMinus_integrand_one_sub_mul {f : ℝ → ℝ} {x : ℝ}
@@ -340,14 +375,11 @@ theorem intervalIntegrable_plusOneMinus_integrand_one_sub_mul {f : ℝ → ℝ} 
     (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun y => (1 - y) * f y) x z - (1 - x) * f x)) volume 0 1 := by
-  have hsub : (fun y => (1 - y) * f y) = fun y => (1 - x) * f y - (y - x) * f y := by
-    funext y
-    ring
-  have hψ := intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1
-    (intervalIntegrable_of_plusOneMinus_integrand (φ := mellinTestFunction f x)
-      (by simpa only [mellinTestFunction_one f hx.2.le] using hf))
-  refine ((hf.const_mul (1 - x)).sub hψ).congr fun z _ => ?_
-  simp only [hsub, mellinTestFunction_sub, mellinTestFunction_const_mul, Pi.sub_apply,
+  refine ((hf.const_mul (1 - x)).sub
+    (intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1
+      (intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le hf))).congr
+    fun z _ => ?_
+  simp only [mellinTestFunction_one_sub_mul, mellinTestFunction_const_mul, Pi.sub_apply,
     Pi.smul_apply, smul_eq_mul]
   ring
 
@@ -581,6 +613,18 @@ the coefficient functional. -/
 theorem convolve_congr_of_eqOn (C : CoefficientFunctional) {f g : ℝ → ℝ}
     (hfg : EqOn f g (Ioc (0 : ℝ) 1)) {x : ℝ} (hx : 0 < x) : convolve C f x = convolve C g x := by
   rw [convolve_def, convolve_def, mellinTestFunction_congr_of_eqOn hfg hx]
+
+/-- The convolution at `0 < x` with a functional that depends only on the test function on `(0, 1]`
+involves only the values of the density on `[x, 1]`. -/
+theorem convolve_congr_of_eqOn_Icc {C : CoefficientFunctional} (hC : DependsOn C (Ioc 0 1))
+    {f g : ℝ → ℝ} {x : ℝ} (hx : 0 < x) (hfg : EqOn f g (Icc x 1)) :
+    convolve C f x = convolve C g x := by
+  rw [convolve_def, convolve_def]
+  refine hC fun z hz => ?_
+  rcases le_or_gt x z with hxz | hzx
+  · rw [mellinTestFunction_of_le f hxz, mellinTestFunction_of_le g hxz,
+      hfg ⟨le_div_self hx.le hz.1 hz.2, (div_le_one hz.1).2 hxz⟩]
+  · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
 
 /-- The convolution is additive in the coefficient functional. -/
 @[simp]

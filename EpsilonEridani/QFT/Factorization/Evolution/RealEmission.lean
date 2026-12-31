@@ -39,7 +39,12 @@ where `R_st` is the unregularised kernel and `x / z - x` is the momentum of the 
 
 * `loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero`: on test functions vanishing at `z = 1`
   the leading-order kernels act as the unregularised functions.
-* `loUnregularizedKernelMatrix_nonneg`, `loSplittingFunction_nonneg`: positivity on `0 < z < 1`.
+* `loUnregularizedKernelMatrix_quark_quark`, `loUnregularizedKernelMatrix_quark_gluon`,
+  `loUnregularizedKernelMatrix_gluon_quark`, `loUnregularizedKernelMatrix_gluon_gluon`: the four
+  kernels, with their antiquark analogues and the vanishing entries.
+* `loUnregularizedKernelMatrix_nonneg`, `loSplittingFunction_nonneg`: non-negativity on
+  `0 < z < 1`. `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` and
+  `loUnregularizedKernelMatrix_gluon_gluon_pos`: positivity of the diagonal entries.
 * `sum_loSplittingFunction`: the sum over the emitted species.
 * `one_sub_mul_convolve_loKernelMatrix_sub`: the momentum balance of the leading-order kernels.
 
@@ -120,33 +125,127 @@ theorem intervalIntegrable_loUnregularizedKernelMatrix_mul (s t : Species Flavor
     (key (intervalIntegrable_pgq_regular_mul c hφ))
     (key (intervalIntegrable_pgg_regular_mul c hφ)) s t
 
+/-- The unregularised kernel for finding a quark in the same quark is `C_F (1 + z²) / (1 - z)`. -/
+theorem loUnregularizedKernelMatrix_quark_quark (q : Flavor) {z : ℝ} (hz : z ≠ 1) :
+    loUnregularizedKernelMatrix c (.quark q) (.quark q) z = c.cF * ((1 + z ^ 2) / (1 - z)) := by
+  rw [loUnregularizedKernelMatrix_def, flavorBlindMatrix_quark_quark, ite_eq_left rfl, add_comm,
+    pqq_plusCoeff_mul_inv_add_regular c hz]
+
+/-- The unregularised kernel for finding an antiquark in the same antiquark is that of a quark,
+`C_F (1 + z²) / (1 - z)`. -/
+theorem loUnregularizedKernelMatrix_antiquark_antiquark (q : Flavor) {z : ℝ} (hz : z ≠ 1) :
+    loUnregularizedKernelMatrix c (.antiquark q) (.antiquark q) z =
+      c.cF * ((1 + z ^ 2) / (1 - z)) := by
+  rw [loUnregularizedKernelMatrix_def, flavorBlindMatrix_antiquark_antiquark, ite_eq_left rfl,
+    add_comm, pqq_plusCoeff_mul_inv_add_regular c hz]
+
+/-- At leading order a quark is not found in a quark of another flavour. -/
+theorem loUnregularizedKernelMatrix_quark_quark_of_ne {p q : Flavor} (h : p ≠ q) (z : ℝ) :
+    loUnregularizedKernelMatrix c (.quark p) (.quark q) z = 0 := by
+  simp [loUnregularizedKernelMatrix_def, h]
+
+/-- At leading order an antiquark is not found in an antiquark of another flavour. -/
+theorem loUnregularizedKernelMatrix_antiquark_antiquark_of_ne {p q : Flavor} (h : p ≠ q) (z : ℝ) :
+    loUnregularizedKernelMatrix c (.antiquark p) (.antiquark q) z = 0 := by
+  simp [loUnregularizedKernelMatrix_def, h]
+
+/-- At leading order a quark is not found in an antiquark. -/
+@[simp]
+theorem loUnregularizedKernelMatrix_quark_antiquark (p q : Flavor) (z : ℝ) :
+    loUnregularizedKernelMatrix c (.quark p) (.antiquark q) z = 0 := by
+  simp [loUnregularizedKernelMatrix_def]
+
+/-- At leading order an antiquark is not found in a quark. -/
+@[simp]
+theorem loUnregularizedKernelMatrix_antiquark_quark (p q : Flavor) (z : ℝ) :
+    loUnregularizedKernelMatrix c (.antiquark p) (.quark q) z = 0 := by
+  simp [loUnregularizedKernelMatrix_def]
+
+/-- The unregularised kernel for finding a quark in a gluon is `T_F (z² + (1 - z)²)`. -/
+@[simp]
+theorem loUnregularizedKernelMatrix_quark_gluon (q : Flavor) (z : ℝ) :
+    loUnregularizedKernelMatrix c (.quark q) .gluon z = c.tF * (z ^ 2 + (1 - z) ^ 2) := by
+  simp [loUnregularizedKernelMatrix_def, pqg_regular]
+
+/-- The unregularised kernel for finding an antiquark in a gluon is `T_F (z² + (1 - z)²)`. -/
+@[simp]
+theorem loUnregularizedKernelMatrix_antiquark_gluon (q : Flavor) (z : ℝ) :
+    loUnregularizedKernelMatrix c (.antiquark q) .gluon z = c.tF * (z ^ 2 + (1 - z) ^ 2) := by
+  simp [loUnregularizedKernelMatrix_def, pqg_regular]
+
+/-- The unregularised kernel for finding a gluon in a quark is `C_F (1 + (1 - z)²) / z`. -/
+@[simp]
+theorem loUnregularizedKernelMatrix_gluon_quark (q : Flavor) (z : ℝ) :
+    loUnregularizedKernelMatrix c .gluon (.quark q) z = c.cF * (1 + (1 - z) ^ 2) / z := by
+  simp [loUnregularizedKernelMatrix_def, pgq_regular]
+
+/-- The unregularised kernel for finding a gluon in an antiquark is `C_F (1 + (1 - z)²) / z`. -/
+@[simp]
+theorem loUnregularizedKernelMatrix_gluon_antiquark (q : Flavor) (z : ℝ) :
+    loUnregularizedKernelMatrix c .gluon (.antiquark q) z = c.cF * (1 + (1 - z) ^ 2) / z := by
+  simp [loUnregularizedKernelMatrix_def, pgq_regular]
+
+/-- The unregularised kernel for finding a gluon in a gluon is
+`2 C_A (z / (1 - z) + (1 - z) / z + z (1 - z))`. -/
+theorem loUnregularizedKernelMatrix_gluon_gluon {z : ℝ} (hz0 : z ≠ 0) (hz1 : z ≠ 1) :
+    loUnregularizedKernelMatrix (Flavor := Flavor) c .gluon .gluon z =
+      2 * c.cA * (z / (1 - z) + (1 - z) / z + z * (1 - z)) := by
+  have h1z : 1 - z ≠ 0 := sub_ne_zero.2 hz1.symm
+  simp only [loUnregularizedKernelMatrix_def, flavorBlindMatrix_gluon_gluon, pgg_regular,
+    pgg_plusCoeff]
+  field_simp
+  ring
+
 /-- For non-negative colour factors the unregularised kernels are non-negative on `0 < z < 1`. -/
 theorem loUnregularizedKernelMatrix_nonneg (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
     (s t : Species Flavor) {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) :
     0 ≤ loUnregularizedKernelMatrix c s t z := by
   have hz0 := hz.1
   have h1z : 0 < 1 - z := sub_pos.2 hz.2
-  rw [loUnregularizedKernelMatrix_def]
-  refine flavorBlindMatrix_induction (p := fun r : ℝ → ℝ => 0 ≤ r z) le_rfl ?_ ?_ ?_ ?_ s t
-  · rw [add_comm, pqq_plusCoeff_mul_inv_add_regular c hz.2.ne]
+  rcases s with p | p | _ <;> rcases t with q | q | _
+  · rcases eq_or_ne p q with rfl | h
+    · rw [loUnregularizedKernelMatrix_quark_quark c p hz.2.ne]
+      positivity
+    · rw [loUnregularizedKernelMatrix_quark_quark_of_ne c h]
+  · rw [loUnregularizedKernelMatrix_quark_antiquark]
+  · rw [loUnregularizedKernelMatrix_quark_gluon]
     positivity
-  · simp only [pqg_regular, pqg_plusCoeff]
+  · rw [loUnregularizedKernelMatrix_antiquark_quark]
+  · rcases eq_or_ne p q with rfl | h
+    · rw [loUnregularizedKernelMatrix_antiquark_antiquark c p hz.2.ne]
+      positivity
+    · rw [loUnregularizedKernelMatrix_antiquark_antiquark_of_ne c h]
+  · rw [loUnregularizedKernelMatrix_antiquark_gluon]
     positivity
-  · simp only [pgq_regular, pgq_plusCoeff]
+  · rw [loUnregularizedKernelMatrix_gluon_quark]
     positivity
-  · have h : (pgg c).regular z + (pgg c).plusCoeff * (1 - z)⁻¹ =
-        2 * c.cA * (z / (1 - z) + (1 - z) / z + z * (1 - z)) := by
-      simp only [pgg_regular, pgg_plusCoeff]
-      field_simp
-      ring
-    rw [h]
+  · rw [loUnregularizedKernelMatrix_gluon_antiquark]
+    positivity
+  · rw [loUnregularizedKernelMatrix_gluon_gluon c hz0.ne' hz.2.ne]
     positivity
 
-/-- The unregularised kernel for finding a quark in the same quark is `C_F (1 + z²) / (1 - z)`. -/
-theorem loUnregularizedKernelMatrix_quark_quark (q : Flavor) {z : ℝ} (hz : z ≠ 1) :
-    loUnregularizedKernelMatrix c (.quark q) (.quark q) z = c.cF * ((1 + z ^ 2) / (1 - z)) := by
-  rw [loUnregularizedKernelMatrix_def, flavorBlindMatrix_quark_quark, ite_eq_left rfl, add_comm,
-    pqq_plusCoeff_mul_inv_add_regular c hz]
+/-- For `C_F > 0` the unregularised kernel for finding a quark or an antiquark in itself is positive
+on `0 < z < 1`. -/
+theorem loUnregularizedKernelMatrix_self_pos_of_ne_gluon (hF : 0 < c.cF) {s : Species Flavor}
+    (hs : s ≠ .gluon) {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) :
+    0 < loUnregularizedKernelMatrix c s s z := by
+  have h1z : 0 < 1 - z := sub_pos.2 hz.2
+  rcases s with q | q | _
+  · rw [loUnregularizedKernelMatrix_quark_quark c q hz.2.ne]
+    positivity
+  · rw [loUnregularizedKernelMatrix_antiquark_antiquark c q hz.2.ne]
+    positivity
+  · exact (hs rfl).elim
+
+/-- For `C_A > 0` the unregularised kernel for finding a gluon in a gluon is positive on
+`0 < z < 1`. -/
+theorem loUnregularizedKernelMatrix_gluon_gluon_pos (hA : 0 < c.cA) {z : ℝ}
+    (hz : z ∈ Ioo (0 : ℝ) 1) :
+    0 < loUnregularizedKernelMatrix (Flavor := Flavor) c .gluon .gluon z := by
+  have hz0 := hz.1
+  have h1z : 0 < 1 - z := sub_pos.2 hz.2
+  rw [loUnregularizedKernelMatrix_gluon_gluon c hz0.ne' hz.2.ne]
+  positivity
 
 /-! ### The splitting functions -/
 
@@ -218,11 +317,12 @@ theorem intervalIntegrable_loSplittingFunction_mul (b a k : Species Flavor)
 
 /-! ### The momentum balance -/
 
-/-- **The momentum balance of the leading-order kernels.** At `0 < x < 1`, the convolution with `f`
-times the momentum `1 - x` left after the splitting, minus the convolution with `f` times the
-momentum `1 - y` left before it, is the integral of the unregularised kernel weighted by the
-momentum `y - x` of the emitted parton, with `y = x / z`. The plus distribution and the `δ(1 - z)`
-term cancel in the difference. -/
+/-- **The momentum balance of the leading-order kernels.** Let the integral of `[1 / (1 - z)]₊` in
+the convolution with `f` converge at `0 < x < 1`. Then the convolution with `f` times the momentum
+`1 - x` left after the splitting, minus the convolution with `f` times the momentum `1 - y` left
+before it, is the integral of the unregularised kernel weighted by the momentum `y - x` of the
+emitted parton, with `y = x / z`. The plus distribution and the `δ(1 - z)` term cancel in the
+difference. -/
 theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
@@ -230,28 +330,20 @@ theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ 
         CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
       ∫ z in (0 : ℝ)..1, loUnregularizedKernelMatrix c s t z *
         mellinTestFunction (fun y => (y - x) * f y) x z := by
-  have hf' := hf
-  rw [← mellinTestFunction_one f hx.2.le] at hf'
-  have hφ := intervalIntegrable_of_plusOneMinus_integrand hf'
+  have hφ := intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le hf
   have hψ₁ := intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1 hφ
   have h1 : mellinTestFunction (fun y => (y - x) * f y) x 1 = 0 := by
     rw [mellinTestFunction_one _ hx.2.le, sub_self, zero_mul]
-  have hψ : IntervalIntegrable (mellinTestFunction (fun y => (y - x) * f y) x) volume 0 1 :=
-    intervalIntegrable_of_plusOneMinus_integrand (by simpa only [h1, sub_zero] using hψ₁)
-  have hψz := intervalIntegrable_mellinTestFunction_div hx.1 hψ
-  have hsub : (fun y => (1 - y) * f y) = fun y => (1 - x) * f y - (y - x) * f y := by
-    funext y
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def,
+    mellinTestFunction_one_sub_mul,
+    loKernelMatrix_apply_mellinTestFunction_sub c s t (Ioo_subset_Ioc_self hx) ?_ ?_,
+    mellinTestFunction_const_mul, loKernelMatrix_apply_smul, sub_sub_cancel,
+    loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1
+      (intervalIntegrable_mellinTestFunction_sub_mul_div hx.1 hφ) hψ₁]
+  · refine (hf.const_mul (1 - x)).congr fun z _ => ?_
+    simp only [mellinTestFunction_const_mul, Pi.smul_apply, smul_eq_mul]
     ring
-  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def, hsub,
-    mellinTestFunction_sub, mellinTestFunction_const_mul, loKernelMatrix_apply_sub,
-    loKernelMatrix_apply_smul, sub_sub_cancel,
-    loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1 hψz hψ₁]
-  · exact ((intervalIntegrable_mellinTestFunction_div hx.1 hφ).const_mul (1 - x)).congr
-      fun z _ => by simp only [Pi.smul_apply, smul_eq_mul]; ring
-  · exact hψz
-  · refine Or.inr ⟨(hf'.const_mul (1 - x)).congr fun z _ => ?_, by simpa only [h1, sub_zero]⟩
-    simp only [Pi.smul_apply, smul_eq_mul]
-    ring
+  · simpa only [sub_self, zero_mul, sub_zero] using hψ₁
 
 end Evolution
 end Factorization

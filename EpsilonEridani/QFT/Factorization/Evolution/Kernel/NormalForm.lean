@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.Mathematics.Topology.Algebra.Support
+public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
@@ -103,6 +104,9 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_dotProduct`: the convolution with a kernel in normal form is linear
   in the density where its integrals converge. At `x = 1` it is multiplication by a constant
   (`KernelForm.convolve_pairing_one`), and linear with no convergence.
+* `KernelForm.commutesWithIntegral_pairing`: the convolution with a kernel whose regular part is
+  continuous on `(0, 1]` commutes with integrals of densities, where the integral of the plus
+  distribution converges.
 * `KernelForm.convolve_pairing_const_one`: for `0 < x < 1`,
   `(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
@@ -359,6 +363,44 @@ theorem convolve_pairing_congr_of_eqOn_Ico (P : KernelForm) {f g : ℝ → ℝ} 
   refine P.pairing_congr_ae_right ?_ (h le_rfl hx.2.ne')
   filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae (Measure.ae_ne volume x)]
     with z hz hzx using h hz.2 hzx
+
+/-- A kernel in normal form whose regular part is continuous on `(0, 1]` commutes with the integral
+of a family `gₐ` of densities at `0 < x < 1`, when `gₐ x` is integrable in `a` and the integrand of
+`[1 / (1 - z)]₊` is integrable in `(a, z)`. The regular part needs no further hypothesis: the test
+functions vanish below `x`, and it is bounded on `[x, 1]`. -/
+theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
+    (P : KernelForm) (hP : ContinuousOn P.regular (Ioc 0 1)) {g : κ → ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioo (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
+    (h : Integrable (fun p : κ × ℝ =>
+      (1 - p.2)⁻¹ * (Convolution.mellinTestFunction (g p.1) x p.2 - g p.1 x))
+      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    CoefficientFunctional.CommutesWithIntegral P.pairing ν
+      fun a => Convolution.mellinTestFunction (g a) x := by
+  simp only [← Convolution.mellinTestFunction_one _ hx.2.le] at h h1
+  have hφ := integrable_of_integrable_plusOneMinus_integrand h1 h
+  rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
+  refine ((CoefficientFunctional.commutesWithIntegral_ofRegular ?_).add
+    (.smul ?_ _)).add (CoefficientFunctional.commutesWithIntegral_deltaAtOne _ h1)
+  · have hPx : ContinuousOn P.regular (Icc x 1) := hP.mono (Icc_subset_Ioc hx.1 le_rfl)
+    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hPx
+    have hm : AEStronglyMeasurable (fun z => (Icc x 1).indicator P.regular z)
+        (volume.restrict (Ioc 0 1)) :=
+      ((aestronglyMeasurable_indicator_iff measurableSet_Icc).2
+        (hPx.aestronglyMeasurable measurableSet_Icc)).restrict
+    rw [Measure.restrict_congr_set Ioc_ae_eq_Icc.symm]
+    refine (hφ.bdd_mul (c := C) (f := fun p => (Icc x 1).indicator P.regular p.2)
+      hm.comp_snd (.of_forall fun p => ?_)).congr ?_
+    · by_cases hp : p.2 ∈ Icc x 1
+      · simpa only [indicator_of_mem hp] using hC _ hp
+      · simpa only [indicator_of_notMem hp, norm_zero] using
+          (norm_nonneg _).trans (hC x (left_mem_Icc.2 hx.2.le))
+    · filter_upwards [Measure.quasiMeasurePreserving_snd.ae
+        (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
+      rcases le_or_gt x p.2 with hxz | hzx
+      · rw [indicator_of_mem (⟨hxz, hp.2⟩ : p.2 ∈ Icc x 1)]
+      · simp [Convolution.mellinTestFunction_of_lt _ hzx]
+  · rw [funext plusOneMinus_def]
+    exact CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h
 
 /-- At `x = 1` the convolution with a kernel in normal form is multiplication by its value on the
 constant density one: on `(0, 1]` the test function of `f` at `x = 1` is supported at `z = 1`. -/
