@@ -66,6 +66,8 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
   `6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` are the `b_n` for `n < N` and vanish beyond.
 * `DistributionAmplitude.forall_gegenbauerCoeff_eq_iff_ae_eq`: two amplitudes have the same
   Gegenbauer coefficients at a scale if and only if they agree almost everywhere at that scale.
+* `DistributionAmplitude.eq_of_forall_gegenbauerCoeff_eq`: two amplitudes continuous on `[0, 1]`
+  with the same Gegenbauer coefficients at every scale are equal.
 * `DistributionAmplitude.gegenbauerCoeff_reflect`: reflection multiplies `aₙ` by `(-1)ⁿ`.
 * `DistributionAmplitude.reflect_ae_eq_iff_forall_odd_gegenbauerCoeff_eq_zero`: at a given scale,
   the amplitude is almost everywhere reflection invariant if and only if its odd coefficients
@@ -289,6 +291,27 @@ theorem forall_gegenbauerCoeff_eq_iff_ae_eq :
     filter_upwards [h] with u hu
     rw [hu]
 
+/-- **The Gegenbauer coefficients determine a continuous amplitude everywhere.** Two distribution
+amplitudes that are continuous on the unit interval at every scale and have the same Gegenbauer
+coefficients at every scale are equal. -/
+theorem eq_of_forall_gegenbauerCoeff_eq {φ ψ : DistributionAmplitude}
+    (hφ : ∀ Q2, ContinuousOn (fun u => φ u Q2) (Icc 0 1))
+    (hψ : ∀ Q2, ContinuousOn (fun u => ψ u Q2) (Icc 0 1))
+    (h : ∀ n Q2, φ.gegenbauerCoeff n Q2 = ψ.gegenbauerCoeff n Q2) : φ = ψ := by
+  ext u Q2
+  by_cases hu : u ∈ Icc (0 : ℝ) 1
+  · exact Measure.eqOn_Icc_of_ae_eq volume zero_ne_one
+      (ae_restrict_of_ae ((forall_gegenbauerCoeff_eq_iff_ae_eq _ _).1 fun n => h n Q2))
+      (hφ Q2) (hψ Q2) hu
+  · rw [φ.eq_zero_of_notMem_Icc hu, ψ.eq_zero_of_notMem_Icc hu]
+
+/-- The reflection of an amplitude continuous on the unit interval is continuous there. -/
+theorem continuousOn_reflect {φ : DistributionAmplitude}
+    (h : ContinuousOn (fun u => φ u Q2) (Icc 0 1)) :
+    ContinuousOn (fun u => φ.reflect u Q2) (Icc 0 1) := by
+  simp only [reflect_apply]
+  exact h.comp (by fun_prop) fun _ hu => sub_mem_Icc_zero_iff_right.2 hu
+
 /-- **Reflection multiplies the `n`-th Gegenbauer coefficient by `(-1)ⁿ`**, by the parity
 `C_n^{(3/2)}(-x) = (-1)ⁿ C_n^{(3/2)}(x)`. -/
 @[simp]
@@ -335,15 +358,13 @@ theorem isReflectionInvariant_iff_forall_odd_gegenbauerCoeff_eq_zero
     (hc : ∀ Q2, ContinuousOn (fun u => φ u Q2) (Icc 0 1)) :
     φ.IsReflectionInvariant ↔ ∀ n, Odd n → ∀ Q2, φ.gegenbauerCoeff n Q2 = 0 := by
   refine ⟨fun h n hn Q2 => h.gegenbauerCoeff_eq_zero_of_odd hn Q2, fun h => ?_⟩
+  have hreflect : φ.reflect = φ :=
+    eq_of_forall_gegenbauerCoeff_eq (fun Q2 => continuousOn_reflect (hc Q2)) hc fun n Q2 =>
+      (forall_gegenbauerCoeff_eq_iff_ae_eq _ _).2
+        (φ.reflect_ae_eq_iff_forall_odd_gegenbauerCoeff_eq_zero.2 fun n hn => h n hn Q2) n
   rw [isReflectionInvariant_iff]
   intro u Q2
-  by_cases hu : u ∈ Icc (0 : ℝ) 1
-  · have hae := (φ.reflect_ae_eq_iff_forall_odd_gegenbauerCoeff_eq_zero (Q2 := Q2)).2
-      fun n hn => h n hn Q2
-    have hc' : ContinuousOn (fun u => φ (1 - u) Q2) (Icc 0 1) :=
-      (hc Q2).comp (by fun_prop) fun v hv => sub_mem_Icc_zero_iff_right.2 hv
-    exact Measure.eqOn_Icc_of_ae_eq volume zero_ne_one (ae_restrict_of_ae hae) hc' (hc Q2) hu
-  · rw [φ.eq_zero_of_notMem_Icc hu, φ.apply_one_sub_eq_zero_of_notMem_Icc hu]
+  rw [← reflect_apply, hreflect]
 
 /-! ### The asymptotic amplitude -/
 
@@ -487,34 +508,19 @@ theorem isReflectionInvariant_ofGegenbauerCoeff_iff :
   · by_cases hN : n ≤ N <;> simp [hn, hN]
 
 /-- **Reflection of a finite Gegenbauer expansion acts coefficient by coefficient**: the reflection
-of the expansion with the coefficients `b_n` is the expansion with the coefficients `(-1)ⁿ b_n`, by
-`gegenbauerCoeff_reflect`. Both amplitudes are continuous on the unit interval and have the same
-Gegenbauer coefficients, so they agree on it; off it both vanish. The zeroth coefficient is
-one in both expansions, so the value of `b` at `0` is not used. -/
+of the expansion with the coefficients `b_n` is the expansion with the coefficients `(-1)ⁿ b_n`, at
+every momentum fraction and scale. The zeroth coefficient is one in both expansions, so the value
+of `b` at `0` is not used. -/
 @[simp]
 theorem reflect_ofGegenbauerCoeff :
     (ofGegenbauerCoeff N b).reflect = ofGegenbauerCoeff N fun n Q2 => (-1) ^ n * b n Q2 := by
-  ext u Q2
-  by_cases hu : u ∈ Icc (0 : ℝ) 1
-  · -- the two expansions have the same Gegenbauer coefficients at the scale `Q2`
-    have hcoeff : ∀ n, (ofGegenbauerCoeff N b).reflect.gegenbauerCoeff n Q2 =
-        (ofGegenbauerCoeff N fun n Q2 => (-1) ^ n * b n Q2).gegenbauerCoeff n Q2 := by
-      intro n
-      rw [gegenbauerCoeff_reflect, gegenbauerCoeff_ofGegenbauerCoeff,
-        gegenbauerCoeff_ofGegenbauerCoeff]
-      rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · by_cases hN : n ≤ N <;> simp [hn, hN]
-    -- both are continuous on the interval, so almost everywhere equality is pointwise there
-    have hae := (forall_gegenbauerCoeff_eq_iff_ae_eq _ _).1 hcoeff
-    have hc : ContinuousOn (fun u => (ofGegenbauerCoeff N b).reflect u Q2) (Icc 0 1) :=
-      (continuousOn_ofGegenbauerCoeff N b Q2).comp (by fun_prop)
-        fun v hv => sub_mem_Icc_zero_iff_right.2 hv
-    have hc' : ContinuousOn (fun u => ofGegenbauerCoeff N (fun n Q2 => (-1) ^ n * b n Q2) u Q2)
-        (Icc 0 1) := continuousOn_ofGegenbauerCoeff N _ Q2
-    exact Measure.eqOn_Icc_of_ae_eq volume zero_ne_one (ae_restrict_of_ae hae) hc hc' hu
-  · rw [reflect_apply, eq_zero_of_notMem_Icc _ (sub_mem_Icc_zero_iff_right.not.2 hu),
-      eq_zero_of_notMem_Icc _ hu]
+  -- reflection multiplies the `n`-th coefficient by `(-1)ⁿ`, and the coefficients determine both
+  refine eq_of_forall_gegenbauerCoeff_eq
+    (fun Q2 => continuousOn_reflect (continuousOn_ofGegenbauerCoeff N b Q2))
+    (continuousOn_ofGegenbauerCoeff N _) fun n Q2 => ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · by_cases hN : n ≤ N <;> simp [hn, hN]
 
 /-- The expansion with no terms beyond the zeroth is the asymptotic amplitude. -/
 @[simp]

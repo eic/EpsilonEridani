@@ -74,8 +74,8 @@ the one-loop coupling. Beyond leading order the coefficients mix.
   everywhere at every other scale connected to it.
 * `DistributionAmplitude.isErblSolutionOn_asymptotic`: the asymptotic amplitude does not evolve.
 * `DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff`: when `C_F > 0` and the
-  integral of a coupling that is integrable from the initial scale to every later scale diverges
-  at large scales, as it does for an asymptotically free one-loop coupling
+  integral of the coupling diverges at large scales, as it does for an asymptotically free one-loop
+  coupling
   (`DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution`), the
   coefficients tend to those of the asymptotic amplitude.
 * `DistributionAmplitude.IsErblSolutionOn.ae_eq_mul_erblSemigroup`: where the initial reduced
@@ -384,12 +384,11 @@ theorem IsErblSolutionOn.ae_eq_of_ae_eq (hφ : φ.IsErblSolutionOn c a s)
   rw [hφ.gegenbauerCoeff_eq_exp_mul hs ha, hψ.gegenbauerCoeff_eq_exp_mul hs ha, h₀]
 
 /-- **The coefficients tend to those of the asymptotic amplitude.** Let `C_F > 0` and let `φ` solve
-the leading-order ERBL equation at all scales above `e^τ₀`, with a coupling integrable from `τ₀`
-to every later scale, whose integral `∫_{τ₀}^{τ} a / (2π)` diverges as `τ → ∞`. Then
-`aₙ(e^τ) → δ_{n0}`, the coefficients of `6 u (1 - u)`. -/
+the leading-order ERBL equation at all scales above `e^τ₀`, with a coupling whose integral
+`∫_{τ₀}^{τ} a / (2π)` diverges as `τ → ∞`. Then `aₙ(e^τ) → δ_{n0}`, the coefficients of
+`6 u (1 - u)`. -/
 theorem IsErblSolutionOn.tendsto_gegenbauerCoeff (h : φ.IsErblSolutionOn c a (Ici τ₀))
-    (hc : 0 < c.cF) (ha : ∀ τ, τ₀ ≤ τ → IntervalIntegrable a volume τ₀ τ)
-    (hT : Tendsto (integratedCouplingLogScale a τ₀) atTop atTop) (n : ℕ) :
+    (hc : 0 < c.cF) (hT : Tendsto (integratedCouplingLogScale a τ₀) atTop atTop) (n : ℕ) :
     Tendsto (fun τ => φ.gegenbauerCoeff n (Real.exp τ)) atTop (𝓝 (if n = 0 then 1 else 0)) := by
   rcases n with _ | n
   · simp
@@ -399,9 +398,14 @@ theorem IsErblSolutionOn.tendsto_gegenbauerCoeff (h : φ.IsErblSolutionOn c a (I
   rw [zero_mul] at hlim
   simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
   refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop τ₀] with τ hτ
+  filter_upwards [eventually_ge_atTop τ₀, hT.eventually_gt_atTop 0] with τ hτ hpos
   have hsub : uIcc τ₀ τ ⊆ Ici τ₀ := uIcc_of_le hτ ▸ Icc_subset_Ici_self
-  exact (h.gegenbauerCoeff_eq_exp_mul hsub (ha τ hτ) (n + 1)).symm
+  -- the integral of a function that is not integrable is zero by convention
+  have ha : IntervalIntegrable a volume τ₀ τ := by
+    rw [integratedCouplingLogScale_def] at hpos
+    simpa [div_mul_cancel₀, Real.pi_ne_zero] using
+      (intervalIntegral.intervalIntegrable_of_integral_ne_zero hpos.ne').mul_const (2 * Real.pi)
+  exact (h.gegenbauerCoeff_eq_exp_mul hsub ha (n + 1)).symm
 
 /-- **The coefficients tend to those of the asymptotic amplitude, for a one-loop coupling.** Let
 `C_F > 0` and let `φ` solve the leading-order ERBL equation at all scales above `e^τ₀`, with a
@@ -412,8 +416,6 @@ theorem IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution
     (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun t => a t / (4 * Real.pi)) (h₀ : a τ₀ ≠ 0) (n : ℕ) :
     Tendsto (fun τ => φ.gegenbauerCoeff n (Real.exp τ)) atTop (𝓝 (if n = 0 then 1 else 0)) :=
   h.tendsto_gegenbauerCoeff hc
-    (fun τ hτ => ((continuousOn_of_isOneLoopRGSolution ha).mono
-      (uIcc_of_le hτ ▸ Icc_subset_Ici_self : uIcc τ₀ τ ⊆ Ici τ₀)).intervalIntegrable)
     (tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution hβ ha h₀) n
 
 /-! ### The evolution semigroup -/

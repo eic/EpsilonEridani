@@ -448,8 +448,10 @@ theorem tendsto_oneLoopA4LogScale_atTop_zero (hβ : β₀ ≠ 0) :
     simpa using (tendsto_inv_atTop_zero.const_mul β₀⁻¹).congr fun t => (mul_inv β₀ t).symm
   simpa using hrem.add hlead
 
-/-- **Asymptotic freedom of a one-loop solution.** For `β₀ ≠ 0`, every solution of the one-loop
-renormalisation-group equation at all log-scales above `t₀` tends to zero as the scale grows. -/
+/-- **A one-loop solution on a half line tends to zero.** For `β₀ ≠ 0`, every solution of the
+one-loop renormalisation-group equation at all log-scales above `t₀` tends to zero as the scale
+grows. For `β₀ > 0` this is asymptotic freedom. For `β₀ < 0` a positive coupling reaches its Landau
+pole at a finite scale, so the hypothesis of a solution at all log-scales above `t₀` excludes it. -/
 theorem IsOneLoopRGSolution.tendsto_atTop_zero {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ (Ici t₀) f)
     (hβ : β₀ ≠ 0) : Tendsto f atTop (𝓝 0) := by
   refine ((tendsto_oneLoopA4LogScale_atTop_zero (a₀ := f t₀) hβ).comp
