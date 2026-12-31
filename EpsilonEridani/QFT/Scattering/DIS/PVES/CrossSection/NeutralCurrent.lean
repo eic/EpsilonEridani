@@ -85,6 +85,9 @@ used in this file.
 * `CrossSection.neutralCurrent_neg_chargeConj`: an antilepton beam has the cross section of the
   lepton beam at the opposite helicity, with the parity-odd structure functions negated.
 * `CrossSection.neutralCurrent_charge_zero`: a neutral beam sees only the pure-`Z` term.
+* `CrossSection.zBosonTerm_zPhotonRatio`: at the photon flux factor `2π α² / Q²` and the tree-level
+  ratio `Electroweak.zPhotonRatio`, with `α` and `Q²` nonzero, `α` cancels from the pure-`Z` term,
+  whose normalisation is `G_F² / (4π x) (M_Z² / (M_Z² + Q²))²`.
 * `CrossSection.neutralCurrent_true_add_false_div_two`: for every charge `q` and couplings `ℓ`,
   the helicity average is the unpolarised cross section `Inclusive.dSigmaDxDQ2` at the fixed sign
   `-1` of the parity-odd term (the beam enters only through `q` and `ℓ`, charge-conjugated for an
@@ -190,13 +193,15 @@ def parityConj : NeutralCurrentStructureFunctions :=
 
 @[simp] theorem parityConj_gammaZF2 : H.parityConj.gammaZF2 = H.gammaZF2 := (rfl)
 
-@[simp] theorem parityConj_gammaZF3 : H.parityConj.gammaZF3 = -H.gammaZF3 := (rfl)
+-- The two parity-odd projections are pre-simp rules, so that they fire before a simp lemma rewrites
+-- the conjugated record itself, as `neutralCurrentStructureFunctionsLO_parityConj` does.
+@[simp↓] theorem parityConj_gammaZF3 : H.parityConj.gammaZF3 = -H.gammaZF3 := (rfl)
 
 @[simp] theorem parityConj_zBosonF1 : H.parityConj.zBosonF1 = H.zBosonF1 := (rfl)
 
 @[simp] theorem parityConj_zBosonF2 : H.parityConj.zBosonF2 = H.zBosonF2 := (rfl)
 
-@[simp] theorem parityConj_zBosonF3 : H.parityConj.zBosonF3 = -H.zBosonF3 := (rfl)
+@[simp↓] theorem parityConj_zBosonF3 : H.parityConj.zBosonF3 = -H.zBosonF3 := (rfl)
 
 /-- Parity conjugation of the hadronic input is an involution. -/
 @[simp]
@@ -356,6 +361,19 @@ theorem neutralCurrent_charge_zero :
     neutralCurrent K M x Q2 y 0 η ℓ H h =
       zBosonTerm K M x Q2 y η ℓ h H.zBosonF1 H.zBosonF2 H.zBosonF3 := by
   simp [neutralCurrent_eq_add]
+
+/-- **The pure-`Z` term in the Fermi constant.** At the photon flux factor `K = 2π α² / Q²` and
+the tree-level ratio `η`, with `α` and `Q²` nonzero, the fine-structure constant cancels from the
+pure-`Z` term, which is `G_F² / (4π x) (M_Z² / (M_Z² + Q²))² (g_V - λ g_A)²` times the inclusive
+bracket. -/
+theorem zBosonTerm_zPhotonRatio (α GF mZ : ℝ) (hα : α ≠ 0) (hQ : Q2 ≠ 0) :
+    zBosonTerm (2 * Real.pi * α ^ 2 / Q2) M x Q2 y (zPhotonRatio α GF mZ Q2) ℓ h F1 F2 F3 =
+      GF ^ 2 / (4 * Real.pi * x) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 * ℓ.helicityCoupling h ^ 2 *
+        crossSectionBracket M (helicitySign h) x Q2 y F1 F2 F3 := by
+  rw [zBosonTerm_def, dSigmaDxDQ2_def]
+  linear_combination (ℓ.helicityCoupling h ^ 2 *
+    crossSectionBracket M (helicitySign h) x Q2 y F1 F2 F3 / x) *
+      two_mul_pi_mul_sq_div_sq_mul_zPhotonRatio_sq α GF mZ Q2 hα hQ
 
 /-- **The electromagnetic limit.** Switching off the `Z` exchange, a beam of unit charge at zero
 target mass, at the photon flux factor `K = 2π α² / Q²` and with Callan-Gross structure functions

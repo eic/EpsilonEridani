@@ -193,6 +193,7 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
 
 /-- **Parity in the parton model.** The parity-conjugate leading-order structure functions are
 those of the parity-conjugate quark couplings `(g_V, -g_A)`. -/
+@[simp]
 theorem neutralCurrentStructureFunctionsLO_parityConj (e : Flavor → ℝ)
     (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).parityConj =

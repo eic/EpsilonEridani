@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.NeutralCurrent
-public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Couplings
 
 /-!
 # The neutral-current cross section of a Standard Model lepton beam
@@ -16,21 +15,22 @@ and the `Z`-to-photon ratio `η` as free parameters. This file evaluates it at t
 two components of the lepton doublet, so that an electron and a neutrino beam are one function at
 two sets of quantum numbers.
 
-* `CrossSection.zPhotonRatio` is the tree-level ratio
-  `η = G_F M_Z² / (2 √2 π α) · Q² / (Q² + M_Z²)`, in the normalisation of the couplings
-  `g_V = T³ - 2 Q sin²θ_W`, `g_A = T³`. With the tree-level relations between the couplings and
-  the masses it is `Q² / (4 sin²θ_W cos²θ_W (Q² + M_Z²))`
-  (`CrossSection.zPhotonRatio_eq_of_consistencyAssumptions`).
 * `CrossSection.leptonNeutralCurrent` is `neutralCurrent` at the photon flux factor
-  `K = 2π α² / Q²`, at this ratio, and at the charge `Q = T³ + Y/2` and the couplings of the
-  component `i` of the lepton doublet: `i = 0` is the neutrino and `i = 1` the electron
-  (`CrossSection.leptonNeutralCurrent_one`).
-* `CrossSection.antileptonNeutralCurrent` is the same for the antiparticle, with the opposite
-  charge and the charge-conjugate couplings. It is the lepton cross section at the opposite
-  helicity and with `F₃` negated (`CrossSection.antileptonNeutralCurrent_eq_leptonNeutralCurrent`).
-
-In the pure-`Z` term `α` cancels between the flux factor and `η²`, which leaves the normalisation
-`G_F² / (4π x) · (M_Z² / (M_Z² + Q²))²` (`CrossSection.zBosonTerm_zPhotonRatio`).
+  `K = 2π α² / Q²`, at the tree-level ratio `Electroweak.zPhotonRatio`, and at the charge
+  `Q = T³ + Y/2` and the couplings of the component `i` of the lepton doublet: `i = 0` is the
+  neutrino and `i = 1` the electron (`CrossSection.leptonNeutralCurrent_one`).
+* `CrossSection.antileptonNeutralCurrent` is the cross section of the antiparticle. It is defined as
+  the lepton cross section at the opposite helicity, with both parity-odd structure functions, the
+  photon-`Z` interference `F₃^{γZ}` and the pure-`Z` `F₃^Z`, negated.
+  `CrossSection.antileptonNeutralCurrent_eq_neutralCurrent_neg_chargeConj` proves that this is
+  `neutralCurrent` at the opposite charge and the charge-conjugate couplings, at the helicity of the
+  antilepton and on the original structure functions.
+* **The neutrino.** The component `0` has no photon and no interference term
+  (`CrossSection.leptonNeutralCurrent_zero`). When `α` and `Q²` are nonzero, its cross section is
+  fixed by `G_F`, `M_Z` and the `Z` structure functions, and `α` and `sin²θ_W` drop out
+  (`CrossSection.leptonNeutralCurrent_zero_false`,
+  `CrossSection.antileptonNeutralCurrent_zero_true`).
+  A right-handed neutrino and a left-handed antineutrino have no neutral-current cross section.
 
 ## References
 
@@ -47,59 +47,9 @@ namespace EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
 open Electroweak Inclusive
 open Electroweak.GenerationAssignments (standardModel)
 
-/-!
-## The tree-level ratio of `Z` to photon exchange
--/
-
-/-- The tree-level ratio of the `Z`-exchange to the photon-exchange propagator-and-coupling factor,
-`η = G_F M_Z² / (2 √2 π α) · Q² / (Q² + M_Z²)`, for `Z` couplings in the normalisation
-`g_V = T³ - 2 Q sin²θ_W`, `g_A = T³`. -/
-def zPhotonRatio (α GF mZ Q2 : ℝ) : ℝ :=
-  GF * mZ ^ 2 / (2 * √2 * Real.pi * α) * (Q2 / (Q2 + mZ ^ 2))
-
-/-- The tree-level `Z`-to-photon ratio unfolded. -/
-theorem zPhotonRatio_def (α GF mZ Q2 : ℝ) :
-    zPhotonRatio α GF mZ Q2 = GF * mZ ^ 2 / (2 * √2 * Real.pi * α) * (Q2 / (Q2 + mZ ^ 2)) :=
-  (rfl)
-
-/-- **The `Z`-to-photon ratio in the mixing angle.** With `α = e² / (4π)`, `G_F = √2 g² / (8 M_W²)`
-and the tree-level relations between the electroweak parameters, the ratio is
-`Q² / (4 sin²θ_W cos²θ_W (Q² + M_Z²))`. -/
-theorem zPhotonRatio_eq_of_consistencyAssumptions {P : Parameters} (hP : ConsistencyAssumptions P)
-    (hg : P.gSU2 ≠ 0) (hs : P.sin2ThetaW ≠ 0) (hW : P.mW ≠ 0) (Q2 : ℝ) :
-    zPhotonRatio (P.electricCharge ^ 2 / (4 * Real.pi)) (√2 * P.gSU2 ^ 2 / (8 * P.mW ^ 2)) P.mZ Q2 =
-      1 / (4 * P.sin2ThetaW * cos2ThetaW P) * (Q2 / (Q2 + P.mZ ^ 2)) := by
-  have he : P.electricCharge ^ 2 = P.gSU2 ^ 2 * P.sin2ThetaW :=
-    electricCharge_sq_eq_gSU2_sq_mul_sin2ThetaW P hP.weakMixing hP.electricCharge (by positivity)
-  have hm : P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := hP.weakMassRatio
-  have hZc : P.mZ ^ 2 * cos2ThetaW P ≠ 0 := hm ▸ pow_ne_zero 2 hW
-  have hZ : P.mZ ≠ 0 := by simpa using left_ne_zero_of_mul hZc
-  have hc : cos2ThetaW P ≠ 0 := right_ne_zero_of_mul hZc
-  rw [zPhotonRatio_def, he, hm]
-  congr 1
-  field_simp
-  norm_num
-
 section
 
 variable (α GF mZ s2 M x Q2 y : ℝ) (H : NeutralCurrentStructureFunctions) (h : Bool)
-
-/-- **The pure-`Z` term in the Fermi constant.** At the photon flux factor `K = 2π α² / Q²` and
-the tree-level ratio `η`, the fine-structure constant cancels from the pure-`Z` term, which is
-`G_F² / (4π x) (M_Z² / (M_Z² + Q²))² (g_V - λ g_A)²` times the inclusive bracket. -/
-theorem zBosonTerm_zPhotonRatio (ℓ : VectorAxialCouplings) (F1 F2 F3 : ℝ) (hα : α ≠ 0)
-    (hQ : Q2 ≠ 0) :
-    zBosonTerm (2 * Real.pi * α ^ 2 / Q2) M x Q2 y (zPhotonRatio α GF mZ Q2) ℓ h F1 F2 F3 =
-      GF ^ 2 / (4 * Real.pi * x) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 * ℓ.helicityCoupling h ^ 2 *
-        crossSectionBracket M (helicitySign h) x Q2 y F1 F2 F3 := by
-  have hflux : 2 * Real.pi * α ^ 2 / Q2 / (x * Q2) * zPhotonRatio α GF mZ Q2 ^ 2 =
-      GF ^ 2 / (4 * Real.pi * x) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 := by
-    rw [zPhotonRatio_def, add_comm Q2]
-    simp only [mul_pow, div_pow, Real.sq_sqrt (zero_le_two (α := ℝ))]
-    field_simp
-    ring
-  rw [zBosonTerm_def, dSigmaDxDQ2_def, ← hflux]
-  ring
 
 /-!
 ## The two components of the lepton doublet
@@ -124,23 +74,11 @@ theorem leptonNeutralCurrent_def (i : Fin 2) :
         H h :=
   (rfl)
 
-/-- The tree-level neutral-current cross section of the antiparticle of the component `i` of the
-lepton doublet, the antineutrino for `i = 0` and the positron for `i = 1`: the charge is reversed
-and the couplings are the charge-conjugate ones. -/
-def antileptonNeutralCurrent (i : Fin 2) : ℝ :=
-  neutralCurrent (2 * Real.pi * α ^ 2 / Q2) M x Q2 y
-    (-doubletElectricCharge (standardModel.YL : ℝ) i) (zPhotonRatio α GF mZ Q2)
-    (VectorAxialCouplings.ofQuantumNumbers (isospinWeight i)
-      (doubletElectricCharge (standardModel.YL : ℝ) i) s2).chargeConj H h
-
-/-- The antilepton cross section unfolded. -/
-theorem antileptonNeutralCurrent_def (i : Fin 2) :
-    antileptonNeutralCurrent α GF mZ s2 M x Q2 y H h i =
-      neutralCurrent (2 * Real.pi * α ^ 2 / Q2) M x Q2 y
-        (-doubletElectricCharge (standardModel.YL : ℝ) i) (zPhotonRatio α GF mZ Q2)
-        (VectorAxialCouplings.ofQuantumNumbers (isospinWeight i)
-          (doubletElectricCharge (standardModel.YL : ℝ) i) s2).chargeConj H h :=
-  (rfl)
+/-- The lepton cross section vanishes at `Q² = 0` under the totalised division. -/
+@[simp]
+theorem leptonNeutralCurrent_Q2_zero (i : Fin 2) :
+    leptonNeutralCurrent α GF mZ s2 M x 0 y H h i = 0 := by
+  simp [leptonNeutralCurrent_def, neutralCurrent_def, dSigmaDxDQ2_def]
 
 /-- The lower component of the lepton doublet is the electron: charge `-1` and the tree-level
 electron couplings. -/
@@ -151,11 +89,95 @@ theorem leptonNeutralCurrent_one :
   rw [leptonNeutralCurrent_def, ← smTreeLevelCouplings_electron_eq_ofQuantumNumbers,
     doubletElectricCharge_standardModel_YL_one]
 
-/-- **An antilepton is a lepton of the opposite helicity with `F₃` negated.** -/
-theorem antileptonNeutralCurrent_eq_leptonNeutralCurrent (i : Fin 2) :
+/-!
+## Antileptons
+-/
+
+/-- The tree-level neutral-current cross section of the antiparticle of the component `i` of the
+lepton doublet, the antineutrino for `i = 0` and the positron for `i = 1`, at helicity
+`helicitySign h`. It is the lepton cross section at the opposite helicity, with the photon-`Z`
+interference and pure-`Z` structure functions `F₃^{γZ}` and `F₃^Z` both negated. This is the
+cross section at the opposite charge and the charge-conjugate couplings
+(`antileptonNeutralCurrent_eq_neutralCurrent_neg_chargeConj`). -/
+def antileptonNeutralCurrent (i : Fin 2) : ℝ :=
+  leptonNeutralCurrent α GF mZ s2 M x Q2 y H.parityConj (!h) i
+
+/-- **An antilepton is a lepton of the opposite helicity with both `F₃^{γZ}` and `F₃^Z` negated.**
+This unfolds the antilepton cross section. -/
+theorem antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not (i : Fin 2) :
     antileptonNeutralCurrent α GF mZ s2 M x Q2 y H h i =
-      leptonNeutralCurrent α GF mZ s2 M x Q2 y H.parityConj (!h) i := by
-  rw [antileptonNeutralCurrent_def, neutralCurrent_neg_chargeConj, leptonNeutralCurrent_def]
+      leptonNeutralCurrent α GF mZ s2 M x Q2 y H.parityConj (!h) i :=
+  (rfl)
+
+/-- **An antilepton has the opposite charge and the charge-conjugate couplings.** The antilepton
+cross section is `CrossSection.neutralCurrent` at charge `-Q` and couplings `(-g_V, g_A)`, where `Q`
+and `(g_V, g_A)` are those of the lepton, at the same helicity and structure functions. -/
+theorem antileptonNeutralCurrent_eq_neutralCurrent_neg_chargeConj (i : Fin 2) :
+    antileptonNeutralCurrent α GF mZ s2 M x Q2 y H h i =
+      neutralCurrent (2 * Real.pi * α ^ 2 / Q2) M x Q2 y
+        (-doubletElectricCharge (standardModel.YL : ℝ) i) (zPhotonRatio α GF mZ Q2)
+        (VectorAxialCouplings.ofQuantumNumbers (isospinWeight i)
+          (doubletElectricCharge (standardModel.YL : ℝ) i) s2).chargeConj H h := by
+  rw [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not, leptonNeutralCurrent_def,
+    neutralCurrent_neg_chargeConj]
+
+/-- The antilepton cross section vanishes at `Q² = 0` under the totalised division. -/
+@[simp]
+theorem antileptonNeutralCurrent_Q2_zero (i : Fin 2) :
+    antileptonNeutralCurrent α GF mZ s2 M x 0 y H h i = 0 := by
+  rw [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not, leptonNeutralCurrent_Q2_zero]
+
+end
+
+/-!
+## The neutrino and the antineutrino
+-/
+
+section
+
+variable (α GF mZ s2 M x Q2 y : ℝ) (H : NeutralCurrentStructureFunctions)
+
+/-- The neutrino cross section is the pure-`Z` term at the couplings `g_V = g_A = 1/2`: the
+neutrino has no electric charge, so the photon and interference terms are absent. -/
+theorem leptonNeutralCurrent_zero (h : Bool) :
+    leptonNeutralCurrent α GF mZ s2 M x Q2 y H h 0 =
+      zBosonTerm (2 * Real.pi * α ^ 2 / Q2) M x Q2 y (zPhotonRatio α GF mZ Q2)
+        { gV := 1 / 2, gA := 1 / 2 } h H.zBosonF1 H.zBosonF2 H.zBosonF3 := by
+  rw [leptonNeutralCurrent_def, VectorAxialCouplings.ofQuantumNumbers_neutrino,
+    doubletElectricCharge_standardModel_YL_zero, neutralCurrent_charge_zero]
+
+/-- A right-handed neutrino has no neutral-current cross section. -/
+@[simp]
+theorem leptonNeutralCurrent_zero_true :
+    leptonNeutralCurrent α GF mZ s2 M x Q2 y H true 0 = 0 := by
+  simp [leptonNeutralCurrent_zero, zBosonTerm_def, VectorAxialCouplings.gR_def]
+
+/-- A left-handed antineutrino has no neutral-current cross section. -/
+@[simp]
+theorem antileptonNeutralCurrent_zero_false :
+    antileptonNeutralCurrent α GF mZ s2 M x Q2 y H false 0 = 0 := by
+  simp [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not]
+
+/-- **The neutrino cross section.** For nonzero `α` and `Q²`, the neutral-current cross section of a
+left-handed neutrino is `G_F² / (4π x) (M_Z² / (M_Z² + Q²))²` times the inclusive bracket of the `Z`
+structure functions at helicity sign `-1`. It then depends neither on `α` nor on `sin²θ_W`. -/
+theorem leptonNeutralCurrent_zero_false (hα : α ≠ 0) (hQ : Q2 ≠ 0) :
+    leptonNeutralCurrent α GF mZ s2 M x Q2 y H false 0 =
+      GF ^ 2 / (4 * Real.pi * x) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 *
+        crossSectionBracket M (-1) x Q2 y H.zBosonF1 H.zBosonF2 H.zBosonF3 := by
+  rw [leptonNeutralCurrent_zero, zBosonTerm_zPhotonRatio (hα := hα) (hQ := hQ)]
+  norm_num [VectorAxialCouplings.helicityCoupling_def]
+
+/-- **The antineutrino cross section.** For nonzero `α` and `Q²`, the neutral-current cross section
+of a right-handed antineutrino is that of a left-handed neutrino with the opposite sign of the
+parity-odd term. -/
+theorem antileptonNeutralCurrent_zero_true (hα : α ≠ 0) (hQ : Q2 ≠ 0) :
+    antileptonNeutralCurrent α GF mZ s2 M x Q2 y H true 0 =
+      GF ^ 2 / (4 * Real.pi * x) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 *
+        crossSectionBracket M 1 x Q2 y H.zBosonF1 H.zBosonF2 H.zBosonF3 := by
+  rw [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not, Bool.not_true,
+    leptonNeutralCurrent_zero_false (hα := hα) (hQ := hQ), crossSectionBracket_neg_sign]
+  simp
 
 end
 

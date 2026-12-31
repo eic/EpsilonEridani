@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.LeptonBeam
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.PartonModel
 
 /-!
@@ -26,8 +27,17 @@ is included.
 The sum over quark chiralities at fixed beam helicity reproduces the three-exchange
 structure-function formula evaluated using `neutralCurrentStructureFunctionsLO`.
 
+A neutrino has no electric charge, so only `Z` exchange contributes to its channels. When `α`, `x`
+and `Q²` are nonzero, its cross section is
+`G_F²/π (M_Z²/(M_Z²+Q²))² Σᵢ (g_{L,i}² (w qᵢ + w' qbarᵢ) + g_{R,i}² (w' qᵢ + w qbarᵢ))`, with
+`w = 1 - μ`, `w' = (1-y)² - μ` and the target-mass term `μ = M² x² y² / Q²`
+(`leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false`). For an antineutrino `w` and
+`w'` are exchanged (`antileptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_true`).
+
 ## References
 
+* R. Gandhi, C. Quigg, M. H. Reno and I. Sarcevic, *Neutrino interactions at ultrahigh energies*,
+  Phys. Rev. D **58** (1998) 093009, arXiv:hep-ph/9807264, for the neutrino cross sections.
 * R. Devenish and A. Cooper-Sarkar, *Deep Inelastic Scattering*, Oxford (2004), chapter 3.
 * Particle Data Group, *Electroweak model and constraints on new physics*.
 -/
@@ -143,5 +153,81 @@ theorem sum_chiralTermLO_true_sub_false :
     neutralCurrent_true_sub_false]
 
 end
+
+/-!
+## Neutrino and antineutrino beams
+-/
+
+section Neutrino
+
+variable (α GF mZ s2 M x Q2 y : ℝ) (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings)
+  (f : Pdf (Species Flavor))
+
+/-- **A chiral channel of a neutral beam.** At zero beam charge, the photon flux factor `2π α² / Q²`
+and the tree-level ratio `Electroweak.zPhotonRatio`, with `α`, `x` and `Q²` nonzero, the
+fine-structure constant and the quark charges `e` drop out of a chiral channel. -/
+theorem neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (ℓ : VectorAxialCouplings) (h r : Bool)
+    (hα : α ≠ 0) (hx : x ≠ 0) (hQ : Q2 ≠ 0) :
+    neutralCurrentChiralTermLO (2 * Real.pi * α ^ 2 / Q2) M x Q2 y 0 (zPhotonRatio α GF mZ Q2)
+        ℓ e c f h r =
+      GF ^ 2 / (4 * Real.pi) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 * ℓ.helicityCoupling h ^ 2 *
+        ∑ i, (c i).helicityCoupling r ^ 2 *
+          (((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
+            ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
+              f (antiquark i) x Q2) := by
+  have hflux : 2 * Real.pi * α ^ 2 / Q2 / (x * Q2) * x = 2 * Real.pi * α ^ 2 / Q2 ^ 2 := by
+    field_simp
+  rw [neutralCurrentChiralTermLO_def, ← mul_assoc, hflux,
+    ← two_mul_pi_mul_sq_div_sq_mul_zPhotonRatio_sq α GF mZ Q2 hα hQ]
+  simp only [chiralNeutralCurrentAmplitudeFactor_def, zero_mul, zero_add, mul_pow, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **The leading-order neutrino cross section.** On the leading-order structure functions of a
+target with parton densities `f` and quark couplings `c`, for nonzero `α`, `x` and `Q²`, a
+left-handed neutrino has the neutral-current cross section
+`G_F²/π (M_Z²/(M_Z²+Q²))² Σᵢ (g_{L,i}² (w qᵢ + w' qbarᵢ) + g_{R,i}² (w' qᵢ + w qbarᵢ))`, with
+`w = 1 - μ`, `w' = (1-y)² - μ` and `μ = M² x² y² / Q²`. The quark charges `e` do not enter. -/
+theorem leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false (hα : α ≠ 0)
+    (hx : x ≠ 0) (hQ : Q2 ≠ 0) :
+    leptonNeutralCurrent α GF mZ s2 M x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2)
+        false 0 =
+      GF ^ 2 / Real.pi * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 *
+        ∑ i, ((c i).gL ^ 2 * ((1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
+            ((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2) +
+          (c i).gR ^ 2 * (((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
+            (1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2)) := by
+  rw [leptonNeutralCurrent_def, VectorAxialCouplings.ofQuantumNumbers_neutrino,
+    doubletElectricCharge_standardModel_YL_zero, neutralCurrent_eq_sum_chiralTermLO]
+  simp only [Fintype.sum_bool,
+    neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (hα := hα) (hx := hx) (hQ := hQ),
+    VectorAxialCouplings.helicityCoupling_true, VectorAxialCouplings.helicityCoupling_false,
+    VectorAxialCouplings.gL_def { gV := 1 / 2, gA := 1 / 2 }, Bool.false_eq_true, ↓reduceIte,
+    ← mul_add, ← Finset.sum_add_distrib, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **The leading-order antineutrino cross section.** For a right-handed antineutrino, under the
+same hypotheses, the weights `w = 1 - μ` and `w' = (1-y)² - μ` of
+`leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false` are exchanged. -/
+theorem antileptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_true (hα : α ≠ 0)
+    (hx : x ≠ 0) (hQ : Q2 ≠ 0) :
+    antileptonNeutralCurrent α GF mZ s2 M x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2)
+        true 0 =
+      GF ^ 2 / Real.pi * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 *
+        ∑ i, ((c i).gL ^ 2 * (((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
+            (1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2) +
+          (c i).gR ^ 2 * ((1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
+            ((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2)) := by
+  rw [antileptonNeutralCurrent_eq_neutralCurrent_neg_chargeConj,
+    VectorAxialCouplings.ofQuantumNumbers_neutrino, doubletElectricCharge_standardModel_YL_zero,
+    neg_zero, neutralCurrent_eq_sum_chiralTermLO]
+  simp only [Fintype.sum_bool,
+    neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (hα := hα) (hx := hx) (hQ := hQ),
+    VectorAxialCouplings.helicityCoupling_true, VectorAxialCouplings.helicityCoupling_false,
+    VectorAxialCouplings.chargeConj_gR,
+    VectorAxialCouplings.gL_def { gV := 1 / 2, gA := 1 / 2 }, Bool.true_eq_false, ↓reduceIte,
+    ← mul_add, ← Finset.sum_add_distrib, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+end Neutrino
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
