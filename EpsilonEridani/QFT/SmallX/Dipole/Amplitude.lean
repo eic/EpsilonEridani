@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Admissible dipole amplitudes and the unitarity bound
@@ -166,13 +167,12 @@ kernel may live on an arbitrary index type. -/
 theorem apply_le_two_mul_add_of_posSemidef_dipoleSMatrix {α : Type*} {N : α → α → ℝ}
     (hS : (dipoleSMatrix N).PosSemidef) {x y z : α} (hx : N x x = 0) (hy : N y y = 0)
     (hz : N z z = 0) : N x y ≤ 2 * (N x z + N z y) := by
-  have h := norm_sub_le_norm_sub_add_norm_sub (hS.kolmogorovFeature x) (hS.kolmogorovFeature z)
-    (hS.kolmogorovFeature y)
+  have h := TauCeti.norm_sub_sq_le_two_mul (hS.kolmogorovFeature x) (hS.kolmogorovFeature y)
+    (hS.kolmogorovFeature z)
   have hxy := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hx hy
   have hxz := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hx hz
   have hzy := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hz hy
-  have hsq := (pow_le_pow_left₀ (norm_nonneg _) h 2).trans add_sq_le
-  rw [hxy, hxz, hzy] at hsq
+  rw [norm_sub_rev (hS.kolmogorovFeature y), hxy, hxz, hzy] at h
   linarith
 
 /-- A dipole amplitude `N x y` at fixed rapidity, for a quark at `x` and an antiquark at `y`, is
