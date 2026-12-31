@@ -19,10 +19,11 @@ joint diffractive density in β gives the target-survival marginal density in (�
 physical-region spectrum must be σ-finite and absolutely continuous, as in the reduction
 theorem. The marginal density may be infinite even for a σ-finite joint spectrum.
 
-When β-slice mass is finite for Lebesgue-almost every (ξ, t), the marginal is σ-finite and
-the quotient by its density gives the conditional probability law for marginal-almost every
-(ξ, t). For example, a joint density `1 / β` on `0 < β ≤ 1`, `1/2 ≤ ξ ≤ 1`, `-1 ≤ t ≤ 0`
-has a σ-finite inclusive marginal in `x = ξ β` and infinite β-slice mass on that rectangle.
+The quotient kernel is a probability law for marginal-almost every (ξ, t) exactly when
+β-slice mass is finite for Lebesgue-almost every (ξ, t). In that case the marginal is σ-finite
+and composition with the quotient kernel reconstructs the joint spectrum. For example, a joint
+density `1 / β` on `0 < β ≤ 1`, `1/2 ≤ ξ ≤ 1`, `-1 ≤ t ≤ 0` has a σ-finite inclusive marginal
+in `x = ξ β` and infinite β-slice mass on that rectangle.
 Finite joint mass implies finite slice mass almost everywhere and permits comparison with
 `Measure.condKernel`. A finite nonzero selected weight also allows global probability
 normalization of the joint and marginal densities with the same conditional quotient.
@@ -224,17 +225,30 @@ theorem compProd_conditionalBetaKernel [SigmaFinite ρ] (hac : ρ ≪ volume)
     filter_upwards [hzero] with β hβ
     simp [hz, hβ]
 
-/-- The quotient kernel is a probability law for marginal-almost every conditioning pair. -/
-theorem ae_isProbabilityMeasure_conditionalBetaKernel [SigmaFinite ρ] (hac : ρ ≪ volume)
-    (hSlice : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)),
-      Integrable (fun β => diffractiveDensity n a T (β, q))) :
-    ∀ᵐ q ∂(ρ).snd, IsProbabilityMeasure (conditionalBetaKernel n a T q) := by
-  rw [snd_restrict_diffractiveSpectrum_of_ae_integrable n a T hac hSlice,
-    ae_withDensity_iff (measurable_targetSurvivalDensity n a T).ennreal_ofReal]
-  exact .of_forall fun q hq => by
-    rw [conditionalBetaKernel_apply]
-    exact isProbabilityMeasure_withDensity_conditionalBetaDensity n a T
-      (ENNReal.ofReal_pos.mp (bot_lt_iff_ne_bot.mpr hq))
+/-- The quotient kernel is a probability law for marginal-almost every conditioning pair exactly
+when the joint density is integrable in β for Lebesgue-almost every conditioning pair. -/
+theorem ae_isProbabilityMeasure_conditionalBetaKernel_iff [SigmaFinite ρ] (hac : ρ ≪ volume) :
+    (∀ᵐ q ∂(ρ).snd, IsProbabilityMeasure (conditionalBetaKernel n a T q)) ↔
+      ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), Integrable (fun β => diffractiveDensity n a T (β, q)) := by
+  constructor
+  · intro h
+    rw [snd_restrict_diffractiveSpectrum n a T hac, ae_withDensity_iff (by fun_prop)] at h
+    filter_upwards [h] with q hq
+    have hFinite := lintegral_ofReal_ne_top_iff_integrable (μ := volume)
+      (Measurable.aestronglyMeasurable (by fun_prop))
+      (.of_forall fun β => diffractiveDensity_nonneg n a T (β, q))
+    refine hFinite.mp fun htop => ?_
+    have hzero : targetSurvivalDensity n a T q = 0 :=
+      integral_undef fun hInt => hFinite.mpr hInt htop
+    have hprob := hq (htop ▸ ENNReal.top_ne_zero)
+    simpa [conditionalBetaKernel_apply, conditionalBetaDensity_def, hzero] using hprob.measure_univ
+  · intro hSlice
+    rw [snd_restrict_diffractiveSpectrum_of_ae_integrable n a T hac hSlice,
+      ae_withDensity_iff (measurable_targetSurvivalDensity n a T).ennreal_ofReal]
+    exact .of_forall fun q hq => by
+      rw [conditionalBetaKernel_apply]
+      exact isProbabilityMeasure_withDensity_conditionalBetaDensity n a T
+        (ENNReal.ofReal_pos.mp (bot_lt_iff_ne_bot.mpr hq))
 
 /-- For marginal-almost every (ξ, t), the conditional law of β in the finite, absolutely
 continuous physical-region spectrum has density D(β, ξ, t) / ∫ D(b, ξ, t) db. The joint
