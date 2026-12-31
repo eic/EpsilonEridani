@@ -7,8 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
-public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
+import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricIntegralExtensions
 
 /-!
 # The DGLAP generator and its moment-space form
@@ -102,6 +102,8 @@ in `CoefficientFunctional`.
   side, almost everywhere in `x` and locally uniformly in the scale, the Mellin transform of a
   solution at a complex index is differentiable in the log scale, with derivative `αs / 2π` times
   the Mellin transform of the generator.
+  `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis` is the form within a convex set of
+  log scales, one-sided at the initial scale of an evolution.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment` is the case of the integer
   moments.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairing`: the moments of a
@@ -883,6 +885,46 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
     P.convolve_pairing_dotProduct w _ hx.2 (fun s hs hx1 => hreg s hs x ⟨hx.1, hx1⟩ τ hτ)
       fun s hs hx1 => hplus s hs x ⟨hx.1, hx1⟩ τ hτ
 
+/-- **Differentiation of the Mellin transform under the integral sign, within a set of log scales.**
+Let `f` solve the generator equation of `C` on a convex set `T` of log scales, let `τ ∈ T`, and let
+`N` be a complex index. If the Mellin integrands `x ^ (N - 1) f_i(x, e^s)` are almost everywhere
+strongly measurable on `(0, 1]` at every scale `s ∈ T` near `τ` and integrable at `τ`, and for
+almost every `x ∈ (0, 1]` the right-hand side with the weight `x ^ (Re N - 1)` is dominated by an
+integrable `bound x`, uniformly for `s ∈ T` in a ball around `τ`, then the Mellin transform of `f_i`
+at `N` has derivative `αs(e^τ) / 2π` times the Mellin transform of the generator within `T` at `τ`.
+At the initial scale `τ₀` of an evolution on `T = Ici τ₀` the derivative is one-sided. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {N : ℂ} {i : ι} {τ : ℝ}
+    (hT : Convex ℝ T) (hτ : τ ∈ T)
+    (hmeas : ∀ᶠ s in nhdsWithin τ T, AEStronglyMeasurable
+      (fun x : ℝ => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ)) (volume.restrict (Ioc 0 1)))
+    (hint : Convolution.MellinDisConvergent (fun x => f i x (Real.exp τ)) N) {ε : ℝ}
+    (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
+    (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ T,
+      x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
+    HasDerivWithinAt (fun s => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
+        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) N) T τ := by
+  have hdiff (x : ℝ) (hx : x ∈ Ioc (0 : ℝ) 1) (s : ℝ) (hs : s ∈ T) :
+      HasDerivWithinAt (fun s => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ))
+        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)) T s :=
+    (hf.hasDerivWithinAt i hx hs).ofReal_comp.const_mul _
+  have key := hasDerivWithinAt_integral_of_dominated_loc_of_lip' hmeas
+    (Convolution.mellinDisConvergent_def.1 hint) (bound := bound) ?_ hb
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx => hdiff x hx τ hτ)
+  · rw [← Convolution.mellinDis_const_mul]
+    simpa only [Convolution.mellinDis_def, dglapGeneratorRhsLogScale_def] using key
+  · -- By the mean value inequality `bound x` is a Lipschitz constant on the ball within `T`.
+    filter_upwards [inter_mem_nhdsWithin T (Metric.ball_mem_nhds τ hε)] with s hs
+    filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0
+    refine Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := Metric.ball τ ε ∩ T)
+      (fun r hr => (hdiff x hx0 r hr.2).mono inter_subset_right) (fun r hr => ?_)
+      ((convex_ball τ ε).inter hT) ⟨Metric.mem_ball_self hε, hτ⟩ hs.symm
+    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
+      Complex.sub_re, Complex.one_re]
+    exact hx r hr
+
 /-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
 generator equation of `C` on a neighbourhood `T` of the log scale `τ`, and let `N` be a complex
 index. If the Mellin integrands `x ^ (N - 1) f_i(x, e^s)` are almost everywhere strongly
@@ -904,25 +946,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis
     HasDerivAt (fun s => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
         (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) N) τ := by
-  -- The equation holds on the part of the ball around `τ` that lies in the interior of `T`.
-  have hU : Metric.ball τ ε ∩ interior T ∈ nhds τ :=
-    Filter.inter_mem (Metric.ball_mem_nhds τ hε) (interior_mem_nhds.2 hT)
-  have hdiff : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε ∩ interior T,
-      HasDerivAt (fun s => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ))
-        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)) s :=
-    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s hs =>
-      (hf.hasDerivAt i hx (mem_interior_iff_mem_nhds.1 hs.2)).ofReal_comp.const_mul _
-  have hnorm : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε ∩ interior T,
-      ‖(x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)‖ ≤ bound x := by
-    filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
-    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
-      Complex.sub_re, Complex.one_re]
-    exact hx s hs.1
-  have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le hU hmeas
-    (Convolution.mellinDisConvergent_def.1 hint) (aestronglyMeasurable_of_hasDerivAt hmeas
-      (hdiff.mono fun x hx => hx τ (mem_of_mem_nhds hU))) hnorm hb hdiff).2
-  rw [← Convolution.mellinDis_const_mul]
-  simpa only [Convolution.mellinDis_def, dglapGeneratorRhsLogScale_def] using key
+  -- Restrict the equation to a ball around `τ` inside `T`, which is convex.
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hT
+  exact ((hf.mono hball).hasDerivWithinAt_mellinDis (convex_ball τ δ) (Metric.mem_ball_self hδ)
+    (hmeas.filter_mono nhdsWithin_le_nhds) hint hε hb
+    (hbound.mono fun x hx s hs => hx s hs.1)).hasDerivAt (Metric.ball_mem_nhds τ hδ)
 
 /-- **The moments of a solution are driven by the Mellin transform of the generator.** Let `f` solve
 the generator equation of `C` on a neighbourhood `T` of the log scale `τ`. If the moment integrands

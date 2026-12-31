@@ -155,53 +155,64 @@ theorem mellinDisL_timelikeSemigroup (hN : σ ≤ N.re) (t : ℝ≥0)
     map_complexMoment_flavorBlindMatrix_timelike c (hσ.trans_le hN)]
 
 /-- **The generator is convolution with the timelike kernels.** If the Mellin transforms of the
-fragmentation functions `D_j` and the Mellin integrands of `[1 / (1 - z)]₊ ⊗ D_j` converge
-absolutely at `σ`, then `D` lies in the domain of the generator, which maps it to
-`dglapGenerator (loTimelikeKernelMatrix c) D`. -/
+fragmentation functions `D_j` converge at `σ`, and for every parton `j` whose diagonal kernel has a
+plus part the Mellin integrand of `[1 / (1 - z)]₊ ⊗ D_j` is absolutely integrable on the unit square
+there, then `D` lies in the domain of the generator, which maps it to
+`dglapGenerator (loTimelikeKernelMatrix c) D`. The plus coefficients are `2 C_F` for the quarks and
+antiquarks and `2 C_A` for the gluon. -/
 theorem toDensitySpace_mem_graph_generator_timelikeSemigroup {D : Species Flavor → ℝ → ℝ}
     (hD : ∀ i, MellinDisConvergent (D i) σ)
-    (hint : ∀ i, IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (D i) σ)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    (hint : ∀ j, (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c) j j).plusCoeff = 0 ∨
+      IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (D j) σ) (Ioc 0 1 ×ˢ Ioc 0 1)) :
     ∃ hPD : ∀ i, MellinDisConvergent (dglapGenerator (loTimelikeKernelMatrix c) D i) σ,
       ((fun i => (hD i).toDensitySpace), (fun i => (hPD i).toDensitySpace)) ∈
         (timelikeSemigroup c hcF hcA hσ).generator.graph := by
   simpa only [map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix, timelikeSemigroup_def] using
     toDensitySpace_mem_graph_generator_kernelMatrixSemigroup
-      (isEvolutionKernelMatrix_timelike c hcF hcA hσ) hD fun _ j => .inr (hint j)
+      (isEvolutionKernelMatrix_timelike c hcF hcA hσ) hD fun i j => by
+        rcases eq_or_ne i j with rfl | hij
+        · exact hint i
+        · exact .inl ((isEvolutionKernelMatrix_timelike c hcF hcA hσ).plusCoeff_eq_zero i j hij)
 
 /-! ### Solutions of the evolution equation in the momentum fraction -/
 
 variable {c}
 
 /-- **Uniqueness for the leading-order timelike evolution equation in `z`.** Let `D` solve the
-equation at `0 < z ≤ 1` on a set `T` of log scales that is a neighbourhood of every scale
-`τ ≥ τ₀`, with a running coupling continuous and non-negative above `τ₀`. Suppose that for the
-hadron `h` the fragmentation functions have convergent Mellin transforms at `σ` on `T`, that above
-`τ₀` the Mellin integrands of `[1 / (1 - z)]₊ ⊗ D_h^j` are absolutely integrable, and that above
-`τ₀` the right-hand side with the weight `z ^ (σ - 1)` is dominated, at almost every `z` and locally
-uniformly in the scale, by an integrable function. Then at every scale `τ ≥ τ₀` the fragmentation
-functions into `h` are the semigroup evolution of those at `τ₀`. -/
+equation at `0 < z ≤ 1` on a set `T` of log scales that contains every scale `τ ≥ τ₀`, with a
+running coupling continuous and non-negative above `τ₀`. The equation may be posed on `T = Ici τ₀`
+only, where the derivative at the initial scale is one-sided. Suppose that above `τ₀` the
+fragmentation functions into the hadron `h` have convergent Mellin transforms at `σ`, that the
+Mellin integrand of `[1 / (1 - z)]₊ ⊗ D_h^j` is absolutely integrable at every scale at which the
+coupling does not vanish and for every parton `j` whose diagonal kernel has a plus part, and that
+the right-hand side with the weight `z ^ (σ - 1)` is dominated, at almost every `z` and locally
+uniformly in the scale above `τ₀`, by an integrable function. Then at every scale `τ ≥ τ₀` the
+fragmentation functions into `h` are the semigroup evolution of those at `τ₀`. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution {Hadron : Type}
     {αs : RunningCoupling} {T : Set ℝ} {τ₀ : ℝ} {D : Frag Hadron (Species Flavor)}
-    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D) (hT : ∀ τ ∈ Ici τ₀, T ∈ nhds τ)
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D) (hT : Ici τ₀ ⊆ T)
     (ha : ContinuousOn (fun τ => αs (Real.exp τ)) (Ici τ₀))
     (h0 : ∀ τ ∈ Ici τ₀, 0 ≤ αs (Real.exp τ)) (h : Hadron)
-    (hconv : ∀ i, ∀ τ ∈ T, MellinDisConvergent (fun z => D h i z (Real.exp τ)) σ)
-    (hplus : ∀ i, ∀ τ ∈ Ici τ₀, IntegrableOn (plusConvolveIntegrand
-      (fun z => (1 - z)⁻¹) (fun z => D h i z (Real.exp τ)) σ) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hconv : ∀ i, ∀ τ ∈ Ici τ₀, MellinDisConvergent (fun z => D h i z (Real.exp τ)) σ)
+    (hplus : ∀ j, ∀ τ ∈ Ici τ₀, αs (Real.exp τ) *
+        (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c) j j).plusCoeff = 0 ∨
+      IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (fun z => D h j z (Real.exp τ)) σ)
+        (Ioc 0 1 ×ˢ Ioc 0 1))
     (hbound : ∀ i, ∀ τ ∈ Ici τ₀, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-      ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+      ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ Ici τ₀,
         z ^ (σ - 1) * |dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z s| ≤
           bound z)
     {τ : ℝ} (hτ : τ₀ ≤ τ) :
-    (fun i => (hconv i τ (mem_of_mem_nhds (hT τ hτ))).toDensitySpace) =
+    (fun i => (hconv i τ hτ).toDensitySpace) =
       couplingEvolution (timelikeSemigroup c hcF hcA hσ) (fun τ => αs (Real.exp τ)) τ₀ τ
-        fun i => (hconv i τ₀ (mem_of_mem_nhds (hT τ₀ self_mem_Ici))).toDensitySpace := by
+        fun i => (hconv i τ₀ self_mem_Ici).toDensitySpace := by
+  have hP := isEvolutionKernelMatrix_timelike (Flavor := Flavor) c hcF hcA hσ
   have hDh := hD.isDGLAPGeneratorLogScaleEquation h
   simp only [← map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix] at hDh hbound
-  exact hDh.toDensitySpace_eq_couplingEvolution
-    (isEvolutionKernelMatrix_timelike c hcF hcA hσ) hT ha h0 hconv
-    (fun _ j τ hτ => .inr (hplus j τ hτ)) hbound hτ
+  refine hDh.toDensitySpace_eq_couplingEvolution hP hT ha h0 hconv (fun i j τ hτ => ?_) hbound hτ
+  rcases eq_or_ne i j with rfl | hij
+  · exact hplus i τ hτ
+  · exact .inl (by rw [hP.plusCoeff_eq_zero i j hij, mul_zero])
 
 /-! ### Conservation of the momentum sum rule -/
 
