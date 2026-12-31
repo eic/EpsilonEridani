@@ -614,7 +614,9 @@ theorem sum_eq_one_of_isMomentSolution_of_sum_eq_zero [Fintype ι] {H : Type*} [
     ∑ h, F τ h = 1 := by
   refine sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (F := fun h τ => F τ h) isOpen_univ
     isPreconnected_univ (S.alphaSLogScale_continuous.div_const (2 * Real.pi)).continuousOn
-    (fun h τ _ => hasDerivAt_pi.2 fun i => hF h i τ) ?_ (Set.mem_univ τ₀) (Set.mem_univ τ) h₀
+    (fun h τ _ => hasDerivAt_pi.2 fun i => by
+      simpa only [momentRhs_eq_smul_mulVec] using hF h i τ)
+    ?_ (Set.mem_univ τ₀) (Set.mem_univ τ) h₀
   exact funext fun i => by simpa [Matrix.mulVec, dotProduct] using hrow i
 
 end Transpose
