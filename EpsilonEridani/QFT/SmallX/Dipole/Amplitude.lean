@@ -158,10 +158,11 @@ theorem norm_kolmogorovFeature_sub_sq_dipoleSMatrix {α : Type*} (N : α → α 
   ring
 
 /-- **A quasi-triangle inequality for dipole amplitudes.** Colour transparency at the three
-positions and a positive-semidefinite S-matrix give `N x y ≤ 2 (N x z + N z y)`: up to a factor,
-`N` is the square of a distance. If the dipole `(x, y)` scatters, then for every position `z` with
-`N z z = 0` at least one of the dipoles `(x, z)` and `(z, y)` does. The kernel may live on an
-arbitrary index type. -/
+positions and a positive-semidefinite S-matrix give `N x y ≤ 2 (N x z + N z y)`, because `N x y` is
+half the squared distance between the Kolmogorov feature vectors of `x` and `y`
+(`SmallX.norm_kolmogorovFeature_sub_sq_dipoleSMatrix`). If the dipole `(x, y)` scatters, then for
+every position `z` with `N z z = 0` at least one of the dipoles `(x, z)` and `(z, y)` does. The
+kernel may live on an arbitrary index type. -/
 theorem apply_le_two_mul_add_of_posSemidef_dipoleSMatrix {α : Type*} {N : α → α → ℝ}
     (hS : (dipoleSMatrix N).PosSemidef) {x y z : α} (hx : N x x = 0) (hy : N y y = 0)
     (hz : N z z = 0) : N x y ≤ 2 * (N x z + N z y) := by

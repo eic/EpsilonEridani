@@ -347,7 +347,8 @@ scale-dependent multiple of a single matrix and the exponent is the integrated c
 that matrix. -/
 
 /-- The BFKL evolution operator from rapidity `Y₀` to rapidity `Y`: the exponential of the
-kernel. The definition is opaque outside this module; unfold it with `bfklEvolution_def`. -/
+kernel scaled by the rapidity interval `Y - Y₀`. The definition is opaque outside this module;
+unfold it with `bfklEvolution_def`. -/
 @[no_expose]
 def bfklEvolution (S : SmallXSystem E) (Y₀ Y : ℝ) : E →L[ℝ] E :=
   NormedSpace.exp ((Y - Y₀) • S.bfklKernel)
@@ -363,6 +364,7 @@ lemma bfklEvolution_self (S : SmallXSystem E) (Y : ℝ) : bfklEvolution S Y Y = 
 
 /-- The cocycle law: evolution from `Y₀` to `Y₁` followed by evolution from `Y₁` to `Y₂` is
 evolution from `Y₀` to `Y₂`. -/
+@[simp]
 lemma bfklEvolution_comp_adjacent [CompleteSpace E] (S : SmallXSystem E) (Y₀ Y₁ Y₂ : ℝ) :
     (bfklEvolution S Y₁ Y₂).comp (bfklEvolution S Y₀ Y₁) = bfklEvolution S Y₀ Y₂ := by
   simp only [bfklEvolution_def]

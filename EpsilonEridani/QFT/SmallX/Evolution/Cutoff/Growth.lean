@@ -5,10 +5,10 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.SmallX.Dipole.LargeDipoles
 public import EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Comparison
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Shift
 import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Operator.InvariantSubmodule
 
 /-!
@@ -17,9 +17,11 @@ import TauCeti.Analysis.Normed.Operator.InvariantSubmodule
 The linear small-`x` evolution equation, `∂N/∂Y = K N`, does not preserve the unitarity bound
 `0 ≤ N x y ≤ 1` of the dipole amplitude. This file proves this for the dipole kernel with a relative
 cut-off `ε > 0` on the daughter dipoles, `SmallX.cutoffSmallXSystem`, at every coupling `αbar > 0`.
-If the initial amplitude satisfies the bound, the solution of the non-linear Balitsky-Kovchegov
-equation with the same kernel satisfies it at all later rapidities
-(`SmallX.mem_unitaritySet_of_isIntegralCurveOn`).
+The initial amplitudes are the elements of the dipole space `SmallX.dipoleSpace`: they are bounded,
+uniformly continuous and colour transparent, `N x x = 0`. This excludes, for instance, the black
+disc, which is admissible but not continuous. If an initial amplitude in this space satisfies the
+bound, the solution of the non-linear Balitsky-Kovchegov equation with the same kernel satisfies it
+at all later rapidities (`SmallX.mem_unitaritySet_of_isIntegralCurveOn`).
 
 The mechanism is the evolution of large dipoles. Write the emission point as `z = x + u (y - x)`,
 with `u` a complex coordinate relative to the parent dipole (`SmallX.emissionPoint`). At a fixed
@@ -32,11 +34,12 @@ to `c exp (Γ (Y - Y₀))`. Since evolution towards larger rapidity preserves th
 a lower bound `c > 0` for large dipoles is enough for the solution to exceed one for large dipoles
 at every `Y ≥ Y₀` with `Y - Y₀ > log (1 / c) / Γ`.
 
-For an initial amplitude with a positive-semidefinite S-matrix, in particular an admissible one,
-that depends only on the size of the dipole, such a lower bound holds as soon as the amplitude is
-non-zero (`SmallX.apply_le_four_mul_apply_of_posSemidef_dipoleSMatrix`), so its evolution violates
-unitarity at a finite rapidity. For an amplitude that depends on the impact parameter the lower
-bound is a hypothesis.
+For an initial amplitude in the dipole space with a positive-semidefinite S-matrix, in particular an
+element of `SmallX.admissibleSet`, that depends only on the size of the dipole, such a lower bound
+holds as soon as the amplitude is non-zero
+(`SmallX.apply_le_four_mul_apply_of_posSemidef_dipoleSMatrix`), so its evolution violates unitarity
+at a finite rapidity. For an amplitude that depends on the impact parameter the lower bound is a
+hypothesis.
 
 For `αbar ≥ 0` the rate `Γ` is also the exact exponential growth rate of the evolution operator
 towards larger rapidity in the supremum norm. It is not the intercept `4 αbar log 2`, the value at
@@ -61,11 +64,11 @@ growth of the BFKL solution and its conflict with unitarity.
 - `SmallX.eventually_one_lt_toAmplitude_bfklFlow_largeDipoles`: **the BFKL equation violates
   unitarity**, with an explicit bound on the rapidity.
 - `SmallX.eventually_one_lt_toAmplitude_bfklFlow_largeDipoles_of_posSemidef_dipoleSMatrix` and
-  `SmallX.eventually_bfklFlow_notMem_unitaritySet_atTop`: every non-zero amplitude that has a
-  positive-semidefinite S-matrix and depends only on the size of the dipole violates unitarity from
-  a finite rapidity on.
+  `SmallX.eventually_bfklFlow_notMem_unitaritySet_atTop`: every non-zero element of the dipole space
+  that has a positive-semidefinite S-matrix and depends only on the size of the dipole violates
+  unitarity from a finite rapidity on.
 - `SmallX.not_mapsTo_bfklEvolution_admissibleSet_unitaritySet`: evolution over any positive rapidity
-  interval takes some admissible amplitude out of the unitarity set.
+  interval takes some admissible amplitude in the dipole space out of the unitarity set.
 -/
 
 public section
@@ -124,17 +127,17 @@ theorem tendsto_toAmplitude_bfklFlow_largeDipoles (αbar : ℝ) (hε : 0 < ε) {
   have hexp : NormedSpace.exp ((Y - Y₀) • A) (N₀, c) =
       (NormedSpace.exp ((Y - Y₀) • K) N₀, Real.exp (Γ * (Y - Y₀)) * c) := by
     have hsmul : (Y - Y₀) • A = ((Y - Y₀) • K).prodMap ((Y - Y₀) • Γ • (1 : ℝ →L[ℝ] ℝ)) :=
-      ContinuousLinearMap.ext fun q ↦ by
-        simp only [hA, smul_apply, ContinuousLinearMap.coe_prodMap', Prod.map_apply', Prod.smul_mk]
+      ContinuousLinearMap.coe_injective <| by
+        simp only [hA, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_prodMap,
+          LinearMap.prodMap_smul]
     have hc : NormedSpace.exp ((Y - Y₀) • Γ • (1 : ℝ →L[ℝ] ℝ)) c = Real.exp (Γ * (Y - Y₀)) * c := by
-      rw [Real.exp_eq_exp_ℝ, ← smul_eq_mul (NormedSpace.exp _)]
-      refine ContinuousLinearMap.exp_apply_of_apply_eq_smul (𝕜 := ℝ) _ ?_
-      simp only [smul_apply, one_apply_eq_self, smul_eq_mul]
-      ring
+      rw [smul_smul, NormedSpace.exp_real_smul_one, smul_apply, one_apply_eq_self, smul_eq_mul,
+        mul_comm Γ]
     rw [hsmul, ContinuousLinearMap.exp_prodMap (𝕜 := ℝ) (X := dipoleSpace),
       ContinuousLinearMap.coe_prodMap', Prod.map_apply, hc]
-  have hmem : NormedSpace.exp ((Y - Y₀) • A) (N₀, c) ∈ S :=
-    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 h _ ((hS _).2 h₀)
+  have hmem : NormedSpace.exp ((Y - Y₀) • A) (N₀, c) ∈ S := by
+    simpa only [ContinuousLinearMap.coe_coe] using
+      (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 h _ ((hS _).2 h₀)
   rw [hexp] at hmem
   exact (hS _).1 hmem
 
@@ -238,9 +241,10 @@ theorem eventually_one_lt_toAmplitude_bfklFlow_largeDipoles (hα : 0 < αbar) (h
   rwa [← inv_lt_iff_one_lt_mul₀ hc₀]
 
 /-- **The admissible set is not invariant under BFKL evolution.** At coupling `αbar > 0`, over every
-positive rapidity interval, the cut-off BFKL equation takes some admissible amplitude to one that
-violates the unitarity bound. An example is the Golec-Biernat-Wüsthoff amplitude at a non-zero
-saturation scale, which tends to one for large dipoles. -/
+positive rapidity interval, the cut-off BFKL equation takes some admissible amplitude in
+`SmallX.dipoleSpace` to one that violates the unitarity bound. An example is the
+Golec-Biernat-Wüsthoff amplitude at a non-zero saturation scale, which tends to one for large
+dipoles. -/
 theorem not_mapsTo_bfklEvolution_admissibleSet_unitaritySet (hα : 0 < αbar) (hε : 0 < ε) {Y₀ Y : ℝ}
     (hY : Y₀ < Y) :
     ¬MapsTo (bfklEvolution (cutoffSmallXSystem αbar hε) Y₀ Y) admissibleSet unitaritySet := by
@@ -254,10 +258,11 @@ theorem not_mapsTo_bfklEvolution_admissibleSet_unitaritySet (hα : 0 < αbar) (h
   exact hle.not_gt (mul_pos (mul_pos (by positivity) (cutoffEmissionRate_pos hε)) (sub_pos.2 hY))
 
 /-- **Violation of unitarity by isotropic amplitudes.** Let the coupling be `αbar > 0`, and let the
-initial amplitude `N₀` have a positive-semidefinite S-matrix, as every admissible amplitude does,
-and depend only on the size of the dipole. If some dipole `(x, y)` scatters, the solution of the
-cut-off BFKL equation exceeds one for large dipoles at every rapidity `Y` with `Y - Y₀ > log (4 / N₀
-x y) / Γ`, with `Γ` the emission rate of the parent dipole. -/
+initial amplitude `N₀` be an element of `SmallX.dipoleSpace` that has a positive-semidefinite
+S-matrix, as every element of `SmallX.admissibleSet` does, and depends only on the size of the
+dipole. If some dipole `(x, y)` scatters, the solution of the cut-off BFKL equation exceeds one for
+large dipoles at every rapidity `Y` with `Y - Y₀ > log (4 / N₀ x y) / Γ`, with `Γ` the emission rate
+of the parent dipole. -/
 theorem eventually_one_lt_toAmplitude_bfklFlow_largeDipoles_of_posSemidef_dipoleSMatrix
     (hα : 0 < αbar) (hε : 0 < ε) {N₀ : dipoleSpace}
     (hS : (dipoleSMatrix (toAmplitude N₀)).PosSemidef)
@@ -283,9 +288,9 @@ theorem eventually_one_lt_toAmplitude_bfklFlow_largeDipoles_of_posSemidef_dipole
     (by simp [← Module.finrank_eq_rank]) hS hdiag (by simpa only [dist_eq_norm] using hiso) h]
 
 /-- **Loss of unitarity at a finite rapidity.** At coupling `αbar > 0` the solution of the cut-off
-BFKL equation from a non-zero amplitude that has a positive-semidefinite S-matrix, as every
-admissible amplitude does, and depends only on the size of the dipole violates the unitarity bound
-at all sufficiently large rapidities. -/
+BFKL equation from a non-zero element of `SmallX.dipoleSpace` that has a positive-semidefinite
+S-matrix, as every element of `SmallX.admissibleSet` does, and depends only on the size of the
+dipole violates the unitarity bound at all sufficiently large rapidities. -/
 theorem eventually_bfklFlow_notMem_unitaritySet_atTop (hα : 0 < αbar) (hε : 0 < ε)
     {N₀ : dipoleSpace} (hS : (dipoleSMatrix (toAmplitude N₀)).PosSemidef)
     (hiso : ∀ x y x' y', ‖x - y‖ = ‖x' - y'‖ → toAmplitude N₀ x y = toAmplitude N₀ x' y')

@@ -18,8 +18,9 @@ the solutions of the linear small-`x` evolution equation.
 
 A Golec-Biernat-Wüsthoff amplitude at a non-zero saturation scale tends to one for large dipoles.
 More generally, no non-zero admissible amplitude that depends only on the size of the dipole tends
-to zero for large dipoles. The reason is that a colour-transparent amplitude with a
-positive-semidefinite S-matrix is, up to a factor, the square of a distance
+to zero for large dipoles. The reason is that, for a colour-transparent amplitude with a
+positive-semidefinite S-matrix, `N x y` is half the squared distance between the Kolmogorov feature
+vectors of `x` and `y`, which may coincide for `x ≠ y`. This gives a quasi-triangle inequality
 (`SmallX.apply_le_two_mul_add_of_posSemidef_dipoleSMatrix`): a dipole `(x, y)` that scatters forces
 one of `(x, z)` and `(z, y)` to scatter, and `z` can be chosen far away and at the same distance
 from `x` and `y`. For an amplitude that depends on the impact parameter this argument fails, since a
@@ -79,11 +80,12 @@ theorem eventually_largeDipoles_iff
 @[simp]
 theorem tendsto_largeDipoles_iff {ι : Type*} {l : Filter ι}
     {f : ι → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)} :
-    Tendsto f l largeDipoles ↔ Tendsto (fun i ↦ ‖(f i).1 - (f i).2‖) l atTop :=
-  tendsto_comap_iff
+    Tendsto f l largeDipoles ↔ Tendsto (fun i ↦ ‖(f i).1 - (f i).2‖) l atTop := by
+  rw [largeDipoles_def, tendsto_comap_iff, Function.comp_def]
 
 /-- There are arbitrarily large dipoles. -/
 instance : largeDipoles.NeBot := by
+  rw [largeDipoles_def]
   refine comap_neBot fun t ht ↦ ?_
   obtain ⟨R, hR⟩ := mem_atTop_sets.1 ht
   obtain ⟨x, hx⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin 2)) (le_max_right R 0)
@@ -91,8 +93,9 @@ instance : largeDipoles.NeBot := by
 
 /-- The filter of large dipoles has a countable basis. This is the hypothesis on the filter in the
 dominated convergence theorem `MeasureTheory.tendsto_integral_filter_of_dominated_convergence`. -/
-instance : largeDipoles.IsCountablyGenerated :=
-  inferInstanceAs (comap _ atTop).IsCountablyGenerated
+instance : largeDipoles.IsCountablyGenerated := by
+  rw [largeDipoles_def]
+  infer_instance
 
 /-! ### Amplitudes for large dipoles -/
 

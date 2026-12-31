@@ -66,6 +66,8 @@ its singularities and their cancellation.
   endpoints, is `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
 - `SmallX.abs_bfklBracket_le`, `SmallX.continuous_bfklBracket`: the bracket of an amplitude
   bounded, resp. continuous, on those slices is bounded, resp. continuous, in the emission point.
+- `SmallX.uniformContinuous_bfklBracket`: the bracket of a uniformly continuous amplitude is
+  uniformly continuous in the endpoints and the emission point.
 - `SmallX.integrableOn_dipoleKernel_mul_ball`: the kernel times a function vanishing at the quark
   at a Hölder rate is integrable near the quark.
 - `SmallX.integrableOn_dipoleKernel_compl_union_ball`: the kernel is integrable away from its two
@@ -288,6 +290,16 @@ endpoints are continuous is continuous in the emission point. -/
 theorem continuous_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Continuous (N x))
     (hy : Continuous fun w ↦ N w y) : Continuous (bfklBracket N x y) :=
   (hx.add hy).sub continuous_const
+
+/-- The bracket of a uniformly continuous amplitude is uniformly continuous in the endpoints and
+the emission point jointly. The amplitude need not be bounded. -/
+theorem uniformContinuous_bfklBracket (hN : UniformContinuous (Function.uncurry N)) :
+    UniformContinuous fun p : (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) ×
+      EuclideanSpace ℝ (Fin 2) ↦ bfklBracket N p.1.1 p.1.2 p.2 := by
+  simp only [bfklBracket_def]
+  exact ((hN.comp ((uniformContinuous_fst.comp uniformContinuous_fst).prodMk
+    uniformContinuous_snd)).add (hN.comp (uniformContinuous_snd.prodMk
+    (uniformContinuous_snd.comp uniformContinuous_fst)))).sub (hN.comp uniformContinuous_fst)
 
 /-! ### Integrability of the BFKL integrand -/
 

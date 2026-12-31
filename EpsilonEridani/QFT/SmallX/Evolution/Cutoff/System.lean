@@ -97,21 +97,13 @@ private theorem uniformContinuous_daughter_right (N : dipoleSpace) :
   exact (uniformContinuous_coe_dipoleSpace N).comp
     (uniformContinuous_snd.prodMk (uniformContinuous_snd.comp uniformContinuous_fst))
 
-/-- The bracket `N x z + N z y - N x y` of an element of the dipole space is uniformly continuous in
-the endpoints and the emission point. -/
-theorem uniformContinuous_bfklBracket_toAmplitude (N : dipoleSpace) :
+private theorem uniformContinuous_bracket (N : dipoleSpace) :
     UniformContinuous fun p : (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) ×
-      EuclideanSpace ℝ (Fin 2) ↦ bfklBracket (toAmplitude N) p.1.1 p.1.2 p.2 := by
-  have h : UniformContinuous fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
-      toAmplitude N p.1 p.2 := by
-    simpa only [toAmplitude_apply] using uniformContinuous_coe_dipoleSpace N
-  simp only [bfklBracket_def]
-  exact ((uniformContinuous_daughter_left N).add (uniformContinuous_daughter_right N)).sub
-    (h.comp uniformContinuous_fst)
+      EuclideanSpace ℝ (Fin 2) ↦ bfklBracket (toAmplitude N) p.1.1 p.1.2 p.2 :=
+  uniformContinuous_bfklBracket <| by
+    simpa only [Function.uncurry_def, toAmplitude_apply] using uniformContinuous_coe_dipoleSpace N
 
-/-- The bracket `N x z + N z y - N x y` of an element of the dipole space is at most three times its
-norm. -/
-theorem norm_bfklBracket_toAmplitude_le (N : dipoleSpace) (x y z : EuclideanSpace ℝ (Fin 2)) :
+private theorem norm_bracket_le (N : dipoleSpace) (x y z : EuclideanSpace ℝ (Fin 2)) :
     ‖bfklBracket (toAmplitude N) x y z‖ ≤ 3 * ‖N‖ :=
   abs_bfklBracket_le (norm_toAmplitude_apply_le N x) (fun w ↦ norm_toAmplitude_apply_le N w y) z
 
@@ -138,9 +130,8 @@ theorem integrable_cutoffDipoleKernel_mul_bfklBracket (hε : 0 < ε) (N : dipole
     (x y : EuclideanSpace ℝ (Fin 2)) :
     Integrable fun z ↦ cutoffDipoleKernel ε x y z * bfklBracket (toAmplitude N) x y z :=
   (integrable_cutoffDipoleKernel hε x y).mul_bdd
-    ((uniformContinuous_bfklBracket_toAmplitude N).continuous.comp
-      (Continuous.prodMk_right (x, y))).aestronglyMeasurable
-    (ae_of_all _ (norm_bfklBracket_toAmplitude_le N x y))
+    ((uniformContinuous_bracket N).continuous.comp
+      (Continuous.prodMk_right (x, y))).aestronglyMeasurable (ae_of_all _ (norm_bracket_le N x y))
 
 /-- With a positive cut-off, the integrand of the dipole pairing is integrable over the emission
 point for all elements of the dipole space. -/
@@ -196,9 +187,8 @@ private theorem norm_cutoffAverage_le (αbar : ℝ) (hε : 0 < ε)
   exact norm_integral_cutoffDipoleKernel_mul_le hε x y (hC x y)
 
 private theorem norm_cutoffAverage_bracket_le (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace) :
-    ‖cutoffAverage αbar hε (bfklBracket (toAmplitude N))
-        (uniformContinuous_bfklBracket_toAmplitude N) (3 * ‖N‖)
-        (norm_bfklBracket_toAmplitude_le N) (by simp [bfklBracket_def])‖ ≤
+    ‖cutoffAverage αbar hε (bfklBracket (toAmplitude N)) (uniformContinuous_bracket N) (3 * ‖N‖)
+        (norm_bracket_le N) (by simp [bfklBracket_def])‖ ≤
       |αbar| / (2 * Real.pi) * (3 * cutoffEmissionRate ε) * ‖N‖ :=
   (norm_cutoffAverage_le ..).trans_eq (by ring)
 
@@ -220,8 +210,7 @@ Both are bounded, by `SmallX.norm_cutoffSmallXSystem_bfklKernel_le` and
 def cutoffSmallXSystem (αbar : ℝ) (hε : 0 < ε) : SmallXSystem dipoleSpace where
   bfklKernel := LinearMap.mkContinuous
     { toFun := fun N ↦ cutoffAverage αbar hε (bfklBracket (toAmplitude N))
-        (uniformContinuous_bfklBracket_toAmplitude N) (3 * ‖N‖)
-        (norm_bfklBracket_toAmplitude_le N) (by simp [bfklBracket_def])
+        (uniformContinuous_bracket N) (3 * ‖N‖) (norm_bracket_le N) (by simp [bfklBracket_def])
       map_add' := fun N M ↦ by
         ext x y
         simp only [map_add, Pi.add_apply, toAmplitude_cutoffAverage, bfklBracket_add, mul_add,
@@ -421,11 +410,10 @@ theorem tendsto_toAmplitude_bfklKernel_largeDipoles (αbar : ℝ) (hε : 0 < ε)
     (.of_forall fun p ↦ .of_forall fun u ↦ ?_) ((integrable_emissionProfile hε).mul_const _)
     ?_).const_mul _
   · exact (measurable_emissionProfile ε).aestronglyMeasurable.mul
-      ((uniformContinuous_bfklBracket_toAmplitude N).continuous.comp
+      ((uniformContinuous_bracket N).continuous.comp
         ((Continuous.prodMk_right p).comp (continuous_emissionPoint p.1 p.2))).aestronglyMeasurable
   · rw [norm_mul, Real.norm_of_nonneg (emissionProfile_nonneg ε u)]
-    exact mul_le_mul_of_nonneg_left (norm_bfklBracket_toAmplitude_le N _ _ _)
-      (emissionProfile_nonneg ε u)
+    exact mul_le_mul_of_nonneg_left (norm_bracket_le N _ _ _) (emissionProfile_nonneg ε u)
   · have hsize : Tendsto (fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
         ‖p.1 - p.2‖) largeDipoles atTop := tendsto_largeDipoles_iff.1 tendsto_id
     filter_upwards [Measure.ae_ne volume (0 : ℂ), Measure.ae_ne volume (1 : ℂ)] with u h₀ h₁
