@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.FourFermion
+public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Complex.Sqrt
 
 /-!
@@ -157,6 +158,34 @@ theorem kernelProduction_apply (c : ColorChannel) (P : A) (K K' : κ → PairKer
       ∑ a : c.BilinearIndex N, ∑ k,
         kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K k) * P *
           star (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' k)) := (rfl)
+
+/-- Unitarity cancels a common change of magnetic components in the two bilinears of a
+production operator. The two maps evaluate the rotated and original operators, respectively. -/
+theorem map_kernelProduction_eq_of_unitary [DecidableEq κ]
+    {B : Type*} [Ring B] [Algebra ℂ B] [StarRing B] [StarModule ℂ B]
+    (f g : A →⋆ₐ[ℂ] B) (c : ColorChannel) (P : A) (K K' : κ → PairKernel)
+    (U : Matrix.unitaryGroup κ ℂ)
+    (hK : ∀ a m, f (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K m)) =
+      ∑ n, U.val n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K n)))
+    (hK' : ∀ a m, f (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' m)) =
+      ∑ n, U.val n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' n)))
+    (hP : f P = g P) :
+    f (kernelProduction DL DR χdag ψ c P K K') =
+      g (kernelProduction DL DR χdag ψ c P K K') := by
+  simp only [kernelProduction_apply, map_sum, map_mul, map_star, hK, hK', hP]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  simp_rw [star_sum, star_smul, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc,
+    mul_smul_comm, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_smul]
+  have hU : U.val * U.valᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.property
+  have huv (j l : κ) : (∑ m, U.val j m * star (U.val l m)) = if j = l then 1 else 0 := by
+    simpa only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply] using
+      congrFun (congrFun hU j) l
+  simp only [huv, ite_smul, one_smul, zero_smul]
+  simp
 
 /-- For single momentum words and the spin matrices of a spin channel, the production operator is
 `fourFermionProduction`. -/

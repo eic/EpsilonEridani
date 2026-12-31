@@ -8,6 +8,9 @@ module
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairMultiplet
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Algebra.Star.UnitaryStarAlgAut
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Physlib.Mathematics.Groups.SO3.Basic
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
@@ -65,7 +68,7 @@ public section
 
 noncomputable section
 
-open scoped ComplexOrder
+open scoped ComplexOrder Matrix
 
 namespace EpsilonEridani.QFT.Quarkonium
 
@@ -79,28 +82,115 @@ structure TaggedHadronProjection {Hadron OutState V : Type*}
     (outState : OutState → V) (contains : Hadron → OutState → Prop) where
   /-- The action of the field algebra on the outgoing Hilbert space. -/
   representation : A →⋆ₐ[ℂ] (V →L[ℂ] V)
+  /-- The Hilbert subspace of outgoing states. -/
+  outgoingSector : Submodule ℂ V
+  /-- Together the outgoing state vectors span a dense subspace of the outgoing sector. -/
+  outgoingSector_eq :
+    outgoingSector = (Submodule.span ℂ (Set.range outState)).topologicalClosure
   /-- The projection operator in the field algebra for each hadron tag. -/
   insertion : Hadron → {a : A // IsStarProjection a}
-  /-- The projection includes the entire tagged out-state sector. -/
+  /-- The range is the entire tagged out-state sector. -/
   range_eq (H : Hadron) :
     LinearMap.range (representation (insertion H).val).toLinearMap =
       (Submodule.span ℂ (outState '' {s | contains H s})).topologicalClosure
+  /-- The projection acts as the identity on each outgoing state with the tag. -/
+  fixes_tagged (H : Hadron) (s : OutState) (hs : contains H s) :
+    representation (insertion H).val (outState s) = outState s
+  /-- The projection removes each outgoing state without the tag. -/
+  annihilates_untagged (H : Hadron) (s : OutState) (hs : ¬ contains H s) :
+    representation (insertion H).val (outState s) = 0
+
+open PhyslibAlpha.Sl2 PhyslibAlpha.Sl2.AngularMomentumRepresentation
+
+/-- An NRQCD field representation with a normalized vacuum for each process, the inclusive
+hadron insertions, and the spatial rotations of the theory. Magnetic rotations use the normalized
+weight basis and rotate the Cartesian generators of the standard spin representation. -/
+structure NRQCDProductionRepresentation (Process : Type*) {Hadron OutState V A : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    [Ring A] [Algebra ℂ A] [StarRing A] {N : ℕ}
+    (outState : OutState → V) (contains : Hadron → OutState → Prop)
+    extends TaggedHadronProjection A outState contains where
+  /-- The vacuum supplied by the represented theory for each process. -/
+  vacuum : Process → V
+  /-- The vacuum vector has unit norm. -/
+  norm_vacuum (p : Process) : ‖vacuum p‖ = 1
+  /-- Left-acting relative covariant derivatives at log scale and expansion parameters. -/
+  DL : ℝ → ℝ × ℝ → Fin 3 → Module.End ℂ (PauliField N A)
+  /-- Right-acting relative covariant derivatives at log scale and expansion parameters. -/
+  DR : ℝ → ℝ × ℝ → Fin 3 → Module.End ℂ (PauliField N A)
+  /-- The antiquark field at log scale and expansion parameters. -/
+  χdag : ℝ → ℝ × ℝ → PauliField N A
+  /-- The quark field at log scale and expansion parameters. -/
+  ψ : ℝ → ℝ × ℝ → PauliField N A
+  /-- Spatial rotations acting unitarily on the Hilbert space. -/
+  rotation : GroupTheory.SO3 →* unitary (V →L[ℂ] V)
+  /-- The magnetic matrices of spatial rotations in each integer-spin representation. -/
+  magneticRotation (J : ℕ) : GroupTheory.SO3 →* Matrix.unitaryGroup (Fin (2 * J + 1)) ℂ
+  /-- Conjugation by the magnetic rotation sends the spin generator along `b` to the
+  generator along the rotated axis. -/
+  magneticRotation_Jalong (J : ℕ) (g : GroupTheory.SO3) (b : Fin 3 → ℝ) :
+    Unitary.conjStarAlgAut ℂ _ (magneticRotation J g)
+        (LinearMap.toMatrix (magneticBasis (2 * J)) (magneticBasis (2 * J))
+          ((standard (2 * J)).Jalong b)) =
+      LinearMap.toMatrix (magneticBasis (2 * J)) (magneticBasis (2 * J))
+        ((standard (2 * J)).Jalong (g.val *ᵥ b))
+  /-- The full inclusive hadron insertion is invariant under spatial rotations. -/
+  rotation_insertion (g : GroupTheory.SO3) (H : Hadron) :
+    Unitary.conjStarAlgAut ℂ _ (rotation g) (representation (insertion H).val) =
+      representation (insertion H).val
+  /-- The evaluated pair bilinears transform by the spin matrices, with a rotation acting
+  on the magnetic index and leaving the colour index fixed. -/
+  rotation_kernelBilinear (g : GroupTheory.SO3) (L : ℝ) (x : ℝ × ℝ)
+      (c : ColorChannel) (a : c.BilinearIndex N)
+      {J : ℕ} (K : PairMultiplet J) (m : Fin (2 * J + 1)) :
+    Unitary.conjStarAlgAut ℂ _ (rotation g)
+        (representation (kernelBilinear (DL L x) (DR L x) (χdag L x) (ψ L x)
+          (c.bilinearMatrix N a) (K.kernel m))) =
+      ∑ n, (magneticRotation J g).val n m •
+        representation (kernelBilinear (DL L x) (DR L x) (χdag L x) (ψ L x)
+          (c.bilinearMatrix N a) (K.kernel n))
+
+section Rotations
+
+variable {Process Hadron OutState V A : Type*} {N : ℕ}
+  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
+  {outState : OutState → V} {contains : Hadron → OutState → Prop}
+
+/-- Contracting matching magnetic components of two spin-`J` bilinears with the full
+hadron insertion yields a rotation-invariant represented operator. -/
+theorem NRQCDProductionRepresentation.rotation_kernelProduction
+    (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains)
+    (g : GroupTheory.SO3) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) (c : ColorChannel)
+    {J : ℕ} (K K' : PairMultiplet J) :
+    Unitary.conjStarAlgAut ℂ _ (out.rotation g)
+        (out.representation (kernelProduction (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
+          c (out.insertion H).val K.kernel K'.kernel)) =
+      out.representation (kernelProduction (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
+        c (out.insertion H).val K.kernel K'.kernel) := by
+  let rot := (Unitary.conjStarAlgAut ℂ _ (out.rotation g)).toStarAlgHom.comp out.representation
+  exact map_kernelProduction_eq_of_unitary (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
+    rot out.representation c _ _ _
+    (out.magneticRotation J g) (fun a m ↦ out.rotation_kernelBilinear g L x c a K m)
+    (fun a m ↦ out.rotation_kernelBilinear g L x c a K' m) (out.rotation_insertion g H)
+
+end Rotations
 
 section VacuumExpectation
 
 open scoped InnerProductSpace
 
-variable {Hadron OutState V A : Type*}
+variable {Process Hadron OutState V A : Type*} {N : ℕ}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [Ring A] [Algebra ℂ A] [StarRing A] [PartialOrder A] [StarOrderedRing A]
   {outState : OutState → V} {contains : Hadron → OutState → Prop}
+  (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains)
 
-/-- The vector expectation of the vacuum `Ω` in the same representation as the tagged
-out-state projection. -/
-noncomputable def TaggedHadronProjection.vacuumExpectation
-    (out : TaggedHadronProjection A outState contains) (Ω : V) : A →ₚ[ℂ] ℂ :=
+/-- The vector expectation of the normalized vacuum of the represented theory. -/
+noncomputable def NRQCDProductionRepresentation.vacuumExpectation (p : Process) : A →ₚ[ℂ] ℂ :=
   PositiveLinearMap.mk₀
-    ((TauCeti.vectorFunctional Ω Ω).toLinearMap.comp out.representation.toLinearMap)
+    ((TauCeti.vectorFunctional (out.vacuum p) (out.vacuum p)).toLinearMap.comp
+      out.representation.toLinearMap)
     (fun a ha ↦ by
       have hrep : 0 ≤ out.representation a := by
         induction ha using StarOrderedRing.induction_on with
@@ -112,19 +202,25 @@ noncomputable def TaggedHadronProjection.vacuumExpectation
           exact add_nonneg hb hc
       simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, AlgHom.toLinearMap_apply,
         StarAlgHom.coe_toAlgHom, TauCeti.vectorFunctional_apply] using
-        (ContinuousLinearMap.nonneg_iff_isPositive.mp hrep).inner_nonneg_right Ω)
+        (ContinuousLinearMap.nonneg_iff_isPositive.mp hrep).inner_nonneg_right (out.vacuum p))
 
 /-- Evaluate an operator in the vacuum of the tagged out-state representation. -/
-theorem TaggedHadronProjection.vacuumExpectation_apply
-    (out : TaggedHadronProjection A outState contains) (Ω : V) (a : A) :
-    out.vacuumExpectation Ω a = ⟪Ω, out.representation a Ω⟫_ℂ := by
+theorem NRQCDProductionRepresentation.vacuumExpectation_apply (p : Process) (a : A) :
+    out.vacuumExpectation p a = ⟪out.vacuum p, out.representation a (out.vacuum p)⟫_ℂ := by
   apply TauCeti.vectorFunctional_apply
 
+/-- The normalized vacuum evaluates the identity to one. -/
+@[simp]
+theorem NRQCDProductionRepresentation.vacuumExpectation_one (p : Process) :
+    out.vacuumExpectation p 1 = 1 := by
+  simp [out.vacuumExpectation_apply, ContinuousLinearMap.one_def,
+    inner_self_eq_norm_sq_to_K, out.norm_vacuum]
+
 /-- Evaluating the self-adjoint part of an operator gives the real part of its expectation. -/
-theorem TaggedHadronProjection.vacuumExpectation_selfAdjointPart [StarModule ℂ A]
-    (out : TaggedHadronProjection A outState contains) (Ω : V) (a : A) :
-    out.vacuumExpectation Ω (selfAdjointPart ℝ a) = ((out.vacuumExpectation Ω a).re : ℂ) := by
-  let f := out.vacuumExpectation Ω
+theorem NRQCDProductionRepresentation.vacuumExpectation_selfAdjointPart [StarModule ℂ A]
+    (p : Process) (a : A) :
+    out.vacuumExpectation p (selfAdjointPart ℝ a) = ((out.vacuumExpectation p a).re : ℂ) := by
+  let f := out.vacuumExpectation p
   have hstar : f (star a) = star (f a) := by
     simpa only [TauCeti.StarPositiveFunctional.ofPositiveLinearMap_apply] using
       (TauCeti.StarPositiveFunctional.ofPositiveLinearMap f).map_star a
