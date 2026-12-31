@@ -8,34 +8,45 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
-# The zero set of a linear functional is null
+# Proper subspaces are null, without a norm
 
 Mathlib's `MeasureTheory.Measure.addHaar_submodule` states that a proper subspace of a
-finite-dimensional normed space is a null set. Here the zero set of a nonzero linear functional is
-null on a finite-dimensional topological vector space, with no norm chosen.
+finite-dimensional normed space is a null set. Here the same is shown for a finite-dimensional
+Hausdorff topological vector space, with no norm chosen. Consequently a nonzero linear map is
+nonzero almost everywhere.
+
+## Main statements
+
+* `MeasureTheory.Measure.addHaar_submodule_of_finiteDimensional`: a proper subspace is null.
+* `LinearMap.ae_apply_ne_zero`: a nonzero linear map vanishes only on a null set.
 -/
 
 public section
 
 open MeasureTheory
 
-/-- A nonzero linear functional on a finite-dimensional real vector space is nonzero almost
-everywhere, for every additive Haar measure. -/
-theorem LinearMap.ae_apply_ne_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {f : E →ₗ[ℝ] ℝ} (hf : f ≠ 0) : ∀ᵐ x ∂μ, f x ≠ 0 := by
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- A proper subspace of a finite-dimensional real topological vector space is a null set for every
+additive Haar measure. -/
+theorem MeasureTheory.Measure.addHaar_submodule_of_finiteDimensional (μ : Measure E)
+    [μ.IsAddHaarMeasure] {s : Submodule ℝ E} (hs : s ≠ ⊤) : μ s = 0 := by
   let e := (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv
-  have hs : LinearMap.ker (f ∘ₗ e.symm.toLinearEquiv.toLinearMap) ≠ ⊤ := by
-    rw [Ne, LinearMap.ker_eq_top]
-    intro h
-    apply hf
-    ext x
-    simpa using LinearMap.congr_fun h (e x)
-  have h := Measure.addHaar_submodule (μ.map e) _ hs
+  have hs' : s.comap e.symm.toLinearEquiv.toLinearMap ≠ ⊤ := by
+    refine fun h => hs (Submodule.eq_top_iff'.2 fun x => ?_)
+    simpa using Submodule.eq_top_iff'.1 h (e x)
+  have h := Measure.addHaar_submodule (μ.map e) _ hs'
   rw [Measure.map_apply e.continuous.measurable
     (Submodule.isClosed_of_finiteDimensional _).measurableSet] at h
-  rw [ae_iff]
   convert h using 2
   ext x
   simp
+
+/-- A nonzero linear map on a finite-dimensional real vector space is nonzero almost everywhere, for
+every additive Haar measure. -/
+theorem LinearMap.ae_apply_ne_zero {F : Type*} [AddCommGroup F] [Module ℝ F] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {f : E →ₗ[ℝ] F} (hf : f ≠ 0) : ∀ᵐ x ∂μ, f x ≠ 0 := by
+  have h := Measure.addHaar_submodule_of_finiteDimensional μ (mt LinearMap.ker_eq_top.1 hf)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx
+  simpa using hx

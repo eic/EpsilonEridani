@@ -71,6 +71,8 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   energy.
 * `Frame.eq_of_energy_eq_of_spatialPart_eq`: a momentum is determined by its energy and its spatial
   part, and by `Frame.exists_energy_eq_spatialPart_eq` every energy and spatial part occur together.
+* `Frame.exists_energy_eq_zero_apply_self_neg`: a spatial momentum of negative square exists in at
+  least one spatial dimension, for `g` negative definite on spatial parts.
 * `Frame.exists_orthonormal_pair`: two orthonormal spatial directions exist in at least two spatial
   dimensions, for `g` negative definite on spatial parts.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
@@ -93,6 +95,9 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   norm is continuous under small additions along fixed directions, on any momentum space.
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
+* `Frame.angle_eq_zero_or_eq_pi_of_finrank_eq_one`: in one spatial dimension the opening angle of
+  two momenta of nonzero spatial norm is `0` or `π`; `Frame.angle_eq_zero_of_finrank_eq_one`: it is
+  `0` for two momenta in the same direction. Both are for `g` nonpositive on spatial momenta.
 * `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
   every momentum.
 * `Frame.spatialNorm_ne_zero_left_of_angle_eq_zero`,
@@ -226,6 +231,11 @@ theorem domRestrict_ker_energy_ne_zero {v : V} (hv : F.energy v = 0) (hvv : g v 
   have := LinearMap.congr_fun h ⟨v, hv⟩
   simp [hvv] at this
 
+/-- The component of a momentum along a direction `v` of zero energy is that of its spatial part. -/
+theorem apply_spatialPart_of_energy_eq_zero {v : V} (hv : F.energy v = 0) (p : V) :
+    g v (F.spatialPart p) = g v p := by
+  rw [spatialPart_apply, map_sub, map_smul, F.energy_eq_zero_iff.1 hv, smul_zero, sub_zero]
+
 /-- The spatial projection is idempotent. -/
 @[simp]
 theorem spatialPart_spatialPart (p : V) : F.spatialPart (F.spatialPart p) = F.spatialPart p :=
@@ -291,6 +301,17 @@ theorem apply_spatialPart_self_nonpos
   · simp [h]
   · exact (hneg v h).le
 
+/-- A spatial momentum of negative square exists when there is a nonzero spatial momentum and `g` is
+negative definite on the spatial parts. -/
+theorem exists_energy_eq_zero_apply_self_neg
+    (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
+    (hdim : 0 < Module.finrank ℝ (LinearMap.ker F.energy)) :
+    ∃ w, F.energy w = 0 ∧ g w w < 0 := by
+  have := Module.nontrivial_of_finrank_pos hdim
+  obtain ⟨w, hw⟩ := exists_ne (0 : LinearMap.ker F.energy)
+  have hws : F.spatialPart w = w := F.spatialPart_eq_self_of_energy_eq_zero w.property
+  exact ⟨w, w.property, by simpa [hws, hw] using hneg w⟩
+
 /-- Two orthonormal spatial directions exist when the space of spatial momenta has dimension at
 least two and `g` is negative definite on it. -/
 theorem exists_orthonormal_pair [Module.Finite ℝ V]
@@ -316,7 +337,8 @@ theorem exists_orthonormal_pair [Module.Finite ℝ V]
     omega
   obtain ⟨y, hy⟩ := Module.finrank_pos_iff_exists_ne_zero.1 hf
   obtain ⟨d, hd⟩ := hunit (y : LinearMap.ker F.energy).property (by simpa using hy)
-  have hxy : g (c • (x : V)) ((y : LinearMap.ker F.energy) : V) = 0 := y.property
+  have hxy : g (c • (x : V)) ((y : LinearMap.ker F.energy) : V) = 0 := by
+    simpa [f] using LinearMap.mem_ker.1 y.property
   exact ⟨_, _, by simp [LinearMap.mem_ker.1 x.property], by
     simp [LinearMap.mem_ker.1 (y : LinearMap.ker F.energy).property], hc, hd, by
     rw [map_smul, hxy, smul_zero]⟩
@@ -689,6 +711,44 @@ theorem exists_forall_angle_eq_arccos_cos_sub (hg : g.IsSymm) {e₁ e₂ : V}
     rw [spatialNorm_def, hpair, sub_self, Real.cos_zero, Real.sqrt_one]
   exact ⟨x, hxE, hnorm, fun φ ψ => by
     rw [angle_def, cosAngle_def, hpair, hnorm, hnorm, one_mul, div_one]⟩
+
+/-- In one spatial dimension the Cauchy–Schwarz inequality for spatial parts is an equality. -/
+private theorem spatialNorm_mul_spatialNorm_of_finrank_eq_one
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) (a b : V) :
+    F.spatialNorm a * F.spatialNorm b = |g (F.spatialPart a) (F.spatialPart b)| := by
+  obtain ⟨w, -, hw⟩ := finrank_eq_one_iff'.1 hdim
+  obtain ⟨c, hc⟩ := hw ⟨F.spatialPart a, F.energy_spatialPart a⟩
+  obtain ⟨d, hd⟩ := hw ⟨F.spatialPart b, F.energy_spatialPart b⟩
+  replace hc : c • (w : V) = F.spatialPart a := congrArg Subtype.val hc
+  replace hd : d • (w : V) = F.spatialPart b := congrArg Subtype.val hd
+  rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a)),
+    ← Real.sqrt_sq_eq_abs, ← hc, ← hd]
+  congr 1
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+/-- In one spatial dimension, for `g` nonpositive on spatial momenta, two momenta in the same
+direction, `g a_s b_s < 0`, are at angle zero. -/
+theorem angle_eq_zero_of_finrank_eq_one (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) {a b : V}
+    (hab : g (F.spatialPart a) (F.spatialPart b) < 0) : F.angle a b = 0 := by
+  rw [angle_eq_zero_iff, cosAngle_def, F.spatialNorm_mul_spatialNorm_of_finrank_eq_one hs hdim,
+    abs_of_neg hab, div_self (neg_pos.2 hab).ne']
+
+/-- In one spatial dimension, for `g` nonpositive on spatial momenta, the opening angle between two
+momenta of nonzero spatial norm is `0` or `π`. -/
+theorem angle_eq_zero_or_eq_pi_of_finrank_eq_one
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) {a b : V}
+    (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
+    F.angle a b = 0 ∨ F.angle a b = Real.pi := by
+  have h := F.spatialNorm_mul_spatialNorm_of_finrank_eq_one hs hdim a b
+  have h0 : g (F.spatialPart a) (F.spatialPart b) ≠ 0 := abs_ne_zero.1 (h ▸ mul_ne_zero ha hb)
+  rcases h0.lt_or_gt with hab | hab
+  · exact .inl (F.angle_eq_zero_of_finrank_eq_one hs hdim hab)
+  · right
+    rw [angle_def, cosAngle_def, h, abs_of_pos hab, neg_div, div_self h0, Real.arccos_neg_one]
 
 open Filter Topology in
 /-- The opening angle between `a + s • u` and `b + t • v` tends to that between `a` and `b` as `s`

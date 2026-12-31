@@ -13,7 +13,9 @@ public import EpsilonEridani.QFT.Jets.Frame.Basic
 In a frame with vector `n`, a mass `m` and a spatial momentum `x` determine one momentum of
 nonnegative energy, `(√(m² + |x|²) / √(g n n)) • n + x_s`. This file defines it as
 `Frame.onShellMomentum m x` and computes its energy, spatial part and invariant mass. Only `m²`
-enters, so `m` and `-m` give the same momentum.
+enters, so `m` and `-m` give the same momentum. Conversely, for a symmetric `g` nonpositive on
+spatial momenta, a momentum is the one determined by `m` and its own spatial part exactly when it
+has invariant mass `m` and nonnegative energy (`Frame.onShellMomentum_eq_self_iff`).
 -/
 
 public section
@@ -47,6 +49,23 @@ theorem spatialPart_onShellMomentum (m : ℝ) (x : V) :
     F.spatialPart (F.onShellMomentum m x) = F.spatialPart x := by
   simp [onShellMomentum_def]
 
+@[simp]
+theorem spatialNorm_onShellMomentum (m : ℝ) (x : V) :
+    F.spatialNorm (F.onShellMomentum m x) = F.spatialNorm x := by
+  rw [← spatialNorm_spatialPart, spatialPart_onShellMomentum, spatialNorm_spatialPart]
+
+/-- The momentum `F.onShellMomentum m x` only sees the spatial part of `x`. -/
+@[simp]
+theorem onShellMomentum_spatialPart (m : ℝ) (x : V) :
+    F.onShellMomentum m (F.spatialPart x) = F.onShellMomentum m x := by
+  simp [onShellMomentum_def]
+
+/-- The component of `F.onShellMomentum m x` along a direction `v` of zero energy is that of `x`. -/
+theorem apply_onShellMomentum_of_energy_eq_zero {v : V} (hv : F.energy v = 0) (m : ℝ) (x : V) :
+    g v (F.onShellMomentum m x) = g v x := by
+  rw [onShellMomentum_def, map_add, map_smul, F.energy_eq_zero_iff.1 hv, smul_zero, zero_add,
+    F.apply_spatialPart_of_energy_eq_zero hv]
+
 /-- The momentum `F.onShellMomentum m x` has invariant mass `m`: `g p p = m²`. -/
 theorem apply_onShellMomentum_self (hg : g.IsSymm) {x : V}
     (hx : g (F.spatialPart x) (F.spatialPart x) ≤ 0) (m : ℝ) :
@@ -55,6 +74,18 @@ theorem apply_onShellMomentum_self (hg : g.IsSymm) {x : V}
   rw [spatialPart_onShellMomentum, energy_onShellMomentum, Real.mul_self_sqrt (by positivity),
     F.spatialNorm_sq hx] at h
   linear_combination -h
+
+/-- A momentum is `F.onShellMomentum m` of itself exactly when it has invariant mass `m` and
+nonnegative energy. -/
+theorem onShellMomentum_eq_self_iff (hg : g.IsSymm) {p : V}
+    (hp : g (F.spatialPart p) (F.spatialPart p) ≤ 0) (m : ℝ) :
+    F.onShellMomentum m p = p ↔ g p p = m ^ 2 ∧ 0 ≤ F.energy p := by
+  refine ⟨fun h => ⟨?_, ?_⟩, fun ⟨hm, hE⟩ => F.eq_of_energy_eq_of_spatialPart_eq ?_ (by simp)⟩
+  · rw [← F.apply_onShellMomentum_self hg hp m, h]
+  · rw [← h, energy_onShellMomentum]
+    exact Real.sqrt_nonneg _
+  · rw [energy_onShellMomentum, F.spatialNorm_sq hp, F.spatialPart_pairing_spatialPart hg, hm,
+      show m ^ 2 + -(m ^ 2 - F.energy p * F.energy p) = F.energy p ^ 2 by ring, Real.sqrt_sq hE]
 
 /-- With the canonical topology on a finite-dimensional momentum space, `F.onShellMomentum m x` is
 continuous in `x`. -/

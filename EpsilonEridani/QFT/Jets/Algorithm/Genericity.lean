@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Jets.Frame.ReflectionInvariant
 public import Mathlib.MeasureTheory.Constructions.Pi
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
+import EpsilonEridani.QFT.Jets.Frame.Measurable
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
@@ -23,7 +24,8 @@ generalised-`k_T` measure with any exponent and any nonzero radius and for the D
 "Almost every" is meant in two senses: for the momenta of all particles with respect to additive
 Haar measure on the momentum space, and, at fixed masses, for their spatial momenta with respect to
 additive Haar measure on the space of spatial momenta `LinearMap.ker F.energy`. The second is a
-separate statement, since the tuples with given masses are a null set in the first sense.
+separate statement, since the tuples with given masses are a null set in the first sense. In both
+senses the form `g` is symmetric and negative definite on spatial parts, as a Minkowski form is.
 
 ## Main statements
 
@@ -40,8 +42,9 @@ separate statement, since the tuples with given masses are a null set in the fir
   of almost every input ends with the same jets. Equal beam distances are not excluded; they change
   only the order in which jets are declared.
 * `Frame.ae_isPairTieFree_of_isReflectionInvariantNondegenerate`: the common generalisation,
-  for independent momenta, one distribution for each particle, that are invariant under spatial
-  reflections and nondegenerate (`Frame.IsReflectionInvariantNondegenerate`).
+  for independent momenta with σ-finite distributions, one for each particle, that are invariant
+  under spatial reflections and nondegenerate (`Frame.IsReflectionInvariantNondegenerate`), when the
+  energy of every nonempty set of particles is nonzero almost everywhere.
 
 ## Proof
 
@@ -52,8 +55,8 @@ tie with a beam distance let `A` be either block of the pair. Reflect the moment
 of `A` in the spatial direction at angle `φ / 2` in a fixed plane. This changes no energy and no
 other block, so a tie at two values of `φ` puts the opening angle of the pair containing `A` at the
 same value. For almost every tuple of momenta the opening angle takes a given value only for a null
-set of `φ` (`Frame.ae_cosAngle_reflection_add_ne`). As the reflections preserve the measure,
-Fubini's theorem shows that the tie has measure zero.
+set of `φ` (`Frame.ae_cosAngle_reflection_halfAngleDirection_add_ne`). As the reflections preserve
+the measure, Fubini's theorem shows that the tie has measure zero.
 
 The dimension hypothesis is needed: see `EpsilonEridani.QFT.Jets.Algorithm.OneDimensionalTies`.
 Events at fixed total momentum, distributed by `n`-body phase space, are not covered.
@@ -110,18 +113,8 @@ private local instance : SecondCountableTopology V :=
 private local instance : SigmaCompactSpace V :=
   TauCeti.ModuleTopology.sigmaCompactSpace (Module.finBasis ℝ V)
 
-private local instance : IsModuleTopology ℝ (LinearMap.ker F.energy) :=
-  isModuleTopologyOfFiniteDimensional
-
 private local instance : SigmaCompactSpace (LinearMap.ker F.energy) :=
   TauCeti.ModuleTopology.sigmaCompactSpace (Module.finBasis ℝ (LinearMap.ker F.energy))
-
-/-- The cosine of the opening angle is measurable in the pair of momenta. -/
-theorem measurable_cosAngle : Measurable fun x : V × V => F.cosAngle x.1 x.2 := by
-  simp_rw [cosAngle_def]
-  exact F.continuous_apply_spatialPart.measurable.neg.div
-    ((F.continuous_spatialNorm.measurable.comp measurable_fst).mul
-      (F.continuous_spatialNorm.measurable.comp measurable_snd))
 
 /-- The generalised-`k_T` measure of any exponent and nonzero radius is angular. -/
 theorem isAngular_genKtMeasure (hg : g.IsSymm)
@@ -219,8 +212,8 @@ private theorem ae_apply_sum_ne (hg : g.IsSymm)
     (measurableSet_eq_fun (by fun_prop) hκ).compl ?_
   filter_upwards [(Measure.quasiMeasurePreserving_eval μ k).ae
     ((hμ k).ae_apply_ne_zero e₁ hE₁ h₁)] with p hp
-  filter_upwards [g.ae_apply_reflection_ne hg h₁ h₂ h₁₂ hp (w := e₁) (by simp [h₁])
-    (κ p - g e₁ (∑ i ∈ A \ {k}, p i))] with φ hφ h
+  filter_upwards [g.ae_apply_reflection_halfAngleDirection_ne hg (by norm_num) h₁ h₂ h₁₂ (.inl hp)
+    (w := e₁) (.inl (by simp [h₁])) (κ p - g e₁ (∑ i ∈ A \ {k}, p i))] with φ hφ h
   rw [Finset.sum_update_of_mem hk, hκk, map_add, hg.eq] at h
   exact hφ (by linarith)
 
@@ -256,9 +249,10 @@ private theorem ae_pairDist_sum_ne (hg : g.IsSymm)
       ∑ i ∈ A \ {k}, p i) (∑ i ∈ B, p i) = κ p
   · -- a tie fixes the opening angle
     obtain ⟨φ₀, hφ₀⟩ := h
-    filter_upwards [F.ae_cosAngle_reflection_add_ne hg hs hE₁ hE₂ h₁ h₂ h₁₂ hp hpB
-      (∑ i ∈ A \ {k}, p i) (F.cosAngle (g.reflection (halfAngleDirection e₁ e₂ φ₀) (p k) +
-        ∑ i ∈ A \ {k}, p i) (∑ i ∈ B, p i))] with φ hφ hφκ
+    filter_upwards [F.ae_cosAngle_reflection_halfAngleDirection_add_ne hg hs hE₁ hE₂ h₁ h₂ h₁₂
+      (.inl hp) (.inl hpB) (∑ i ∈ A \ {k}, p i)
+      (F.cosAngle (g.reflection (halfAngleDirection e₁ e₂ φ₀) (p k) + ∑ i ∈ A \ {k}, p i)
+        (∑ i ∈ B, p i))] with φ hφ hφκ
     exact hφ (hm.cosAngle_eq_of_pairDist_eq ((hEφ φ).trans (hEφ φ₀).symm) rfl
       (by rwa [hEφ]) hEB (hφκ.trans hφ₀.symm))
   · exact .of_forall (not_exists.1 h)
@@ -269,13 +263,13 @@ end Reflect
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **Genericity for reflection-invariant measures.** Let the momentum of particle `i` be
-distributed by a σ-finite measure `μ i` that is invariant under spatial reflections and
-nondegenerate, let the energy of every nonempty set of particles be nonzero almost everywhere, and
-let the space of spatial momenta have dimension at least two. For an angular clustering measure and
-the `E` scheme, almost every tuple of momenta has the following property: at every state
-reachable from it, at any cut, the pseudojets are distinct, the distances of two different pairs are
-distinct, and no pair distance equals a beam distance. -/
+/-- **Genericity for reflection-invariant measures.** Let `g` be symmetric and negative definite on
+spatial parts. Let the momentum of particle `i` be distributed by a σ-finite measure `μ i` that is
+invariant under spatial reflections and nondegenerate, let the energy of every nonempty set of
+particles be nonzero almost everywhere, and let the space of spatial momenta have dimension at least
+two. For an angular clustering measure and the `E` scheme, almost every tuple of momenta has the
+following property: at every state reachable from it, at any cut, the pseudojets are distinct, the
+distances of two different pairs are distinct, and no pair distance equals a beam distance. -/
 theorem ae_isPairTieFree_of_isReflectionInvariantNondegenerate (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
@@ -329,15 +323,16 @@ theorem ae_isPairTieFree_of_isReflectionInvariantNondegenerate (hg : g.IsSymm)
     P.disjoint hA hB h
   rw [← hP]
   refine ⟨Multiset.Nodup.map_on (fun A hA B hB h => ?_) P.parts.nodup,
-    isPairTieFree_map (fun A hA B hB C hC D hD hAB hAC hAD => ?_) fun A hA B hB C _ hAB => ?_⟩
+    isPairTieFree_map (fun A hA B hB C hC D hD hAB _ hAC hAD => ?_) fun A hA B hB C _ hAB => ?_⟩
   · by_contra hAB
     exact hne A B (h0 hA) (hd hA hB hAB) h
   · exact hpair A B C D (h0 hA) (h0 hB) (hd hA hB hAB) (hd hA hC hAC) (hd hA hD hAD)
   · exact hbeam A B C (h0 hA) (h0 hB) (hd hA hB hAB)
 
-/-- **Genericity in all momenta.** For an angular clustering measure and the `E` scheme, in at
-least two spatial dimensions, almost every tuple of momenta with respect to additive Haar measure
-has no tied pair distance at any reachable state and at any cut. -/
+/-- **Genericity in all momenta.** For `g` symmetric and negative definite on spatial parts, an
+angular clustering measure and the `E` scheme, in at least two spatial dimensions, almost every
+tuple of momenta with respect to additive Haar measure has no tied pair distance at any reachable
+state and at any cut. -/
 theorem ae_isPairTieFree (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
@@ -354,10 +349,11 @@ theorem ae_isPairTieFree (hg : g.IsSymm)
   filter_upwards [LinearMap.ae_apply_ne_zero (Measure.pi fun _ : ι => μ) hf] with p hp
   simpa [LinearMap.sum_apply] using hp
 
-/-- **Genericity at fixed masses.** For an angular clustering measure and the `E` scheme, in at
-least two spatial dimensions and for any fixed masses, almost every tuple of spatial momenta with
-respect to additive Haar measure has no tied pair distance at any reachable state and at any cut,
-when each particle carries the energy `√(m_i² + |x_i|²)`. -/
+/-- **Genericity at fixed masses.** For `g` symmetric and negative definite on spatial parts, an
+angular clustering measure and the `E` scheme, in at least two spatial dimensions and for any fixed
+masses, almost every tuple of spatial momenta with respect to additive Haar measure has no tied pair
+distance at any reachable state and at any cut, when each particle carries the energy
+`√(m_i² + |x_i|²)`. -/
 theorem ae_isPairTieFree_onShellMomentum (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
@@ -398,9 +394,10 @@ theorem ae_isPairTieFree_onShellMomentum (hg : g.IsSymm)
 
 /-! ### The jets of almost every input -/
 
-/-- For an angular clustering measure and the `E` scheme, in at least two spatial dimensions, the
-jets do not depend on the history for almost every tuple of momenta: at any cut, every history
-ending in a terminal state ends with the jets `jets m (eScheme V) yCut`. -/
+/-- For `g` symmetric and negative definite on spatial parts, an angular clustering measure and the
+`E` scheme, in at least two spatial dimensions, the jets do not depend on the history for almost
+every tuple of momenta: at any cut, every history ending in a terminal state ends with the jets
+`jets m (eScheme V) yCut`. -/
 theorem ae_jets_eq (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}
@@ -411,9 +408,9 @@ theorem ae_jets_eq (hg : g.IsSymm)
   filter_upwards [F.ae_isPairTieFree hg hneg hdim hm μ] with p hp yCut t ht hterm
   exact (jets_eq_of_isPairTieFree (fun u hu => (hp yCut u hu).2.anti le_top) ht hterm).symm
 
-/-- For an angular clustering measure and the `E` scheme, in at least two spatial dimensions and
-for any fixed masses, the jets do not depend on the history for almost every tuple of spatial
-momenta. -/
+/-- For `g` symmetric and negative definite on spatial parts, an angular clustering measure and the
+`E` scheme, in at least two spatial dimensions and for any fixed masses, the jets do not depend on
+the history for almost every tuple of spatial momenta. -/
 theorem ae_jets_eq_onShellMomentum (hg : g.IsSymm)
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) {m : ClusteringMeasure V}

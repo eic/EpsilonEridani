@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Algebra.Ring.Identities
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.MeasureTheory.Topology
 
@@ -27,15 +28,15 @@ namespace EpsilonEridani
 open MeasureTheory
 
 /-- The two coefficients `a b - c d` and `a d + c b` have square sum `(a² + c²) (b² + d²)`, so they
-do not both vanish for nonzero `a` and `b`. -/
-theorem mul_sub_mul_ne_zero_or_mul_add_mul_ne_zero {a b c d : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
-    a * b - c * d ≠ 0 ∨ a * d + c * b ≠ 0 := by
+do not both vanish if neither of the pairs `(a, c)` and `(b, d)` does. -/
+theorem mul_sub_mul_ne_zero_or_mul_add_mul_ne_zero {a b c d : ℝ} (hac : a ≠ 0 ∨ c ≠ 0)
+    (hbd : b ≠ 0 ∨ d ≠ 0) : a * b - c * d ≠ 0 ∨ a * d + c * b ≠ 0 := by
   by_contra! h
-  have : a ^ 2 * b ^ 2 + (a * d) ^ 2 + (c * b) ^ 2 + (c * d) ^ 2 = 0 := by
-    linear_combination (a * b - c * d) * h.1 + (a * d + c * b) * h.2
-  have := mul_pos (pow_pos (abs_pos.2 ha) 2) (pow_pos (abs_pos.2 hb) 2)
-  rw [sq_abs, sq_abs] at this
-  nlinarith [sq_nonneg (a * d), sq_nonneg (c * b), sq_nonneg (c * d)]
+  have hsq := sq_add_sq_mul_sq_add_sq (x₁ := a) (x₂ := c) (y₁ := b) (y₂ := d)
+  rw [h.1, h.2] at hsq
+  have hac' : 0 < a ^ 2 + c ^ 2 := by rcases hac with h | h <;> positivity
+  have hbd' : 0 < b ^ 2 + d ^ 2 := by rcases hbd with h | h <;> positivity
+  simp [hac'.ne', hbd'.ne'] at hsq
 
 /-- For `p` and `q` not both zero, `(k + p cos φ + q sin φ)² ≠ k' + p' cos φ + q' sin φ` for almost
 every `φ`. -/

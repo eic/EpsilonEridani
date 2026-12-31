@@ -310,10 +310,10 @@ theorem IsPairTieFree.anti {y : WithTop ℝ} {P : Multiset V} (h : IsPairTieFree
     fun a b r hr hc => h.pairDist_ne_beamDist a b r hr (hc.trans_le hy)⟩
 
 /-- Pseudojets `f A`, labelled by the elements `A` of a finite set, have no ties at any cut if the
-pair distance of `A` and `B` differs from that of every pair not containing `A`, and from every beam
-distance. -/
+distance of every pair of labels `A ≠ B` differs from that of every pair `C ≠ D` not containing `A`,
+and from every beam distance. -/
 theorem isPairTieFree_map {β : Type*} {s : Finset β} {f : β → V}
-    (hpair : ∀ A ∈ s, ∀ B ∈ s, ∀ C ∈ s, ∀ D ∈ s, A ≠ B → A ≠ C → A ≠ D →
+    (hpair : ∀ A ∈ s, ∀ B ∈ s, ∀ C ∈ s, ∀ D ∈ s, A ≠ B → C ≠ D → A ≠ C → A ≠ D →
       m.pairDist (f A) (f B) ≠ m.pairDist (f C) (f D))
     (hbeam : ∀ A ∈ s, ∀ B ∈ s, ∀ C ∈ s, A ≠ B → m.pairDist (f A) (f B) ≠ m.beamDist (f C)) :
     IsPairTieFree m yCut (s.val.map f) := by
@@ -329,7 +329,7 @@ theorem isPairTieFree_map {β : Type*} {s : Finset β} {f : β → V}
       simp at hnd
   refine ⟨fun a b c d r r' hr hr' _ heq => ?_, fun a b r hr _ c hc => ?_⟩
   · obtain ⟨A, hA, B, hB, hAB, rfl, rfl⟩ := hlabel hr
-    obtain ⟨C, hC, D, hD, -, rfl, rfl⟩ := hlabel hr'
+    obtain ⟨C, hC, D, hD, hCD, rfl, rfl⟩ := hlabel hr'
     by_cases hA' : A = C ∨ A = D
     · by_cases hB' : B = C ∨ B = D
       · -- both labels agree, in one order or the other
@@ -340,9 +340,9 @@ theorem isPairTieFree_map {β : Type*} {s : Finset β} {f : β → V}
         · exact absurd rfl hAB
       · obtain ⟨hBC, hBD⟩ := not_or.1 hB'
         rw [m.pairDist_comm] at heq
-        exact absurd heq (hpair B hB A hA C hC D hD hAB.symm hBC hBD)
+        exact absurd heq (hpair B hB A hA C hC D hD hAB.symm hCD hBC hBD)
     · obtain ⟨hAC, hAD⟩ := not_or.1 hA'
-      exact absurd heq (hpair A hA B hB C hC D hD hAB hAC hAD)
+      exact absurd heq (hpair A hA B hB C hC D hD hAB hCD hAC hAD)
   · obtain ⟨A, hA, B, hB, hAB, rfl, rfl⟩ := hlabel hr
     obtain ⟨C, hC, rfl⟩ := Multiset.mem_map.1 hc
     exact hbeam A hA B hB C hC hAB
