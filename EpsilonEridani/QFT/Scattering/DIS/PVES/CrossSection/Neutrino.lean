@@ -13,8 +13,9 @@ public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.LeptonBeam
 
 A neutrino scatters off a nucleon by exchanging a `W` (charged current) or a `Z` (neutral
 current). Both cross sections are the electroweak cross sections of a lepton beam at the quantum
-numbers of the neutrino. The hadronic structure functions are arguments of these functions and do
-not depend on the beam.
+numbers of the neutrino. The hadronic structure functions are arguments of these functions. Those of
+the `Z` are the same for every beam. In the charged current the beam selects the `W⁺` or the `W⁻`
+structure functions of the target.
 
 **Neutral current.** The neutrino is the component `0` of the lepton doublet, and its cross section
 is `CrossSection.leptonNeutralCurrent` at that component. This file proves that it is the
