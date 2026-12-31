@@ -11,6 +11,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearMap
 public import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
+import Mathlib.GroupTheory.Perm.Cycle.Concrete
 
 /-!
 # The antisymmetric hadronic tensor of polarised DIS
