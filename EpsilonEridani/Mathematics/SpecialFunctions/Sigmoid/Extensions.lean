@@ -12,8 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 
 Extensions to `Mathlib.Analysis.SpecialFunctions.Sigmoid`: the bound `Real.sigmoid_le_exp`,
 `sigmoid x ≤ exp x`. It dominates the logistic function by its exponential tail, which is what
-makes the logistic (Woods–Saxon) nuclear density profile integrable over `ℝ³`
-(`EpsilonEridani.Particles.Nuclei.integrable_woodsSaxonDensity_norm`).
+gives an integrable majorant for the Woods–Saxon density over `ℝ³` at positive diffuseness.
 -/
 
 public section

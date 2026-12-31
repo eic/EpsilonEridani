@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Data.Sym.Sym2
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
 # Distance measures of sequential-recombination jet algorithms

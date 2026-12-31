@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.GPD.Moments
 public import EpsilonEridani.Particles.Parton.GPD.DoubleDistribution
 public import EpsilonEridani.Mathematics.MeasureTheory.Shear
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 /-!
 
 # Polynomiality of GPD Moments from the Double-Distribution Representation

@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricIntegralExtensions
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The DGLAP generator and its moment-space form

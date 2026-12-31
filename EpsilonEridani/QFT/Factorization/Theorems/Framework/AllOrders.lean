@@ -37,6 +37,8 @@ instances. The facts that do not involve the factorised expression are proved he
   `ApproximatesToAllOrders.sub`: closure under the linear operations.
 * `ApproximatesToAllOrders.tendsto_sub_zero`: for a positive hadronic scale and power, the
   difference of the two coefficients tends to zero as the hard scale grows.
+* `ApproximatesToAllOrders.isBigO_one`: under the same conditions, a coefficient of the first series
+  is bounded for large hard scales if that of the second is.
 
 ## References
 
@@ -48,7 +50,7 @@ public section
 
 noncomputable section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace EpsilonEridani.QFT.Factorization
 
@@ -156,6 +158,13 @@ fixed order and point of `s` tends to zero as the hard scale grows. -/
 theorem tendsto_sub_zero (h : ApproximatesToAllOrders s F G Λ p) (hΛ : 0 < Λ) (hp : 0 < p) (n : ℕ)
     {a : α} (ha : a ∈ s) : Tendsto (fun Q => F n a Q - G n a Q) atTop (𝓝 0) :=
   (approximatesToAllOrders_iff.mp h n a ha).tendsto_zero hΛ hp
+
+/-- At positive hadronic scale and remainder power, if the coefficient of the second series at a
+fixed order and point of `s` is bounded for large hard scales, then so is that of the first. -/
+theorem isBigO_one (h : ApproximatesToAllOrders s F G Λ p) (hΛ : 0 < Λ) (hp : 0 < p) (n : ℕ)
+    {a : α} (ha : a ∈ s) (hG : G n a =O[atTop] fun _ => (1 : ℝ)) :
+    F n a =O[atTop] fun _ => (1 : ℝ) := by
+  simpa using ((h.tendsto_sub_zero hΛ hp n ha).isBigO_one ℝ).add hG
 
 end ApproximatesToAllOrders
 

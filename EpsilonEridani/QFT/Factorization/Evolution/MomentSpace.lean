@@ -10,6 +10,8 @@ public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.Calculus.Deriv.Prod
 /-!
 
 # DGLAP Evolution in Moment Space

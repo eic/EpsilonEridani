@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Reference frames: energy, spatial part and opening angle

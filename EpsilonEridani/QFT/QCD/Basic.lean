@@ -5,7 +5,8 @@ Authors: Joseph Tooby-Smith, The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 /-!
 
 # QCD Core Interfaces

@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.HalfLine
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.MeasureTheory.Integral.Asymptotics
 
 /-!
 # The half-plane of convergence of the Mellin transform on the unit interval

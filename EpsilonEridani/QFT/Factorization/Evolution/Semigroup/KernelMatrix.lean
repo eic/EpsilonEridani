@@ -12,6 +12,7 @@ import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import EpsilonEridani.Mathematics.Analysis.Semigroups.BoundedGenerator.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.UniquenessExtensions
 import EpsilonEridani.Mathematics.Analysis.Semigroups.FiniteProduct
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Semigroups.Generation.BoundedPerturbation

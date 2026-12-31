@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Algebra.Polynomial.Comp.OneSubXExtensions
 import TauCeti.NumberTheory.Harmonic.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 
 /-!
 # Gegenbauer eigenfunctions of the leading-order ERBL operator

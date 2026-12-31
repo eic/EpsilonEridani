@@ -59,6 +59,12 @@ theorem _root_.Real.fourierInv_div_two_pi (g : ℝ → E) (s : ℝ) :
     field_simp [Real.pi_ne_zero]
   simp only [Real.fourierInv_eq', Real.inner_apply, hfreq]
 
+/-- At the frequency `-s / (2π)` the forward Fourier transform has the phase `exp(i s x)`. -/
+theorem _root_.Real.fourier_neg_div_two_pi (g : ℝ → E) (s : ℝ) :
+    𝓕 g (-(s / (2 * Real.pi))) = ∫ x : ℝ, Complex.exp (↑(s * x) * Complex.I) • g x := by
+  rw [← Real.fourierInv_eq_fourier_neg, Real.fourierInv_div_two_pi]
+  simp only [mul_comm _ s]
+
 /-- The derivative of the phase `s ↦ exp(i c s)`. -/
 theorem _root_.Real.hasDerivAt_cexp_mul_I (c s : ℝ) :
     HasDerivAt (fun s : ℝ => Complex.exp (↑(c * s) * Complex.I))
