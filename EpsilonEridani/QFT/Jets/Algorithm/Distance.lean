@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Data.Sym.Sym2
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
 # Distance measures of sequential-recombination jet algorithms
@@ -62,7 +64,10 @@ zero energy.
   are the case of a momentum softened along a fixed direction.
 * `Frame.genKtDist_le_min_of_angle_le_abs`: when the opening angle of a pair is at most `|R|` the
   pair distance is at most both beam distances, for every pair as soon as `π ≤ |R|`
-  (`Frame.genKtDist_le_min_of_pi_le_abs`).
+  (`Frame.genKtDist_le_min_of_pi_le_abs`). When both energies are nonzero, the pair distance is
+  below both beam distances for an opening angle below `|R|`
+  (`Frame.genKtDist_lt_min_of_angle_lt_abs`), and above the smaller one for an opening angle above
+  `|R| ≠ 0` (`Frame.min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle`).
 * `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
@@ -76,10 +81,12 @@ zero energy.
   particular on two positive multiples of one momentum of nonzero spatial norm
   (`Frame.genKtDist_smul_smul_self`).
 * `Frame.durhamDist_eq_zero_of_energy_eq_zero_left`, `Frame.durhamDist_eq_zero_of_cosAngle_eq_one`:
-  the Durham distance vanishes when either momentum carries no energy, and on a collinear pair, in
-  particular on two positive multiples of one momentum of nonzero spatial norm
-  (`Frame.durhamDist_smul_smul_self`);
-  `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
+  the Durham distance vanishes when either momentum carries no energy or the opening angle has
+  cosine one. It vanishes on two nonnegative multiples of one momentum if a coefficient is zero,
+  the momentum has zero energy, or it has nonzero spatial norm (`Frame.durhamDist_smul_smul_self`).
+  In particular, it vanishes on the fragments of an exact collinear split under these conditions
+  (`Frame.durhamDist_smul_one_sub_smul`).
+* `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
   `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
   nonpositive on spatial momenta and `0 ≤ Q²`.
 
@@ -115,6 +122,11 @@ structure ClusteringMeasure (V : Type*) where
   pairDist_comm : ∀ a b, pairDist a b = pairDist b a
   /-- The pair distance is nonnegative. -/
   pairDist_nonneg : ∀ a b, 0 ≤ pairDist a b
+
+/-- Equal unordered pairs have the same pair distance. -/
+theorem ClusteringMeasure.pairDist_eq_of_sym2_eq (m : ClusteringMeasure V) {a b c d : V}
+    (h : s(a, b) = s(c, d)) : m.pairDist a b = m.pairDist c d := by
+  simpa only [Sym2.lift_mk] using congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩) h
 
 /-- The clustering measure on momenta in `ℝ` with pair distance `|a - b|` and the constant beam
 distance `d`. -/
@@ -152,6 +164,11 @@ theorem genKtBeamDist_def (p : ℝ) (a : V) : F.genKtBeamDist p a = (F.energy a 
 @[simp]
 theorem genKtBeamDist_nonneg (p : ℝ) (a : V) : 0 ≤ F.genKtBeamDist p a :=
   Real.rpow_nonneg (sq_nonneg _) p
+
+/-- The beam distance of a momentum of nonzero energy is positive. -/
+theorem genKtBeamDist_pos_of_energy_ne_zero (p : ℝ) {a : V} (ha : F.energy a ≠ 0) :
+    0 < F.genKtBeamDist p a :=
+  Real.rpow_pos_of_pos (sq_pos_of_ne_zero ha) p
 
 /-- For a momentum of nonnegative energy the beam distance is `E(a)^(2p)`. -/
 theorem genKtBeamDist_of_energy_nonneg (p : ℝ) {a : V} (ha : 0 ≤ F.energy a) :
@@ -258,6 +275,28 @@ theorem genKtDist_le_min_of_angle_le_abs (p : ℝ) {R : ℝ} {a b : V} (h : F.an
   refine mul_le_of_le_one_right (le_min (F.genKtBeamDist_nonneg p a) (F.genKtBeamDist_nonneg p b))
     (div_le_one_of_le₀ ?_ (sq_nonneg _))
   exact pow_le_pow_left₀ (F.angle_nonneg a b) h 2
+
+/-- When the opening angle of a pair of nonzero energies is below the radius `|R|`, the pair
+distance is below both beam distances. -/
+theorem genKtDist_lt_min_of_angle_lt_abs (p : ℝ) {R : ℝ} {a b : V} (ha : F.energy a ≠ 0)
+    (hb : F.energy b ≠ 0) (h : F.angle a b < |R|) :
+    F.genKtDist p R a b < min (F.genKtBeamDist p a) (F.genKtBeamDist p b) := by
+  have hR : R ≠ 0 := abs_pos.1 ((F.angle_nonneg a b).trans_lt h)
+  rw [genKtDist_def, mul_div_assoc]
+  exact mul_lt_of_lt_one_right (lt_min (F.genKtBeamDist_pos_of_energy_ne_zero p ha)
+    (F.genKtBeamDist_pos_of_energy_ne_zero p hb)) ((div_lt_one (sq_pos_of_ne_zero hR)).2
+    (sq_lt_sq.2 (by rwa [abs_of_nonneg (F.angle_nonneg a b)])))
+
+/-- When the opening angle of a pair of nonzero energies exceeds the radius `|R| ≠ 0`, the smaller
+of the two beam distances is below the pair distance, so the pair is not merged. -/
+theorem min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle (p : ℝ) {R : ℝ} (hR : R ≠ 0) {a b : V}
+    (ha : F.energy a ≠ 0) (hb : F.energy b ≠ 0) (h : |R| < F.angle a b) :
+    min (F.genKtBeamDist p a) (F.genKtBeamDist p b) < F.genKtDist p R a b := by
+  have hmin : 0 < min (F.genKtBeamDist p a) (F.genKtBeamDist p b) :=
+    lt_min (F.genKtBeamDist_pos_of_energy_ne_zero p ha) (F.genKtBeamDist_pos_of_energy_ne_zero p hb)
+  rw [genKtDist_def, mul_div_assoc]
+  exact lt_mul_of_one_lt_right hmin ((one_lt_div (sq_pos_of_ne_zero hR)).2
+    (sq_lt_sq.2 (by rwa [abs_of_nonneg (F.angle_nonneg a b)])))
 
 /-- As soon as `π ≤ |R|`, the pair distance of every pair is at most both beam distances. -/
 theorem genKtDist_le_min_of_pi_le_abs (p : ℝ) {R : ℝ} (hR : Real.pi ≤ |R|) (a b : V) :
@@ -455,12 +494,30 @@ theorem durhamDist_eq_zero_of_cosAngle_eq_one (Q2 : ℝ) {a b : V} (h : F.cosAng
   rw [durhamDist_def, h]
   simp
 
-/-- The Durham distance vanishes on two positive multiples of a momentum of nonzero spatial norm,
-such as the two partners `z • a` and `(1 - z) • a` of a collinear splitting. -/
-theorem durhamDist_smul_smul_self (Q2 : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c d : ℝ}
-    (hc : 0 < c) (hd : 0 < d) : F.durhamDist Q2 (c • a) (d • a) = 0 :=
-  F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 <| by
-    rw [F.cosAngle_smul_left_of_pos hc, F.cosAngle_smul_right_of_pos hd, F.cosAngle_self ha]
+/-- The Durham distance vanishes on two nonnegative multiples of a momentum if either
+coefficient is zero, the momentum has zero energy, or it has nonzero spatial norm. -/
+theorem durhamDist_smul_smul_self (Q2 : ℝ) {a : V}
+    {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (ha : 0 < c → 0 < d → F.energy a = 0 ∨ F.spatialNorm a ≠ 0) :
+    F.durhamDist Q2 (c • a) (d • a) = 0 := by
+  rcases hc.eq_or_lt with hc | hc
+  · simp [← hc]
+  rcases hd.eq_or_lt with hd | hd
+  · simp [← hd]
+  rcases ha hc hd with he | hsp
+  · exact F.durhamDist_eq_zero_of_energy_eq_zero_left Q2 (by simp [he]) _
+  · exact F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 <| by
+      rw [F.cosAngle_smul_left_of_pos hc, F.cosAngle_smul_right_of_pos hd, F.cosAngle_self hsp]
+
+/-- An exact collinear split has zero Durham distance if the split fraction is an endpoint
+or the parent has zero energy or nonzero spatial norm. -/
+@[simp]
+theorem durhamDist_smul_one_sub_smul (Q2 : ℝ) {p : V}
+    {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1)
+    (hp : 0 < z ∧ z < 1 → F.energy p = 0 ∨ F.spatialNorm p ≠ 0) :
+    F.durhamDist Q2 (z • p) ((1 - z) • p) = 0 :=
+  F.durhamDist_smul_smul_self Q2 hz.1 (sub_nonneg.2 hz.2)
+    (fun hz₀ hz₁ => hp ⟨hz₀, sub_pos.1 hz₁⟩)
 
 /-- The Durham distance is at most `4 min (E(a)², E(b)²) / Q²`, since `1 - cos θ_ab ≤ 2`. -/
 theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)

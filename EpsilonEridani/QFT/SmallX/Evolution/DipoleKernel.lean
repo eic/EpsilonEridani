@@ -59,6 +59,8 @@ its singularities and their cancellation.
   kernel is bounded above and below by multiples of `‖x - z‖⁻²`;
   `SmallX.div_le_dipoleKernel_of_norm_sub_le_half` gives the lower bound `4 / (9 ‖x - z‖²)`
   within half the dipole size of the quark.
+- `SmallX.bfklBracket_sub_mul`: the factorisation of the bracket of the Balitsky-Kovchegov equation
+  in terms of the S-matrix `1 - N`.
 - `SmallX.abs_bfklBracket_le_left`, `SmallX.abs_bfklBracket_le_right`: the bracket of a
   colour-transparent amplitude, `α`-Hölder near the endpoint on the slices through the parent
   endpoints, is `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
@@ -223,6 +225,16 @@ theorem bfklBracket_sub (N M : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ
     (x y z : EuclideanSpace ℝ (Fin 2)) :
     bfklBracket (N - M) x y z = bfklBracket N x y z - bfklBracket M x y z := by
   simp only [bfklBracket_def, Pi.sub_apply]
+  ring
+
+/-- **Factorisation of the Balitsky-Kovchegov bracket.** The BFKL bracket minus the simultaneous
+scattering `N x z N z y` of the two daughter dipoles is, in terms of the S-matrix `1 - N`, the
+S-matrix of the parent minus the product of those of the daughters. In particular it is
+`-(1 - N x z) (1 - N z y)` where `N x y = 1`. -/
+theorem bfklBracket_sub_mul (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
+    (x y z : EuclideanSpace ℝ (Fin 2)) :
+    bfklBracket N x y z - N x z * N z y = 1 - N x y - (1 - N x z) * (1 - N z y) := by
+  rw [bfklBracket_def]
   ring
 
 /-- For a symmetric amplitude the bracket is symmetric under exchange of the parent endpoints. -/

@@ -6,10 +6,14 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Final states weighted by a squared amplitude
@@ -59,6 +63,37 @@ theorem isFiniteMeasure_finalStateMeasure_iff (μ : Measure Ω) (a : Ω → E) :
 theorem restrict_finalStateMeasure {μ : Measure Ω} {S : Set Ω} (hS : NullMeasurableSet S μ)
     (a : Ω → E) : (finalStateMeasure μ a).restrict S = finalStateMeasure (μ.restrict S) a :=
   restrict_withDensity₀ hS _
+
+/-- Amplitudes that agree almost everywhere give the same weighted final states. -/
+theorem finalStateMeasure_congr_ae {μ : Measure Ω} {a b : Ω → E} (h : a =ᵐ[μ] b) :
+    finalStateMeasure μ a = finalStateMeasure μ b :=
+  withDensity_congr_ae (h.fun_comp (‖·‖ₑ ^ 2))
+
+/-- The weighted final states are quadratic in the amplitude. -/
+@[simp]
+theorem finalStateMeasure_const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] (μ : Measure Ω) (c : 𝕜) (a : Ω → E) :
+    finalStateMeasure μ (c • a) = ‖c‖ₑ ^ 2 • finalStateMeasure μ a := by
+  rw [finalStateMeasure_def, finalStateMeasure_def,
+    ← withDensity_smul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
+  congr 1
+  ext ω
+  simp [eNorm_smul, mul_pow]
+
+/-- The total weight of the final states is the squared `L²` norm of the amplitude. -/
+theorem finalStateMeasure_univ {μ : Measure Ω} {a : Ω → E} (ha : AEStronglyMeasurable a μ) :
+    finalStateMeasure μ a Set.univ = eLpNorm a 2 μ ^ 2 := by
+  rw [finalStateMeasure_def, withDensity_apply _ .univ, Measure.restrict_univ,
+    TauCeti.eLpNorm_two_sq_eq_lintegral ha]
+
+/-- Weighting a negation-invariant measure by an amplitude that is even almost everywhere gives a
+negation-invariant measure. -/
+theorem isNegInvariant_finalStateMeasure [InvolutiveNeg Ω] [MeasurableNeg Ω] {μ : Measure Ω}
+    [μ.IsNegInvariant] {a : Ω → E} (ha : (fun ω ↦ a (-ω)) =ᵐ[μ] a) :
+    (finalStateMeasure μ a).IsNegInvariant where
+  neg_eq_self := by
+    rw [finalStateMeasure_def, Measure.neg_withDensity, Measure.neg_eq_self]
+    exact withDensity_congr_ae (ha.fun_comp (‖·‖ₑ ^ 2))
 
 section Map
 

@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.LapMatrix
 public import EpsilonEridani.Mathematics.Graph.RootedForest
+import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.Order.Hom.PowersetCard
@@ -49,6 +50,10 @@ rooted at `R` and `0` otherwise.
 * `Graph.Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest_and_eq_of_reachable`:
   for `k` deleted vertices of a connected graph, the sum over the spanning `k`-forests separating
   them.
+* `Graph.Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv` and
+  `Graph.Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv_pair`: the product of all weights
+  times a principal minor with inverse weights, as a sum over forests of the products of the weights
+  of the omitted edges, for any set of deleted vertices and for two vertices of a connected graph.
 
 ## References
 
@@ -350,6 +355,41 @@ theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest_and
           ∏ᶠ (e : E(G)) (_ : e.val ∈ F), x e := by
   simp_rw [o.det_reducedWeightedLapMatrix,
     hG.isRootedForest_iff_isSpanningKForest_and_eq_of_reachable]
+
+/-- **Principal minors with inverse weights.** For nonzero weights, the product of all weights times
+the principal minor off `R` of the Laplacian with the inverse weights is the sum
+`∑_F ∏_{e ∉ F} x e` over the forests `F` rooted at `R`, the products running over the omitted
+edges. -/
+theorem Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv {K : Type*} [Field K]
+    [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) {x : β → K} (hx : ∀ e ∈ E(G), x e ≠ 0) :
+    (∏ᶠ e ∈ E(G), x e) * (reducedWeightedLapMatrix o.tail o.head (fun e => (x e)⁻¹) R).det =
+      ∑ᶠ F ∈ {F | G.IsRootedForest R F}, ∏ᶠ e ∈ E(G) \ F, x e := by
+  rw [o.det_reducedWeightedLapMatrix, mul_finsum_mem' _ _ finite_setOf_isRootedForest]
+  refine finsum_mem_congr rfl fun F hF => ?_
+  have hFE : F ⊆ E(G) := hF.subset_edgeSet
+  rw [finprod_subtype_mem_eq_finprod_mem hFE fun e => (x e)⁻¹,
+    finprod_mem_mul_finprod_mem_inv hFE (Set.toFinite _) fun e he => hx e (hFE he)]
+
+/-- **The two-vertex principal minor with inverse weights.** For nonzero weights on a connected
+multigraph and two distinct vertices `v` and `w`, the product of all weights times the principal
+minor off `v` and `w` of the Laplacian with the inverse weights is the sum `∑_F ∏_{e ∉ F} x e` over
+the spanning two-forests `F` that separate `v` from `w`. -/
+theorem Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv_pair {K : Type*} [Field K]
+    (o : G.Orientation) (hG : G.Connected) {x : β → K} (hx : ∀ e ∈ E(G), x e ≠ 0) {v w : V(G)}
+    (hvw : v ≠ w) [Fintype {u : V(G) // u ∉ ({v, w} : Set V(G))}] :
+    (∏ᶠ e ∈ E(G), x e) *
+        (reducedWeightedLapMatrix o.tail o.head (fun e => (x e)⁻¹) {v, w}).det =
+      ∑ᶠ F ∈ {F | G.IsSpanningKForest 2 F ∧ ¬ (G.restrict F).Reachable v w},
+        ∏ᶠ e ∈ E(G) \ F, x e := by
+  have hset : {F | G.IsRootedForest ({v, w} : Set V(G)) F} =
+      {F | G.IsSpanningKForest 2 F ∧ ¬ (G.restrict F).Reachable v w} := by
+    ext F
+    rw [Set.mem_ofPred_eq, hG.isRootedForest_iff_isSpanningKForest_and_eq_of_reachable,
+      Set.ncard_pair hvw]
+    refine and_congr_right fun _ => ⟨fun h hr => hvw (h v (by simp) w (by simp) hr), ?_⟩
+    rintro h r (rfl | rfl) s (rfl | rfl) hr
+    exacts [rfl, (h hr).elim, (h hr.symm).elim, rfl]
+  rw [o.finprod_mul_det_reducedWeightedLapMatrix_inv hx, hset]
 
 end MatrixTree
 

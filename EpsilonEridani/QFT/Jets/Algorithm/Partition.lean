@@ -30,7 +30,7 @@ namespace EpsilonEridani.QFT.Jets
 open EpsilonEridani Relation
 open FreeAddMagma (treeConstituents)
 
-variable {α V : Type*}
+variable {α W V : Type*}
 
 namespace RecombinationScheme
 
@@ -58,6 +58,16 @@ theorem RecombinationScheme.evalTree_eScheme [AddCommMonoid V] (p : α → V)
   | ih1 i => simp
   | ih2 A B hA hB => simp [hA, hB]
 
+/-- Evaluating a recombination tree in a product scheme evaluates it in each component. -/
+@[simp]
+theorem RecombinationScheme.evalTree_prod (R₁ : RecombinationScheme W)
+    (R₂ : RecombinationScheme V) (p : α → W × V) (T : FreeAddMagma α) :
+    (R₁.prod R₂).evalTree p T =
+      (R₁.evalTree (fun i => (p i).1) T, R₂.evalTree (fun i => (p i).2) T) := by
+  induction T using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 A B hA hB => simp [hA, hB]
+
 variable {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop ℝ}
   {s t : ClusterState V}
 
@@ -73,14 +83,11 @@ private theorem ClusterStep.exists_evalTree (h : ClusterStep m R yCut s t) (p : 
   classical
   cases h with
   | merge a b rest jets hpair hbeam hcut =>
-    obtain ⟨A, hA, hAa, hrest⟩ := (Multiset.map_eq_cons _ _ _ _).2 hP
-    obtain ⟨B, hB, hBb, hrest'⟩ := (Multiset.map_eq_cons _ _ _ _).2 hrest
-    have hsplit : A ::ₘ B ::ₘ ((P.erase A).erase B) = P := by
-      rw [Multiset.cons_erase hB, Multiset.cons_erase hA]
-    refine ⟨(A + B) ::ₘ ((P.erase A).erase B), J, ?_, hJ, ?_⟩
-    · simp [hAa, hBb, hrest']
-    · conv_rhs => rw [← hsplit]
-      simp [add_assoc]
+    obtain ⟨A, B, T, rfl, hAa, hBb, hrest⟩ :=
+      Multiset.exists_cons_cons_eq_of_cons_cons_eq_map hP.symm
+    refine ⟨(A + B) ::ₘ T, J, ?_, hJ, ?_⟩
+    · simp [hAa, hBb, hrest]
+    · simp [add_assoc]
   | beam a rest jets hbeam hpair =>
     obtain ⟨A, hA, hAa, hrest⟩ := (Multiset.map_eq_cons _ _ _ _).2 hP
     refine ⟨P.erase A, A ::ₘ J, hrest, ?_, ?_⟩

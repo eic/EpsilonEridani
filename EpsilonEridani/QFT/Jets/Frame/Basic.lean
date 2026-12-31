@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Reference frames: energy, spatial part and opening angle
@@ -84,6 +85,10 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle.
 * `Frame.continuousAt_cosAngle`, `Frame.continuousAt_angle`: on a finite-dimensional momentum space
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
+* `Frame.exists_forall_angle_eq_arccos_cos_sub`: two orthogonal spatial directions span a circle of
+  directions, with momenta at every angle from each other.
+* `Frame.tendsto_angle_add_smul_add_smul`: the opening angle between two momenta of nonzero spatial
+  norm is continuous under small additions along fixed directions, on any momentum space.
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
 * `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
@@ -607,6 +612,46 @@ theorem continuousAt_angle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module
     {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
     ContinuousAt (fun x : V × V => F.angle x.1 x.2) (a, b) :=
   Real.continuous_arccos.continuousAt.comp (F.continuousAt_cosAngle ha hb)
+
+/-- The momenta of a circle of directions: two orthogonal spatial directions span momenta `x φ` of
+energy and spatial norm `1` such that `x φ` and `x ψ` are at the angle `φ - ψ`, folded into
+`[0, π]`. -/
+theorem exists_forall_angle_eq_arccos_cos_sub (hg : g.IsSymm) {e₁ e₂ : V}
+    (h₁ : F.spatialNorm e₁ ≠ 0) (h₂ : F.spatialNorm e₂ ≠ 0)
+    (h₁₂ : g (F.spatialPart e₁) (F.spatialPart e₂) = 0) :
+    ∃ x : ℝ → V, (∀ φ, F.energy (x φ) = 1) ∧ (∀ φ, F.spatialNorm (x φ) = 1) ∧
+      ∀ φ ψ, F.angle (x φ) (x ψ) = Real.arccos (Real.cos (φ - ψ)) := by
+  have hsq {e : V} (he : F.spatialNorm e ≠ 0) :
+      g (F.spatialPart e) (F.spatialPart e) = -F.spatialNorm e ^ 2 := by
+    rw [F.spatialNorm_sq ((F.spatialNorm_pos_iff e).1 ((F.spatialNorm_nonneg e).lt_of_ne' he)).le,
+      neg_neg]
+  have h₂₁ : g (F.spatialPart e₂) (F.spatialPart e₁) = 0 := by rw [hg.eq, h₁₂]
+  choose x hxE hx using fun φ : ℝ => F.exists_energy_eq_spatialPart_eq 1
+    ((Real.cos φ / F.spatialNorm e₁) • e₁ + (Real.sin φ / F.spatialNorm e₂) • e₂)
+  have hpair (φ ψ : ℝ) : -g (F.spatialPart (x φ)) (F.spatialPart (x ψ)) = Real.cos (φ - ψ) := by
+    simp only [hx, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+      hsq h₁, hsq h₂, h₁₂, h₂₁, Real.cos_sub]
+    field_simp
+    ring
+  have hnorm (φ : ℝ) : F.spatialNorm (x φ) = 1 := by
+    rw [spatialNorm_def, hpair, sub_self, Real.cos_zero, Real.sqrt_one]
+  exact ⟨x, hxE, hnorm, fun φ ψ => by
+    rw [angle_def, cosAngle_def, hpair, hnorm, hnorm, one_mul, div_one]⟩
+
+open Filter Topology in
+/-- The opening angle between `a + s • u` and `b + t • v` tends to that between `a` and `b` as `s`
+and `t` tend to zero, for `a` and `b` of nonzero spatial norm. No topology on the momentum space is
+needed. -/
+theorem tendsto_angle_add_smul_add_smul {a b : V} (ha : F.spatialNorm a ≠ 0)
+    (hb : F.spatialNorm b ≠ 0) (u v : V) :
+    Tendsto (fun x : ℝ × ℝ => F.angle (a + x.1 • u) (b + x.2 • v)) (𝓝 0) (𝓝 (F.angle a b)) := by
+  simp only [angle_def]
+  refine (Real.continuous_arccos.tendsto _).comp ?_
+  simp only [cosAngle_def]
+  refine Tendsto.div ?_ (Tendsto.mul ?_ ?_) (mul_ne_zero ha hb) <;>
+  · simp only [spatialNorm_def, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+      smul_eq_mul]
+    exact Continuous.tendsto' (by fun_prop) _ _ (by simp)
 
 /-! ### Rescaling the frame vector -/
 

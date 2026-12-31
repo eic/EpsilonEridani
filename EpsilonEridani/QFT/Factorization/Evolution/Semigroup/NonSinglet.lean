@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.Inversion
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.PlusFunctional
 
@@ -33,6 +34,8 @@ that the total number `∫₀¹ |f|` does not increase, and the net number `∫�
 ## Main results
 
 * `mellinDisL_nonSingletSemigroup`: `M[S τ f](N) = exp (τ γ_qq(N)) M[f](N)` for `σ ≤ Re N`.
+* `mellinInv_exp_mul_gammaQQ_mul_ae_eq`: the inverse Mellin transform of `exp (τ γ_qq(N)) M[f](N)`
+  is the semigroup orbit, where the inversion integral converges absolutely.
 * `mellinDisL_one_nonSingletSemigroup`: conservation of the net quark number.
 * `mem_graph_generator_nonSingletSemigroup_iff`: `h = A f` exactly when
   `M[h](N) = γ_qq(N) M[f](N)` on the line `Re N = σ`.
@@ -64,28 +67,20 @@ open EpsilonEridani.QFT.Factorization.Convolution CoefficientFunctional QCD
 
 variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 
-/-- The unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is `P_qq`
-(`pairing_pqq`), is non-negative. -/
-private theorem ae_pqq_nonneg (hc : 0 ≤ c.cF) :
-    ∀ᵐ z ∂volume.restrict (Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
-  (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
-    mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
-
-private theorem integrableOn_pqq_mul_one_sub :
-    IntegrableOn (fun z => c.cF * ((1 + z ^ 2) / (1 - z)) * (1 - z)) (Ioc 0 1) := by
-  have h : IntegrableOn (fun z : ℝ => c.cF * (1 + z ^ 2)) (Ioc 0 1) :=
-    (by fun_prop : Continuous fun z : ℝ => c.cF * (1 + z ^ 2)).integrableOn_Ioc
-  refine h.congr_fun_ae ?_
-  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-  rw [mul_assoc, div_mul_cancel₀ _ (sub_ne_zero.2 (Ne.symm hz))]
-
 /-- **The leading-order non-singlet evolution semigroup.** For `C_F ≥ 0` and `1 ≤ σ`, the
 contraction semigroup `S τ = exp (τ P_qq ⊗)` on `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`,
 which solves the evolution equation `∂_τ f = P_qq ⊗ f` in the integrated coupling `τ`. -/
 def nonSingletSemigroup (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ) : ContractionSemigroup (DensitySpace σ) :=
-  plusSemigroup (ae_pqq_nonneg c hc) (integrableOn_pqq_mul_one_sub c) hσ
+  plusSemigroup (ae_nonneg_pqq c hc) (integrableOn_pqq_mul_one_sub c) hσ
 
 variable (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ)
+
+/-- The non-singlet evolution is the evolution semigroup of the plus distribution of
+`C_F (1 + z²) / (1 - z)`. -/
+theorem nonSingletSemigroup_def :
+    nonSingletSemigroup c hc hσ =
+      plusSemigroup (ae_nonneg_pqq c hc) (integrableOn_pqq_mul_one_sub c) hσ :=
+  (rfl)
 
 /-- **The moment-space solution is the transform of the semigroup orbit**:
 `M[S τ f](N) = exp (τ γ_qq(N)) M[f](N)` at every index with `σ ≤ Re N`. -/
@@ -95,6 +90,20 @@ theorem mellinDisL_nonSingletSemigroup (hN : σ ≤ N.re) (τ : ℝ≥0) (f : De
       Complex.exp (τ * gammaQQ c N) * mellinDisL hN f := by
   rw [nonSingletSemigroup, mellinDisL_plusSemigroup,
     integral_pqq_mul_cpow_sub_one_sub_one c (by linarith)]
+
+/-- **The evolved density as an inverse Mellin transform.** If the moment-space solution
+`exp (τ γ_qq(N)) M[f](N)` is integrable along the line `Re N = σ`, then its inverse Mellin transform
+along that line is the semigroup orbit, almost everywhere on `(0, 1]`. -/
+theorem mellinInv_exp_mul_gammaQQ_mul_ae_eq (τ : ℝ≥0) (f : DensitySpace σ)
+    (hF : Complex.VerticalIntegrable
+      (fun N => Complex.exp (τ * gammaQQ c N) * mellinDis f N) σ) :
+    mellinInv σ (fun N => Complex.exp (τ * gammaQQ c N) * mellinDis f N)
+      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (nonSingletSemigroup c hc hσ τ f x : ℂ) :=
+  ((nonSingletSemigroup c hc hσ τ f).mellinDisConvergent (N := σ)
+    (by simp)).mellinInv_ae_eq_of_eqOn_verticalLine
+      (fun N hN => by
+        simpa only [mellinDisL_apply] using
+          (mellinDisL_nonSingletSemigroup c hc hσ (Eq.ge hN) τ f).symm) hF
 
 /-- **Conservation of quark number**: the first moment `∫₀¹ f x dx` of a non-singlet density does
 not change under leading-order evolution. -/

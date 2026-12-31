@@ -14,8 +14,9 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 # Interval integrals of reciprocal affine functions
 
 The two-denominator Feynman identity expresses the reciprocal of a product as an integral
-of the squared reciprocal along the segment between the two denominators. Both formulas
-use TauCeti's `Real.integral_one_div_add_sq` for the evaluation away from the pole.
+of the squared reciprocal along the segment between the two denominators. The integrals of the
+squared reciprocal use TauCeti's `Real.integral_one_div_add_sq` for the evaluation away from the
+pole. With a factor `s` in the numerator (`integral_div_sq_sub`) the integral contains a logarithm.
 -/
 
 public section
@@ -42,6 +43,34 @@ theorem integral_inv_sq_sub {a b c : ℝ} (h : c ∉ [[a, b]]) :
   rw [add_zero, hend] at hshift
   rw [hend] at hint
   simpa only [one_div] using hshift.symm.trans hint
+
+/-- The integral of `s / (c - s) ^ 2` on an interval avoiding `c`. -/
+theorem integral_div_sq_sub {a b c : ℝ} (h : c ∉ [[a, b]]) :
+    (∫ s in a..b, s / (c - s) ^ 2) =
+      Real.log ((c - b) / (c - a)) + c * ((c - b)⁻¹ - (c - a)⁻¹) := by
+  have hne : ∀ s ∈ [[a, b]], c - s ≠ 0 := fun s hs h0 => h (sub_eq_zero.1 h0 ▸ hs)
+  have hinv : IntervalIntegrable (fun s : ℝ => (c - s)⁻¹) volume a b :=
+    ContinuousOn.intervalIntegrable ((by fun_prop : ContinuousOn (fun s => c - s) _).inv₀ hne)
+  have hinv2 : IntervalIntegrable (fun s : ℝ => ((c - s) ^ 2)⁻¹) volume a b :=
+    ContinuousOn.intervalIntegrable ((by fun_prop : ContinuousOn (fun s => (c - s) ^ 2) _).inv₀
+      fun s hs => pow_ne_zero 2 (hne s hs))
+  have hzero : (0 : ℝ) ∉ [[c - b, c - a]] := by
+    rw [uIcc_comm, ← Set.image_const_sub_uIcc]
+    rintro ⟨s, hs, hs0⟩
+    exact hne s hs hs0
+  calc (∫ s in a..b, s / (c - s) ^ 2)
+      = ∫ s in a..b, (c * ((c - s) ^ 2)⁻¹ - (c - s)⁻¹) :=
+        intervalIntegral.integral_congr fun s hs => by
+          have := hne s hs
+          field_simp
+          ring
+    _ = c * ((c - b)⁻¹ - (c - a)⁻¹) - Real.log ((c - a) / (c - b)) := by
+        rw [intervalIntegral.integral_sub (hinv2.const_mul c) hinv,
+          intervalIntegral.integral_const_mul, integral_inv_sq_sub h,
+          intervalIntegral.integral_comp_sub_left (fun s : ℝ => s⁻¹), integral_inv hzero]
+    _ = _ := by
+        rw [← inv_div (c - b) (c - a), Real.log_inv]
+        ring
 
 /-- The integral of the squared reciprocal along a real segment that avoids zero. -/
 theorem integral_inv_sq_lineMap {a b : ℝ} (h : (0 : ℝ) ∉ [[a, b]]) :

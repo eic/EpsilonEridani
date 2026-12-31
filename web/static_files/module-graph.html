@@ -4,7 +4,8 @@
      scripts/module_graph.py in the Pages workflow and fetched when the page loads. For a local
      preview, scripts/module_graph.py writes a copy with the data, style.css and decl-graph.js
      inlined. The Analysis menu loads /docs/decl-graph.json or /docs/decl-leads.json when it is
-     used; both are built with the API docs, so they can be a few hours older than this graph. -->
+     used; both are built with the API docs, so they can be a few hours older than this graph. The
+     text view (?view=text) says in words what the analyses found; it loads both files when opened. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -78,36 +79,57 @@ aside ol .names { padding-left: 0; }
   font-size: 12px; }
 .swatch { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; }
 code { font-size: 12px; overflow-wrap: anywhere; }
+/* The text view takes the place of the graph and the side panel. */
+#report { display: none; grid-column: 1 / -1; grid-row: 2; overflow-y: auto; padding: 20px 16px 60px; }
+body.text #report { display: block; }
+body.text #cy, body.text aside, body.text .graph-only { display: none !important; }
+#report > * { max-width: 920px; margin-left: auto; margin-right: auto; }
+#report h2 { font-size: 20px; margin-top: 0; margin-bottom: 6px; }
+#report h2.part { font-size: 17px; margin-top: 30px; }
+#report article { border-top: 1px solid var(--mg-line); padding: 14px 0; }
+#report article h3 { font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+#report article p { margin: 6px 0; }
+#report h4 { font-size: 12px; color: var(--mg-muted); margin: 10px 0 2px; }
+#report ul { margin: 0; padding-left: 20px; }
+#report li { font-size: 13px; overflow-wrap: anywhere; }
+#report .tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+  margin-top: 12px; margin-bottom: 12px; }
+button.more { border: 0; background: none; color: var(--teal); padding: 2px 0; font-size: 12px; }
 @media (max-width: 800px) {
   body { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto;
     grid-template-areas: "bar" "graph" "side"; }
   aside { border-left: 0; border-top: 1px solid var(--mg-line); }
   input[type=search] { width: 100%; }
+  body.text { grid-template-rows: auto 1fr; grid-template-areas: "bar" "graph"; }
 }
 </style>
 </head>
 <body>
 <header>
   <a class="home" href="../">← Site</a><h1>EpsilonEridani module graph</h1>
-  <input type="search" id="search" list="ids" placeholder="Find a module or roadmap layer…">
+  <label>View <select id="view">
+    <option value="graph">graph</option><option value="text">text</option>
+  </select></label>
+  <input type="search" id="search" class="graph-only" list="ids" placeholder="Find a module or roadmap layer…">
   <datalist id="ids"></datalist>
-  <label>Library <select id="depth">
+  <label class="graph-only">Library <select id="depth">
     <option value="99">every module</option><option value="3">3 levels</option>
     <option value="2">2 levels</option><option value="1">top directories</option>
   </select></label>
-  <span id="pkgControls" style="display:contents"></span>
-  <label>Roadmaps <select id="roadmaps">
+  <span id="pkgControls" class="graph-only" style="display:contents"></span>
+  <label class="graph-only">Roadmaps <select id="roadmaps">
     <option value="layer">per layer</option><option value="area">per roadmap</option>
     <option value="hidden">hidden</option>
   </select></label>
-  <label><input type="checkbox" id="unlinked"> unlinked layers</label>
-  <label><input type="checkbox" id="reduce" checked> hide implied imports</label>
+  <label class="graph-only"><input type="checkbox" id="unlinked"> unlinked layers</label>
+  <label class="graph-only"><input type="checkbox" id="reduce" checked> hide implied imports</label>
   <label>Analysis <select id="analysis"></select></label>
-  <button id="fit">Fit</button>
-  <button id="unfocus" hidden>Show everything</button>
+  <button id="fit" class="graph-only">Fit</button>
+  <button id="unfocus" class="graph-only" hidden>Show everything</button>
 </header>
 <div id="cy"><div id="busy">Laying out…</div></div>
 <aside id="side"></aside>
+<main id="report"></main>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -158,23 +180,30 @@ const ANALYSES = {
     'files use. They may fill a gap in Physlib. Before proposing one, check that Physlib does not ' +
     'already have it under another name.' },
   examples: { title: 'Assumptions without an example', data: 'graph', run: DeclGraph.examples, text:
-    'Predicates and structures that declarations assume and that nothing in the library provides. ' +
-    'If one cannot be satisfied, what assumes it says nothing. <code>example</code> blocks are not ' +
-    'in the data, so search the file for one first.' },
+    'Predicates and structures that declarations take as a hypothesis or argument and for which the ' +
+    'scan found no example: apart from constructors, and fields of structures without an example, ' +
+    'no declaration mentions one in its conclusion, or uses a constructor of it, without also ' +
+    'assuming it. If one cannot be satisfied, what assumes it says nothing. The scan ' +
+    'matches names, not meaning, and does not see <code>example</code> blocks, so search the file ' +
+    'first.' },
   reliedOn: { title: 'Most relied-on definitions', data: 'graph', run: DeclGraph.reliedOn, text:
     'The 100 definitions with the most theorems downstream, where a mistake would reach furthest. ' +
     'Types and structure fields are left out.' },
   unused: { title: 'Unused definitions', data: 'graph', run: DeclGraph.unused, text:
-    'Definitions no other declaration uses. Some are meant to be run or are recent; private ' +
+    'Definitions no other declaration in the graph refers to. Some are meant to be run or are recent; private ' +
     'definitions and notation are left out.' },
   unconnected: { title: 'Unconnected definitions', data: 'leads', run: DeclGraph.unconnected, text:
-    'Pairs of definitions that share partners in theorem statements but that no theorem connects. ' +
-    'A place to look, not a result: most pairs need no theorem.' },
+    'Pairs of definitions that no public theorem mentions together in its statement, but that are ' +
+    'each mentioned with the same third definitions. The best-ranked pairs only, without those ' +
+    'already related one definition further down or inside a proof. A place to look, not a result: most pairs need no theorem.' },
 };
 const SHOWN = 200;
+// In the text view: findings per page, entries of a list before "show all", and findings per
+// analysis on the summary page.
+const PAGE = 50, BRIEF = 8, TOP = 5;
 
 const state = { depth: 99, roadmaps: 'layer', unlinked: false, reduce: true, focus: null,
-  analysis: '',
+  analysis: '', view: 'graph',
   // Mathlib contributes the most entry points; start it grouped by its second-level namespace.
   pkg: Object.fromEntries(packages.map(p => [p, p === 'Mathlib' ? 'area' : 'module'])) };
 
@@ -493,6 +522,7 @@ function fetchData(kind) {
 async function analyse(key) {
   state.analysis = key;
   rows = source = failure = null;
+  if (state.view === 'text') report();
   if (!key) return;
   let got;
   try {
@@ -502,7 +532,7 @@ async function analyse(key) {
   }
   if (state.analysis !== key) return;   // another analysis was chosen meanwhile
   if (got) { rows = ANALYSES[key].run(got.data); source = got; }
-  if (selected) select(selected, false); else overview();
+  if (selected && currentView) select(selected, false); else overview();
 }
 
 // What the side panel shows, and the graph marks, when no node is selected.
@@ -513,8 +543,7 @@ function overview() {
   if (!rows) {
     $('side').innerHTML = `<h2>${esc(a.title)}</h2>` + (failure === null
       ? '<p class="meta">Loading…</p>'
-      : `<p>The data, <code>${esc(DATA[a.data])}</code>, could not be loaded (${esc(failure)}). ` +
-        'It is built with the API docs, and a local preview does not have it.</p>');
+      : unavailable(a.data, failure));
     return;
   }
   const files = new Set(rows.flatMap(r => r.modules));
@@ -522,8 +551,8 @@ function overview() {
   cy.elements().addClass('faded');
   cy.nodes().filter(n => hits.has(n.id())).removeClass('faded').addClass('hit');
   $('side').innerHTML = `<h2>${esc(a.title)}</h2><p class="meta">${a.text}</p>
-    <p class="meta">${rows.length} found, in ${files.size} files (highlighted) · library
-      <code>${esc((source.library_commit || 'unknown').slice(0, 10))}</code>, ${esc(source.generated_at)}</p>
+    <p class="meta">${rows.length} found, in ${files.size} files (highlighted) · ${sourceLine(source)}</p>
+    <p><button data-text>Read what was found</button></p>
     <ol>${rows.slice(0, SHOWN).map(rowItem).join('')}</ol>` +
     (rows.length > SHOWN ? `<p class="meta">The first ${SHOWN} are listed.</p>` : '');
 }
@@ -536,10 +565,168 @@ function rowItem(r) {
     `<span class="names">${esc(r.note)}</span></li>`;
 }
 
+// --- The text view --------------------------------------------------------------------------
+//
+// What each analysis found, in words: a sentence per finding and the declarations and files behind
+// it (DeclGraph.explain). With no analysis chosen, a summary of all of them.
+
+let found = [];             // the findings listed, after the filter
+let evidence = [];          // the lists shown cut short, by the number in their button
+let turn = 0;               // counts calls of report(), so that a late load does not overwrite
+
+// A sentence of DeclGraph.explain: strings, and declarations to link.
+const prose = parts => parts.map(x => typeof x === 'string' ? esc(x) : declaration(x)).join('');
+const get = kind => fetchData(kind).catch(err => ({ error: err.message }));
+
+function setView(v) {
+  state.view = v;
+  document.body.classList.toggle('text', v === 'text');
+  const url = new URL(location);
+  if (v === 'text') url.searchParams.set('view', v); else url.searchParams.delete('view');
+  history.replaceState(null, '', url);
+  syncControls();
+}
+
+function showGraph() {
+  cy.resize();
+  if (!currentView) return render();
+  cy.fit(undefined, 30);
+  if (selected) select(selected, false); else overview();
+}
+
+async function report() {
+  const mine = ++turn, key = state.analysis;
+  $('report').innerHTML = '<p class="meta">Loading the declaration graph and the ranked pairs…</p>';
+  const [graph, leads] = await Promise.all([get('graph'), get('leads')]);
+  if (mine !== turn) return;
+  const from = { graph, leads };
+  $('report').innerHTML = key ? findingsPage(key, from) : summaryPage(from);
+  $('report').scrollTop = 0;
+  if (key && $('findings')) showFindings(key, graph.data ?? null);
+}
+
+// What the counts and lists cover.
+const SCOPE = 'Counts and lists are of references in the published graph. It leaves out ' +
+  '<code>example</code> blocks and compiler-generated declarations; a reference to one of the ' +
+  'latter is replaced by what that one refers to.';
+
+const unavailable = (kind, error) => `<p>The data, <code>${esc(DATA[kind])}</code>, could not be ` +
+  `loaded (${esc(error)}). It is built with the API docs, and a local preview does not have it.</p>`;
+const sourceLine = got => `library <code>${esc((got.library_commit || 'unknown').slice(0, 10))}</code>, ` +
+  esc(got.generated_at);
+
+// "QFT 31, Particles 24": the findings by top directory. A pair counts once for each of its two.
+function byDirectory(rs) {
+  const count = new Map();
+  for (const r of rs) for (const d of new Set(r.modules.map(m => m.split('.')[1])))
+    count.set(d, (count.get(d) || 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([d, k]) => `${esc(d)} ${k}`).join(', ');
+}
+
+function summaryPage(from) {
+  const parts = Object.entries(ANALYSES).map(([key, a]) => {
+    const got = from[a.data], head = `<h2 class="part">${esc(a.title)}</h2>`;
+    if (got.error) return `<section>${head}${unavailable(a.data, got.error)}</section>`;
+    const rs = a.run(got.data);
+    return `<section>${head}<p class="meta">${a.text}</p>
+      <p><b>${rs.length} found.</b> By directory: ${byDirectory(rs) || 'none'}.</p>
+      <ul>${rs.slice(0, TOP).map(r => `<li>${title(r)}${r.note ? ` — ${esc(r.note)}` : ''}</li>`).join('')}</ul>
+      <p><button data-analysis="${key}">All ${rs.length}, with details</button></p></section>`;
+  });
+  const got = [from.graph, from.leads].find(x => !x.error);
+  return `<h2>What the analyses found</h2><p class="meta">The declaration graph records which
+    declarations each statement and proof refers to. These analyses read it for places worth a look;
+    none of them proves that something is wrong or missing. ${SCOPE}${got ? ` Data: ${sourceLine(got)}.` : ''}</p>` +
+    parts.join('');
+}
+
+function findingsPage(key, from) {
+  const a = ANALYSES[key], got = from[a.data];
+  const back = '<p><button data-analysis="">← All analyses</button></p>';
+  if (got.error) return `${back}<h2>${esc(a.title)}</h2>${unavailable(a.data, got.error)}`;
+  const rs = a.run(got.data);
+  return `${back}<h2>${esc(a.title)}</h2><p class="meta">${a.text}</p>
+    <p><b>${rs.length} found</b>, in ${new Set(rs.flatMap(r => r.modules)).size} files.
+      By directory: ${byDirectory(rs) || 'none'}.</p>
+    <p class="meta">${SCOPE} Data: ${sourceLine(got)}.</p>
+    <div class="tools"><input type="search" id="filter" placeholder="Filter by name or file…"
+      aria-label="Filter the findings by name or file"><span class="meta" id="matching"></span></div>
+    <div id="findings"></div>`;
+}
+
+// The findings that match the filter, a page at a time.
+function showFindings(key, g) {
+  const a = ANALYSES[key];
+  loading[a.data].then(got => {
+    const rs = a.run(got.data).map((r, i) => ({ r, place: i + 1 }));
+    const fill = () => {
+      const q = $('filter').value.trim().toLowerCase();
+      found = rs.filter(({ r }) => [r.name || r.label, ...(r.names || []), ...r.modules]
+        .some(s => s.toLowerCase().includes(q)));
+      evidence = [];
+      $('matching').textContent = q ? `${found.length} of ${rs.length} match` : '';
+      $('findings').innerHTML = '';
+      more();
+    };
+    const more = () => {
+      const from = $('findings').querySelectorAll('article').length;
+      $('findings').querySelector('[data-page]')?.remove();
+      $('findings').insertAdjacentHTML('beforeend',
+        found.slice(from, from + PAGE).map(x => finding(key, g, x)).join('') +
+        (found.length > from + PAGE ? `<button data-page>Show ${Math.min(PAGE, found.length - from - PAGE)}
+          more of ${found.length}</button>` : ''));
+      const next = $('findings').querySelector('[data-page]');
+      if (next) next.onclick = more;
+    };
+    $('filter').oninput = fill;
+    fill();
+  });
+}
+
+// The name of a finding, linked to its docs.
+const title = r => r.name ? declaration({ name: r.name, module: r.modules[0], private: r.private })
+  : `<code>${esc(r.label)}</code>`;
+
+function declaration({ name, module, private: hidden }) {
+  const docs = !hidden && raw.get(module)?.docs, text = `<code>${esc(DeclGraph.short(name))}</code>`;
+  return docs ? `<a href="${esc(docs)}#${encodeURIComponent(name)}" target="_blank" rel="noopener">${text}</a>`
+    : text;
+}
+
+// A file, linked to its docs, with a way to its node in the graph.
+function fileLink(module) {
+  const n = raw.get(module), text = `<code>${esc(DeclGraph.short(module))}</code>`;
+  return (n?.docs ? ext(n.docs, DeclGraph.short(module)) : text) +
+    (n ? ` · <span class="link" data-goto="${esc(module)}">in the graph</span>` : '');
+}
+
+function entry(x) {
+  const about = [x.kind && x.kind !== 'theorem' ? x.kind : '', x.private ? 'private' : '']
+    .filter(Boolean).join(', ');
+  const parts = [x.name ? declaration(x) + (about ? ` <span class="meta">${esc(about)}</span>` : '')
+    : x.module ? fileLink(x.module) : ''];
+  if (x.note) parts.push(x.name ? `<span class="meta">${prose(x.note)}</span>` : prose(x.note));
+  return `<li>${parts.filter(Boolean).join(' — ')}</li>`;
+}
+
+function finding(key, g, { r, place }) {
+  const { text, lists } = DeclGraph.explain(g, key, r);
+  const files = [...new Set(r.modules)];
+  return `<article><h3>${place}. ${title(r)}</h3>
+    <p class="meta">${files.map(fileLink).join('<br>')}</p><p>${prose(text)}</p>` +
+    lists.map(({ title: t, items }) => {
+      const cut = items.length > BRIEF ? evidence.push(items) - 1 : null;
+      return `<h4>${esc(t)} (${items.length})</h4><ul>${items.slice(0, BRIEF).map(entry).join('')}</ul>` +
+        (cut === null ? '' : `<button class="more" data-more="${cut}">Show all ${items.length}</button>`);
+    }).join('') + '</article>';
+}
+
 // Jump to the view node that currently represents a raw node.
 function goto(rawId) {
   const n = raw.get(rawId);
   if (!n) return;
+  if (state.view === 'text') { setView('graph'); cy.resize(); }
   let g = groupOf(n);
   if (!g) {
     if (n.kind === 'external') state.pkg[n.package] = 'module';
@@ -673,6 +860,7 @@ function syncControls() {
   $('unlinked').checked = state.unlinked;
   $('reduce').checked = state.reduce;
   $('analysis').value = state.analysis;
+  $('view').value = state.view;
   for (const s of document.querySelectorAll('[data-pkg]')) s.value = state.pkg[s.dataset.pkg];
 }
 
@@ -682,24 +870,38 @@ $('unlinked').onchange = e => { state.unlinked = e.target.checked; render(); };
 $('reduce').onchange = e => { state.reduce = e.target.checked; render(); };
 for (const s of document.querySelectorAll('[data-pkg]'))
   s.onchange = e => { state.pkg[s.dataset.pkg] = e.target.value; state.focus = null; render(); };
-$('analysis').onchange = e => {
+function choose(key) {
   const url = new URL(location);
-  if (e.target.value) url.searchParams.set('analysis', e.target.value);
-  else url.searchParams.delete('analysis');
+  if (key) url.searchParams.set('analysis', key); else url.searchParams.delete('analysis');
   history.replaceState(null, '', url);
-  analyse(e.target.value);
+  analyse(key);
+  syncControls();
   clear();
+}
+$('analysis').onchange = e => choose(e.target.value);
+$('view').onchange = e => {
+  setView(e.target.value);
+  if (state.view === 'text') report(); else showGraph();
 };
+$('report').addEventListener('click', e => {
+  const t = e.target.closest('[data-analysis], [data-goto], [data-more]');
+  if (!t) return;
+  if (t.dataset.goto) return goto(t.dataset.goto);
+  if (t.dataset.more === undefined) return choose(t.dataset.analysis);
+  t.previousElementSibling.innerHTML = evidence[t.dataset.more].map(entry).join('');
+  t.remove();
+});
 $('fit').onclick = () => cy.fit(undefined, 30);
 $('unfocus').onclick = () => { state.focus = null; render(); };
 $('side').addEventListener('click', e => {
   if (e.target.closest('[data-back]')) return clear();
+  if (e.target.closest('[data-text]')) { setView('text'); return report(); }
   const t = e.target.closest('[data-goto]');
   if (t) goto(t.dataset.goto);
 });
 cy.on('tap', 'node', e => select(e.target.id(), false));
 cy.on('tap', e => { if (e.target === cy) clear(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') clear(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.view === 'graph') clear(); });
 
 $('analysis').innerHTML = '<option value="">none</option>' + Object.entries(ANALYSES).map(([k, a]) =>
   `<option value="${k}">${esc(a.title)}</option>`).join('');
@@ -715,10 +917,11 @@ $('search').addEventListener('change', e => {
 
 const initial = decodeURIComponent(location.hash.slice(1));
 if (initial && raw.has(initial)) selected = initial;
-const wanted = new URLSearchParams(location.search).get('analysis');
-if (Object.hasOwn(ANALYSES, wanted)) analyse(wanted);
+const params = new URLSearchParams(location.search), wanted = params.get('analysis');
+if (params.get('view') === 'text') setView('text');
+if (Object.hasOwn(ANALYSES, wanted)) analyse(wanted); else if (state.view === 'text') report();
 syncControls();
-render();
+if (state.view === 'graph') render();   // otherwise laid out when the graph is first shown
 }
 </script>
 </body>

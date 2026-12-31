@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Algebra.Polynomial.Comp.OneSubXExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import TauCeti.NumberTheory.Harmonic.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 
 /-!
 # Gegenbauer eigenfunctions of the leading-order ERBL operator
@@ -49,7 +49,7 @@ The proof has three steps.
   transpose of the plus-prescription convolution with `V₀`,
   `∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`
   (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`, a case of
-  `setIntegral_Icc_mul_plusConvolveAt`), so that `C_F erblPolynomial` is the transpose of the ERBL
+  `integral_mul_plusConvolveAt`), so that `C_F erblPolynomial` is the transpose of the ERBL
   operator. For `φ(u) = u (1 - u) p(u)` this makes it symmetric for the pairing
   `∫₀¹ p(u) q(u) u (1 - u) du` (`integral_eval_mul_eval_erblPolynomial_comm`).
 * **Hence the orthogonal polynomials are eigenvectors.** The polynomials `C_n^{(3/2)}(2u - 1)` are
@@ -69,7 +69,7 @@ The proof has three steps.
 
 ## Main statements
 
-* `setIntegral_erblKernel_mul_sub_eq_eval`, `erbl_mul_mul_one_sub_eval`: the ERBL operator on
+* `plusTranspose_erblKernel_eval`, `erbl_mul_mul_one_sub_eval`: the ERBL operator on
   `v (1 - v) p(v)` is `C_F u (1 - u) (erblPolynomial p)(u)`.
 * `natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`: `erblPolynomial` is
   triangular in the monomial basis, with diagonal `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`.
@@ -143,10 +143,14 @@ private theorem erblKernel_mul_pow_sub_pow {v : ℝ} (n : ℕ) (hv : v < u) (hu 
   field_simp
   ring
 
-private theorem lower_monomial (n : ℕ) (hu : 0 < u) :
+private theorem lower_monomial (n : ℕ) (hu : 0 ≤ u) :
     IntervalIntegrable (fun v => erblKernel v u * (v ^ n - u ^ n)) volume 0 u ∧
       ∫ v in (0 : ℝ)..u, erblKernel v u * (v ^ n - u ^ n) =
         (1 / ((n : ℝ) + 2) - 1 / 2) * u ^ (n + 1) - ((harmonic (n + 1) : ℝ) - 1) * u ^ n := by
+  rcases hu.eq_or_lt with rfl | hu
+  · -- At `u = 0` the region is empty, and the right-hand side vanishes.
+    refine ⟨IntervalIntegrable.refl, ?_⟩
+    cases n <;> simp
   set f : ℝ → ℝ := fun v =>
     (v ^ (n + 1) - v * u ^ n) / u - ∑ i ∈ Finset.range n, v ^ (i + 1) * (u ^ (n - 1 - i) / u)
   have hf : Continuous f := by fun_prop
@@ -182,7 +186,7 @@ private theorem lower_monomial (n : ℕ) (hu : 0 < u) :
   field_simp
   ring
 
-private theorem lower (p : ℝ[X]) (hu : 0 < u) :
+private theorem lower (p : ℝ[X]) (hu : 0 ≤ u) :
     IntervalIntegrable (fun v => erblKernel v u * (p.eval v - p.eval u)) volume 0 u ∧
       ∫ v in (0 : ℝ)..u, erblKernel v u * (p.eval v - p.eval u) = (erblLower p).eval u := by
   induction p using Polynomial.induction_on' with
@@ -207,17 +211,17 @@ private theorem lower (p : ℝ[X]) (hu : 0 < u) :
       smul_eq_mul]
 
 /-- The region `u < v` is the reflection of the region `v < u` under `u ↦ 1 - u`. -/
-private theorem upper (p : ℝ[X]) (hu : u < 1) :
+private theorem upper (p : ℝ[X]) (hu : u ≤ 1) :
     IntervalIntegrable (fun v => erblKernel v u * (p.eval v - p.eval u)) volume u 1 ∧
       ∫ v in u..1, erblKernel v u * (p.eval v - p.eval u) =
         (erblLower (p.comp (1 - X))).eval (1 - u) := by
-  obtain ⟨hi, he⟩ := lower (p.comp (1 - X)) (sub_pos.2 hu)
+  obtain ⟨hi, he⟩ := lower (p.comp (1 - X)) (sub_nonneg.2 hu)
   set g : ℝ → ℝ := fun v =>
     erblKernel v (1 - u) * ((p.comp (1 - X)).eval v - (p.comp (1 - X)).eval (1 - u))
   have heq : EqOn (fun v => g (1 - v)) (fun v => erblKernel v u * (p.eval v - p.eval u))
       (uIoo u 1) := by
     intro v hv
-    rw [uIoo_of_le hu.le] at hv
+    rw [uIoo_of_le hu] at hv
     simp only [g, eval_comp, eval_sub, eval_one, eval_X, sub_sub_cancel]
     rw [erblKernel_one_sub_one_sub_of_ne hv.1.ne']
   have hi' : IntervalIntegrable (fun v => g (1 - v)) volume u 1 := by
@@ -231,7 +235,7 @@ private theorem upper (p : ℝ[X]) (hu : u < 1) :
 /-- The **ERBL operator on weighted polynomials**: the linear map `p ↦ q` of real polynomials for
 which the leading-order ERBL operator sends `v (1 - v) p(v)` to `C_F u (1 - u) q(u)` on the unit
 interval (`erbl_mul_mul_one_sub_eval`). It is assembled from the region `v < u` of the integral and
-its reflection under `u ↦ 1 - u`, and is characterised by `setIntegral_erblKernel_mul_sub_eq_eval`.
+its reflection under `u ↦ 1 - u`, and is characterised by `plusTranspose_erblKernel_eval`.
 -/
 def erblPolynomial : ℝ[X] →ₗ[ℝ] ℝ[X] :=
   erblLower + (aeval (1 - X : ℝ[X])).toLinearMap ∘ₗ erblLower ∘ₗ (aeval (1 - X : ℝ[X])).toLinearMap
@@ -240,13 +244,15 @@ private theorem erblPolynomial_apply (p : ℝ[X]) :
     erblPolynomial p = erblLower p + (erblLower (p.comp (1 - X))).comp (1 - X) := by
   simp [erblPolynomial, comp_eq_aeval]
 
-/-- For a polynomial `p` and `u ∈ (0, 1)`,
+/-- For a polynomial `p` and `u ∈ [0, 1]`,
 `∫₀¹ V₀(v, u) (p(v) - p(u)) dv = (erblPolynomial p)(u)`. -/
-theorem setIntegral_erblKernel_mul_sub_eq_eval (p : ℝ[X]) (hu : u ∈ Ioo (0 : ℝ) 1) :
-    ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (p.eval v - p.eval u) = (erblPolynomial p).eval u := by
+theorem plusTranspose_erblKernel_eval (p : ℝ[X]) (hu : u ∈ Icc (0 : ℝ) 1) :
+    plusTranspose (volume.restrict (Icc 0 1)) erblKernel (p.eval ·) u =
+      (erblPolynomial p).eval u := by
   obtain ⟨hl, hl'⟩ := lower p hu.1
   obtain ⟨hr, hr'⟩ := upper p hu.2
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+  rw [plusTranspose_def, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le zero_le_one,
     ← intervalIntegral.integral_add_adjacent_intervals hl hr, hl', hr', erblPolynomial_apply,
     eval_add, eval_comp]
   simp
@@ -256,11 +262,7 @@ theorem setIntegral_erblKernel_mul_sub_eq_eval (p : ℝ[X]) (hu : u ∈ Ioo (0 :
 theorem erbl_mul_mul_one_sub_eval (c : ColorFactors) (p : ℝ[X]) (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * p.eval v) u =
       c.cF * (u * (1 - u) * (erblPolynomial p).eval u) := by
-  rw [erbl_mul_mul_one_sub c _ hu]
-  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hu with rfl | rfl | hu'
-  · simp
-  · simp
-  · rw [setIntegral_erblKernel_mul_sub_eq_eval p hu']
+  rw [erbl_mul_mul_one_sub c _ hu, plusTranspose_erblKernel_eval p hu]
 
 /-! ### Degree and diagonal coefficient -/
 
@@ -389,9 +391,10 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
     (hφ : IntegrableOn φ (Icc 0 1))
     (hint : Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 - erblKernel p.2 p.1 * φ p.1)
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
-    ∫ u in Icc (0 : ℝ) 1, q.eval u * plusConvolveAt erblKernel φ u =
+    ∫ u in Icc (0 : ℝ) 1,
+        q.eval u * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel φ u =
       ∫ u in Icc (0 : ℝ) 1, φ u * (erblPolynomial q).eval u := by
-  set μ := volume.restrict (Icc (0 : ℝ) 1)
+  set μ := volume.restrict (Icc (0 : ℝ) 1) with hμ
   have hfst : ∀ᵐ z ∂μ.prod μ, z.1 ∈ Icc (0 : ℝ) 1 :=
     Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc)
   have hsnd : ∀ᵐ z ∂μ.prod μ, z.2 ∈ Icc (0 : ℝ) 1 :=
@@ -410,10 +413,9 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
         ((q.continuous.measurable.comp measurable_snd).sub
           (q.continuous.measurable.comp measurable_fst))).aestronglyMeasurable
     · filter_upwards [hfst, hsnd] with z h₁ h₂ using hC z.1 h₁ z.2 h₂
-  rw [setIntegral_Icc_mul_plusConvolveAt hF hR]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
-  rw [setIntegral_erblKernel_mul_sub_eq_eval q hu]
+  rw [integral_mul_plusConvolveAt hF hR, hμ]
+  refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
+  simp only [plusTranspose_erblKernel_eval q hu]
 
 /-- **Symmetry.** `erblPolynomial` is symmetric for the pairing
 `∫₀¹ p(u) q(u) u (1 - u) du` of `gegenbauerThreeHalvesUnitIntervalMeasure`; this is the symmetry
@@ -427,11 +429,11 @@ theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
     (φ := fun v => v * (1 - v) * p.eval v) (by fun_prop : Continuous _).integrableOn_Icc
     (integrable_erblKernel_mul_sub_erblKernel_mul_eval p)
   calc _ = ∫ u in Icc (0 : ℝ) 1,
-        q.eval u * plusConvolveAt erblKernel (fun v => v * (1 - v) * p.eval v) u := by
-        refine integral_congr_ae ?_
-        filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
-        rw [plusConvolveAt_erblKernel_mul_mul_one_sub _ (Ioo_subset_Icc_self hu),
-          setIntegral_erblKernel_mul_sub_eq_eval p hu]
+        q.eval u * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel
+          (fun v => v * (1 - v) * p.eval v) u := by
+        refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
+        simp only [plusConvolveAt_erblKernel_mul_mul_one_sub _ hu,
+          plusTranspose_erblKernel_eval p hu]
         ring
     _ = _ := h
     _ = _ := by simp_rw [mul_assoc]

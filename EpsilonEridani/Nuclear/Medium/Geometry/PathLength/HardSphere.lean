@@ -9,7 +9,6 @@ public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.Distribution
 public import Physlib.SpaceAndTime.Space.Module
 import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
-import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 
 /-!
@@ -184,11 +183,8 @@ private theorem integral_indicator_geometricPathLength_slice_symm {R : ℝ} (hR 
     simp [integral_pow]
     ring
   · -- The line misses the ball, and the half-chord `√(R² - ‖b‖²)` is `0`.
-    have hmiss (z : ℝ) : (Space.slice 2).symm (z, b) ∉ closedBall (0 : Space) R := by
-      rw [mem_closedBall_zero_iff, not_le]
-      exact hb.trans_le (Space.norm_left_le_norm_slice_symm 2 z b)
     have hrad : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith
-    simp [indicator_of_notMem (hmiss _), sqrt_eq_zero'.2 hrad]
+    simp [Space.slice_symm_notMem_closedBall 2 hb, sqrt_eq_zero'.2 hrad]
 
 /-- The integral over the ball of radius `R` of the `n`-th power of the path length along the
 third axis, `2ⁿ⁺² π Rⁿ⁺³ / ((n + 1)(n + 3))`: Fubini over the chords parallel to that axis. -/

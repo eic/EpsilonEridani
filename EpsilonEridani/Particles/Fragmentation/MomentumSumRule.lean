@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Fragmentation.Basic
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
 /-!
 # The momentum sum rule for fragmentation functions

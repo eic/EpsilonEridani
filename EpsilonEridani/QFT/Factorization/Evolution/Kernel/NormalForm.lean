@@ -11,10 +11,10 @@ public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.Mathematics.Topology.Algebra.Support
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Analysis.Distribution.Distribution
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import TauCeti.Logic.Function.DependsOn
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Distribution.Distribution
 
 /-!
 # Splitting kernels in distributional normal form
@@ -80,6 +80,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_of_mem`: on `(0, 1]` the convolution of a kernel with a density
   is the Mellin convolution with its regular part, plus `p` times the convolution with
   `[1 / (1 - z)]₊`, plus `d` times the density.
+* `KernelForm.convolve_pairing_congr_of_eqOn_Ico`: at `0 < x < 1` the convolution depends only on
+  the values of the density on `[x, 1)`.
 * `KernelForm.mellinDis_convolve_pairing`, `KernelForm.mellinDisConvergent_convolve_pairing`: the
   convolution theorem `M[P ⊗ f](N) = (M[r](N) + p ∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz + d) M[f](N)`
   at a complex index for the convolution `CoefficientFunctional.convolve P.pairing f` of a kernel
@@ -101,6 +103,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_dotProduct`: the convolution with a kernel in normal form is linear
   in the density where its integrals converge. At `x = 1` it is multiplication by a constant
   (`KernelForm.convolve_pairing_one`), and linear with no convergence.
+* `KernelForm.convolve_pairing_const_one`: for `0 < x < 1`,
+  `(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
 * `KernelForm.pairing_eq_integral_of_apply_one_eq_zero`: on a test function vanishing at `z = 1`
@@ -323,6 +327,38 @@ theorem convolve_pairing_of_mem (P : KernelForm) (f : ℝ → ℝ) {x : ℝ} (hx
     CoefficientFunctional.convolve_add, CoefficientFunctional.convolve_smul,
     CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hx.1,
     CoefficientFunctional.convolve_deltaAtOne _ _ hx.2]
+
+/-- **A kernel in normal form on a constant density.** At `0 < x < 1`,
+`(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`, with `r` the regular part, `p` the plus
+coefficient and `d` the delta coefficient. -/
+theorem convolve_pairing_const_one (P : KernelForm) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    CoefficientFunctional.convolve P.pairing (fun _ => 1) x =
+      (∫ z in x..1, P.regular z / z) + P.plusCoeff * (Real.log (1 - x) - Real.log x) +
+        P.deltaCoeff := by
+  rw [convolve_pairing_of_mem _ _ (Ioo_subset_Ioc_self hx),
+    Convolution.mellinConv_apply_of_mem _ _ (Ioo_subset_Ioc_self hx),
+    CoefficientFunctional.convolve_plusOneMinus_const_one hx]
+  simp only [mul_one, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hx.2.le]
+
+/-- **The convolution does not see the density at the endpoint.** At `0 < x < 1` the convolution of
+a kernel in normal form with a density depends only on the values of the density on `[x, 1)`: the
+delta part evaluates it at `x`, and the value at `1` enters the integrals only at the point
+`z = x`. -/
+theorem convolve_pairing_congr_of_eqOn_Ico (P : KernelForm) {f g : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioo (0 : ℝ) 1) (hfg : EqOn f g (Ico x 1)) :
+    CoefficientFunctional.convolve P.pairing f x =
+      CoefficientFunctional.convolve P.pairing g x := by
+  have h {z : ℝ} (hz1 : z ≤ 1) (hz : z ≠ x) :
+      Convolution.mellinTestFunction f x z = Convolution.mellinTestFunction g x z := by
+    rcases le_or_gt x z with hxz | hzx
+    · have hz0 : 0 < z := hx.1.trans_le hxz
+      rw [Convolution.mellinTestFunction_of_le f hxz, Convolution.mellinTestFunction_of_le g hxz,
+        hfg ⟨le_div_self hx.1.le hz0 hz1, (div_lt_one hz0).2 (hxz.lt_of_ne' hz)⟩]
+    · rw [Convolution.mellinTestFunction_of_lt f hzx, Convolution.mellinTestFunction_of_lt g hzx]
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def]
+  refine P.pairing_congr_ae_right ?_ (h le_rfl hx.2.ne')
+  filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae (Measure.ae_ne volume x)]
+    with z hz hzx using h hz.2 hzx
 
 /-- At `x = 1` the convolution with a kernel in normal form is multiplication by its value on the
 constant density one: on `(0, 1]` the test function of `f` at `x = 1` is supported at `z = 1`. -/
@@ -569,7 +605,7 @@ theorem pairing_eq_plusFunctional_add (P : KernelForm) {φ : ℝ → ℝ}
     simpa only [mul_assoc] using hφ₁.const_mul P.plusCoeff
   have hreg : IntervalIntegrable (fun z => P.regular z * (φ z - φ 1)) volume 0 1 :=
     (hrφ.sub (hr.mul_const (φ 1))).congr fun z _ => by ring
-  rw [plusFunctional_add_left hsing hreg, plusFunctional_const_mul_left,
+  rw [plusFunctional_add_left hsing hreg, plusFunctional_const_mul_left, smul_eq_mul,
     plusFunctional_eq_sub_of_intervalIntegrable hrφ hr, pairing_def, plusOneMinus_def]
   ring
 
@@ -580,8 +616,8 @@ theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → 
     (hrφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
     (hφ₁ : IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
     P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
-  simp only [pairing_def, plusOneMinus_def, plusFunctional_def, h1, sub_zero, mul_zero,
-    add_zero]
+  simp only [pairing_def, plusOneMinus_def, plusFunctional_def, smul_eq_mul, h1, sub_zero,
+    mul_zero, add_zero]
   rw [← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
   congr 1 with z

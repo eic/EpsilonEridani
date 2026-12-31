@@ -147,13 +147,13 @@ theorem erblKernel_mul_mul_one_sub_comm (hu : u ∈ Icc (0 : ℝ) 1) (hv : v ∈
   field_simp
 
 /-- The **leading-order ERBL operator** `(V φ)(u) = C_F ∫₀¹ [V₀(u, v) φ(v) - V₀(v, u) φ(u)] dv`,
-the convolution of `C_F [V₀]₊` with `φ`, normalised to `α_s / (2π)`. -/
+the convolution of `C_F [V₀]₊` with `φ` over the unit interval, normalised to `α_s / (2π)`. -/
 def erbl (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) : ℝ :=
-  c.cF * plusConvolveAt erblKernel φ u
+  c.cF * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel φ u
 
 /-- The ERBL operator is `C_F` times the plus-prescription convolution of `V₀`. -/
 theorem erbl_def (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
-    erbl c φ u = c.cF * plusConvolveAt erblKernel φ u :=
+    erbl c φ u = c.cF * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel φ u :=
   (rfl)
 
 /-- The ERBL operator as an integral over the unit interval. -/
@@ -183,16 +183,16 @@ theorem erblKernel_mul_sub_erblKernel_mul_eq (g : ℝ → ℝ) (hu : u ∈ Icc (
 /-- On the unit interval, the plus-prescription convolution of `V₀` with `v (1 - v) g(v)` is
 `u (1 - u)` times `∫₀¹ V₀(v, u) (g(v) - g(u)) dv`, by detailed balance. -/
 theorem plusConvolveAt_erblKernel_mul_mul_one_sub (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
-    plusConvolveAt erblKernel (fun v => v * (1 - v) * g v) u =
-      u * (1 - u) * ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (g v - g u) := by
-  rw [plusConvolveAt_def, setIntegral_congr_fun measurableSet_Icc fun v hv =>
+    plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel (fun v => v * (1 - v) * g v) u =
+      u * (1 - u) * plusTranspose (volume.restrict (Icc (0 : ℝ) 1)) erblKernel g u := by
+  rw [plusConvolveAt_def, plusTranspose_def, setIntegral_congr_fun measurableSet_Icc fun v hv =>
     erblKernel_mul_sub_erblKernel_mul_eq g hu hv, integral_const_mul]
 
 /-- On the unit interval, the ERBL operator applied to `v (1 - v) g(v)` is `C_F u (1 - u)` times
 `∫₀¹ V₀(v, u) (g(v) - g(u)) dv`, by detailed balance. -/
 theorem erbl_mul_mul_one_sub (c : ColorFactors) (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * g v) u =
-      c.cF * (u * (1 - u) * ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (g v - g u)) := by
+      c.cF * (u * (1 - u) * plusTranspose (volume.restrict (Icc 0 1)) erblKernel g u) := by
   rw [erbl_def, plusConvolveAt_erblKernel_mul_mul_one_sub g hu]
 
 /-! ### Reflection -/
@@ -433,7 +433,7 @@ theorem setIntegral_Icc_erbl_eq_zero (c : ColorFactors) {φ : ℝ → ℝ} {C r 
     (hφ : HolderOnWith C r φ (Icc 0 1)) (hr : 0 < r) :
     ∫ u in Icc (0 : ℝ) 1, erbl c φ u = 0 := by
   simp_rw [erbl]
-  rw [integral_const_mul, setIntegral_Icc_plusConvolveAt_eq_zero
+  rw [integral_const_mul, integral_plusConvolveAt_eq_zero
     (integrable_erblKernel_mul_sub_erblKernel_mul hφ hr), mul_zero]
 
 /-! ### Linearity -/

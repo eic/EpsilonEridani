@@ -171,6 +171,17 @@ theorem commute_diracMassShellNumerator_diracReflection {e p : Vector 3} (hep : 
   exact (commute_diracReflection_diracSlash hep).symm.add_left
     ((Commute.one_left _).smul_left _)
 
+/-- A reflection that fixes both momenta intertwines their mass-shell sandwiches whenever it
+intertwines the middle matrices. -/
+theorem semiconjBy_diracReflection_massShellSandwich {e p p' : Vector 3} {m : ℝ}
+    (hp : ⟪e, p⟫ₘ = 0) (hp' : ⟪e, p'⟫ₘ = 0) {B C : Matrix (Fin 4) (Fin 4) ℂ}
+    (h : SemiconjBy (diracReflection e) B C) :
+    SemiconjBy (diracReflection e)
+      (diracMassShellNumerator p' m * B * diracMassShellNumerator p m)
+      (diracMassShellNumerator p' m * C * diracMassShellNumerator p m) :=
+  (SemiconjBy.mul_right (commute_diracMassShellNumerator_diracReflection hp' m).symm h).mul_right
+    (commute_diracMassShellNumerator_diracReflection hp m).symm
+
 /-- The spin matrix of a reflection maps solutions of the Dirac equation at the momentum `p` to
 solutions at the reflected momentum. -/
 theorem diracSlash_reflection_mulVec_diracReflection_mulVec {e p : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)

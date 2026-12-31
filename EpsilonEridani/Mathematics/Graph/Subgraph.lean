@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Combinatorics.Graph.Subgraph
-public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Set.Card
 public import TauCeti.Order.NestedOrDisjoint
 public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 import Mathlib.Data.Set.Finite.Powerset
@@ -18,7 +18,10 @@ import Mathlib.Basic.Finite.Prod
 A subgraph of `G` is determined by its vertex and edge sets, because its incidences are those of
 `G`. Hence a graph with finitely many vertices and edges has finitely many subgraphs, and every
 family of its subgraphs is finite. This is what makes sums over families of subgraphs, such as
-the forests of a Feynman graph, finite sums.
+the forests of a Feynman graph, finite sums. A proper subgraph of a finite graph has fewer
+vertices and edges in total (`Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt`), which makes
+recursion over proper subgraphs of finite graphs, such as the R-operation of renormalisation,
+well founded.
 
 Two banana graphs on the same two vertices are never disjoint, and one lies inside the other only
 if its edge set does; so when neither edge set contains the other they overlap
@@ -48,6 +51,28 @@ theorem finite_Iic [Finite V(G)] [Finite E(G)] : (Iic G).Finite := by
     exact ⟨hH.vertexSet_mono, hH.edgeSet_mono⟩
   · intro H₁ hH₁ H₂ hH₂ h
     exact (Compatible.of_le_le hH₁ hH₂).ext (congrArg Prod.fst h) (congrArg Prod.snd h)
+
+/-- A subgraph of a graph with finitely many vertices has finitely many vertices. -/
+theorem finite_vertexSet_of_le [Finite V(G)] {H : Graph α β} (h : H ≤ G) : Finite V(H) :=
+  Finite.Set.subset V(G) h.vertexSet_mono
+
+/-- A subgraph of a graph with finitely many edges has finitely many edges. -/
+theorem finite_edgeSet_of_le [Finite E(G)] {H : Graph α β} (h : H ≤ G) : Finite E(H) :=
+  Finite.Set.subset E(G) h.edgeSet_mono
+
+/-- A proper subgraph of a finite graph has strictly fewer vertices and edges in total. -/
+theorem ncard_vertexSet_add_ncard_edgeSet_lt_of_lt [Finite V(G)] [Finite E(G)] {H : Graph α β}
+    (h : H < G) : V(H).ncard + E(H).ncard < V(G).ncard + E(G).ncard := by
+  have hV := ncard_le_ncard h.le.vertexSet_mono
+  have hE := ncard_le_ncard h.le.edgeSet_mono
+  rcases vertexSet_ssubset_or_edgeSet_ssubset_of_lt h with h | h <;>
+    have := ncard_lt_ncard h <;> omega
+
+/-- Compatible graphs that share an edge are not disjoint. -/
+theorem Compatible.not_disjoint_of_mem_edgeSet {H : Graph α β} {e : β} (h : G.Compatible H)
+    (heG : e ∈ E(G)) (heH : e ∈ E(H)) : ¬ Disjoint G H := by
+  obtain ⟨x, y, hl⟩ := exists_isLink_of_mem_edgeSet heG
+  exact not_disjoint_of_mem_mem hl.left_mem (hl.of_compatible h heH).left_mem
 
 /-- Two sets of parallel lines between the same two vertices, neither contained in the other,
 overlap: they share the two vertices, and each has a line the other lacks. -/

@@ -259,7 +259,7 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
 
 /-- **The generator on polynomials.** The reduced amplitude `p`, a polynomial, lies in the domain of
 the generator of the ERBL evolution, which maps it to `C_F erblPolynomial p`, the function
-`C_F ∫₀¹ V₀(v, u) (p(v) - p(u)) dv` of `u` (`setIntegral_erblKernel_mul_sub_eq_eval`). -/
+`C_F ∫₀¹ V₀(v, u) (p(v) - p(u)) dv` of `u` (`plusTranspose_erblKernel_eval`). -/
 theorem toLp_eval_mem_graph_generator_erblSemigroup (p : ℝ[X]) :
     ((p.continuousOn.memLp_gegenbauerThreeHalvesUnitIntervalMeasure 2).toLp (p.eval ·),
       ((c.cF • erblPolynomial p).continuousOn.memLp_gegenbauerThreeHalvesUnitIntervalMeasure

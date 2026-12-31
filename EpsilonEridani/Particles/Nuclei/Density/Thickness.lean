@@ -13,9 +13,8 @@ import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Constructions.BorelSpace.MetricExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
-import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The nuclear thickness function
@@ -71,6 +70,8 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
   `bddAbove_range_thickness`: `T_A` is bounded by its central value `T_A(0)`.
 * `Nucleus.DensityProfile.thickness_mul_le_massNumber`: for such a profile,
   `T_A(b) · π ‖b‖² ≤ A`, and `tendsto_thickness_cocompact`: `T_A(b) → 0` as `‖b‖ → ∞`.
+* `Nucleus.DensityProfile.woodsSaxon_thickness`: the central density times the line integral
+  of the unit Woods–Saxon profile.
 * `Nucleus.DensityProfile.hardSphere_thickness`: the closed form of the hard-sphere thickness,
   and `hardSphere_thickness_eq_zero_of_ge`: it vanishes for `R ≤ ‖b‖`.
 * `Nucleus.DensityProfile.hardSphere_thickness_zero`: the hard-sphere central thickness
@@ -79,6 +80,8 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
   radius scaling, the hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 
 ## References
+
+The Woods–Saxon line integrability estimate uses TauCeti's `TauCeti.integrable_exp_neg_mul_abs`.
 
 * EIC Yellow Report, `arXiv:2103.05419`, Vol. II, §7.3.3.
 * R. J. Glauber, *High-energy collision theory*, in Lectures in Theoretical Physics, vol. 1
@@ -94,6 +97,16 @@ namespace Particles
 namespace Nuclei
 
 open MeasureTheory Real Set Filter Topology
+
+/-- The Woods–Saxon profile with positive diffuseness is integrable along each coordinate line.
+Thus the line integral defining Woods–Saxon thickness is finite at every impact parameter. -/
+@[fun_prop]
+lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (ρ₀ R : ℝ) {a : ℝ}
+    (ha : 0 < a) (b : Space d) :
+    Integrable fun z : ℝ => woodsSaxonDensity ρ₀ R a ‖(Space.slice i).symm (z, b)‖ :=
+  integrable_woodsSaxonDensity_of_le ρ₀ R ha.le (by fun_prop)
+    (.of_forall fun z => Space.abs_right_le_norm_slice_symm i z b)
+    (TauCeti.integrable_exp_neg_mul_abs (inv_pos.mpr ha))
 
 namespace Nucleus.DensityProfile
 
@@ -218,6 +231,16 @@ theorem tendsto_thickness_cocompact : Tendsto ρ.thickness (cocompact (Space 2))
 
 end RadiallyDecreasing
 
+/-! ### The Woods–Saxon profile -/
+
+/-- For positive diffuseness, the Woods–Saxon thickness is the central density times the
+line integral of the unit profile at the given impact parameter. -/
+theorem woodsSaxon_thickness (R a : ℝ) (ha : 0 < a) (b : Space 2) :
+    (woodsSaxon nuc R a ha).thickness b = woodsSaxonCentralDensity nuc.massNumber R a *
+      ∫ z : ℝ, woodsSaxonDensity 1 R a ‖(Space.slice 2).symm (z, b)‖ := by
+  simp_rw [thickness_def, woodsSaxon_density_apply, woodsSaxonDensity_eq_mul
+    (woodsSaxonCentralDensity nuc.massNumber R a), integral_const_mul]
+
 /-! ### The hard sphere -/
 
 /-- The thickness function of the hard sphere of radius `R`:
@@ -227,26 +250,11 @@ theorem hardSphere_thickness (R : ℝ) (hR : 0 < R) (b : Space 2) :
     (hardSphere nuc R hR).thickness b =
       3 * nuc.massNumber / (2 * π * R ^ 3) * √(R ^ 2 - ‖b‖ ^ 2) := by
   simp only [thickness_def, hardSphere_density_apply]
-  rcases le_or_gt ‖b‖ R with hb | hb
-  · -- The line through `b` meets the ball `‖x‖ ≤ R` in the chord `|z| ≤ √(R² - ‖b‖²)`, on
-    -- which the profile takes its constant interior value `3A / (4π R³)`.
-    have hchord : (fun z : ℝ => hardSphereDensity nuc.massNumber R ‖(Space.slice 2).symm (z, b)‖) =
-        (Icc (-√(R ^ 2 - ‖b‖ ^ 2)) √(R ^ 2 - ‖b‖ ^ 2)).indicator
-          fun _ => 3 * nuc.massNumber / (4 * π * R ^ 3) := by
-      have h := Space.indicator_closedBall_slice_symm 2 hb
-        fun _ => 3 * nuc.massNumber / (4 * π * R ^ 3)
-      rwa [← hardSphereDensity_norm_eq_indicator] at h
-    have hs : -√(R ^ 2 - ‖b‖ ^ 2) ≤ √(R ^ 2 - ‖b‖ ^ 2) := by
-      linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
-    rw [hchord, integral_indicator_const _ measurableSet_Icc, volume_real_Icc_of_le hs,
-      smul_eq_mul]
-    field_simp
-    ring
-  · -- The line misses the ball, so the profile vanishes along all of it.
-    have hmiss (z : ℝ) : hardSphereDensity nuc.massNumber R ‖(Space.slice 2).symm (z, b)‖ = 0 :=
-      hardSphereDensity_of_gt (hb.trans_le (Space.norm_left_le_norm_slice_symm 2 z b))
-    have hneg : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith [norm_nonneg b]
-    simp [hmiss, sqrt_eq_zero'.2 hneg]
+  have h (z : ℝ) := congrFun (hardSphereDensity_norm_eq_indicator nuc.massNumber R)
+    ((Space.slice 2).symm (z, b))
+  simp_rw [h]
+  rw [Space.integral_indicator_closedBall_slice_symm 2 hR.le, smul_eq_mul]
+  ring
 
 /-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/
 theorem hardSphere_thickness_eq_zero_of_ge (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :

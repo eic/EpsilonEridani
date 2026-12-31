@@ -38,7 +38,11 @@ eigenvalue `M[K](N)`.
 * `DensitySpace.ext_mellinDisL`: an element is determined by its transforms on the line `Re N = σ`.
 * `MellinDisConvergent.toDensitySpace_eq_iff`: two densities have the same class exactly when they
   agree almost everywhere on `(0, 1]`.
-* `norm_mellinDisL_le`: the Mellin transform at `N`, `σ ≤ Re N`, has norm at most `1`.
+* `norm_mellinDisL_le`: the Mellin transform at `N`, `σ ≤ Re N`, has norm at most `1`;
+  `norm_mellinDisL_apply_le` is the bound `‖M[f](N)‖ ≤ ‖f‖`.
+* `momentMeasure_one`, `DensitySpace.norm_eq_integral_norm`: at `σ = 1` the measure is Lebesgue
+  measure on `(0, 1]` and the norm is the unweighted `L¹` norm.
+* `DensitySpace.integrableOn_coeFn`: for `σ ≤ 1` the elements are integrable on `(0, 1]`.
 * `mellinDisL_mellinConvL`: `M[K ⊗ f](N) = M[K](N) M[f](N)`.
 * `norm_mellinConvL_le`: the norm of `f ↦ K ⊗ f` is at most `∫₀¹ x ^ (σ - 1) |K x| dx`.
 * `DensitySpace.dense_hasCompactSupport_contDiff`: for `0 < σ` the smooth functions of compact
@@ -68,6 +72,10 @@ theorem momentMeasure_def (σ : ℝ) :
     momentMeasure σ =
       (volume.restrict (Ioc 0 1)).withDensity fun x => ENNReal.ofReal (x ^ (σ - 1)) :=
   (rfl)
+
+/-- At `σ = 1` the weight is one, and `momentMeasure 1` is Lebesgue measure on `(0, 1]`. -/
+theorem momentMeasure_one : momentMeasure 1 = volume.restrict (Ioc 0 1) := by
+  simp [momentMeasure_def]
 
 /-- A function is integrable against `x ^ (σ - 1) dx` on `(0, 1]` exactly when its Mellin transform
 converges at `σ`. -/
@@ -115,6 +123,22 @@ theorem DensitySpace.mellinDisConvergent (f : DensitySpace σ) (hN : σ ≤ N.re
 theorem DensitySpace.norm_eq (f : DensitySpace σ) :
     ‖f‖ = ∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |f x| := by
   simp only [L1.norm_eq_integral_norm, ← integral_momentMeasure, Real.norm_eq_abs]
+
+/-- For `σ ≤ 1` an element of `DensitySpace σ` is integrable on `(0, 1]`. -/
+theorem DensitySpace.integrableOn_coeFn (f : DensitySpace σ) (hσ : σ ≤ 1) :
+    IntegrableOn f (Ioc 0 1) :=
+  (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+    (mellinDisConvergent_one_iff_intervalIntegrable.1 (f.mellinDisConvergent (by simpa using hσ)))
+
+/-- For `σ ≤ 1` the extension by zero of an element of `DensitySpace σ` is integrable. -/
+theorem DensitySpace.integrable_indicator_coeFn (f : DensitySpace σ) (hσ : σ ≤ 1) :
+    Integrable ((Ioc 0 1).indicator f) :=
+  (f.integrableOn_coeFn hσ).integrable_indicator measurableSet_Ioc
+
+/-- The norm of `DensitySpace 1` is the unweighted `L¹` norm `∫₀¹ |f x| dx`. -/
+theorem DensitySpace.norm_eq_integral_norm (f : DensitySpace 1) :
+    ‖f‖ = ∫ x in Ioc (0 : ℝ) 1, ‖f x‖ := by
+  simp only [f.norm_eq, sub_self, Real.rpow_zero, one_mul, Real.norm_eq_abs]
 
 /-- The class in `DensitySpace σ` of a density whose Mellin transform converges at `σ`. -/
 def MellinDisConvergent.toDensitySpace (hf : MellinDisConvergent f σ) : DensitySpace σ :=
@@ -223,6 +247,11 @@ theorem mellinDisL_toDensitySpace (hN : σ ≤ N.re) (hf : MellinDisConvergent f
 /-- The functional `mellinDisL` has norm at most `1`. -/
 theorem norm_mellinDisL_le (hN : σ ≤ N.re) : ‖mellinDisL hN‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- The Mellin transform at `N`, `σ ≤ Re N`, is bounded by the norm of the density. -/
+theorem norm_mellinDisL_apply_le (hN : σ ≤ N.re) (f : DensitySpace σ) :
+    ‖mellinDisL hN f‖ ≤ ‖f‖ := by
+  simpa using (mellinDisL hN).le_of_opNorm_le (norm_mellinDisL_le hN) f
 
 /-- An element of `DensitySpace σ` is determined by its Mellin transform on the line
 `Re N = σ`. -/

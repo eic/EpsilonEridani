@@ -5,8 +5,11 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Group.Int.Defs
+public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.MeasureTheory.MeasurableSpace.Defs
 
 /-!
 # Parton species and their charge conjugation
@@ -32,6 +35,10 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `EpsilonEridani.Particles.Parton.Species.conj`: charge conjugation of species.
 * `EpsilonEridani.Particles.Parton.Species.map`: the species map induced by a map of flavours.
 * `EpsilonEridani.Particles.Parton.Species.flavorPair`: the quark and the antiquark of a flavour.
+* `EpsilonEridani.Particles.Parton.Species.netFlavor`: the signed count of the quarks of each
+  flavour, `1` for a quark, `-1` for an antiquark and `0` for the gluon.
+* `EpsilonEridani.Particles.Parton.Species.IsCollinearSplitting`: the splittings `q → q g`,
+  `qbar → qbar g`, `g → g g` and `g → q qbar` of one species into two.
 
 ## Main statements
 
@@ -46,6 +53,9 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.flavorPair_inter_of_quark_mem`, `Species.flavorPair_sdiff_of_quark_mem` and their
   antiquark analogues: the species of a flavour inside and outside a set containing exactly one of
   them.
+* `Species.netFlavor_eq_zero_iff`: the gluon is the only species without net flavour.
+* `Species.isCollinearSplitting_iff`: the collinear splittings are exactly the splittings of one
+  species into two that conserve the net flavour.
 
 ## References
 
@@ -74,6 +84,9 @@ inductive Species (Flavor : Type) where
 namespace Species
 
 variable {Flavor : Type}
+
+/-- The quark, antiquark and gluon labels carry the discrete σ-algebra. -/
+instance : MeasurableSpace (Species Flavor) := ⊤
 
 /-- The species over `Flavor` are equivalent to `(Flavor ⊕ Flavor) ⊕ Unit`: the quark of flavour
 `i` goes to `.inl (.inl i)`, the antiquark of flavour `i` to `.inl (.inr i)`, and the gluon to
@@ -292,6 +305,112 @@ theorem sum_flavorPair [DecidableEq Flavor] {M : Type*} [AddCommMonoid M]
     (f : Species Flavor → M) (i : Flavor) :
     ∑ s ∈ flavorPair i, f s = f (quark i) + f (antiquark i) :=
   Finset.sum_pair (by simp)
+
+/-! ### Net flavour -/
+
+section NetFlavor
+
+variable [DecidableEq Flavor]
+
+/-- The net flavour of a parton species, the number of quarks minus the number of antiquarks of
+each flavour: `1` in flavour `i` for the quark of flavour `i`, `-1` for its antiquark, and `0` for
+the gluon. -/
+def netFlavor : Species Flavor → Flavor → ℤ
+  | quark i => Pi.single i 1
+  | antiquark i => -Pi.single i 1
+  | gluon => 0
+
+@[simp]
+theorem netFlavor_quark (i : Flavor) : (quark i).netFlavor = Pi.single i 1 := (rfl)
+
+@[simp]
+theorem netFlavor_antiquark (i : Flavor) : (antiquark i).netFlavor = -Pi.single i 1 := (rfl)
+
+@[simp]
+theorem netFlavor_gluon : (gluon : Species Flavor).netFlavor = 0 := (rfl)
+
+/-- Charge conjugation reverses the net flavour. -/
+@[simp]
+theorem netFlavor_conj (s : Species Flavor) : s.conj.netFlavor = -s.netFlavor := by
+  cases s <;> simp
+
+/-- The gluon is the only parton species without net flavour. -/
+@[simp]
+theorem netFlavor_eq_zero_iff {s : Species Flavor} : s.netFlavor = 0 ↔ s = gluon := by
+  cases s <;> simp
+
+/-- An injective relabelling of the flavours carries the net flavour along: the relabelled species
+has in flavour `σ i` the net flavour of the original one in flavour `i`. -/
+@[simp]
+theorem netFlavor_map_apply [DecidableEq Flavor'] {σ : Flavor → Flavor'}
+    (hσ : Function.Injective σ) (s : Species Flavor) (i : Flavor) :
+    (s.map σ).netFlavor (σ i) = s.netFlavor i := by
+  cases s <;> simp [Pi.single_apply, hσ.eq_iff]
+
+end NetFlavor
+
+/-! ### Collinear splittings -/
+
+/-- `IsCollinearSplitting a b c` holds if a parton of species `a` splits into partons of species
+`b` and `c` at a vertex of quantum chromodynamics. -/
+inductive IsCollinearSplitting : Species Flavor → Species Flavor → Species Flavor → Prop
+  /-- A quark emits a gluon. -/
+  | quark (i : Flavor) : IsCollinearSplitting (.quark i) (.quark i) .gluon
+  /-- An antiquark emits a gluon. -/
+  | antiquark (i : Flavor) : IsCollinearSplitting (.antiquark i) (.antiquark i) .gluon
+  /-- A gluon splits into two gluons. -/
+  | gluon : IsCollinearSplitting .gluon .gluon .gluon
+  /-- A gluon splits into a quark and an antiquark of the same flavour. -/
+  | quarkPair (i : Flavor) : IsCollinearSplitting .gluon (.quark i) (.antiquark i)
+  /-- The two products may be listed in either order. -/
+  | swap {a b c : Species Flavor} : IsCollinearSplitting a b c → IsCollinearSplitting a c b
+
+/-- A relabelling of the flavours, injective or not, carries collinear splittings to collinear
+splittings. -/
+theorem IsCollinearSplitting.map {a b c : Species Flavor} (h : IsCollinearSplitting a b c)
+    (σ : Flavor → Flavor') : IsCollinearSplitting (a.map σ) (b.map σ) (c.map σ) := by
+  induction h with
+  | quark i => exact .quark (σ i)
+  | antiquark i => exact .antiquark (σ i)
+  | gluon => exact .gluon
+  | quarkPair i => exact .quarkPair (σ i)
+  | swap _ ih => exact ih.swap
+
+/-- The charge conjugate of a collinear splitting is a collinear splitting. -/
+theorem IsCollinearSplitting.conj {a b c : Species Flavor} (h : IsCollinearSplitting a b c) :
+    IsCollinearSplitting a.conj b.conj c.conj := by
+  induction h with
+  | quark i => exact .antiquark i
+  | antiquark i => exact .quark i
+  | gluon => exact .gluon
+  | quarkPair i => exact (IsCollinearSplitting.quarkPair i).swap
+  | swap _ ih => exact ih.swap
+
+/-- Charge conjugation preserves and reflects the collinear splittings. -/
+@[simp]
+theorem isCollinearSplitting_conj_iff {a b c : Species Flavor} :
+    IsCollinearSplitting a.conj b.conj c.conj ↔ IsCollinearSplitting a b c :=
+  ⟨fun h => by simpa using h.conj, IsCollinearSplitting.conj⟩
+
+/-- A collinear splitting conserves the net flavour. -/
+theorem IsCollinearSplitting.netFlavor_add [DecidableEq Flavor] {a b c : Species Flavor}
+    (h : IsCollinearSplitting a b c) : b.netFlavor + c.netFlavor = a.netFlavor := by
+  induction h with
+  | swap _ ih => rw [add_comm, ih]
+  | _ => simp
+
+/-- The splittings of quantum chromodynamics are exactly the splittings of one parton species into
+two that conserve the net flavour. -/
+theorem isCollinearSplitting_iff [DecidableEq Flavor] {a b c : Species Flavor} :
+    IsCollinearSplitting a b c ↔ b.netFlavor + c.netFlavor = a.netFlavor := by
+  refine ⟨IsCollinearSplitting.netFlavor_add, fun h => ?_⟩
+  have key (l : Flavor) := congrFun h l
+  rcases a with i | i | _ <;> rcases b with j | j | _ <;> rcases c with k | k | _ <;>
+    simp only [netFlavor_quark, netFlavor_antiquark, netFlavor_gluon,
+      Pi.add_apply, Pi.neg_apply, Pi.zero_apply, Pi.single_apply] at key <;>
+    (try have hi := key i) <;> (try have hj := key j) <;> (try have hk := key k) <;>
+    grind [IsCollinearSplitting.quark, IsCollinearSplitting.antiquark, IsCollinearSplitting.gluon,
+      IsCollinearSplitting.quarkPair, IsCollinearSplitting.swap]
 
 end Species
 

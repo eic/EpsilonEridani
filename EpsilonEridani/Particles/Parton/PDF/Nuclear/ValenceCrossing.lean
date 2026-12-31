@@ -139,9 +139,10 @@ theorem integral_mul_modificationRatio_sub_one
       cA - cN - ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x := by
   have h := NuclearPdf.integral_mul_modificationRatio_sub_one (w := fun _ => 1)
     (by simpa only [one_mul] using intervalIntegrable_zero_one hf)
-    (by simpa only [one_mul] using hNi) fun x hx h0 => by
+    (by simpa only [one_mul] using hNi)
+    (ae_restrict_of_forall_mem measurableSet_uIoc fun x hx h0 => by
       simpa only [valencePdf_perNucleon_apply, one_mul] using
-        hsupp x (by rwa [uIoc_of_le zero_le_one] at hx) h0
+        hsupp x (by rwa [uIoc_of_le zero_le_one] at hx) h0)
   simp only [one_mul, valencePdf_perNucleon_apply] at h
   rw [h, integral_zero_one hf, integral_eq hN]
   ring

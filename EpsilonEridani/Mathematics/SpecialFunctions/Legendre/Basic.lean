@@ -12,6 +12,8 @@ public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.Topology.Algebra.Polynomial
+public import Mathlib.Topology.ContinuousMap.Polynomial
+import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -38,6 +40,8 @@ unique.
   `Pₙ₊₂` and in Bonnet's form;
 * `natDegree_legendre`, `leadingCoeff_legendre`: `Pₙ` has degree `n` and leading coefficient
   `(2n choose n) / 2ⁿ`;
+* `span_range_legendre`, `dense_span_range_legendre`: the Legendre polynomials span
+  the real polynomial ring, and their restrictions have dense span in `C([-1,1], ℝ)`;
 * `legendre_comp_neg_X`: the parity relation `Pₙ (-X) = (-1)ⁿ Pₙ`;
 * `legendre_eval_one`, `legendre_eval_neg_one`: `Pₙ (1) = 1` and `Pₙ (-1) = (-1)ⁿ`;
 * `shiftedLegendre_map_eq_legendre_comp`, `legendre_comp_two_mul_X_sub_one`: Mathlib's shifted
@@ -262,6 +266,29 @@ noncomputable def legendreSequence : Sequence ℝ :=
 @[simp]
 theorem legendreSequence_apply (n : ℕ) : legendreSequence n = legendre n :=
   (rfl)
+
+/-- The Legendre polynomials span the real polynomial ring. -/
+theorem span_range_legendre : Submodule.span ℝ (Set.range legendre) = ⊤ :=
+  legendreSequence.span fun n ↦ isUnit_iff_ne_zero.mpr
+    (leadingCoeff_ne_zero.mpr (legendre_ne_zero n))
+
+open Set in
+/-- The Legendre polynomials restricted to `[-1, 1]` have dense span in `C([-1,1], ℝ)`. -/
+theorem dense_span_range_legendre :
+    Dense (Submodule.span ℝ (Set.range fun n ↦ (legendre n).toContinuousMapOn (Icc (-1 : ℝ) 1)) :
+      Set C(Icc (-1 : ℝ) 1, ℝ)) := by
+  let J := Icc (-1 : ℝ) 1
+  let A := (_root_.Polynomial.toContinuousMapOnAlgHom J).toLinearMap
+  have hspan : Submodule.span ℝ (Set.range (A ∘ legendre)) = LinearMap.range A := by
+    rw [Set.range_comp, ← Submodule.map_span, span_range_legendre, Submodule.map_top]
+  have hrange : (LinearMap.range A : Set C(J, ℝ)) = polynomialFunctions J :=
+    (polynomialFunctions_coe J).symm
+  have hdense : Dense (Submodule.span ℝ (Set.range (A ∘ legendre)) : Set C(J, ℝ)) := by
+    rw [hspan, hrange, dense_iff_closure_eq, ← Subalgebra.topologicalClosure_coe,
+      polynomialFunctions_closure_eq_top]
+    rfl
+  simpa only [A, Function.comp_def, AlgHom.toLinearMap_apply,
+    _root_.Polynomial.toContinuousMapOnAlgHom_apply] using hdense
 
 /-- The leading coefficient of `Pₙ` is `(2n choose n) / 2ⁿ`. -/
 @[simp] theorem leadingCoeff_legendre (n : ℕ) :

@@ -129,6 +129,22 @@ theorem momentF_sub {F G : ℝ → ℝ → ℝ} {w : ℝ → ℝ} {Q2 : ℝ}
   simp only [momentF_def, mul_sub]
   exact intervalIntegral.integral_sub hF hG
 
+private theorem pow_mul_f2LO {ι : Type} [Fintype ι] (e : ι → ℝ) (q : Pdf ι)
+    (n : ℕ) (x Q2 : ℝ) :
+    x ^ n * f2LO e q x Q2 = ∑ i, e i ^ 2 * (x ^ (n + 1) * q i x Q2) := by
+  simp only [f2LO_def, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- The `xⁿ`-weighted leading-order `F₂` integrand is interval integrable on `[0, 1]` when the
+`x^(n+1)`-weighted density integrands are. -/
+theorem intervalIntegrable_pow_mul_f2LO {ι : Type} [Fintype ι] {q : Pdf ι} {n : ℕ} {Q2 : ℝ}
+    (h : ∀ i, IntervalIntegrable (fun x => x ^ (n + 1) * q i x Q2) MeasureTheory.volume 0 1)
+    (e : ι → ℝ) :
+    IntervalIntegrable (fun x => x ^ n * f2LO e q x Q2) MeasureTheory.volume 0 1 := by
+  refine (IntervalIntegrable.sum (s := Finset.univ) fun i _ => (h i).const_mul (e i ^ 2)).congr ?_
+  intro x _
+  simpa only [Finset.sum_apply] using (pow_mul_f2LO e q n x Q2).symm
+
 /-- **The moments of `F₂` are the Mellin moments of the densities.** For the quark charges `e`
 and a density `q` whose `(n + 1)`-th moment integrands are integrable on the unit interval (every
 regular density, by `PDF.Regularity.momentIntegrable`), the `xⁿ`-weighted moment of the
@@ -139,9 +155,7 @@ theorem momentF_f2LO_pow {ι : Type} [Fintype ι] {q : Pdf ι} {n : ℕ} {Q2 : �
     momentF (f2LO e q) (fun x => x ^ n) Q2 = ∑ i, e i ^ 2 * mellinMoment q (n + 1) i Q2 := by
   simp only [momentF_def, mellinMoment_eq_intervalIntegral, ← intervalIntegral.integral_const_mul]
   rw [← intervalIntegral.integral_finsetSum fun i _ => (h i).const_mul _]
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  simp only [f2LO_def, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  exact intervalIntegral.integral_congr fun x _ => pow_mul_f2LO e q n x Q2
 
 /-- `momentF_f2LO_pow` for a regular density, whose moment integrands are all integrable. -/
 theorem momentF_f2LO_pow_of_regularity {ι : Type} [Fintype ι] {q : Pdf ι} (h : Regularity q)

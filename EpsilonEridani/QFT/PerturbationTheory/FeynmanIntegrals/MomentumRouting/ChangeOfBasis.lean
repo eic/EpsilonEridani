@@ -157,7 +157,7 @@ theorem det_loopMomentumChange_eq_one_or_eq_neg_one [CommRing R] [Module R M] [M
       LinearMap.pi fun i => ∑ j, A.map (Int.castRingHom R) i j • LinearMap.proj j := by
     rw [toLinearMap_loopMomentumChange]
     ext m j i
-    simp [A, f, LinearEquiv.funCongrLeft_apply, Int.cast_smul_eq_zsmul]
+    simp [A, f, LinearEquiv.funCongrLeft_apply, ← Int.cast_smul_eq_zsmul R]
   have hrange : E(G) \ Set.range (Subtype.val ∘ f) = T' := by
     have : Set.range (Subtype.val ∘ f) = E(G) \ T' := by
       ext e

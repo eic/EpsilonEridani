@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.MeasureTheory.SetIntegralProd
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 
@@ -51,6 +52,11 @@ bound `y (1 + x M² / S) ≤ 1`; nothing in this file uses that refinement.
   elastic line, and it lies on the boundary of the domain.
 * `kinematicDomain_nonempty_iff` and `interior_kinematicDomain_nonempty_iff`: the domain, and
   equally its interior, is nonempty exactly when `S > 0`.
+* `div_mem_Ioc_of_mem_kinematicDomain`: on the domain `y = Q² / (x S)` satisfies `0 < y ≤ 1`.
+* `mk_preimage_kinematicDomain_of_mem` and `mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc`:
+  at fixed `x ∈ (0, 1]` the domain is the interval `0 < Q² ≤ x S`, and for other `x` it is empty.
+* `setLIntegral_kinematicDomain`: an integral over the domain is an iterated integral over
+  `x ∈ (0, 1]` and `Q² ∈ (0, x S]`.
 
 ## References
 
@@ -70,7 +76,8 @@ namespace Scattering
 namespace DIS
 namespace Kinematics
 
-open Set
+open MeasureTheory Set
+open scoped ENNReal
 
 /-- The kinematic domain of inclusive deep-inelastic scattering in the variables `z = (x, Q²)` at
 a fixed lepton-target invariant `S = 2 P·k`: `0 < x ≤ 1`, `0 < Q²` and `Q² ≤ x S`, the last being
@@ -80,6 +87,33 @@ def kinematicDomain (S : ℝ) : Set (ℝ × ℝ) :=
 
 @[simp] lemma mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} :
     z ∈ kinematicDomain S ↔ 0 < z.1 ∧ z.1 ≤ 1 ∧ 0 < z.2 ∧ z.2 ≤ z.1 * S := (Iff.rfl)
+
+/-- The kinematic domain is a measurable set of the `(x, Q²)` plane. -/
+@[measurability]
+lemma measurableSet_kinematicDomain (S : ℝ) : MeasurableSet (kinematicDomain S) := by
+  unfold kinematicDomain
+  measurability
+
+/-- The slice of the kinematic domain at fixed `x ∈ (0, 1]` is the interval `(0, x S]` of `Q²`. -/
+theorem mk_preimage_kinematicDomain_of_mem {S x : ℝ} (hx : x ∈ Ioc 0 1) :
+    Prod.mk x ⁻¹' kinematicDomain S = Ioc 0 (x * S) := by
+  ext t
+  simp [hx.1, hx.2]
+
+/-- The slice of the kinematic domain at fixed `x` is empty for `x` outside `(0, 1]`. -/
+theorem mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc {S x : ℝ} (hx : x ∉ Ioc 0 1) :
+    Prod.mk x ⁻¹' kinematicDomain S = ∅ :=
+  eq_empty_of_forall_notMem fun _ ht => hx ⟨ht.1, ht.2.1⟩
+
+/-- An integral over the kinematic domain is an iterated integral over `x ∈ (0, 1]` and
+`Q² ∈ (0, x S]`. -/
+theorem setLIntegral_kinematicDomain {S : ℝ} {g : ℝ × ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g (volume.restrict (kinematicDomain S))) :
+    ∫⁻ z in kinematicDomain S, g z =
+      ∫⁻ x in Ioc (0 : ℝ) 1, ∫⁻ t in Ioc 0 (x * S), g (x, t) :=
+  setLIntegral_prod_eq_setLIntegral_setLIntegral (measurableSet_kinematicDomain S)
+    measurableSet_Ioc (fun _ => mk_preimage_kinematicDomain_of_mem)
+    (fun _ => mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc) hg
 
 /-- The elastic line `x = 1`, `0 < Q² ≤ S`, the edge of the kinematic domain on which elastic
 scattering `W² = M²` takes place. -/
@@ -97,6 +131,22 @@ theorem kinematicDomain_nonempty_iff {S : ℝ} : (kinematicDomain S).Nonempty �
     exact pos_of_mul_pos_right (hQ.trans_le hy) hx.le
   · intro hS
     exact ⟨(1, S), by simp [mem_kinematicDomain, hS]⟩
+
+/-- If some `(x, Q²)` lies in the kinematic domain, then `S = 2 P·k` is positive. -/
+theorem pos_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) : 0 < S :=
+  kinematicDomain_nonempty_iff.1 ⟨z, hz⟩
+
+/-- On the kinematic domain `x S`, the upper end of the range of `Q²`, is positive. -/
+theorem mul_pos_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) :
+    0 < z.1 * S :=
+  mul_pos hz.1 (pos_of_mem_kinematicDomain hz)
+
+/-- On the kinematic domain the inelasticity `y = Q² / (x S)` satisfies `0 < y ≤ 1`. -/
+theorem div_mem_Ioc_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) :
+    z.2 / (z.1 * S) ∈ Ioc (0 : ℝ) 1 := by
+  obtain ⟨-, -, hQ, hle⟩ := mem_kinematicDomain.1 hz
+  have h := mul_pos_of_mem_kinematicDomain hz
+  exact ⟨div_pos hQ h, (div_le_one h).2 hle⟩
 
 /-- The interior of the kinematic domain is cut out by the strict inequalities
 `0 < x < 1`, `0 < Q² < x S`. -/

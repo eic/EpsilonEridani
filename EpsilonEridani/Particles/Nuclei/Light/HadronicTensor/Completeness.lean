@@ -39,17 +39,22 @@ description by `α`, `β`, `γ`, `δ` still holds.
 
 ## Main results
 
-* `domRestrict_fromB1B2B3B4_inj`: the family determines the four structure functions.
+* `tensorNumeratorsEquiv`: the coefficients of the four numerators, the structures without their
+  powers of `p·q`, numerical factors and signs, are linear coordinates on these families.
+* `finrank_tensorPolarizedFamilies`: these families form a space of dimension four.
+* `tensorStructureFunctionsEquiv`: the structure functions `b₁`, `b₂`, `b₃`, `b₄` are linear
+  coordinates on these families.
 * `existsUnique_eq_domRestrict_fromB1B2B3B4`: every covariant, conserved, symmetric family has
   unique structure functions `b₁`, `b₂`, `b₃`, `b₄`.
-* `structureFunctionsEquiv`: the structure functions are linear coordinates on these families.
-* `finrank_tensorPolarizedFamilies`: these families form a space of dimension four.
-* `Witness.finrank_tensorPolarizedFamilies_kFour`: the hypotheses hold on explicit kinematics in
-  four-dimensional Minkowski space.
+* `domRestrict_fromB1B2B3B4_inj`: the family determines the four structure functions.
+* `Witness.finrank_tensorPolarizedFamilies_kFour`: the hypotheses of the dimension count hold on
+  explicit kinematics in four-dimensional Minkowski space.
 
-The hypotheses are `q² ≠ 0`, `p·q ≠ 0`, `p² ≠ 0`, `p_T² ≠ 0` and a `SpectatorPlane`, which is where
-four dimensions enter. The norms of the two spectator directions may have either sign, so the
-result does not depend on the signature of the metric.
+The hypotheses are that `V` has dimension four, that `g` is symmetric and nondegenerate, and
+`q² ≠ 0`, `p² ≠ 0`, `p_T² ≠ 0`. The norms of the two spectator directions may have either sign, so
+the result does not depend on the signature of the metric. The structure functions are normalized
+with powers of `p·q`, so statements about them need `p·q ≠ 0` in addition; the dimension count does
+not.
 
 ## References
 
@@ -530,24 +535,19 @@ end Covariance
 
 /-! ### Frames from spectator planes -/
 
-variable (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0)
-
 /-- A spectator plane gives an adapted frame, whose second vector is the part of `q` orthogonal to
 `p`. -/
 private lemma adaptedFrame (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
     (hM : g K.p K.p ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
     AdaptedFrame g K (g.orthogonalProjectionCompl K.p K.q) hP.e₁ hP.e₂ := by
-  have hp₁ : g K.p hP.e₁ = 0 := by
-    rw [hSymm.eq, apply_p_eq_zero_of_spectator g K hSymm hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁]
-  have hp₂ : g K.p hP.e₂ = 0 := by
-    rw [hSymm.eq, apply_p_eq_zero_of_spectator g K hSymm hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂]
   refine
-    { symm := hSymm, p₁ := hp₁, p₂ := hp₂, e₁₂ := hP.e₁_orthogonal_e₂, pp := hM
+    { symm := hSymm, p₁ := hP.p_orthogonal_e₁, p₂ := hP.p_orthogonal_e₂
+      z₁ := hP.orthogonalProjectionCompl_orthogonal_e₁
+      z₂ := hP.orthogonalProjectionCompl_orthogonal_e₂
+      e₁₂ := hP.e₁_orthogonal_e₂, pp := hM
       n₁ := hP.e₁_self_ne_zero, n₂ := hP.e₂_self_ne_zero
-      finrank := hP.finrank_eq_four hQ2 hTT, pz := ?_, z₁ := ?_, z₂ := ?_, zz := ?_ }
+      finrank := hP.finrank_eq_four hQ2 hTT, pz := ?_, zz := ?_ }
   · rw [hSymm.eq, g.apply_orthogonalProjectionCompl_eq_zero hM]
-  · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₁, hp₁]
-  · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₂, hp₂]
   · have h := q_sq_mul_pTransverse_self g K hSymm hQ2
     rw [g.orthogonalProjectionCompl_pairing, hSymm.eq K.q K.p]
     intro h0
@@ -593,167 +593,197 @@ private lemma AdaptedFrame.apply_tracelessProduct_self {e₁ e₂ : V}
 
 /-! ### The coefficients of the four structures -/
 
-/-- Every choice of coefficients of `r`, `s`, `t`, `u` comes from structure functions. -/
-private lemma exists_coefficients (cR cS cT cU : ℝ) : ∃ b₁ b₂ b₃ b₄ : ℝ, -b₁ = cR ∧
-    b₂ / 6 + b₃ / 2 + b₄ / 2 = cS ∧ b₂ / 6 - b₄ / 2 = cT ∧ b₂ / 6 - b₃ / 2 = cU :=
-  ⟨-cR, 2 * (cS + cT + cU), 2 / 3 * (cS + cT + cU) - 2 * cU, 2 / 3 * (cS + cT + cU) - 2 * cT,
-    by ring, by ring, by ring, by ring⟩
-
-/-- The coefficients in the components of `fromB1B2B3B4`, with `τ = p_T²`, `ν = p·q` and `κ = q²`,
-take any four values. -/
-private lemma exists_components_eq (α β γ δ : ℝ) {τ ν κ : ℝ} (hτ : τ ≠ 0) (hν : ν ≠ 0)
-    (hκ : κ ≠ 0) : ∃ b₁ b₂ b₃ b₄ : ℝ,
-      -b₁ * τ / ν ^ 2 + (b₂ / 6 + b₃ / 2 + b₄ / 2) * (2 * τ ^ 2 / ν ^ 3)
-        - (b₂ / 6 - b₄ / 2) * (2 * τ / (ν * κ)) + (b₂ / 6 - b₃ / 2) * (2 * ν / κ ^ 2) = α ∧
-      (b₂ / 6 - b₄ / 2) * (τ / ν ^ 2) - (b₂ / 6 - b₃ / 2) * (2 / κ) = β ∧
-      -b₁ / ν ^ 2 = γ ∧ (b₂ / 6 - b₃ / 2) * (2 / ν) = δ := by
-  let cU := δ * ν / 2
-  let cT := (β + 2 * cU / κ) * (ν ^ 2 / τ)
-  let cR := γ * ν ^ 2
-  let cS := (α - cR * τ / ν ^ 2 + cT * (2 * τ / (ν * κ)) - cU * (2 * ν / κ ^ 2))
-    * (ν ^ 3 / (2 * τ ^ 2))
-  obtain ⟨b₁, b₂, b₃, b₄, hR, hS, hT, hU⟩ := exists_coefficients cR cS cT cU
-  refine ⟨b₁, b₂, b₃, b₄, ?_, ?_, ?_, ?_⟩
-  · rw [hR, hS, hT, hU]
-    simp only [cS]
-    field_simp
+/-- The coefficients in the components of `fromTensorNumerators`, with `τ = p_T²` and
+`ρ = p·q / q²`, take any four values. -/
+private lemma exists_components_eq (α β γ δ ρ : ℝ) {τ : ℝ} (hτ : τ ≠ 0) :
+    ∃ x₁ x₂ x₃ x₄ : ℝ, -x₁ * τ + x₂ * τ ^ 2 - 2 * x₃ * τ * ρ + x₄ * ρ ^ 2 = α ∧
+      x₃ * τ - x₄ * ρ = β ∧ -x₁ = γ ∧ x₄ = δ := by
+  refine ⟨-γ, (α - γ * τ + 2 * (β + δ * ρ) * ρ - δ * ρ ^ 2) / τ ^ 2, (β + δ * ρ) / τ, δ,
+    ?_, ?_, neg_neg γ, rfl⟩ <;>
+  · field_simp
     ring
-  · rw [hT, hU]
-    simp only [cT]
-    field_simp
-    ring
-  · rw [hR]
-    simp only [cR]
-    field_simp
-  · rw [hU]
-    simp only [cU]
-    field_simp
 
-/-- The coefficients of `s`, `t`, `u` determine `b₂`, `b₃`, `b₄`. -/
-private lemma eq_of_coefficients_eq {b₂ b₃ b₄ b₂' b₃' b₄' : ℝ}
-    (hS : b₂ / 6 + b₃ / 2 + b₄ / 2 = b₂' / 6 + b₃' / 2 + b₄' / 2)
-    (hT : b₂ / 6 - b₄ / 2 = b₂' / 6 - b₄' / 2) (hU : b₂ / 6 - b₃ / 2 = b₂' / 6 - b₃' / 2) :
-    b₂ = b₂' ∧ b₃ = b₃' ∧ b₄ = b₄' := by
-  refine ⟨?_, ?_, ?_⟩ <;> linarith
+/-- The normalization of Hoodbhoy, Jaffe and Manohar as a change of coordinates, with `ν = p·q`: the
+coefficients of the four numerators in terms of `b₁`, `b₂`, `b₃`, `b₄`. -/
+private def coefficientsEquiv {ν : ℝ} (hν : ν ≠ 0) :
+    (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] ℝ × ℝ × ℝ × ℝ where
+  toFun b := (b.1 / ν ^ 2, (b.2.1 / 6 + b.2.2.1 / 2 + b.2.2.2 / 2) * (2 / ν ^ 3),
+    (b.2.1 / 6 - b.2.2.2 / 2) / ν ^ 2, (b.2.1 / 6 - b.2.2.1 / 2) * (2 / ν))
+  invFun x := (x.1 * ν ^ 2, x.2.1 * ν ^ 3 + 2 * x.2.2.1 * ν ^ 2 + x.2.2.2 * ν,
+    (x.2.1 * ν ^ 3 + 2 * x.2.2.1 * ν ^ 2 - 2 * x.2.2.2 * ν) / 3,
+    (x.2.1 * ν ^ 3 - 4 * x.2.2.1 * ν ^ 2 + x.2.2.2 * ν) / 3)
+  map_add' b b' := by
+    ext <;> simp <;> ring
+  map_smul' c b := by
+    ext <;> simp <;> ring
+  left_inv b := by
+    ext <;> simp <;> field_simp <;> ring
+  right_inv x := by
+    ext <;> simp <;> field_simp <;> ring
 
-/-! ### Existence and uniqueness of the structure functions -/
+private lemma coefficientsEquiv_apply {ν : ℝ} (hν : ν ≠ 0) (b : ℝ × ℝ × ℝ × ℝ) :
+    coefficientsEquiv hν b =
+      (b.1 / ν ^ 2, (b.2.1 / 6 + b.2.2.1 / 2 + b.2.2.2 / 2) * (2 / ν ^ 3),
+        (b.2.1 / 6 - b.2.2.2 / 2) / ν ^ 2, (b.2.1 / 6 - b.2.2.1 / 2) * (2 / ν)) := (rfl)
+
+/-! ### Existence and uniqueness of the coefficients -/
 
 section main
 
-variable (hM : g K.p K.p ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
-  (hP : SpectatorPlane g K)
-include hSymm hQ2 hpq hM hTT hP
+variable (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hM : g K.p K.p ≠ 0)
+  (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hP : SpectatorPlane g K)
+include hSymm hQ2 hM hTT hP
 
-/-- Every covariant, conserved and symmetric family has structure functions. -/
-private lemma exists_eq_fromB1B2B3B4
+/-- Every covariant, conserved and symmetric family is a combination of the four numerators. -/
+private lemma exists_eq_fromTensorNumerators
     {Φ : g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V}
     (hΦ : Φ ∈ tensorPolarizedFamilies g K) :
-    ∃ b₁ b₂ b₃ b₄ : ℝ, Φ = (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict _ := by
+    ∃ x₁ x₂ x₃ x₄ : ℝ, (fromTensorNumerators g K x₁ x₂ x₃ x₄).domRestrict _ = Φ := by
   obtain ⟨α, β, γ, δ, h⟩ :=
     exists_components_of_mem (covariantFrame hP hSymm hQ2 hM hTT) hΦ
-  obtain ⟨b₁, b₂, b₃, b₄, hα, hβ, hγ, hδ⟩ :=
-    exists_components_eq α β γ δ hTT hpq hQ2
-  refine ⟨b₁, b₂, b₃, b₄, LinearMap.ext fun ⟨A, hA⟩ => ?_⟩
+  obtain ⟨x₁, x₂, x₃, x₄, hα, hβ, hγ, hδ⟩ :=
+    exists_components_eq α β γ δ (g K.p K.q / g K.q K.q) hTT
+  refine ⟨x₁, x₂, x₃, x₄, LinearMap.ext fun ⟨A, hA⟩ => ?_⟩
   obtain ⟨-, hcons, hsymm⟩ := mem_tensorPolarizedFamilies_iff.mp hΦ
   obtain ⟨-, hcons', hsymm'⟩ := mem_tensorPolarizedFamilies_iff.mp
-    (domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2 b₁ b₂ b₃ b₄)
+    (domRestrict_fromTensorNumerators_mem_tensorPolarizedFamilies hSymm hQ2 x₁ x₂ x₃ x₄)
   obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
   obtain ⟨htt, ht₁, ht₂, h₁₁, h₂₂, h₁₂⟩ := h A hA
   rw [g.apply_apply_orthogonalProjectionCompl_of_isSelfAdjoint hsa h0] at htt h₁₁ h₂₂
   rw [g.map_orthogonalProjectionCompl_of_map_eq_zero h0] at ht₁ ht₂
   -- Compare the six components that determine a symmetric conserved tensor.
-  refine hP.eq_of_isSymm_of_apply_eq (hsymm _) (hsymm' _) (hcons _) (hcons' _) ?_ ?_ ?_ ?_ ?_ ?_
-  · rw [htt, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hsa h0
+  refine hP.eq_of_isSymm_of_apply_eq (hsymm' _) (hsymm _) (hcons' _) (hcons _) ?_ ?_ ?_ ?_ ?_ ?_
+  · rw [htt, LinearMap.domRestrict_apply, fromTensorNumerators_apply_pTransverse_self _ _ _ _ hsa h0
       hSymm, hα]
-  · rw [ht₁, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0
-      hSymm hpq hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hβ]
-  · rw [ht₂, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0
-      hSymm hpq hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂, hβ]
-  · rw [h₁₁, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm
-      hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hδ, ← hγ]
+  · rw [ht₁, LinearMap.domRestrict_apply, fromTensorNumerators_apply_pTransverse_of_spectator _ _ _
+      _ h0 hSymm hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hβ]
+  · rw [ht₂, LinearMap.domRestrict_apply, fromTensorNumerators_apply_pTransverse_of_spectator _ _ _
+      _ h0 hSymm hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂, hβ]
+  · rw [h₁₁, LinearMap.domRestrict_apply, fromTensorNumerators_apply_of_spectator _ _ _ _ _ hSymm
+      hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hδ, hγ]
     ring
-  · rw [h₂₂, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm
-      hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂ hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂, hδ, ← hγ]
+  · rw [h₂₂, LinearMap.domRestrict_apply, fromTensorNumerators_apply_of_spectator _ _ _ _ _ hSymm
+      hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂ hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂, hδ, hγ]
     ring
-  · rw [h₁₂, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm
+  · rw [h₁₂, LinearMap.domRestrict_apply, fromTensorNumerators_apply_of_spectator _ _ _ _ _ hSymm
       hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂, hδ,
       hP.e₁_orthogonal_e₂, mul_zero, zero_add]
 
-/-- The coefficients of `t` and `u` are determined by the family. -/
-private lemma coefficients_eq_of_fromB1B2B3B4_eq {b₁ b₂ b₃ b₄ b₁' b₂' b₃' b₄' : ℝ}
-    (h : ∀ A ∈ g.tracelessSelfAdjointSubmodule K.p,
-      fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A = fromB1B2B3B4 g K b₁' b₂' b₃' b₄' A) :
-    b₂ / 6 - b₄ / 2 = b₂' / 6 - b₄' / 2 ∧ b₂ / 6 - b₃ / 2 = b₂' / 6 - b₃' / 2 := by
+/-- The four numerators are linearly independent on the tensor polarizations. -/
+private lemma eq_zero_of_fromTensorNumerators_eq_zero {x₁ x₂ x₃ x₄ : ℝ}
+    (h : ∀ A ∈ g.tracelessSelfAdjointSubmodule K.p, fromTensorNumerators g K x₁ x₂ x₃ x₄ A = 0) :
+    x₁ = 0 ∧ x₂ = 0 ∧ x₃ = 0 ∧ x₄ = 0 := by
   have F := adaptedFrame hP hSymm hQ2 hM hTT
-  -- The component on `(e₁, e₂)` determines the coefficient of `u`.
-  have hU : b₂ / 6 - b₃ / 2 = b₂' / 6 - b₃' / 2 := by
+  have h₁ := F.n₁
+  have h₂ := F.n₂
+  -- The component on `(e₁, e₂)` determines `x₄`.
+  have hx₄ : x₄ = 0 := by
     have h₁₂ := LinearMap.congr_fun₂
       (h _ (F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.p₁ F.p₂)) hP.e₁ hP.e₂
-    simp only [fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm hP.q_orthogonal_e₁
+    simp only [fromTensorNumerators_apply_of_spectator _ _ _ _ _ hSymm hP.q_orthogonal_e₁
       hP.pT_orthogonal_e₁ hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂, F.e₁₂, mul_zero, zero_add,
-      LinearMap.BilinForm.apply_tracelessProduct_apply_apply] at h₁₂
-    refine mul_right_cancel₀ (mul_ne_zero (div_ne_zero two_ne_zero hpq)
-      (mul_ne_zero F.n₁ F.n₂)) ?_
+      LinearMap.BilinForm.apply_tracelessProduct_apply_apply, LinearMap.zero_apply] at h₁₂
+    refine (mul_eq_zero.mp ?_).resolve_right (mul_ne_zero h₁ h₂)
     linear_combination 2 * h₁₂
-  -- The component on `(p_T, e₁)` then determines the coefficient of `t`.
-  have hT : b₂ / 6 - b₄ / 2 = b₂' / 6 - b₄' / 2 := by
+  -- The component on `(p_T, e₁)` then determines `x₃`.
+  have hx₃ : x₃ = 0 := by
     have hA := F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.p₁
     have h0 := (LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA).2.2
     have hT₁ := LinearMap.congr_fun₂ (h _ hA) (pTransverse g K) hP.e₁
-    rw [fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0 hSymm hpq hP.q_orthogonal_e₁
-        hP.pT_orthogonal_e₁, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0 hSymm hpq
-        hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hU] at hT₁
-    exact mul_right_cancel₀ (div_ne_zero hTT (pow_ne_zero 2 hpq))
-      (sub_left_injective (mul_right_cancel₀ (by
-        rw [F.apply_tracelessProduct_spectator]
-        exact div_ne_zero (mul_ne_zero F.zz F.n₁) two_ne_zero) hT₁))
-  exact ⟨hT, hU⟩
-
-/-- The structure functions are determined by the family. -/
-private lemma eq_of_fromB1B2B3B4_eq {b₁ b₂ b₃ b₄ b₁' b₂' b₃' b₄' : ℝ}
-    (h : ∀ A ∈ g.tracelessSelfAdjointSubmodule K.p,
-      fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A = fromB1B2B3B4 g K b₁' b₂' b₃' b₄' A) :
-    b₁ = b₁' ∧ b₂ = b₂' ∧ b₃ = b₃' ∧ b₄ = b₄' := by
-  have F := adaptedFrame hP hSymm hQ2 hM hTT
-  obtain ⟨hT, hU⟩ := coefficients_eq_of_fromB1B2B3B4_eq hSymm hQ2 hpq hM hTT hP h
-  -- The polarization along `z` determines the coefficients of `r` and `s`.
+    rw [fromTensorNumerators_apply_pTransverse_of_spectator _ _ _ _ h0 hSymm hP.q_orthogonal_e₁
+      hP.pT_orthogonal_e₁, F.apply_tracelessProduct_spectator, hx₄] at hT₁
+    simpa [hTT, F.zz, h₁] using hT₁
+  -- The polarization along `z` determines `x₁` and `x₂`.
   have hA := F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.pz
   obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
-  have hqq := mul_ne_zero (by norm_num : (2 / 3 : ℝ) ≠ 0) (pow_ne_zero 2 F.zz)
-  rw [← F.apply_tracelessProduct_self] at hqq
-  have hR : b₁ = b₁' := by
+  have hx₁ : x₁ = 0 := by
     have h₁₁ := LinearMap.congr_fun₂ (h _ hA) hP.e₁ hP.e₁
-    rw [fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁
-        hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm
-        hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hU] at h₁₁
-    refine mul_right_cancel₀ (mul_ne_zero (div_ne_zero hqq (pow_ne_zero 2 hpq)) F.n₁) ?_
-    linear_combination -h₁₁
-  have hS : b₂ / 6 + b₃ / 2 + b₄ / 2 = b₂' / 6 + b₃' / 2 + b₄' / 2 := by
+    rw [fromTensorNumerators_apply_of_spectator _ _ _ _ _ hSymm hP.q_orthogonal_e₁
+      hP.pT_orthogonal_e₁ hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, F.apply_tracelessProduct_self,
+      hx₄] at h₁₁
+    simpa [F.zz, h₁] using h₁₁
+  have hx₂ : x₂ = 0 := by
     have hTT' := LinearMap.congr_fun₂ (h _ hA) (pTransverse g K) (pTransverse g K)
-    rw [fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hsa h0 hSymm,
-      fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hsa h0 hSymm, hR, hT, hU] at hTT'
-    refine mul_right_cancel₀ (div_ne_zero (mul_ne_zero two_ne_zero (pow_ne_zero 2 hTT))
-      (pow_ne_zero 3 hpq)) ?_
-    linear_combination mul_right_cancel₀ hqq hTT'
-  exact ⟨hR, eq_of_coefficients_eq hS hT hU⟩
+    rw [fromTensorNumerators_apply_pTransverse_self _ _ _ _ hsa h0 hSymm,
+      F.apply_tracelessProduct_self, hx₁, hx₃, hx₄] at hTT'
+    simpa [F.zz, hTT] using hTT'
+  exact ⟨hx₁, hx₂, hx₃, hx₄⟩
 
 end main
 
+/-! ### The structure functions as coordinates -/
+
 public section
 
-variable (hM : g K.p K.p ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
-  (hP : SpectatorPlane g K)
-include hSymm hQ2 hpq hM hTT hP
+section Numerators
 
-/-- **Uniqueness of the tensor structure functions.** Two choices of `b₁`, `b₂`, `b₃`, `b₄` give the
-same hadronic tensor for every tensor polarization only if they agree. -/
-theorem domRestrict_fromB1B2B3B4_inj {b₁ b₂ b₃ b₄ b₁' b₂' b₃' b₄' : ℝ} :
-    (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict (g.tracelessSelfAdjointSubmodule K.p) =
-        (fromB1B2B3B4 g K b₁' b₂' b₃' b₄').domRestrict _ ↔
-      b₁ = b₁' ∧ b₂ = b₂' ∧ b₃ = b₃' ∧ b₄ = b₄' :=
-  ⟨fun h => eq_of_fromB1B2B3B4_eq hSymm hQ2 hpq hM hTT hP fun A hA => by
-      simpa only [LinearMap.domRestrict_apply] using LinearMap.congr_fun h ⟨A, hA⟩,
-    by rintro ⟨rfl, rfl, rfl, rfl⟩; rfl⟩
+variable (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (hSymm : g.IsSymm)
+  (hQ2 : g K.q K.q ≠ 0) (hM : g K.p K.p ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+
+/-- **The coefficients of the four numerators as coordinates.** Sending `(x₁, x₂, x₃, x₄)` to
+`fromTensorNumerators` is a linear equivalence onto the covariant, conserved and symmetric tensors
+linear in the tensor polarization. There is no condition on `p·q`. -/
+def tensorNumeratorsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolarizedFamilies g K :=
+  LinearEquiv.ofBijective
+    { toFun x := ⟨_, domRestrict_fromTensorNumerators_mem_tensorPolarizedFamilies hSymm hQ2
+        x.1 x.2.1 x.2.2.1 x.2.2.2⟩
+      map_add' x x' := Subtype.ext <| LinearMap.ext fun A => by
+        simp only [Prod.fst_add, Prod.snd_add, fromTensorNumerators_add, Submodule.coe_add,
+          LinearMap.domRestrict_apply, LinearMap.add_apply]
+      map_smul' c x := Subtype.ext <| LinearMap.ext fun A => by
+        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, fromTensorNumerators_smul,
+          Submodule.coe_smul, RingHom.id_apply, LinearMap.domRestrict_apply,
+          LinearMap.smul_apply] } <| by
+    obtain ⟨hP⟩ := nonempty_spectatorPlane hdim hnd hSymm hQ2 hTT
+    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx => ?_, fun Φ => ?_⟩
+    · obtain ⟨h₁, h₂, h₃, h₄⟩ := eq_zero_of_fromTensorNumerators_eq_zero hSymm hQ2 hM hTT hP
+        fun A hA => by
+          simpa only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.domRestrict_apply,
+            ZeroMemClass.coe_zero, LinearMap.zero_apply] using
+              LinearMap.congr_fun (congrArg Subtype.val hx) ⟨A, hA⟩
+      exact Prod.ext h₁ (Prod.ext h₂ (Prod.ext h₃ h₄))
+    · obtain ⟨x₁, x₂, x₃, x₄, h⟩ := exists_eq_fromTensorNumerators hSymm hQ2 hM hTT hP Φ.property
+      exact ⟨(x₁, x₂, x₃, x₄), Subtype.ext h⟩
+
+/-- The family with given coefficients of the four numerators. -/
+@[simp]
+lemma coe_tensorNumeratorsEquiv_apply (x : ℝ × ℝ × ℝ × ℝ) :
+    (tensorNumeratorsEquiv hdim hnd hSymm hQ2 hM hTT x :
+      g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
+        (fromTensorNumerators g K x.1 x.2.1 x.2.2.1 x.2.2.2).domRestrict _ := (rfl)
+
+include hdim hnd hSymm hQ2 hM hTT
+
+/-- **The tensor-polarized families form a space of dimension four**, whatever the value of `p·q`.
+For `p·q ≠ 0` the structure functions `b₁`, `b₂`, `b₃`, `b₄` are coordinates on this space
+(`tensorStructureFunctionsEquiv`). -/
+theorem finrank_tensorPolarizedFamilies :
+    Module.finrank ℝ (tensorPolarizedFamilies g K) = 4 := by
+  rw [← (tensorNumeratorsEquiv hdim hnd hSymm hQ2 hM hTT).finrank_eq]
+  simp
+
+end Numerators
+
+variable (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (hSymm : g.IsSymm)
+  (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) (hM : g K.p K.p ≠ 0)
+  (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+
+/-- **The structure functions as coordinates.** Sending `(b₁, b₂, b₃, b₄)` to `fromB1B2B3B4` is a
+linear equivalence onto the covariant, conserved and symmetric tensors linear in the tensor
+polarization. -/
+def tensorStructureFunctionsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolarizedFamilies g K :=
+  (coefficientsEquiv hpq).trans (tensorNumeratorsEquiv hdim hnd hSymm hQ2 hM hTT)
+
+/-- The family with given structure functions. -/
+@[simp]
+lemma coe_tensorStructureFunctionsEquiv_apply (b : ℝ × ℝ × ℝ × ℝ) :
+    (tensorStructureFunctionsEquiv hdim hnd hSymm hQ2 hpq hM hTT b :
+      g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
+        (fromB1B2B3B4 g K b.1 b.2.1 b.2.2.1 b.2.2.2).domRestrict _ := by
+  rw [tensorStructureFunctionsEquiv, LinearEquiv.trans_apply, coe_tensorNumeratorsEquiv_apply,
+    coefficientsEquiv_apply, fromB1B2B3B4_eq_fromTensorNumerators]
+
+include hdim hnd hSymm hQ2 hpq hM hTT
 
 /-- **Completeness of the four tensor structures.** A family of tensors linear in the tensor
 polarization of a spin-one target that is covariant, conserved and symmetric is given by unique
@@ -762,43 +792,18 @@ theorem existsUnique_eq_domRestrict_fromB1B2B3B4
     {Φ : g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V}
     (hΦ : Φ ∈ tensorPolarizedFamilies g K) :
     ∃! b : ℝ × ℝ × ℝ × ℝ, Φ = (fromB1B2B3B4 g K b.1 b.2.1 b.2.2.1 b.2.2.2).domRestrict _ := by
-  obtain ⟨b₁, b₂, b₃, b₄, h⟩ := exists_eq_fromB1B2B3B4 hSymm hQ2 hpq hM hTT hP hΦ
-  refine ⟨(b₁, b₂, b₃, b₄), h, fun b hb => ?_⟩
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := (domRestrict_fromB1B2B3B4_inj hSymm hQ2 hpq hM hTT hP).mp
-    (hb.symm.trans h)
-  exact Prod.ext h₁ (Prod.ext h₂ (Prod.ext h₃ h₄))
+  simpa only [Subtype.ext_iff, coe_tensorStructureFunctionsEquiv_apply, eq_comm] using
+    (tensorStructureFunctionsEquiv hdim hnd hSymm hQ2 hpq hM hTT).bijective.existsUnique ⟨Φ, hΦ⟩
 
-/-- **The structure functions as coordinates.** Sending `(b₁, b₂, b₃, b₄)` to `fromB1B2B3B4` is a
-linear equivalence onto the covariant, conserved and symmetric tensors linear in the tensor
-polarization. -/
-def structureFunctionsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolarizedFamilies g K :=
-  LinearEquiv.ofBijective
-    { toFun b := ⟨_, domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2
-        b.1 b.2.1 b.2.2.1 b.2.2.2⟩
-      map_add' b b' := Subtype.ext <| LinearMap.ext fun A => by
-        simp only [Prod.fst_add, Prod.snd_add, fromB1B2B3B4_add, Submodule.coe_add,
-          LinearMap.domRestrict_apply, LinearMap.add_apply]
-      map_smul' c b := Subtype.ext <| LinearMap.ext fun A => by
-        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, fromB1B2B3B4_smul, Submodule.coe_smul,
-          RingHom.id_apply, LinearMap.domRestrict_apply, LinearMap.smul_apply] } <|
-    (Function.bijective_iff_existsUnique _).mpr fun Φ => by
-      obtain ⟨b, hb, huniq⟩ :=
-        existsUnique_eq_domRestrict_fromB1B2B3B4 hSymm hQ2 hpq hM hTT hP Φ.property
-      exact ⟨b, Subtype.ext hb.symm, fun b' hb' => huniq b' (congrArg Subtype.val hb').symm⟩
-
-/-- The family with given structure functions. -/
-@[simp]
-lemma coe_structureFunctionsEquiv_apply (b : ℝ × ℝ × ℝ × ℝ) :
-    (structureFunctionsEquiv hSymm hQ2 hpq hM hTT hP b :
-      g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
-        (fromB1B2B3B4 g K b.1 b.2.1 b.2.2.1 b.2.2.2).domRestrict _ := (rfl)
-
-/-- **A spin-one target has four tensor structure functions**: the covariant, conserved and
-symmetric tensors linear in the tensor polarization form a space of dimension four. -/
-theorem finrank_tensorPolarizedFamilies :
-    Module.finrank ℝ (tensorPolarizedFamilies g K) = 4 := by
-  rw [← (structureFunctionsEquiv hSymm hQ2 hpq hM hTT hP).finrank_eq]
-  simp
+/-- **Uniqueness of the tensor structure functions.** Two choices of `b₁`, `b₂`, `b₃`, `b₄` give the
+same hadronic tensor for every tensor polarization only if they agree. -/
+theorem domRestrict_fromB1B2B3B4_inj {b₁ b₂ b₃ b₄ b₁' b₂' b₃' b₄' : ℝ} :
+    (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict (g.tracelessSelfAdjointSubmodule K.p) =
+        (fromB1B2B3B4 g K b₁' b₂' b₃' b₄').domRestrict _ ↔
+      b₁ = b₁' ∧ b₂ = b₂' ∧ b₃ = b₃' ∧ b₄ = b₄' := by
+  have h := (tensorStructureFunctionsEquiv hdim hnd hSymm hQ2 hpq hM hTT).injective.eq_iff
+    (a := (b₁, b₂, b₃, b₄)) (b := (b₁', b₂', b₃', b₄'))
+  simpa only [Subtype.ext_iff, coe_tensorStructureFunctionsEquiv_apply, Prod.mk.injEq] using h
 
 end
 
@@ -811,11 +816,12 @@ namespace Witness
 open Kinematics.Witness (gFour gFour_isSymm)
 open Tensors.Hadronic.Witness (kFour spectatorPlaneFour)
 
-/-- On the four-dimensional witness kinematics there are four tensor structure functions. -/
+/-- On the four-dimensional witness kinematics the tensor-polarized families form a space of
+dimension four. -/
 theorem finrank_tensorPolarizedFamilies_kFour :
     Module.finrank ℝ (tensorPolarizedFamilies gFour kFour) = 4 :=
-  finrank_tensorPolarizedFamilies gFour_isSymm (by simp) (by norm_num) (by norm_num) (by simp)
-    spectatorPlaneFour
+  finrank_tensorPolarizedFamilies (by simp) (spectatorPlaneFour.nondegenerate (by simp) (by simp))
+    gFour_isSymm (by simp) (by norm_num) (by simp)
 
 end Witness
 

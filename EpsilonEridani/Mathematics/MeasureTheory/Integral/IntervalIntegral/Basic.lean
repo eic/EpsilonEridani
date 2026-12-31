@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.MeasureTheory.Constructions.UnitInterval
 
 /-!
 # Interval integrability and divergence of interval integrals
@@ -23,7 +24,8 @@ functions non-negative below `b`, the integral up to `b` of their sum diverges a
 falls as soon as that of one of them does, which is how the divergence of one kernel's integral
 passes to a sum of kernels. Divergence also passes to a larger integrand, and it implies that the
 integrand is interval integrable up to `b`. A function non-negative on `(a, b)` is almost everywhere
-non-negative on `(a, b]`, the form in which non-negativity enters these integrals.
+non-negative on `(a, b]`, the form in which non-negativity enters these integrals. The affine map
+`v ↦ a + v (b - a)` turns integrals over `[a, b]` into integrals over `[0, 1]`.
 
 ## Main results
 
@@ -40,6 +42,8 @@ non-negative on `(a, b]`, the form in which non-negativity enters these integral
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
+* `MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_comp_add_mul`: the substitution
+  `y = a + v (b - a)` from `[a, b]` to `[0, 1]`.
 * `EpsilonEridani.ae_nonneg_restrict_Ioc`: non-negativity on `(a, b)` gives almost everywhere
   non-negativity on `(a, b]`.
 * `EpsilonEridani.aestronglyMeasurable_restrict_Iic_of_intervalIntegrable`: a function interval
@@ -113,6 +117,18 @@ theorem intervalIntegral.tendsto_integral_finsetSum_atBot_atTop {ι : Type*} {s 
   filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae (Measure.ae_ne μ b)]
     with x hx hxb
   exact hf0 j hj x (lt_of_le_of_ne hx.2 hxb)
+
+/-- **From a closed interval to the unit interval.** The substitution `y = a + v (b - a)` turns an
+integral over `[a, b]` into `b - a` times an integral over `[0, 1]`. This is the one-variable form,
+over `ℝ` itself, of `MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one` of TauCeti for
+boxes in `ι → ℝ`. -/
+theorem MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_comp_add_mul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ} (hab : a ≤ b) (f : ℝ → E) :
+    ∫ y in Set.Icc a b, f y = (b - a) • ∫ v in Set.Icc (0 : ℝ) 1, f (a + v * (b - a)) := by
+  simp only [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab,
+    ← intervalIntegral.integral_of_le zero_le_one,
+    TauCeti.intervalIntegral_eq_smul_integral_unitInterval f,
+    TauCeti.intervalIntegral_eq_integral_unitInterval, smul_eq_mul]
 
 namespace EpsilonEridani
 

@@ -16,6 +16,8 @@ Estimates for functions on a proper normed division ring (such as `ℝ` or `ℂ`
 limit expressed by the filter `cocompact 𝕜`:
 
 * `Filter.tendsto_inv₀_cocompact`: `x⁻¹ → 0` along `cocompact 𝕜`;
+* `Filter.tendsto_const_div_pow_cobounded`: `c / x ^ n → 0` for `n ≠ 0`, along `cobounded 𝕜`, which
+  needs no properness and is `cocompact 𝕜` in a proper space;
 * `Asymptotics.IsBigO.inv_of_mul_sub_cocompact`: if `x f(x)` is within `O(1 / x)` of a bounded
   function along `cocompact 𝕜`, then `f(x) = O(1 / x)`;
 * `Asymptotics.isLittleO_inv_sq_inv_cocompact`: `1 / x ^ 2 = o(1 / x)` along `cocompact 𝕜`.
@@ -36,6 +38,12 @@ theorem tendsto_inv₀_cocompact {𝕜 : Type*} [NormedDivisionRing 𝕜] [Prope
     Tendsto (fun x : 𝕜 => x⁻¹) (cocompact 𝕜) (𝓝 0) := by
   rw [← Metric.cobounded_eq_cocompact]
   exact tendsto_inv₀_cobounded
+
+/-- In a normed division ring, a constant divided by a positive power of `x` tends to zero as
+`‖x‖ → ∞`. -/
+theorem tendsto_const_div_pow_cobounded {𝕜 : Type*} [NormedDivisionRing 𝕜] {n : ℕ} (hn : n ≠ 0)
+    (c : 𝕜) : Tendsto (fun x : 𝕜 => c / x ^ n) (Bornology.cobounded 𝕜) (𝓝 0) := by
+  simpa [div_eq_mul_inv, hn] using ((tendsto_inv₀_cobounded (α := 𝕜)).pow n).const_mul c
 
 end Filter
 

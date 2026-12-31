@@ -10,6 +10,9 @@ public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
 # Nested harmonic sums
@@ -49,6 +52,8 @@ combination of such sums, which is the quasi-shuffle product of
 * `EpsilonEridani.harmonicSum_cons_succ`: the recursion
   `S_{a,m}(N+1) = S_{a,m}(N) + term a (N+1) · S_m(N+1)` in the upper argument.
 * `EpsilonEridani.harmonicSum_singleton_one_eq_harmonic`: `S₁ = harmonic`.
+* `EpsilonEridani.harmonicSum_replicate_one_eq_sum_range_choose`: `S_{1,…,1}(n)` of depth `k + 1`
+  as an alternating binomial sum of `1 / j ^ (k + 1)`.
 * `EpsilonEridani.harmonicSum_pos`: sums with positive indices are positive.
 
 ## References
@@ -180,6 +185,44 @@ theorem harmonicSum_pos {m : List ℤ} (hm : ∀ a ∈ m, 0 < a) {n : ℕ} (hn :
     refine add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun i _ => ?_) ?_
     · exact (mul_pos (term_pos ha i.succ_ne_zero) (ih hm' i.succ_ne_zero)).le
     · exact mul_pos (term_pos ha n.succ_ne_zero) (ih hm' n.succ_ne_zero)
+
+/-- The nested harmonic sum `S_{1,…,1}(n)` of depth `k + 1` is the alternating binomial sum
+`∑_{1 ≤ j ≤ n} (-1) ^ (j - 1) C(n, j) / j ^ (k + 1)`, written with `j + 1` in place of `j`. The case
+`k = 0` is `TauCeti.ratCast_harmonic_eq_sum_range_choose`, for `S₁`. -/
+theorem harmonicSum_replicate_one_eq_sum_range_choose (k n : ℕ) :
+    harmonicSum (List.replicate (k + 1) 1) n =
+      ∑ j ∈ Finset.range n, (-1 : ℚ) ^ j * n.choose (j + 1) / (j + 1 : ℚ) ^ (k + 1) := by
+  induction k generalizing n with
+  | zero => simpa using TauCeti.ratCast_harmonic_eq_sum_range_choose (K := ℚ) n
+  | succ k ihk =>
+    symm
+    induction n with
+    | zero => simp [List.replicate_succ]
+    | succ n ih =>
+      have hn : (n + 1 : ℚ) ≠ 0 := n.cast_add_one_ne_zero
+      have hstep : ∑ j ∈ Finset.range (n + 1),
+          (-1 : ℚ) ^ j * n.choose j / (j + 1 : ℚ) ^ (k + 1 + 1) =
+            (n + 1 : ℚ)⁻¹ * harmonicSum (List.replicate (k + 1) 1) (n + 1) := by
+        rw [ihk, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        have hc : (n + 1 : ℚ) * n.choose j = (n + 1).choose (j + 1) * (j + 1) := by
+          exact_mod_cast Nat.add_one_mul_choose_eq n j
+        have hj : (j + 1 : ℚ) ≠ 0 := j.cast_add_one_ne_zero
+        field_simp
+        linear_combination (j + 1 : ℚ) ^ (k + 1) * hc
+      have hlast : ∑ j ∈ Finset.range (n + 1),
+          (-1 : ℚ) ^ j * n.choose (j + 1) / (j + 1 : ℚ) ^ (k + 1 + 1) =
+            harmonicSum (List.replicate (k + 1 + 1) 1) n := by
+        rw [Finset.sum_range_succ, ih]
+        simp
+      rw [List.replicate_succ, harmonicSum_cons_succ, ← List.replicate_succ,
+        HarmonicSum.term_one_left, ← hlast]
+      push_cast
+      rw [← hstep, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [Nat.choose_succ_succ]
+      push_cast
+      ring
 
 /-! ### Small values -/
 

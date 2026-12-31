@@ -5,7 +5,10 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Mathlib
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 /-!
 
 # DIS Hard-Kernel Interface

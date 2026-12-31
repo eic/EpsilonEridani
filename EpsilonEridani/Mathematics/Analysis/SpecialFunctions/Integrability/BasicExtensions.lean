@@ -10,7 +10,9 @@ public import TauCeti.MeasureTheory.Integral.NormRpow
 import EpsilonEridani.Mathematics.Analysis.ConvolutionExtensions
 import EpsilonEridani.Mathematics.HalfLine
 import Mathlib.MeasureTheory.Integral.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Integrability of powers on an interval, and of `|u - v| ^ s` on a rectangle
@@ -31,6 +33,8 @@ singularity of the difference quotient of a Hölder function of exponent `s + 1`
   exactly when `-1 < s`.
 * `MeasureTheory.LocallyIntegrableOn.Ioc_of_isBigO_sub_rpow`: a function locally integrable on
   `(a, b)` and `O((b - x) ^ s)` as `x → b⁻`, `-1 < s`, is locally integrable on `(a, b]`.
+* `integrableOn_Ioi_sub_rpow_mul_rpow`: `(x - a) ^ s * x ^ t` is integrable on `(a, ∞)` for `0 < a`,
+  `-1 < s` and `s + t < -1`.
 * `integrable_abs_sub_rpow_prod_Icc`: `(u, v) ↦ |u - v| ^ s` is integrable on the rectangle
   `[a, b] × [c, d]` for `-1 < s`.
 -/
@@ -67,6 +71,26 @@ theorem integrableAtFilter_sub_rpow_nhdsLT_iff {c s : ℝ} :
     (Homeomorph.subLeft c).measurableEmbedding).2 (h.mono_set hat)
   rw [preimage_const_sub_Ioo, sub_self] at h'
   simpa only [Function.comp_def, sub_sub_cancel] using h'
+
+/-- The product `(x - a) ^ s * x ^ t` is integrable on the half-line `(a, ∞)`, `0 < a`, when
+`-1 < s`, for integrability at `a`, and `s + t < -1`, for integrability at infinity. -/
+theorem integrableOn_Ioi_sub_rpow_mul_rpow {a s t : ℝ} (ha : 0 < a) (hs : -1 < s)
+    (hst : s + t < -1) : IntegrableOn (fun x : ℝ => (x - a) ^ s * x ^ t) (Ioi a) := by
+  -- substitute `x = a u + a` in Euler's second beta integral
+  have hbeta := (TauCeti.integrableOn_rpow_mul_one_add_rpow (a := s + 1) (b := -(s + t + 1))
+    (by linarith) (by linarith)).const_mul (a ^ (s + t))
+  have hscaled : IntegrableOn (fun u : ℝ => (a * u) ^ s * (a * u + a) ^ t) (Ioi 0) := by
+    refine IntegrableOn.congr_fun hbeta (fun u (hu : 0 < u) => ?_) measurableSet_Ioi
+    have h₁ : a * u + a = a * (1 + u) := by ring
+    have h₂ : -(s + 1 + -(s + t + 1)) = t := by ring
+    simp only [h₁, h₂, add_sub_cancel_right]
+    rw [Real.mul_rpow ha.le hu.le, Real.mul_rpow ha.le (by positivity), Real.rpow_add ha]
+    ring
+  have hshifted := (integrableOn_Ioi_comp_mul_left_iff
+    (fun y : ℝ => y ^ s * (y + a) ^ t) 0 ha).mp hscaled
+  rw [mul_zero] at hshifted
+  simpa using (TauCeti.integrableOn_Ioi_comp_add_right_iff (a := 0) (c := a)
+    (f := fun x : ℝ => (x - a) ^ s * x ^ t)).mp (by simpa using hshifted)
 
 /-- The diagonal singularity `(u, v) ↦ |u - v| ^ s` is integrable on the rectangle
 `[a, b] × [c, d]` for `-1 < s`. -/

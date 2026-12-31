@@ -186,8 +186,7 @@ theorem twoBodyRestMomenta_fst_add_snd {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (
       Lorentz.Vector.ofTimeAndSpatial M 0 := by
   have hM' := (add_nonneg h₁ h₂).trans_lt hM
   rw [twoBodyRestMomenta_def]
-  simp only [onShellMomentum_def, ← Lorentz.Vector.ofTimeAndSpatial_add, add_neg_cancel,
-    onShellEnergy_def, norm_neg,
+  simp only [onShellMomentum_add_onShellMomentum_neg, onShellEnergy_def,
     TauCeti.norm_smul_of_mem_sphere (twoBodyMomentum_nonneg hM'.le m₁ m₂) u]
   exact congrArg (fun E => Lorentz.Vector.ofTimeAndSpatial E 0)
     (sqrt_add_sqrt_twoBodyMomentum_eq_of_lt h₁ h₂ hM)

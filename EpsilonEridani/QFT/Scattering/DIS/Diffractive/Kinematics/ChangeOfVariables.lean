@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.PhysicalRegion
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 /-!
 
 # The change of variables `(x, Q², ξ, t) ↦ (β, Q², ξ, t)`

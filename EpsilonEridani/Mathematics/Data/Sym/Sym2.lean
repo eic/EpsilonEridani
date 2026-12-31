@@ -8,11 +8,16 @@ module
 public import Mathlib.Data.Sym.Sym2
 
 /-!
-# Pairs at distinct positions of a two-element multiset
+# Unordered pairs and two-element multisets
 
 A pair `c`, `d` at two distinct positions of a multiset, phrased as a decomposition
 `c ::ₘ d ::ₘ r`, of the two-element multiset `a ::ₘ {b}` is the unordered pair `s(a, b)`, with
 nothing left over (`Multiset.cons_cons_eq_cons_singleton_iff`).
+In particular, a multiset of cardinality at most two admits at most one unordered pair
+at distinct positions (`EpsilonEridani.sym2_eq_of_cons_cons_eq_of_card_le_two`).
+
+`Sym2.toMultiset_map` states that mapping the entries of an unordered pair commutes with conversion
+to a multiset.
 -/
 
 public section
@@ -39,3 +44,30 @@ theorem cons_cons_eq_cons_singleton_iff {a b c d : α} {r : Multiset α} :
     · simpa using cons_swap c d 0
 
 end Multiset
+
+namespace EpsilonEridani
+
+/-- Any two pairs at distinct positions in a multiset of cardinality at most two are equal
+as unordered pairs. -/
+theorem sym2_eq_of_cons_cons_eq_of_card_le_two {α : Type*} {P r r' : Multiset α}
+    {a b c d : α} (hP : P.card ≤ 2) (hr : a ::ₘ b ::ₘ r = P) (hr' : c ::ₘ d ::ₘ r' = P) :
+    s(a, b) = s(c, d) := by
+  have hr0 : r = 0 := Multiset.card_eq_zero.1 <| by
+    have hcard := congrArg Multiset.card hr
+    simp only [Multiset.card_cons] at hcard
+    omega
+  subst r
+  exact (Multiset.cons_cons_eq_cons_singleton_iff.1 (hr'.trans hr.symm)).2.symm
+
+end EpsilonEridani
+
+namespace Sym2
+
+/-- Converting an unordered pair to a multiset commutes with mapping its entries. -/
+@[simp]
+theorem toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
+    (z.map f).toMultiset = z.toMultiset.map f := by
+  induction z
+  simp [Sym2.toMultiset]
+
+end Sym2

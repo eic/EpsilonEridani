@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Ratio
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The nuclear momentum sum rule and the momentum-weighted crossing theorem
@@ -253,8 +254,8 @@ theorem sum_integral_mul_modificationRatio_sub_one
     ∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) =
       -∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
   have h i := integral_mul_modificationRatio_sub_one (intervalIntegrable_zero_one hfi i)
-    (hNi i) fun x hx h0 => by
-      rw [hsupp i x (by rwa [uIoc_of_le zero_le_one] at hx) h0, mul_zero]
+    (hNi i) (ae_restrict_of_forall_mem measurableSet_uIoc fun x hx h0 => by
+      rw [hsupp i x (by rwa [uIoc_of_le zero_le_one] at hx) h0, mul_zero])
   rw [Finset.sum_congr rfl fun i _ => h i, Finset.sum_sub_distrib, sum_integral_zero_one hf hfi,
     sum_integral_eq_one hN]
   ring

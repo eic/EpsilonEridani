@@ -9,8 +9,8 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
+import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
 import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Bochner.Fourier.Criterion
 
 /-!
@@ -81,22 +81,11 @@ theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transvers
     0 ≤ lightFrontFourier kPlus kT φ := by
   -- `ℝ × Transverse` carries the sup norm; the Fourier theory lives on the `L²` product.
   let V := WithLp 2 (ℝ × Transverse)
-  let ζ : V := WithLp.toLp 2 (-(kPlus / (2 * Real.pi)), (2 * Real.pi)⁻¹ • kT)
   have hpd : IsPositiveDefiniteSub fun v : V => φ v.ofLp :=
     hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × Transverse)).toAddMonoidHom
-  have h := fourier_nonneg_of_isPositiveDefiniteSub
-    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd ζ
-  convert h using 1
-  rw [lightFrontFourier_def, Real.fourier_eq',
-    ← (WithLp.volume_preserving_ofLp ℝ Transverse).integral_comp
-      (MeasurableEquiv.toLp 2 (ℝ × Transverse)).symm.measurableEmbedding]
-  refine integral_congr_ae (Eventually.of_forall fun v => ?_)
-  simp only [smul_eq_mul, Function.comp_apply]
-  congr 3
-  simp only [ζ, WithLp.prod_inner_apply, inner_smul_right, real_inner_comm kT]
-  simp
-  field_simp
-  ring
+  rw [lightFrontFourier_eq_fourier_withLp, WithLp.coe_addEquiv]
+  exact fourier_nonneg_of_isPositiveDefiniteSub
+    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd _
 
 /-! ### Positive-definiteness at light-cone infinity -/
 
@@ -213,16 +202,9 @@ theorem tendsto_lightFrontFourier (a b : ι × Fin 4) (kPlus : ℝ) (kT : Transv
         (quarkLightFrontProfile W ρ ψ E[a.2,b.2] f L Λ (v a.1) (v b.1))) atTop
       (𝓝 (lightFrontFourier kPlus kT fun z => F z a b)) := by
   obtain ⟨g, hg, hbound⟩ := h.dominated
-  have hphase : Continuous fun z : ℝ × Transverse =>
-      Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) := by fun_prop
-  simp only [lightFrontFourier_def]
-  refine tendsto_integral_filter_of_dominated_convergence g
-    (Eventually.of_forall fun Λ => hphase.aestronglyMeasurable.mul
-      (h.integrable Λ _ _ _).aestronglyMeasurable) ?_ hg
-    (ae_of_all _ fun z => (h.tendsto a b z).const_mul _)
-  filter_upwards [hbound] with Λ hΛ
-  filter_upwards [hΛ a b] with z hz
-  rwa [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
+  exact GTMD.tendsto_lightFrontFourier tendsto_const_nhds tendsto_const_nhds
+    (.of_forall fun Λ => (h.integrable Λ _ _ _).aestronglyMeasurable)
+    (hbound.mono fun _ hΛ => hΛ a b) hg (ae_of_all _ (h.tendsto a b))
 
 /-- **Positivity in momentum space.** Let the link and the quark field be covariant under the
 null-plane translations (`IsNullPlaneCovariant`), and let the link be asymptotically flat along `L`
