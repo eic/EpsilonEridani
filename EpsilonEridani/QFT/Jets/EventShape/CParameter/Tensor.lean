@@ -9,9 +9,10 @@ public import EpsilonEridani.QFT.Jets.EventShape.CParameter.Basic
 public import EpsilonEridani.QFT.Jets.EventShape.MomentumTensor
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
+import EpsilonEridani.Mathematics.Analysis.Matrix.SpectrumExtensions
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Matrix.Trace.Square
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 
 /-!
 # The `C` parameter from the linearised momentum tensor, and its sharp bound
@@ -23,21 +24,27 @@ symmetric function of the eigenvalues of `Θ`. In three spatial dimensions this 
 `C = 3 (λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁)`, with `λ_i` the eigenvalues, the form in which the `C` parameter was
 introduced.
 
-The tensor also gives the sharp upper bound. A symmetric `d × d` matrix has `(tr Θ)² ≤ d tr Θ²`
-(TauCeti's `Matrix.sq_trace_le_card_mul_trace_mul_self`), so `C ≤ (3 / 2) (1 - 1 / d)` in `d`
-spatial dimensions, and `C ≤ 1` in at most three. Three momenta of equal size along orthogonal axes
-attain `C = 1` (`Frame.Witness.cParameter_restFrameFour_orthogonal`).
+The tensor also gives the sharp upper bound. A symmetric matrix of rank at most `d` has
+`(tr Θ)² ≤ d tr Θ²` (`Matrix.IsHermitian.sq_re_trace_le_rank_mul_re_trace_mul_self`), so
+`C ≤ (3 / 2) (1 - 1 / d)` whenever `Θ` has rank at most `d`; for a planar event, `d = 2`, this is
+`C ≤ 3 / 4`. For a form symmetric and nonpositive on spatial momenta, spatial coordinates exist, and
+the bound holds in `d` spatial dimensions without reference to them, with `C ≤ 1` in at most three.
+Three momenta of equal nonzero spatial norm along orthogonal axes attain `C = 1`
+(`Frame.Witness.cParameter_restFrameFour_orthogonal`).
 
 ## Main statements
 
 * `Frame.IsSpatialCoordinates.cParameter_eq_three_halves_mul_sq_trace_sub_trace_mul_self`:
   `C = (3 / 2) ((tr Θ)² - tr Θ²)`.
-* `Frame.IsSpatialCoordinates.cParameter_eq_three_mul_esymm_eigenvalues`: `C` is three times the
+* `Frame.IsSpatialCoordinates.cParameter_eq_three_mul_esymm_two_eigenvalues`: `C` is three times the
   second elementary symmetric function of the eigenvalues of `Θ`.
 * `Frame.IsSpatialCoordinates.cParameter_eq_three_mul_sum_eigenvalue_products`:
   `C = 3 (λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁)` for three spatial coordinates.
-* `Frame.cParameter_le_of_finrank_le`, `Frame.cParameter_le_one`: `C ≤ (3 / 2) (1 - 1 / d)` on a
-  momentum space of dimension at most `d + 1`, and `C ≤ 1` in dimension at most four.
+* `Frame.IsSpatialCoordinates.cParameter_le_of_rank_le`: `C ≤ (3 / 2) (1 - 1 / d)` when `Θ` has
+  rank at most `d`.
+* `Frame.cParameter_le_of_finrank_le`, `Frame.cParameter_le_one`: for a form symmetric and
+  nonpositive on spatial momenta, `C ≤ (3 / 2) (1 - 1 / d)` on a momentum space of dimension at most
+  `d + 1`, and `C ≤ 1` in dimension at most four.
 
 ## References
 
@@ -86,51 +93,46 @@ theorem cParameter_eq_three_halves_mul_sq_trace_sub_trace_mul_self (hx : F.IsSpa
 
 /-- **The `C` parameter from the eigenvalues of the linearised momentum tensor**: in any system of
 spatial coordinates, `C` is three times the second elementary symmetric function `∑_{i < j} λ_i λ_j`
-of the eigenvalues.
-
-The traces of `Θ` and `Θ²` are power sums of the eigenvalues by Mathlib's
-`Matrix.IsHermitian.trace_eq_sum_eigenvalues` and TauCeti's
-`Matrix.IsHermitian.trace_pow_eq_sum_eigenvalues_pow`, and Newton's identity
-`MvPolynomial.mul_esymm_eq_sum` relates them to the elementary symmetric function. -/
-theorem cParameter_eq_three_mul_esymm_eigenvalues [DecidableEq ι] (hx : F.IsSpatialCoordinates x)
-    (s : Multiset V) :
+of the eigenvalues. -/
+theorem cParameter_eq_three_mul_esymm_two_eigenvalues [DecidableEq ι]
+    (hx : F.IsSpatialCoordinates x) (s : Multiset V) :
     F.cParameter s = 3 * (Finset.univ.val.map
       (F.posSemidef_linearizedMomentumTensor x s).isHermitian.eigenvalues).esymm 2 := by
   have hΘ := (F.posSemidef_linearizedMomentumTensor x s).isHermitian
-  have h := congrArg (MvPolynomial.aeval hΘ.eigenvalues) (MvPolynomial.mul_esymm_eq_sum ι ℝ 2)
-  rw [show {a ∈ Finset.antidiagonal 2 | a.1 < 2} = {(0, 2), (1, 1)} by decide] at h
-  simp only [Finset.sum_pair (show ((0, 2) : ℕ × ℕ) ≠ (1, 1) by decide), map_mul, map_add, map_pow,
-    map_neg, map_one, map_natCast, MvPolynomial.esymm_zero, MvPolynomial.esymm_one,
-    MvPolynomial.psum, map_sum, MvPolynomial.aeval_X, pow_one,
-    MvPolynomial.aeval_esymm_eq_multiset_esymm] at h
+  -- The traces of `Θ` and `Θ²` are the first two power sums of the eigenvalues, which Newton's
+  -- identity in degree two relates to the elementary symmetric function.
+  have h := Multiset.sum_map_pow_two_eq_esymm (Finset.univ.val.map hΘ.eigenvalues)
+  rw [Multiset.esymm_one, Multiset.map_map, Finset.sum_map_val, Finset.sum_map_val] at h
   rw [hx.cParameter_eq_three_halves_mul_sq_trace_sub_trace_mul_self, ← sq,
     hΘ.trace_eq_sum_eigenvalues, hΘ.trace_pow_eq_sum_eigenvalues_pow]
-  simp only [RCLike.ofReal_real_eq_id, id_eq]
-  push_cast at h
+  simp only [RCLike.ofReal_real_eq_id, id_eq, Function.comp_apply] at h ⊢
   linear_combination (-3 / 2) * h
 
 /-- **The `C` parameter from the three eigenvalues of the linearised momentum tensor.** With three
 spatial coordinates, `C = 3 (λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁)`. This is the case `ι = Fin 3` of
-`Frame.IsSpatialCoordinates.cParameter_eq_three_mul_esymm_eigenvalues`. -/
+`Frame.IsSpatialCoordinates.cParameter_eq_three_mul_esymm_two_eigenvalues`. -/
 theorem cParameter_eq_three_mul_sum_eigenvalue_products {x : V →ₗ[ℝ] (Fin 3 → ℝ)}
     (hx : F.IsSpatialCoordinates x) (s : Multiset V) :
     letI eig := (F.posSemidef_linearizedMomentumTensor x s).isHermitian.eigenvalues
     F.cParameter s = 3 * (eig 0 * eig 1 + eig 1 * eig 2 + eig 2 * eig 0) := by
-  rw [hx.cParameter_eq_three_mul_esymm_eigenvalues, Finset.esymm_map_val,
-    show Finset.powersetCard 2 (Finset.univ : Finset (Fin 3)) = {{0, 1}, {1, 2}, {2, 0}} by decide,
-    Finset.sum_insert (by decide), Finset.sum_pair (by decide), Finset.prod_pair (by decide),
-    Finset.prod_pair (by decide), Finset.prod_pair (by decide), add_assoc]
+  have h (f : Fin 3 → ℝ) : Finset.univ.val.map f = f 0 ::ₘ f 1 ::ₘ {f 2} := rfl
+  rw [hx.cParameter_eq_three_mul_esymm_two_eigenvalues, h, Multiset.esymm_cons,
+    Multiset.esymm_pair_one, Multiset.esymm_pair_two]
+  ring
 
-/-- With at most `d` spatial coordinates, `C ≤ (3 / 2) (1 - 1 / d)`. -/
-theorem cParameter_le_of_card_le (hx : F.IsSpatialCoordinates x) {d : ℕ}
-    (hd : Fintype.card ι ≤ d) (s : Multiset V) : F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
+/-- When the linearised momentum tensor has rank at most `d`, `C ≤ (3 / 2) (1 - 1 / d)`. For a
+planar event, whose tensor has rank at most two in any system of spatial coordinates, this is
+`C ≤ 3 / 4`. -/
+theorem cParameter_le_of_rank_le (hx : F.IsSpatialCoordinates x) {d : ℕ} {s : Multiset V}
+    (hd : (F.linearizedMomentumTensor x s).rank ≤ d) :
+    F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
   by_cases hs : (s.map F.spatialNorm).sum = 0
   · rw [F.cParameter_eq_zero_of_sum_map_spatialNorm_eq_zero hs]
     exact mul_nonneg (by norm_num) (sub_nonneg.2 (Nat.cast_inv_le_one _))
-  -- `1 = (tr Θ)² ≤ card ι * tr Θ²`.
-  have h := sq_trace_le_card_mul_trace_mul_self
-    (F.posSemidef_linearizedMomentumTensor x s).isHermitian.isSymm
-  rw [hx.trace_linearizedMomentumTensor hs, one_pow] at h
+  -- `1 = (tr Θ)² ≤ rank Θ * tr Θ²`.
+  have h := (F.posSemidef_linearizedMomentumTensor x s).isHermitian
+    |>.sq_re_trace_le_rank_mul_re_trace_mul_self
+  rw [RCLike.re_to_real, RCLike.re_to_real, hx.trace_linearizedMomentumTensor hs, one_pow] at h
   have ht := pos_of_mul_pos_right (one_pos.trans_le h) (Nat.cast_nonneg _)
   have h' := h.trans (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hd) ht.le)
   have hd₀ : (0 : ℝ) < d := pos_of_mul_pos_left (one_pos.trans_le h') ht.le
@@ -138,6 +140,11 @@ theorem cParameter_le_of_card_le (hx : F.IsSpatialCoordinates x) {d : ℕ}
     hx.trace_linearizedMomentumTensor hs, one_pow]
   gcongr
   exact (inv_le_iff_one_le_mul₀' hd₀).2 h'
+
+/-- With at most `d` spatial coordinates, `C ≤ (3 / 2) (1 - 1 / d)`. -/
+theorem cParameter_le_of_card_le (hx : F.IsSpatialCoordinates x) {d : ℕ}
+    (hd : Fintype.card ι ≤ d) (s : Multiset V) : F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) :=
+  hx.cParameter_le_of_rank_le ((rank_le_card_width _).trans hd)
 
 end IsSpatialCoordinates
 

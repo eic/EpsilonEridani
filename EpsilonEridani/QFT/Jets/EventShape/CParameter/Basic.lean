@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Order.BigOperators.Group.Multiset
-public import EpsilonEridani.QFT.Jets.Frame.Breit
+public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.PairSum
 
 /-!
@@ -20,19 +20,20 @@ with `|a|` the spatial norm `Frame.spatialNorm` and `θ_ab` the opening angle, t
 the ordered pairs of particles, diagonal pairs included. Here `sin² θ_ab` is written
 `1 - cos² θ_ab` with `cos θ_ab = Frame.cosAngle a b`, so that no angle needs to be taken.
 
-In three spatial dimensions this is the usual definition through the linearised momentum tensor
+With three spatial coordinates, that is, components `a_i` satisfying `Frame.IsSpatialCoordinates`,
+this is the usual definition through the linearised momentum tensor
 `Θ_ij = ∑_a a_i a_j / |a| / ∑_a |a|`, `C = 3 (λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁)` with `λ_i` the eigenvalues of
 `Θ`: here `λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁ = ((tr Θ)² - tr Θ²) / 2`, which is `(1 - tr Θ²) / 2` when the total
 spatial norm `∑_a |a|` is nonzero, since then `tr Θ = 1`, and
 `tr Θ² = ∑_{a, b} (a · b)² / (|a| |b|) / (∑_a |a|)²`. The pair form needs no basis and no
 eigenvalues, so it is the definition over the abstract momentum space used here.
 
-For a symmetric form nonpositive on spatial momenta, the `C` parameter vanishes exactly when
+For a form symmetric and nonpositive on spatial momenta, the `C` parameter vanishes exactly when
 every two momenta of nonzero spatial norm have `|cos θ_ab| = 1`. For a form negative definite on
 spatial momenta, as a Minkowski form is, these are the two-jet configurations, in which every
 such pair is parallel or antiparallel.
 
-The `C` parameter is collinear safe, and, for a symmetric form nonpositive on spatial momenta on
+The `C` parameter is collinear safe, and, for a form symmetric and nonpositive on spatial momenta on
 a finite-dimensional momentum space, infrared safe. The pair weight `|a| |b| sin² θ_ab` is
 positively homogeneous of degree one in each momentum, which makes the numerator a collinear safe
 pair sum (`isCollinearSafe_multisetSum_map_multisetSum_map`), and it is squeezed between `0` and
@@ -43,8 +44,8 @@ parameter stays `0`.
 
 Each term `sin² θ_ab` is at most `1`, which bounds `C` by `3 / 2` in any number of spatial
 dimensions. The tensor `Θ` is in `EpsilonEridani.QFT.Jets.EventShape.MomentumTensor`; the eigenvalue
-formula and the sharp bound `C ≤ 1` in three spatial dimensions are in
-`EpsilonEridani.QFT.Jets.EventShape.CParameter.Tensor`.
+formula, and the sharp bound `C ≤ 1` in three spatial dimensions for a form symmetric and
+nonpositive on spatial momenta, are in `EpsilonEridani.QFT.Jets.EventShape.CParameter.Tensor`.
 
 ## Main definitions
 
@@ -54,7 +55,7 @@ formula and the sharp bound `C ≤ 1` in three spatial dimensions are in
 ## Main statements
 
 * `Frame.cParameter_nonneg`, `Frame.cParameter_le_three_halves`: `0 ≤ C ≤ 3 / 2`, the lower bound
-  for a symmetric form nonpositive on spatial momenta.
+  for a form symmetric and nonpositive on spatial momenta.
 * `Frame.cParameter_eq_zero_iff`: `C = 0` exactly when every two momenta of nonzero spatial norm
   have `|cos θ_ab| = 1`, the two-jet endpoint for a form negative definite on spatial momenta.
 * `Frame.cParameter_pair`: the `C` parameter of a two-particle final state,
@@ -62,10 +63,11 @@ formula and the sharp bound `C ≤ 1` in three spatial dimensions are in
 * `Frame.cParameter_map_smul`: the `C` parameter is unchanged when every momentum is rescaled by
   the same nonzero factor.
 * `Frame.isCollinearSafe_cParameter`, `Frame.isIRCSafe_cParameter`: the `C` parameter is collinear
-  safe, and infrared and collinear safe for a symmetric form nonpositive on spatial momenta on a
+  safe, and infrared and collinear safe for a form symmetric and nonpositive on spatial momenta on a
   finite-dimensional momentum space.
-* `Frame.cParameter_eq_of_n_eq_smul`, `Frame.IsBreit.cParameter_eq`: the `C` parameter is
-  unchanged when the frame vector is rescaled, so any two Breit frames give the same `C`.
+* `Frame.cParameter_eq_of_n_eq_smul`: the `C` parameter is unchanged when the frame vector is
+  rescaled. That any two Breit frames give the same `C` is in
+  `EpsilonEridani.QFT.Jets.EventShape.CParameter.Breit`.
 
 ## References
 
@@ -84,7 +86,7 @@ namespace EpsilonEridani
 namespace QFT
 namespace Jets
 
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 open Filter Topology
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
@@ -209,9 +211,9 @@ theorem cParameterWeight_le (a b : V) :
 
 variable {F}
 
-/-- For a symmetric form nonpositive on spatial momenta, as a Minkowski form is, the pair weight is
-nonnegative. -/
-theorem cParameterWeight_nonneg (hg : g.IsSymm)
+/-- For a form symmetric and nonpositive on spatial momenta, as a Minkowski form is, the pair weight
+is nonnegative. -/
+theorem cParameterWeight_nonneg (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
     0 ≤ F.cParameterWeight a b :=
   mul_nonneg (mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b))
@@ -269,8 +271,9 @@ theorem cParameter_map_smul {c : ℝ} (hc : c ≠ 0) (s : Multiset V) :
 
 variable {F}
 
-/-- For a symmetric form nonpositive on spatial momenta, as a Minkowski form is, `0 ≤ C`. -/
-theorem cParameter_nonneg (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+/-- For a form symmetric and nonpositive on spatial momenta, as a Minkowski form is, `0 ≤ C`. -/
+theorem cParameter_nonneg (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (s : Multiset V) : 0 ≤ F.cParameter s := by
   rw [cParameter_def]
   refine div_nonneg (mul_nonneg (by norm_num) (Multiset.sum_nonneg ?_)) (sq_nonneg _)
@@ -293,11 +296,11 @@ theorem cParameter_le_three_halves (s : Multiset V) : F.cParameter s ≤ 3 / 2 :
   · rw [div_le_iff₀ h]
     linarith
 
-/-- The **two-jet endpoint** of the `C` parameter: for a symmetric form nonpositive on spatial
+/-- The **two-jet endpoint** of the `C` parameter: for a form symmetric and nonpositive on spatial
 momenta, `C = 0` exactly when every two momenta of nonzero spatial norm have `|cos θ_ab| = 1`.
 For a form negative definite on spatial momenta, these are the configurations in which every such
 pair is parallel or antiparallel. -/
-theorem cParameter_eq_zero_iff (hg : g.IsSymm)
+theorem cParameter_eq_zero_iff (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {s : Multiset V} :
     F.cParameter s = 0 ↔ ∀ a ∈ s, ∀ b ∈ s, F.spatialNorm a ≠ 0 → F.spatialNorm b ≠ 0 →
       |F.cosAngle a b| = 1 := by
@@ -329,10 +332,11 @@ theorem isCollinearSafe_cParameter : IsCollinearSafe F.cParameter := by
 
 variable {F}
 
-/-- The `C` parameter is infrared safe, for a symmetric form nonpositive on spatial momenta on a
+/-- The `C` parameter is infrared safe, for a form symmetric and nonpositive on spatial momenta on a
 finite-dimensional momentum space. -/
 theorem isInfraredSafe_cParameter [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
-    (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
     IsInfraredSafe F.cParameter := by
   have hnorm : Tendsto F.spatialNorm (𝓝 0) (𝓝 0) := by
     simpa using F.continuous_spatialNorm.tendsto 0
@@ -355,10 +359,11 @@ theorem isInfraredSafe_cParameter [TopologicalSpace V] [IsModuleTopology ℝ V] 
     simp only [cParameter_def]
     exact ((isInfraredSafe_def.1 hN s).const_mul (3 / 2)).div (hDt.pow 2) (pow_ne_zero 2 hD)
 
-/-- The `C` parameter is infrared and collinear safe, for a symmetric form nonpositive on spatial
-momenta on a finite-dimensional momentum space. -/
+/-- The `C` parameter is infrared and collinear safe, for a form symmetric and nonpositive on
+spatial momenta on a finite-dimensional momentum space. -/
 theorem isIRCSafe_cParameter [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
-    (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
     IsIRCSafe F.cParameter :=
   ⟨F.isCollinearSafe_cParameter, isInfraredSafe_cParameter hg hs⟩
 
@@ -370,15 +375,6 @@ theorem cParameter_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.
   ext s
   simp only [cParameter_def, cParameterWeight_def, F.spatialNorm_eq_of_n_eq_smul F' h,
     F.cosAngle_eq_of_n_eq_smul F' h]
-
-variable {F}
-
-/-- Any two Breit frames of a configuration give the same `C` parameter. -/
-theorem IsBreit.cParameter_eq {K : DisKinematics V} {F' : Frame g} (hF : F.IsBreit K)
-    (hF' : F'.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
-    F'.cParameter = F.cParameter := by
-  obtain ⟨c, -, hn⟩ := hF.exists_pos_n_eq_smul_n hF' hg hq
-  exact F.cParameter_eq_of_n_eq_smul F' hn
 
 end Frame
 

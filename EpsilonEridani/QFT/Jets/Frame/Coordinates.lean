@@ -22,7 +22,8 @@ orthonormal basis of the space of spatial momenta, a triad in the signature `+--
 system.
 
 On a finite-dimensional momentum space, spatial coordinates exist for every form that is symmetric
-and nonpositive on spatial momenta, and as many of them suffice as there are spatial dimensions.
+and nonpositive on spatial momenta, and as many of them suffice as the rank of the form on spatial
+momenta, which is at most the number of spatial dimensions.
 Nothing is asked of the pairings of spatial momenta with the frame vector. The form need not be
 definite on spatial momenta: a momentum whose spatial part is null for `g` has all its coordinates
 zero.
@@ -38,8 +39,9 @@ zero.
   opening angles are those of the coordinate vectors.
 * `Frame.IsSpatialCoordinates.apply_spatialPart`, `Frame.IsSpatialCoordinates.apply_n`: spatial
   coordinates only see the spatial part of a momentum, and vanish on the frame vector.
-* `Frame.exists_isSpatialCoordinates`: a system of `d` spatial coordinates exists, with `d` the
-  dimension of the space of spatial parts.
+* `Frame.exists_isSpatialCoordinates_of_finrank_range_le`, `Frame.exists_isSpatialCoordinates`: a
+  system of `d` spatial coordinates exists, with `d` any bound on the rank of the form on spatial
+  momenta, and in particular with `d` the dimension of the space of spatial parts.
 -/
 
 public section
@@ -110,22 +112,33 @@ end IsSpatialCoordinates
 variable (F)
 
 /-- On a finite-dimensional momentum space, a form symmetric and nonpositive on spatial momenta, as
+a Minkowski form is, has `d` spatial coordinates whenever its rank on spatial momenta is at most
+`d`. -/
+theorem exists_isSpatialCoordinates_of_finrank_range_le [Module.Finite ℝ V]
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ}
+    (hd : finrank ℝ (LinearMap.range (g.restrict (LinearMap.range F.spatialPart))) ≤ d) :
+    ∃ x : V →ₗ[ℝ] (Fin d → ℝ), F.IsSpatialCoordinates x := by
+  have hB : (-g.restrict (LinearMap.range F.spatialPart)).IsPosSemidef := by
+    refine (LinearMap.BilinForm.isPosSemidef_iff_forall_nonneg _ ⟨fun a b => ?_⟩).2 ?_
+    · simpa using hg.eq a b
+    · rintro ⟨_, v, rfl⟩
+      simpa using hs v
+  obtain ⟨x, hx⟩ := hB.exists_linearMap_apply_eq_dotProduct_of_finrank_range_le
+    (d := d) (by rwa [LinearMap.range_neg])
+  refine ⟨x ∘ₗ F.spatialPart.rangeRestrict, fun a b => ?_⟩
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← hx]
+  simp
+
+/-- On a finite-dimensional momentum space, a form symmetric and nonpositive on spatial momenta, as
 a Minkowski form is, has spatial coordinates, as many as the dimension of the space of spatial
 parts. -/
 theorem exists_isSpatialCoordinates [Module.Finite ℝ V]
     (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
     ∃ x : V →ₗ[ℝ] (Fin (finrank ℝ (LinearMap.range F.spatialPart)) → ℝ),
-      F.IsSpatialCoordinates x := by
-  have hB : (-g.restrict (LinearMap.range F.spatialPart)).IsPosSemidef := by
-    refine (LinearMap.BilinForm.isPosSemidef_iff_forall_nonneg _ ⟨fun a b => ?_⟩).2 ?_
-    · simpa using hg.eq a b
-    · rintro ⟨_, v, rfl⟩
-      simpa using hs v
-  obtain ⟨x, hx⟩ := hB.exists_linearMap_apply_eq_dotProduct
-  refine ⟨x ∘ₗ F.spatialPart.rangeRestrict, fun a b => ?_⟩
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← hx]
-  simp
+      F.IsSpatialCoordinates x :=
+  F.exists_isSpatialCoordinates_of_finrank_range_le hg hs (LinearMap.finrank_range_le _)
 
 end Frame
 

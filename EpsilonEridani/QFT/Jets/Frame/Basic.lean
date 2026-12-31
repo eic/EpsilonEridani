@@ -45,7 +45,8 @@ parts makes `spatialNorm` `0` and `angle` `π/2` for every pair, collinear pairs
 Cauchy–Schwarz inequality `|g a_s b_s| ≤ |a_s| |b_s|` and its consequences, the bound
 `|cos θ_ab| ≤ 1` and the fact that the **opening angle** `θ_ab = arccos (cos θ_ab)` has cosine
 `cos θ_ab`, need only `g` symmetric and nonpositive on the complement, the hypotheses `hg` and
-`hs` of `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one` and `Frame.cos_angle`.
+`hs` of `Frame.abs_apply_spatialPart_le` and `Frame.abs_cosAngle_le_one`; `Frame.cos_angle` is
+stated for `g` symmetric on the whole momentum space.
 Without any such hypothesis `spatialNorm`, `cosAngle` and `angle` are just the stated formulas.
 
 ## Main definitions
@@ -69,8 +70,8 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.ker_spatialPart`, `Frame.range_spatialPart`: the spatial projection has kernel `ℝ ∙ n`
   and range the momenta `p` with `g p n = 0`, which by `Frame.ker_energy` are the momenta of zero
   energy.
-* `Frame.finrank_range_spatialPart_add_one`: the spatial parts form a space of one dimension fewer
-  than the momentum space.
+* `Frame.finrank_range_spatialPart_add_one`: on a finite-dimensional momentum space the spatial
+  parts form a space of one dimension fewer.
 * `Frame.eq_of_energy_eq_of_spatialPart_eq`: a momentum is determined by its energy and its spatial
   part, and by `Frame.exists_energy_eq_spatialPart_eq` every energy and spatial part occur together.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
@@ -236,7 +237,8 @@ symmetric form this is `g.orthogonal (ℝ ∙ n)`. -/
 theorem range_spatialPart : LinearMap.range F.spatialPart = g.flip.orthogonal (ℝ ∙ F.n) :=
   g.range_orthogonalProjectionCompl F.timelike.ne'
 
-/-- The space of spatial parts has one dimension fewer than the momentum space. -/
+/-- On a finite-dimensional momentum space, the space of spatial parts has one dimension fewer than
+the momentum space. -/
 theorem finrank_range_spatialPart_add_one [Module.Finite ℝ V] :
     Module.finrank ℝ (LinearMap.range F.spatialPart) + 1 = Module.finrank ℝ V := by
   rw [← F.spatialPart.finrank_range_add_finrank_ker, F.ker_spatialPart,
@@ -436,16 +438,17 @@ theorem one_sub_cosAngle_of_massless (hg : g.IsSymm) {a b : V} (ha : g a a = 0)
     F.spatialNorm_eq_abs_energy_of_massless hg hb, ← abs_mul, abs_of_pos hE, sub_div,
     div_self hE.ne', sub_sub_cancel]
 
-/-- The **Cauchy–Schwarz inequality** for spatial parts, `|g a_s b_s| ≤ |a_s| |b_s|`, for a
-symmetric `g` that is nonpositive on spatial momenta, as a Minkowski form is. -/
-theorem abs_apply_spatialPart_le (hg : g.IsSymm)
+/-- The **Cauchy–Schwarz inequality** for spatial parts, `|g a_s b_s| ≤ |a_s| |b_s|`, for a `g`
+that is symmetric and nonpositive on spatial momenta, as a Minkowski form is. -/
+theorem abs_apply_spatialPart_le (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
     |g (F.spatialPart a) (F.spatialPart b)| ≤ F.spatialNorm a * F.spatialNorm b := by
   -- `-g` restricted to spatial parts is a positive semidefinite symmetric form.
   let B : Bilin V := -g.compl₁₂ F.spatialPart F.spatialPart
   have hB (x y : V) : B x y = -g (F.spatialPart x) (F.spatialPart y) := by simp [B]
   have hBs : LinearMap.IsSymm B := LinearMap.isSymm_def.2 fun x y => by
-    rw [RingHom.id_apply, hB, hB, LinearMap.BilinForm.isSymm_def.1 hg]
+    rw [RingHom.id_apply, hB, hB]
+    exact congrArg Neg.neg (hg.eq ⟨_, x, rfl⟩ ⟨_, y, rfl⟩)
   have h := B.apply_sq_le_of_symm (fun x => by rw [hB]; exact neg_nonneg.2 (hs x)) hBs a b
   rw [hB, hB, hB, neg_sq] at h
   rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a))]
@@ -458,7 +461,7 @@ theorem cosAngle_mul_spatialNorm_mul_spatialNorm (hg : g.IsSymm)
     F.cosAngle a b * (F.spatialNorm a * F.spatialNorm b) =
       -g (F.spatialPart a) (F.spatialPart b) := by
   by_cases h : F.spatialNorm a * F.spatialNorm b = 0
-  · have hab := F.abs_apply_spatialPart_le hg hs a b
+  · have hab := F.abs_apply_spatialPart_le (hg.restrict _) hs a b
     rw [h, abs_nonpos_iff] at hab
     simp [h, hab]
   rw [cosAngle_def, div_mul_cancel₀ _ h]
@@ -470,7 +473,7 @@ theorem spatialNorm_add_le (hg : g.IsSymm)
     F.spatialNorm (a + b) ≤ F.spatialNorm a + F.spatialNorm b := by
   have ha := F.spatialNorm_sq (hs a)
   have hb := F.spatialNorm_sq (hs b)
-  have hab := (abs_le.1 (F.abs_apply_spatialPart_le hg hs a b)).1
+  have hab := (abs_le.1 (F.abs_apply_spatialPart_le (hg.restrict _) hs a b)).1
   rw [spatialNorm_def, Real.sqrt_le_left (add_nonneg (F.spatialNorm_nonneg a)
     (F.spatialNorm_nonneg b))]
   simp only [map_add, LinearMap.add_apply, hg.eq (F.spatialPart b) (F.spatialPart a)]
@@ -495,8 +498,9 @@ theorem exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg : g.IsSymm
   rw [hsum] at hle
   exact h (hle.antisymm (F.spatialNorm_nonneg _))
 
-/-- For a symmetric `g` that is nonpositive on spatial momenta, `cos θ_ab` lies in `[-1, 1]`. -/
-theorem abs_cosAngle_le_one (hg : g.IsSymm)
+/-- For a `g` that is symmetric and nonpositive on spatial momenta, `cos θ_ab` lies in
+`[-1, 1]`. -/
+theorem abs_cosAngle_le_one (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : |F.cosAngle a b| ≤ 1 := by
   have hn := mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b)
   rw [cosAngle_def, abs_div, abs_neg, abs_of_nonneg hn]
@@ -504,11 +508,11 @@ theorem abs_cosAngle_le_one (hg : g.IsSymm)
 
 theorem cosAngle_le_one (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (a b : V) : F.cosAngle a b ≤ 1 :=
-  (abs_le.1 (F.abs_cosAngle_le_one hg hs a b)).2
+  (abs_le.1 (F.abs_cosAngle_le_one (hg.restrict _) hs a b)).2
 
 theorem neg_one_le_cosAngle (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (a b : V) : -1 ≤ F.cosAngle a b :=
-  (abs_le.1 (F.abs_cosAngle_le_one hg hs a b)).1
+  (abs_le.1 (F.abs_cosAngle_le_one (hg.restrict _) hs a b)).1
 
 /-- On a finite-dimensional momentum space with its canonical topology, `cos θ_ab` is continuous
 in the pair `(a, b)` wherever both spatial norms are nonzero. -/

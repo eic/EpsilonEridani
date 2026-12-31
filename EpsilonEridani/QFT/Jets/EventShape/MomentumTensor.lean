@@ -35,6 +35,8 @@ The `C` parameter is expressed through this tensor in
 
 ## Main statements
 
+* `Frame.linearizedMomentumTensor_map_smul`: the tensor is unchanged when every momentum is rescaled
+  by the same nonzero factor.
 * `Frame.posSemidef_linearizedMomentumTensor`: the tensor is positive semidefinite.
 * `Frame.isCollinearSafe_linearizedMomentumTensor`: the tensor is collinear safe.
 * `Frame.IsSpatialCoordinates.trace_linearizedMomentumTensor`: it has unit trace when the total
@@ -102,16 +104,26 @@ theorem linearizedMomentumTensor_zero : F.linearizedMomentumTensor x 0 = 0 :=
   F.linearizedMomentumTensor_eq_zero_of_sum_map_spatialNorm_eq_zero x (by simp)
 
 /-- Adding a momentum of zero spatial norm does not change the tensor. -/
+@[simp]
 theorem linearizedMomentumTensor_cons_of_spatialNorm_eq_zero {p : V} (hp : F.spatialNorm p = 0)
     (s : Multiset V) :
     F.linearizedMomentumTensor x (p ::ₘ s) = F.linearizedMomentumTensor x s := by
   simp [linearizedMomentumTensor_def, hp]
 
-/-- Adding a zero momentum does not change the tensor. -/
+/-- The tensor is unchanged when every momentum is rescaled by the same nonzero factor `c`: the
+sums in its numerator and in its denominator both scale by `|c|`. -/
 @[simp]
-theorem linearizedMomentumTensor_zero_cons (s : Multiset V) :
-    F.linearizedMomentumTensor x (0 ::ₘ s) = F.linearizedMomentumTensor x s :=
-  F.linearizedMomentumTensor_cons_of_spatialNorm_eq_zero x F.spatialNorm_zero s
+theorem linearizedMomentumTensor_map_smul {c : ℝ} (hc : c ≠ 0) (s : Multiset V) :
+    F.linearizedMomentumTensor x (s.map (c • ·)) = F.linearizedMomentumTensor x s := by
+  have hc' : |c| ≠ 0 := abs_ne_zero.2 hc
+  have h (p : V) : x (c • p) = c • x p := map_smul x c p
+  ext i j
+  simp only [linearizedMomentumTensor_apply, Multiset.map_map, Function.comp_def, h, Pi.smul_apply,
+    smul_eq_mul, spatialNorm_smul, Multiset.sum_map_mul_left]
+  have hterm (p : V) : c * x p i * (c * x p j) / (|c| * F.spatialNorm p) =
+      |c| * (x p i * x p j / F.spatialNorm p) := by
+    rw [mul_mul_mul_comm, ← abs_mul_abs_self c, mul_assoc, mul_div_mul_left _ _ hc', mul_div_assoc]
+  simp only [hterm, Multiset.sum_map_mul_left, mul_div_mul_left _ _ hc']
 
 /-- The linearised momentum tensor is positive semidefinite, and in particular symmetric. -/
 theorem posSemidef_linearizedMomentumTensor (s : Multiset V) :
@@ -127,13 +139,13 @@ theorem posSemidef_linearizedMomentumTensor (s : Multiset V) :
 denominator are sums of positively homogeneous functions of the momenta. -/
 theorem isCollinearSafe_linearizedMomentumTensor :
     IsCollinearSafe (F.linearizedMomentumTensor x) := by
-  rw [show F.linearizedMomentumTensor x = _ from funext (F.linearizedMomentumTensor_def x)]
+  delta linearizedMomentumTensor
   refine (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc p => ?_).map₂
     (fun (N : ℝ) (T : Matrix ι ι ℝ) => N⁻¹ • T)
     (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc p => ?_)
   · rw [spatialNorm_smul, abs_of_nonneg hc, smul_eq_mul]
-  · rw [spatialNorm_smul, abs_of_nonneg hc, map_smul, smul_vecMulVec, vecMulVec_smul, smul_smul,
-      smul_smul, smul_smul]
+  · simp only [spatialNorm_smul, abs_of_nonneg hc, map_smul, smul_vecMulVec, vecMulVec_smul,
+      smul_smul]
     congr 1
     rcases eq_or_ne c 0 with rfl | hc₀
     · simp
@@ -169,10 +181,15 @@ theorem trace_linearizedMomentumTensor_mul_self (hx : F.IsSpatialCoordinates x) 
     · simp [h]
     · simp only [smul_eq_mul]
       field_simp
-  rw [linearizedMomentumTensor_def, smul_mul_smul_comm, trace_smul, ← mul_inv, ← sq, smul_eq_mul,
-    inv_mul_eq_div, ← Multiset.sum_map_mul_right, trace_multiset_sum, Multiset.map_map]
-  simp only [Function.comp_def, ← Multiset.sum_map_mul_left, trace_multiset_sum, Multiset.map_map,
-    key]
+  -- The trace of the square of a sum is the double sum of the traces of the products.
+  have expand (T : V → Matrix ι ι ℝ) : ((s.map T).sum * (s.map T).sum).trace =
+      (s.map fun a => (s.map fun b => (T a * T b).trace).sum).sum := by
+    rw [← Multiset.sum_map_mul_right]
+    simp only [← Multiset.sum_map_mul_left, trace_multiset_sum, Multiset.map_map,
+      Function.comp_def]
+  rw [linearizedMomentumTensor_def, smul_mul_smul_comm, trace_smul, expand]
+  simp only [key]
+  rw [smul_eq_mul, ← mul_inv, ← sq, inv_mul_eq_div]
 
 end IsSpatialCoordinates
 

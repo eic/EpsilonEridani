@@ -74,7 +74,7 @@ theorem cParameter_restFrameFour_orthogonal :
   norm_num
 
 /-- Every final state has `C ≤ 1` in the rest frame of the `+---` Minkowski form, the value attained
-by three momenta of equal energy along orthogonal axes. -/
+by three massless momenta of equal energy along orthogonal axes. -/
 theorem cParameter_restFrameFour_le_one (s : Multiset (Fin 4 → ℝ)) :
     restFrameFour.cParameter s ≤ 1 :=
   cParameter_le_one (gFour_isSymm.restrict _) apply_spatialPart_self_restFrameFour_nonpos

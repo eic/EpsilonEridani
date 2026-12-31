@@ -64,7 +64,7 @@ include hg hs
 
 private theorem sum_coneWeight_le (R : ℝ) (n : V) (t : Multiset V) :
     (t.map (F.coneWeight R n)).sum ≤ F.spatialNorm n * F.coneScore R t := by
-  have h := (neg_le_abs _).trans (F.abs_apply_spatialPart_le hg hs t.sum n)
+  have h := (neg_le_abs _).trans (F.abs_apply_spatialPart_le (hg.restrict _) hs t.sum n)
   rw [F.sum_coneWeight, coneScore]
   linarith only [h]
 
