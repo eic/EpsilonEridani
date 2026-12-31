@@ -268,6 +268,22 @@ theorem eq_nil_of_le_pairDist (h : ClusterHistory m R yCut s l t)
   rw [← h.takeWhile_eq_nil_of_le_pairDist hs,
     List.takeWhile_eq_self_iff.2 fun y hy => by simpa using h.lt_of_mem hy]
 
+/-- If the cut is at most every beam distance, any history that records a scale starts by
+merging a minimizing pair. Completing a jet first would leave every pair at or above the cut. -/
+theorem exists_merge_of_ne_nil (h : ClusterHistory m R yCut s l t)
+    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ)) (hl : l ≠ []) :
+    ∃ (a b : V) (r : Multiset V) (tail : List ℝ), a ::ₘ b ::ₘ r = s.pseudojets ∧
+      (∀ c d r', c ::ₘ d ::ₘ r' = s.pseudojets → m.pairDist a b ≤ m.pairDist c d) ∧
+      (m.pairDist a b : WithTop ℝ) < yCut ∧ l = m.pairDist a b :: tail ∧
+      ClusterHistory m R yCut ⟨R.merge a b ::ₘ r, s.jets⟩ tail t := by
+  cases h with
+  | refl => exact (hl rfl).elim
+  | beam a r J hstep h =>
+    exact (hl ((ClusterHistory.beam a r J hstep h).eq_nil_of_le_pairDist
+      fun _ _ _ hr => hstep.le_pairDist_of_beam (hb a) le_rfl hr)).elim
+  | merge a b r J hmin _ hcut h =>
+    exact ⟨a, b, r, _, rfl, hmin, hcut, rfl, h⟩
+
 /-- At a cut at most every beam distance, two terminal histories from the same state
 agree on the first `s.pseudojets.card - k` merge scales if minimizing pairs recombine identically
 at each reachable state with more than `k + 1` pseudojets. This includes the scale of the merge

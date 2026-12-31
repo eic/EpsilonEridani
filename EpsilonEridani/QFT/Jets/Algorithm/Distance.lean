@@ -468,6 +468,16 @@ theorem durhamMeasure_beamDist (hg : g.IsSymm)
     (F.durhamMeasure hg hs Q2 hQ2 b).beamDist a = b :=
   (rfl)
 
+/-- The Durham distance is continuous in the pair wherever both spatial norms are nonzero. -/
+theorem continuousAt_durhamDist [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
+    (Q2 : ℝ) {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
+    ContinuousAt (fun p : V × V => F.durhamDist Q2 p.1 p.2) (a, b) := by
+  simp only [durhamDist_def]
+  have hleft := (F.continuous_energy.comp continuous_fst).continuousAt (x := (a, b))
+  have hright := (F.continuous_energy.comp continuous_snd).continuousAt (x := (a, b))
+  exact ((((hleft.pow 2).min (hright.pow 2)).const_mul 2).mul
+    (continuousAt_const.sub (F.continuousAt_cosAngle ha hb))).div_const Q2
+
 /-- The Durham distance vanishes when the first momentum carries no energy. -/
 theorem durhamDist_eq_zero_of_energy_eq_zero_left (Q2 : ℝ) {a : V} (ha : F.energy a = 0) (b : V) :
     F.durhamDist Q2 a b = 0 := by
