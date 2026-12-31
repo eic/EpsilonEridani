@@ -624,11 +624,8 @@ of the light-like minus direction. -/
 lemma ofLightFront_sub_mem_span_singleton (a b b' : ℝ) (kT : E²) :
     ofLightFront a b' kT - ofLightFront a b kT ∈ ℝ ∙ ofLightFront 0 1 0 := by
   refine Submodule.mem_span_singleton.mpr ⟨b' - b, ?_⟩
-  rw [← ofLightFront_zero_left_zero_right_eq_smul]
-  change lightFrontEquiv.symm (0, b' - b, 0) =
-    lightFrontEquiv.symm (a, b', kT) - lightFrontEquiv.symm (a, b, kT)
-  rw [← map_sub]
-  simp only [Prod.mk_sub_mk, sub_self]
+  rw [← ofLightFront_zero_left_zero_right_eq_smul, eq_sub_iff_add_eq, ← ofLightFront_add,
+    zero_add, sub_add_cancel, zero_add]
 
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
 `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector

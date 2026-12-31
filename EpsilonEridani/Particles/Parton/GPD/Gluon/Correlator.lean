@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 witeg4. All rights reserved.
+Copyright (c) 2026 witeg4 and the EpsilonEridani contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: witeg4
+Authors: witeg4, The EpsilonEridani contributors
 -/
 module
 
@@ -46,7 +46,58 @@ open scoped ComplexConjugate Matrix
 variable {c H G : Type*} [Fintype c] [DecidableEq c] [AddCommGroup H] [Module ℂ H] [Group G]
   (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* unitaryGroup c ℂ)
   (F : Lorentz.Vector → Fin 2 → H →ₗ[ℂ] Matrix c c ℂ)
-  {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p p' : Lorentz.Vector}
+
+/-- The open-index gluon bilocal for prescribed links. The colour trace pairs the adjointed
+outgoing field at `a` with the incoming field at `b`, with `U` running from `a` to `b`
+and `V` from `b` to `a`. -/
+def gluonBilocalOfLinks (U V : G) (a b : Lorentz.Vector) (i j : Fin 2) (v u : H) : ℂ :=
+  trace ((F a i v)ᴴ * (ρ U : Matrix c c ℂ) * F b j u * (ρ V : Matrix c c ℂ))
+
+/-- The colour-trace formula for the gluon bilocal with prescribed links. -/
+theorem gluonBilocalOfLinks_def (U V : G) (a b : Lorentz.Vector) (i j : Fin 2) (v u : H) :
+    gluonBilocalOfLinks ρ F U V a b i j v u =
+      trace ((F a i v)ᴴ * (ρ U : Matrix c c ℂ) * F b j u * (ρ V : Matrix c c ℂ)) := (rfl)
+
+/-- Reversing each link and exchanging the fields and states conjugates the bilocal. -/
+theorem gluonBilocalOfLinks_swap (U V : G) (a b : Lorentz.Vector) (i j : Fin 2) (v u : H) :
+    gluonBilocalOfLinks ρ F U⁻¹ V⁻¹ b a j i u v =
+      conj (gluonBilocalOfLinks ρ F U V a b i j v u) := by
+  rw [gluonBilocalOfLinks_def, gluonBilocalOfLinks_def, ← Complex.star_def, ← trace_conjTranspose]
+  simp only [map_inv, UnitaryGroup.inv_val, star_eq_conjTranspose, conjTranspose_mul,
+    conjTranspose_conjTranspose]
+  rw [trace_mul_comm ((ρ V : Matrix c c ℂ)ᴴ)]
+  simp only [Matrix.mul_assoc]
+
+/-- Conjugating the fields and transforming both links by their endpoint gauge elements
+preserves the gluon bilocal. -/
+@[simp]
+theorem gluonBilocalOfLinks_gauge (Ω : Lorentz.Vector → G) (U V : G)
+    (a b : Lorentz.Vector) (i j : Fin 2) (v u : H) :
+    gluonBilocalOfLinks ρ
+      (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
+      (Ω a * U * (Ω b)⁻¹) (Ω b * V * (Ω a)⁻¹) a b i j v u =
+      gluonBilocalOfLinks ρ F U V a b i j v u := by
+  simp only [gluonBilocalOfLinks_def, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    StarAlgEquiv.coe_toAlgEquiv, Unitary.conjStarAlgAut_apply, map_mul, map_inv,
+    UnitaryGroup.mul_val, UnitaryGroup.inv_val, star_eq_conjTranspose, conjTranspose_mul,
+    conjTranspose_conjTranspose]
+  let A : Matrix c c ℂ := ρ (Ω a)
+  let B : Matrix c c ℂ := ρ (Ω b)
+  have ha : Aᴴ * A = 1 := UnitaryGroup.star_mul_self (ρ (Ω a))
+  have hb : Bᴴ * B = 1 := UnitaryGroup.star_mul_self (ρ (Ω b))
+  -- Regroup the products so each pair of endpoint matrices cancels.
+  calc
+    _ = trace (A * ((F a i v)ᴴ * (Aᴴ * A) * (ρ U : Matrix c c ℂ) * (Bᴴ * B) *
+        F b j u * (Bᴴ * B) * (ρ V : Matrix c c ℂ)) * Aᴴ) := by
+      congr 1
+      dsimp only [A, B]
+      noncomm_ring
+    _ = trace ((F a i v)ᴴ * (ρ U : Matrix c c ℂ) * F b j u * (ρ V : Matrix c c ℂ)) := by
+      rw [ha, hb]
+      simp only [mul_one]
+      rw [trace_mul_cycle, ha, one_mul]
+
+variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p p' : Lorentz.Vector}
   (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
 
 local notation "P⁺" => plusComponent ((2⁻¹ : ℝ) • (p + p'))
@@ -57,8 +108,7 @@ conjugation on the incoming colour matrix. -/
 def gluonLightConeProfile (i j : Fin 2) (s : ℝ) : ℂ :=
   let a := ofLightFront 0 (-(s / 2)) 0
   let b := ofLightFront 0 (s / 2) 0
-  trace ((F a i v.val)ᴴ * (ρ (W a b) : Matrix c c ℂ) * F b j u.val *
-    (ρ (W b a) : Matrix c c ℂ))
+  gluonBilocalOfLinks ρ F (W a b) (W b a) a b i j v.val u.val
 
 theorem gluonLightConeProfile_def (i j : Fin 2) (s : ℝ) :
     gluonLightConeProfile W ρ F v u i j s =
@@ -74,20 +124,7 @@ theorem gluonLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (i j : 
     gluonLightConeProfile (Ω • W) ρ
       (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
       v u i j s = gluonLightConeProfile W ρ F v u i j s := by
-  have cancel (A : unitaryGroup c ℂ) (M : Matrix c c ℂ) :
-      (A : Matrix c c ℂ)ᴴ * ((A : Matrix c c ℂ) * M) = M := by
-    rw [← Matrix.mul_assoc, ← star_eq_conjTranspose, UnitaryGroup.star_mul_self, one_mul]
-  simp only [gluonLightConeProfile_def, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    StarAlgEquiv.coe_toAlgEquiv, Unitary.conjStarAlgAut_apply, TMD.GaugeLink.smul_apply,
-    map_mul, map_inv, UnitaryGroup.mul_val, UnitaryGroup.inv_val, star_eq_conjTranspose,
-    conjTranspose_mul, conjTranspose_conjTranspose]
-  rw [trace_mul_comm]
-  simp only [Matrix.mul_assoc, cancel]
-  simp only [← Matrix.mul_assoc]
-  rw [trace_mul_comm]
-  simp only [Matrix.mul_assoc, cancel]
-  rw [trace_mul_comm]
-  simp only [Matrix.mul_assoc]
+  simp only [gluonLightConeProfile, TMD.GaugeLink.smul_apply, gluonBilocalOfLinks_gauge]
 
 /-- Gauge transformations of the link and the fields preserve profile integrability. -/
 @[simp]
@@ -102,14 +139,11 @@ theorem integrable_gluonLightConeProfile_gaugeLink_smul_iff
 the profile at the reversed separation. -/
 theorem gluonLightConeProfile_swap (i j : Fin 2) (s : ℝ) :
     gluonLightConeProfile W ρ F u v j i s = conj (gluonLightConeProfile W ρ F v u i j (-s)) := by
-  simp only [gluonLightConeProfile_def, neg_div, neg_neg]
-  rw [← Complex.star_def, ← trace_conjTranspose,
-    W.apply_swap_eq_inv (ofLightFront 0 (s / 2) 0) (ofLightFront 0 (-(s / 2)) 0),
-    W.apply_swap_eq_inv (ofLightFront 0 (-(s / 2)) 0) (ofLightFront 0 (s / 2) 0)]
-  simp only [map_inv, UnitaryGroup.inv_val, star_eq_conjTranspose, conjTranspose_mul,
-    conjTranspose_conjTranspose]
-  conv_rhs => rw [trace_mul_comm]
-  simp only [Matrix.mul_assoc]
+  let a := ofLightFront 0 (s / 2) 0
+  let b := ofLightFront 0 (-(s / 2)) 0
+  simpa only [gluonLightConeProfile, neg_div, neg_neg, ← W.apply_swap_eq_inv a b,
+    ← W.apply_swap_eq_inv b a] using
+    gluonBilocalOfLinks_swap ρ F (W a b) (W b a) a b i j v.val u.val
 
 /-- Swapping the external states and transposing the indices preserves profile integrability. -/
 theorem integrable_gluonLightConeProfile_swap {i j : Fin 2}
