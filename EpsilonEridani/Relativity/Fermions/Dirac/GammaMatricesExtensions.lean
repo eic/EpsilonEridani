@@ -16,6 +16,9 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`,
 `/v /w + /w /v = 2 (v · w)`, where `/v` is `Fermion.Dirac.gammaMatrix v`:
 
+* two factors are exchanged by `/v /w = 2 (v · w) - /w /v` (`gammaMatrix_mul_gammaMatrix_eq_sub`),
+  and the triple product is `/v /w /v = 2 (v · w) /v - v² /w`
+  (`gammaMatrix_mul_gammaMatrix_mul_gammaMatrix_self`);
 * Clifford multiplication by Minkowski-orthogonal vectors anticommutes,
   `v · w = 0 → /v /w = -(/w /v)`
   (`gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero`);
@@ -65,6 +68,19 @@ theorem gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero
     {v w : Lorentz.Vector} (h : ⟪v, w⟫ₘ = 0) :
     gammaMatrix v * gammaMatrix w = -(gammaMatrix w * gammaMatrix v) :=
   eq_neg_of_add_eq_zero_left (by simp [gammaMatrix_anticomm, h])
+
+/-- The Clifford relation as a rule for exchanging two factors, `/v /w = 2 (v · w) - /w /v`. -/
+theorem gammaMatrix_mul_gammaMatrix_eq_sub (v w : Lorentz.Vector) :
+    gammaMatrix v * gammaMatrix w =
+      (2 * ⟪v, w⟫ₘ) • (1 : Module.End ℂ Dirac) - gammaMatrix w * gammaMatrix v :=
+  eq_sub_of_add_eq (gammaMatrix_anticomm v w)
+
+/-- The triple product `/v /w /v = 2 (v · w) /v - v² /w`. -/
+theorem gammaMatrix_mul_gammaMatrix_mul_gammaMatrix_self (v w : Lorentz.Vector) :
+    gammaMatrix v * gammaMatrix w * gammaMatrix v =
+      (2 * ⟪v, w⟫ₘ) • gammaMatrix v - ⟪v, v⟫ₘ • gammaMatrix w := by
+  rw [gammaMatrix_mul_gammaMatrix_eq_sub, sub_mul, smul_mul_assoc, one_mul, mul_assoc,
+    gammaMatrix_mul_self, mul_smul_comm, mul_one]
 
 /-- Clifford multiplication by a null vector squares to zero. -/
 theorem gammaMatrix_mul_self_eq_zero_of_minkowskiProduct_self_eq_zero {v : Lorentz.Vector}
@@ -190,9 +206,8 @@ theorem sigmaMatrix_swap (v w : Lorentz.Vector) : sigmaMatrix w v = -sigmaMatrix
 theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub (v w : Lorentz.Vector) :
     sigmaMatrix v w =
       Complex.I • (gammaMatrix v * gammaMatrix w - ⟪v, w⟫ₘ • (1 : Module.End ℂ Dirac)) := by
-  have h := gammaMatrix_anticomm w v
-  rw [Lorentz.Vector.minkowskiProduct_symm] at h
-  rw [sigmaMatrix_def, eq_sub_of_add_eq h]
+  rw [sigmaMatrix_def, gammaMatrix_mul_gammaMatrix_eq_sub w v,
+    Lorentz.Vector.minkowskiProduct_symm w v]
   simp only [← Complex.coe_smul, Complex.ofReal_mul, Complex.ofReal_ofNat]
   module
 

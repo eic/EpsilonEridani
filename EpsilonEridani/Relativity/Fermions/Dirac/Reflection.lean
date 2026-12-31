@@ -92,14 +92,12 @@ theorem reflectionSpin_mul_gammaMatrix {e : Lorentz.Vector} (he : ⟪e, e⟫ₘ 
       gammaMatrix (LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e v) *
         reflectionSpin e := by
   -- both sides are `-(/e /v) γ⁵`, compared with `/e /v + /v /e = 2 e·v` and `/e² = e²`
-  have h1 : gammaMatrix e * gammaMatrix v =
-      (2 * ⟪e, v⟫ₘ) • (1 : Module.End ℂ Dirac) - gammaMatrix v * gammaMatrix e :=
-    eq_sub_of_add_eq (gammaMatrix_anticomm e v)
   have hR : gammaMatrix (LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e v) *
       gammaMatrix e = -(gammaMatrix e * gammaMatrix v) := by
     rw [LinearMap.BilinForm.reflection_apply, map_sub, map_smul, sub_mul, smul_mul_assoc,
-      gammaMatrix_mul_self, h1, smul_smul, ContinuousLinearMap.toBilinForm_apply,
-      ContinuousLinearMap.toBilinForm_apply, mul_right_comm, mul_assoc 2, inv_mul_cancel₀ he,
+      gammaMatrix_mul_self, gammaMatrix_mul_gammaMatrix_eq_sub e v, smul_smul,
+      ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply,
+      mul_right_comm, mul_assoc 2, inv_mul_cancel₀ he,
       mul_one, neg_sub]
   rw [reflectionSpin_apply, mul_assoc, gamma5_mul_gammaMatrix, ← mul_assoc, hR, mul_neg, neg_mul,
     mul_assoc]
@@ -129,15 +127,17 @@ theorem reflectionSpin_mul_gammaMatrix_mul_reflectionSpin {e : Lorentz.Vector}
 theorem reflectionSpin_mul_gammaMatrix_mul_reflectionSpin_eq_add (e v : Lorentz.Vector) :
     reflectionSpin e * gammaMatrix v * reflectionSpin e =
       (-⟪e, e⟫ₘ) • gammaMatrix v + (2 * ⟪e, v⟫ₘ) • gammaMatrix e := by
-  -- the two factors `γ⁵` cancel, and `/e /v /e = (2 e·v - /v /e) /e`
-  have h : gammaMatrix e * gammaMatrix v =
-      (2 * ⟪e, v⟫ₘ) • (1 : Module.End ℂ Dirac) - gammaMatrix v * gammaMatrix e :=
-    eq_sub_of_add_eq (gammaMatrix_anticomm e v)
-  rw [reflectionSpin_apply, mul_assoc (gammaMatrix e), gamma5_mul_gammaMatrix, mul_neg, neg_mul,
-    mul_assoc (gammaMatrix e), gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5, mul_neg, neg_neg,
-    ← mul_assoc, h, sub_mul, smul_mul_assoc, one_mul, mul_assoc, gammaMatrix_mul_self,
-    mul_smul_comm, mul_one]
-  module
+  -- the two factors `γ⁵` cancel and leave the triple product `/e /v /e`
+  calc
+    reflectionSpin e * gammaMatrix v * reflectionSpin e =
+        -(gammaMatrix e * (gammaMatrix v * gamma5 * (gammaMatrix e * gamma5))) := by
+      rw [reflectionSpin_apply, mul_assoc (gammaMatrix e) gamma5, gamma5_mul_gammaMatrix]
+      simp only [mul_neg, neg_mul, mul_assoc]
+    _ = gammaMatrix e * gammaMatrix v * gammaMatrix e := by
+      rw [gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5, mul_neg, neg_neg, mul_assoc]
+    _ = (-⟪e, e⟫ₘ) • gammaMatrix v + (2 * ⟪e, v⟫ₘ) • gammaMatrix e := by
+      rw [gammaMatrix_mul_gammaMatrix_mul_gammaMatrix_self]
+      module
 
 /-! ### Congruence of spin insertions -/
 

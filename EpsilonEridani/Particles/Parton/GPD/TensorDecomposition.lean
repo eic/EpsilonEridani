@@ -114,7 +114,7 @@ theorem tensorGpdSandwich_apply (c : Fin 4 → ℂ) (a : {a : Vector 3 // ⟪n̂
 private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (c : Fin 4 → ℂ)
     (hc : tensorGpdSandwich K c = 0) : c 0 = 0 ∧ c 3 = (K.skewness : ℂ) * c 1 := by
-  obtain ⟨e, he, hep, hep', hen⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal hm
+  obtain ⟨e, he, hep, hep', hen⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm
   have hn : ⟪n̂, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hen
   have hp : ⟪K.p, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hep
   have hp' : ⟪K.pPrime, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hep'

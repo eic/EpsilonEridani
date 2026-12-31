@@ -30,11 +30,13 @@ the inner product and commutes with the links along the light cone. Then
 * `½ vbar [/n̂ H + i σ^{n̂Δ} E / (2M)] u` is the vector correlator
   (`regularQuarkCorrelator_vector_eq`);
 * `½ vbar [/n̂ γ⁵ Htilde - (ξ / M) γ⁵ Etilde] u` is the axial correlator at `ξ ≠ 0`
-  (`regularQuarkCorrelator_axial_eq`).
+  (`regularQuarkCorrelator_axial_eq`), and at every skewness it is `½ vbar [/n̂ γ⁵ Htilde + γ⁵ b] u`
+  for some `b` (`regularQuarkCorrelator_axial_eq_unscaledAxialGpdVertex`).
 
-No other functions satisfy these two equations, with or without parity (`gpdH_gpdE_eq_of_forall`,
-`gpdHtilde_gpdEtilde_eq_of_forall`). The function `gpdHtilde` is characterised at every skewness, by
-the coefficient of `/n̂ γ⁵` (`gpdHtilde_eq_of_forall`).
+With or without parity, no other functions satisfy the equation for `H` and `E`
+(`gpdH_gpdE_eq_of_forall`) or, at `ξ ≠ 0`, the one for `Htilde` and `Etilde`
+(`gpdHtilde_gpdEtilde_eq_of_forall`). The function `gpdHtilde` is characterised at every skewness,
+by the coefficient of `/n̂ γ⁵` (`gpdHtilde_eq_of_forall`).
 
 The covariance is used only at points of the light-cone line through the origin, which the
 reflection fixes. The normal `e` need not be a unit vector: the spin matrix `/e γ⁵` acts on the
@@ -97,6 +99,19 @@ theorem quarkCorrelatorForm_apply
 /-! ### The invariant functions -/
 
 variable (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
+
+/-- The correlator with any insertion is the sum of its vector and its axial part, with the
+coefficients extracted by `onShellGpdDecomposition`. No symmetry is assumed. -/
+theorem regularQuarkCorrelator_eq_diracBilinear_add_diracBilinear
+    (h : ∀ v u, Integrable (quarkLightConeProfile W ρ ψ A f K (Φ'.state v) (Φ.state u))) (x : ℝ)
+    (v : diracSolutionSpace K.pPrime M) (u : diracSolutionSpace K.p M) :
+    regularQuarkCorrelator W ρ ψ A f K (Φ'.state v) (Φ.state u) (h v u) x =
+      diracBilinear v (vectorGpdVertex K ((onShellGpdDecomposition K hm ht).symm
+          (quarkCorrelatorForm W ρ ψ A f K Φ' Φ h x)).1) u +
+        diracBilinear v (unscaledAxialGpdVertex K ((onShellGpdDecomposition K hm ht).symm
+          (quarkCorrelatorForm W ρ ψ A f K Φ' Φ h x)).2) u := by
+  rw [← onShellGpdDecomposition_apply K hm ht, LinearEquiv.apply_symm_apply,
+    quarkCorrelatorForm_apply]
 
 variable
   (hV : ∀ v u, Integrable (quarkLightConeProfile W ρ ψ
@@ -289,10 +304,30 @@ theorem regularQuarkCorrelator_vector_eq (x : ℝ) (v : diracSolutionSpace K.pPr
   have h0 := onShellGpdDecomposition_symm_snd_eq_zero K hm ht he hp hp' hn
     (quarkCorrelatorForm_diracReflectionSolution W ρ ψ _ f K Φ' Φ hp hp' U κ hκ hW hψ hΦ' hΦ hV
       (reflectionSpin_congr_vectorSpinInsertion_of_orthogonal hn) x)
-  rw [← quarkCorrelatorForm_apply W ρ ψ _ f K Φ' Φ hV,
-    ← (onShellGpdDecomposition K hm ht).apply_symm_apply (quarkCorrelatorForm _ _ _ _ _ _ _ _ _ _),
-    onShellGpdDecomposition_apply, h0, map_zero, diracBilinear_zero, add_zero,
+  rw [regularQuarkCorrelator_eq_diracBilinear_add_diracBilinear W ρ ψ _ f K Φ' Φ hm ht hV, h0,
+    map_zero, diracBilinear_zero, add_zero,
     onShellGpdDecomposition_symm_quarkCorrelatorForm_vector_fst, map_smul, diracBilinear_smul]
+
+/-- **The axial correlator at every skewness.** Under the assumptions of
+`regularQuarkCorrelator_axial_eq`, but with no condition on the skewness, the quark correlator with
+insertion `/n̂ γ⁵` between the states `|p, u⟩` and `|p', v⟩` is `½ vbar [/n̂ γ⁵ Htilde + γ⁵ b] u`,
+where `b` is twice the coefficient of `γ⁵`. -/
+theorem regularQuarkCorrelator_axial_eq_unscaledAxialGpdVertex (x : ℝ)
+    (v : diracSolutionSpace K.pPrime M) (u : diracSolutionSpace K.p M) :
+    regularQuarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K
+        (Φ'.state v) (Φ.state u) (hA v u) x =
+      1 / 2 * diracBilinear v (unscaledAxialGpdVertex K
+        (gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x,
+          2 * ((onShellGpdDecomposition K hm ht).symm (quarkCorrelatorForm W ρ ψ
+            (vectorSpinInsertion K.normalizedLightConeDirection * gamma5)
+              f K Φ' Φ hA x)).2.2)) u := by
+  have h0 := onShellGpdDecomposition_symm_fst_eq_zero K hm ht he hp hp' hn
+    (quarkCorrelatorForm_diracReflectionSolution W ρ ψ _ f K Φ' Φ hp hp' U κ hκ hW hψ hΦ' hΦ hA
+      (reflectionSpin_congr_vectorSpinInsertion_mul_gamma5_of_orthogonal hn) x)
+  rw [regularQuarkCorrelator_eq_diracBilinear_add_diracBilinear W ρ ψ _ f K Φ' Φ hm ht hA, h0,
+    map_zero, diracBilinear_zero, zero_add, ← diracBilinear_smul, ← map_smul]
+  congr 2
+  ext <;> simp [gpdHtilde]
 
 /-- **The chiral-even decomposition of the axial correlator.** For a massive spin-half target
 strictly below the minimum-transfer boundary and at nonzero skewness, suppose that the states, the
@@ -306,14 +341,9 @@ theorem regularQuarkCorrelator_axial_eq (hξ : K.skewness ≠ 0) (x : ℝ)
         (Φ'.state v) (Φ.state u) (hA v u) x =
       1 / 2 * diracBilinear v (axialGpdVertex K
         (gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x, gpdEtilde W ρ ψ f K Φ' Φ hm ht hA x)) u := by
-  have h0 := onShellGpdDecomposition_symm_fst_eq_zero K hm ht he hp hp' hn
-    (quarkCorrelatorForm_diracReflectionSolution W ρ ψ _ f K Φ' Φ hp hp' U κ hκ hW hψ hΦ' hΦ hA
-      (reflectionSpin_congr_vectorSpinInsertion_mul_gamma5_of_orthogonal hn) x)
-  rw [← quarkCorrelatorForm_apply W ρ ψ _ f K Φ' Φ hA,
-    ← (onShellGpdDecomposition K hm ht).apply_symm_apply (quarkCorrelatorForm _ _ _ _ _ _ _ _ _ _),
-    onShellGpdDecomposition_apply, h0, map_zero, diracBilinear_zero, zero_add,
-    onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd _ _ _ _ _ _ _ _ _ _ hξ, map_smul,
-    diracBilinear_smul, axialGpdVertex_eq_unscaledAxialGpdVertex]
+  rw [regularQuarkCorrelator_axial_eq_unscaledAxialGpdVertex W ρ ψ f K Φ' Φ hm ht hA hp hp' hn
+    U κ hκ hW hψ hΦ' hΦ he, axialGpdVertex_eq_unscaledAxialGpdVertex, gpdEtilde,
+    div_mul_cancel₀ _ (neg_skewness_div_mass_ne_zero K hm hξ)]
 
 end Parity
 

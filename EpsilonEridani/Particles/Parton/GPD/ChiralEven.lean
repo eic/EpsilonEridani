@@ -99,12 +99,20 @@ theorem diracReflection_mul_axialGpdSandwich {e : Vector 3}
   rw [axialGpdSandwich_eq_unscaledAxialGpdSandwich]
   exact diracReflection_mul_unscaledAxialGpdSandwich K hp hp' hn _
 
+/-- The sum of the vector and the unscaled axial sandwich is the sandwich of the sum of the two
+vertices. -/
+theorem vectorGpdSandwich_coprod_unscaledAxialGpdSandwich_apply (c : (ℂ × ℂ) × (ℂ × ℂ)) :
+    (vectorGpdSandwich K).coprod (unscaledAxialGpdSandwich K) c =
+      S₁ * (vectorGpdVertex K).coprod (unscaledAxialGpdVertex K) c * S₂ := by
+  simp only [LinearMap.coprod_apply, vectorGpdSandwich_apply, unscaledAxialGpdSandwich_apply,
+    mul_add, add_mul]
+
 /-- At nonzero mass and strict transfer the two vector and the two unscaled axial structures are
 independent on the mass shell. -/
 theorem vectorGpdSandwich_coprod_unscaledAxialGpdSandwich_injective (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) :
     Function.Injective ((vectorGpdSandwich K).coprod (unscaledAxialGpdSandwich K)) := by
-  obtain ⟨e, he, hp, hp', hn⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal hm
+  obtain ⟨e, he, hp, hp', hn⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm
   apply (injective_iff_map_eq_zero _).2
   rintro ⟨c, d⟩ h
   rw [LinearMap.coprod_apply] at h
@@ -125,10 +133,9 @@ theorem exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq (hm : M ≠ 0)
   have heval (c d : ℂ × ℂ) : f (c, d) = vectorGpdSandwich K c + unscaledAxialGpdSandwich K d :=
     LinearMap.coprod_apply _ _ _
   have hle : range f ≤ range g := by
-    rintro B ⟨⟨c, d⟩, rfl⟩
-    refine ⟨vectorGpdVertex K c + unscaledAxialGpdVertex K d, ?_⟩
-    rw [heval, vectorGpdSandwich_apply, unscaledAxialGpdSandwich_apply,
-      LinearMap.mulLeftRight_apply, mul_add, add_mul]
+    rintro B ⟨c, rfl⟩
+    refine ⟨(vectorGpdVertex K).coprod (unscaledAxialGpdVertex K) c, ?_⟩
+    rw [LinearMap.mulLeftRight_apply, vectorGpdSandwich_coprod_unscaledAxialGpdSandwich_apply]
   have hrange : range f = range g := by
     have h0 {p : Vector 3} (hp : ⟪p, p⟫ₘ = M ^ 2) : p ≠ 0 := by
       rintro rfl
@@ -229,14 +236,12 @@ def onShellGpdDecomposition (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) :
       K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self hm
     refine ⟨fun a b h => ?_, fun B => ?_⟩
     · refine vectorGpdSandwich_coprod_unscaledAxialGpdSandwich_injective K hm ht ?_
-      simpa only [LinearMap.coprod_apply, vectorGpdSandwich_apply,
-        unscaledAxialGpdSandwich_apply, mul_add, add_mul] using (hiff _ _).1 h
+      simpa only [vectorGpdSandwich_coprod_unscaledAxialGpdSandwich_apply] using (hiff _ _).1 h
     · obtain ⟨Γ, rfl⟩ := diracBilinearForm_surjective K.minkowskiProduct_p_self
         K.minkowskiProduct_pPrime_self hm B
       obtain ⟨c, d, h⟩ := exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq K hm ht Γ
       refine ⟨(c, d), (hiff _ _).2 ?_⟩
-      simpa only [LinearMap.coprod_apply, vectorGpdSandwich_apply,
-        unscaledAxialGpdSandwich_apply, mul_add, add_mul] using h
+      rw [← vectorGpdSandwich_coprod_unscaledAxialGpdSandwich_apply, LinearMap.coprod_apply, h]
 
 /-- The form with given coefficients is the Dirac bilinear of the sum of the two vertices. -/
 @[simp]
