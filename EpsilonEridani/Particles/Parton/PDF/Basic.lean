@@ -5,7 +5,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
-public import Mathlib
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.Mathematics.Logic.Function.DependsOn
 /-!
 

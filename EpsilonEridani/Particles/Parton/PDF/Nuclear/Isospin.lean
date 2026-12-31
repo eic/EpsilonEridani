@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Basic
 public import EpsilonEridani.Particles.Parton.PDF.Isospin
 import EpsilonEridani.Mathematics.LinearAlgebra.AffineSpace.MidpointExtensions
+import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
 
 /-!
 # The isospin decomposition of nuclear parton densities

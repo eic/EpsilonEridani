@@ -7,7 +7,9 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inference.Unfolding
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.LinearAlgebra.Dual.Codimension
+import Mathlib.Analysis.InnerProductSpace.Dual
 /-!
 
 # Identifiability of the parton-distribution inverse problem

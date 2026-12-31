@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.PDF.LargeX
 public import EpsilonEridani.QFT.Factorization.Convolution.Strip
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
+import Mathlib.MeasureTheory.Integral.Asymptotics
 
 /-!
 # The large-`x` exponent and convergence of the Mellin transform

@@ -6,6 +6,9 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.ODE.ExistUnique
 /-!
 
 # Small-`x` evolution: the Cauchy problem for BFKL and Balitsky-Kovchegov
