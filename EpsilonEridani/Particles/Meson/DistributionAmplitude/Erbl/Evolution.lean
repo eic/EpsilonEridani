@@ -31,7 +31,8 @@ by its transpose `C_F erblPolynomial`. An amplitude need then only be integrable
 `DistributionAmplitude` is, and nothing is assumed about its behaviour at the endpoints. In
 particular the reduced amplitude `φ / (u (1 - u))` need not lie in the `L²` space of the evolution
 semigroup. If the equation holds at almost every `u`, with a locally uniform integrable bound on the
-scale derivative, then it holds weakly
+scale derivative and a plus-prescription integrand that is integrable on the unit square, then it
+holds weakly
 (`DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivAt`).
 
 The polynomials `C_n^{(3/2)}(2u - 1)` span all polynomials and are eigenvectors of the transposed
@@ -70,17 +71,18 @@ the one-loop coupling. Beyond leading order the coefficients mix.
   connected to it.
 * `DistributionAmplitude.isErblSolutionOn_asymptotic`: the asymptotic amplitude does not evolve.
 * `DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff`: when `C_F > 0` and the
-  integrated coupling diverges at large scales, as it does for an asymptotically free one-loop
-  coupling
+  integral of a continuous coupling diverges at large scales, as it does for an asymptotically
+  free one-loop coupling
   (`DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution`), the
   coefficients tend to those of the asymptotic amplitude.
 * `DistributionAmplitude.IsErblSolutionOn.ae_eq_mul_erblSemigroup`: where the initial reduced
-  amplitude is in `L²(u (1 - u) du)` and the integrated coupling is nonnegative, the solution is
-  the orbit of the evolution semigroup.
+  amplitude is in `L²(u (1 - u) du)`, `0 ≤ C_F`, and the integral of a continuous coupling is
+  nonnegative, the solution is the orbit of the evolution semigroup.
 * `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_exp`,
   `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_rpow`: the solutions with a finite
   Gegenbauer expansion, for any coupling with a primitive and, as powers of the coupling ratio, for
-  a one-loop coupling with `β₀ ≠ 0` and `a(τ₀) ≠ 0`.
+  a one-loop coupling with `β₀ ≠ 0` and `a(τ₀) ≠ 0` on a preconnected set of log scales
+  containing `τ₀`.
 
 ## References
 
@@ -113,6 +115,7 @@ variable {φ ψ : DistributionAmplitude} {c : ColorFactors} {a : ℝ → ℝ} {s
 `d/dτ ∫₀¹ q(u) φ(u, e^τ) du = (a(τ) / (2π)) ∫₀¹ (Vᵀ q)(u) φ(u, e^τ) du`,
 where `Vᵀ q = C_F erblPolynomial q` is the transpose of the ERBL operator
 (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`) and derivatives are taken within `s`. -/
+@[expose]
 def IsErblSolutionOn (φ : DistributionAmplitude) (c : ColorFactors) (a : ℝ → ℝ) (s : Set ℝ) :
     Prop :=
   ∀ q : ℝ[X], ∀ τ ∈ s, HasDerivWithinAt (fun t => ∫ u in Icc (0 : ℝ) 1, q.eval u * φ u (Real.exp t))
@@ -160,7 +163,7 @@ theorem isErblSolutionOn_of_ae_hasDerivAt
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (q.continuous (R := ℝ)).continuousOn (s := Icc (0 : ℝ) 1)
   have hqint (t : ℝ) : IntegrableOn (fun u => q.eval u * φ u (Real.exp t)) (Icc 0 1) :=
-    φ.integrableOn_Icc_eval_mul q (Real.exp t)
+    φ.integrableOn_Icc_mul q.continuous.continuousOn (Real.exp t)
   have hmeas : AEStronglyMeasurable (fun u => a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u)
       (volume.restrict (Icc (0 : ℝ) 1)) := by
     simp_rw [erbl_eq_integral]
@@ -236,7 +239,7 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
     ring
   · have hint (p : ℝ[X]) (t : ℝ) :
       IntegrableOn (fun u => p.eval u * φ u (Real.exp t)) (Icc 0 1) :=
-      φ.integrableOn_Icc_eval_mul p (Real.exp t)
+      φ.integrableOn_Icc_mul p.continuous.continuousOn (Real.exp t)
     -- both sides are linear in `q`, and the shifted Gegenbauer polynomials span
     have hq : q ∈ Submodule.span ℝ (range (shiftedGegenbauerThreeHalvesSequence ℝ)) := by
       rw [span_range_shiftedGegenbauerThreeHalvesSequence]
@@ -416,8 +419,7 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hs : IsPreconnected s) (hτ₀ 
       b n * (a (Real.log Q2) / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀)).IsErblSolutionOn
         c a s := by
   have hr (τ : ℝ) (hτ : τ ∈ s) : 0 < a τ / a τ₀ :=
-    div_pos_of_isOneLoopRGSolution (isOneLoopRGSolution_iff.2 <|
-      (isOneLoopRGSolution_iff.1 ha).mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
+    div_pos_of_isOneLoopRGSolution ha hs hτ₀ hτ h₀
   -- `-(2 / β₀) log (a / a(τ₀))` is a primitive of `a / (2π)`
   have hT (τ : ℝ) (hτ : τ ∈ s) :
       HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * Real.pi)) s τ :=

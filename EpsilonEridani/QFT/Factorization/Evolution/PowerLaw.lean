@@ -139,14 +139,15 @@ theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolu
   ring
 
 /-- **The one-loop coupling ratio is positive.** If `a / (4π)` solves the one-loop
-renormalisation-group equation between `τ₀` and `τ` and `a(τ₀) ≠ 0`, the coupling does not change
-sign between the two scales, so the ratio `a(τ) / a(τ₀)` is positive. This is what turns the
-complex powers of the coupling ratio below into real powers for real exponents. -/
-theorem div_pos_of_isOneLoopRGSolution
-    (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) :
+renormalisation-group equation on a preconnected set of log scales containing `τ₀` and `τ`, and
+`a(τ₀) ≠ 0`, the coupling does not change sign on the set, so the ratio `a(τ) / a(τ₀)` is positive.
+This is what turns the complex powers of the coupling ratio below into real powers for real
+exponents. -/
+theorem div_pos_of_isOneLoopRGSolution {s : Set ℝ}
+    (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) (hs : IsPreconnected s) (hτ₀ : τ₀ ∈ s)
+    (hτ : τ ∈ s) (h₀ : a τ₀ ≠ 0) :
     0 < a τ / a τ₀ := by
-  have h := ha.div_pos isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
-    (div_ne_zero h₀ (by positivity))
+  have h := ha.div_pos hs hτ₀ hτ (div_ne_zero h₀ (by positivity))
   rwa [div_div_div_cancel_right₀ (by positivity)] at h
 
 /-- **The derivative of a one-loop coupling.** If `a / (4π)` solves the one-loop
@@ -175,8 +176,7 @@ theorem hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution {s : Set
     (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) (h₀ : a τ₀ ≠ 0) (hτ : τ ∈ s) :
     HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * π)) s τ := by
   have hr : 0 < a τ / a τ₀ :=
-    div_pos_of_isOneLoopRGSolution (isOneLoopRGSolution_iff.2 <|
-      (isOneLoopRGSolution_iff.1 ha).mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
+    div_pos_of_isOneLoopRGSolution ha hs hτ₀ hτ h₀
   have hda : HasDerivWithinAt a (-β₀ * a τ ^ 2 / (4 * π)) s τ :=
     hasDerivWithinAt_of_isOneLoopRGSolution ha hτ
   refine (((hda.div_const (a τ₀)).log hr.ne').const_mul (-(2 / β₀))).congr_deriv ?_
@@ -200,7 +200,7 @@ theorem tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution (hβ : 0
       rw [zero_div] at h
       exact h.congr fun τ => div_div_div_cancel_right₀ (by positivity) _ _
     · filter_upwards [eventually_ge_atTop τ₀] with τ hτ
-      exact div_pos_of_isOneLoopRGSolution (hsub hτ) h₀
+      exact div_pos_of_isOneLoopRGSolution ha isPreconnected_Ici self_mem_Ici hτ h₀
   refine ((tendsto_log_nhdsGT_zero.comp hr).const_mul_atBot_of_neg
     (neg_lt_zero.2 (div_pos two_pos hβ))).congr' ?_
   filter_upwards [eventually_ge_atTop τ₀] with τ hτ
@@ -216,7 +216,7 @@ theorem exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution (hβ : β₀ �
     (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) (w : ℂ) :
     Complex.exp (integratedCouplingLogScale a τ₀ τ * w) =
       ((a τ / a τ₀ : ℝ) : ℂ) ^ (-(2 / β₀) * w) := by
-  have hpos := div_pos_of_isOneLoopRGSolution ha h₀
+  have hpos := div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc right_mem_uIcc h₀
   rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀,
     Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hpos.ne'),
     ← Complex.ofReal_log hpos.le]
@@ -232,7 +232,8 @@ theorem exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution (hβ : β₀ �
     (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) (g : ℝ) :
     Real.exp (g * integratedCouplingLogScale a τ₀ τ) = (a τ / a τ₀) ^ (-(2 / β₀) * g) := by
   rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀,
-    Real.rpow_def_of_pos (div_pos_of_isOneLoopRGSolution ha h₀)]
+    Real.rpow_def_of_pos (div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc
+      right_mem_uIcc h₀)]
   ring_nf
 
 /-! ### The evolved moments -/
@@ -265,7 +266,8 @@ theorem IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution {ι : Type} [F
     F τ i = (((S.alphaSLogScale τ / S.alphaSLogScale τ₀) ^ (-(2 / β₀) * g) : ℝ) : ℂ) *
       F τ₀ i := by
   rw [hF.apply_eq_cpow_mul_of_isOneLoopRGSolution h hβ ha h₀, hγ,
-    Complex.ofReal_cpow (div_pos_of_isOneLoopRGSolution ha h₀).le]
+    Complex.ofReal_cpow (div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc
+      right_mem_uIcc h₀).le]
   norm_cast
 
 /-- **The non-singlet momentum moment at one loop.** If channel `i` is unmixed at the index `N`

@@ -147,11 +147,11 @@ theorem eq_zero_of_notMem_Icc (hu : u ∉ Icc (0 : ℝ) 1) (Q2 : ℝ) : φ u Q2 
 theorem integrableOn_Icc (Q2 : ℝ) : IntegrableOn (fun u => φ u Q2) (Icc 0 1) :=
   φ.integrableOn_Icc' Q2
 
-/-- The product of a distribution amplitude with a polynomial is integrable on the unit interval
-at every scale. -/
-theorem integrableOn_Icc_eval_mul (q : ℝ[X]) (Q2 : ℝ) :
-    IntegrableOn (fun u => q.eval u * φ u Q2) (Icc 0 1) :=
-  (φ.integrableOn_Icc Q2).continuousOn_mul q.continuous.continuousOn isCompact_Icc
+/-- The product of a distribution amplitude with a function continuous on the unit interval is
+integrable there at every scale. -/
+theorem integrableOn_Icc_mul {g : ℝ → ℝ} (hg : ContinuousOn g (Icc 0 1)) (Q2 : ℝ) :
+    IntegrableOn (fun u => g u * φ u Q2) (Icc 0 1) :=
+  (φ.integrableOn_Icc Q2).continuousOn_mul hg isCompact_Icc
 
 /-- A distribution amplitude has unit integral at every scale. -/
 @[simp]
@@ -240,12 +240,6 @@ theorem gegenbauerCoeff_def (n : ℕ) (Q2 : ℝ) :
     φ.gegenbauerCoeff n Q2 = 2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) *
       ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2 :=
   (rfl)
-
-/-- The integrand `C_n^{(3/2)}(2u - 1) φ(u, Q²)` of a Gegenbauer coefficient is integrable on the
-unit interval. -/
-theorem integrableOn_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul (n : ℕ) (Q2 : ℝ) :
-    IntegrableOn (fun u => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2) (Icc 0 1) :=
-  (φ.integrableOn_Icc Q2).continuousOn_mul (by fun_prop) isCompact_Icc
 
 /-- The **zeroth Gegenbauer coefficient is one**: it is the unit normalisation of the amplitude. -/
 @[simp]

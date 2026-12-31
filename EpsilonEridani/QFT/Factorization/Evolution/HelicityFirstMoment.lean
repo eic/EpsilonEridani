@@ -137,7 +137,7 @@ theorem
     S.alphaSLogScale τ * (F τ 1 + 3 * c.cF / QCD.beta0 c * F τ 0) =
       S.alphaSLogScale τ₀ * (F τ₀ 1 + 3 * c.cF / QCD.beta0 c * F τ₀ 0) := by
   have hβ' : (QCD.beta0 c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hβ
-  have hpos := div_pos_of_isOneLoopRGSolution ha h₀
+  have hpos := div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc right_mem_uIcc h₀
   have hτ : S.alphaSLogScale τ ≠ 0 := fun h => by simp [h] at hpos
   -- at one loop the growth factor `exp (T β₀ / 2)` is the inverse coupling ratio
   have hE : Complex.exp (integratedCouplingLogScale S.alphaSLogScale τ₀ τ * (QCD.beta0 c / 2)) =
