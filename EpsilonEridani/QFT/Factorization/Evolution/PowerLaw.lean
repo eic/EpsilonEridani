@@ -138,13 +138,6 @@ theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolu
   rw [hr, Real.log_inv]
   ring
 
-/-- A coupling `a` for which `a / (4π)` solves the one-loop renormalisation-group equation on a set
-of log scales is continuous there. -/
-theorem continuousOn_of_isOneLoopRGSolution {s : Set ℝ}
-    (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) : ContinuousOn a s :=
-  ((isOneLoopRGSolution_iff.1 ha).continuousOn.const_mul (4 * π)).congr fun t _ => by
-    field_simp
-
 /-- **The one-loop coupling ratio is positive.** If `a / (4π)` solves the one-loop
 renormalisation-group equation between `τ₀` and `τ` and `a(τ₀) ≠ 0`, the coupling does not change
 sign between the two scales, so the ratio `a(τ) / a(τ₀)` is positive. This is what turns the
@@ -167,6 +160,12 @@ theorem hasDerivWithinAt_of_isOneLoopRGSolution {s : Set ℝ}
   · field_simp
   · field_simp
 
+/-- A coupling `a` for which `a / (4π)` solves the one-loop renormalisation-group equation on a set
+of log scales is continuous there. -/
+theorem continuousOn_of_isOneLoopRGSolution {s : Set ℝ}
+    (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) : ContinuousOn a s :=
+  fun _ hτ => (hasDerivWithinAt_of_isOneLoopRGSolution ha hτ).continuousWithinAt
+
 /-- **The logarithm of the coupling ratio is a primitive of the coupling.** If `a / (4π)` solves
 the one-loop renormalisation-group equation with `β₀ ≠ 0` on a preconnected set of log scales
 containing `τ₀`, and `a(τ₀) ≠ 0`, then `-(2/β₀) log (a / a(τ₀))` has derivative `a / (2π)`
@@ -176,7 +175,8 @@ theorem hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution {s : Set
     (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) (h₀ : a τ₀ ≠ 0) (hτ : τ ∈ s) :
     HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * π)) s τ := by
   have hr : 0 < a τ / a τ₀ :=
-    div_pos_of_isOneLoopRGSolution (ha.mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
+    div_pos_of_isOneLoopRGSolution (isOneLoopRGSolution_iff.2 <|
+      (isOneLoopRGSolution_iff.1 ha).mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
   have hda : HasDerivWithinAt a (-β₀ * a τ ^ 2 / (4 * π)) s τ :=
     hasDerivWithinAt_of_isOneLoopRGSolution ha hτ
   refine (((hda.div_const (a τ₀)).log hr.ne').const_mul (-(2 / β₀))).congr_deriv ?_
@@ -191,7 +191,8 @@ theorem tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution (hβ : 0
     (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) :
     Tendsto (integratedCouplingLogScale a τ₀) atTop atTop := by
   have hsub {τ : ℝ} (hτ : τ₀ ≤ τ) : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π) :=
-    ha.mono (uIcc_of_le hτ ▸ Icc_subset_Ici_self)
+    isOneLoopRGSolution_iff.2 <|
+      (isOneLoopRGSolution_iff.1 ha).mono (uIcc_of_le hτ ▸ Icc_subset_Ici_self)
   -- the coupling ratio tends to zero from above
   have hr : Tendsto (fun τ => a τ / a τ₀) atTop (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩

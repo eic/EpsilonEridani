@@ -208,13 +208,6 @@ theorem isErblSolutionOn_of_hasDerivAt (hs : IsOpen s)
 
 /-! ### The Gegenbauer coefficients evolve independently -/
 
-/-- The Gegenbauer coefficient as a multiple of an integral against a polynomial. -/
-private theorem gegenbauerCoeff_eq_mul_setIntegral_eval (φ : DistributionAmplitude) (n : ℕ)
-    (Q2 : ℝ) :
-    φ.gegenbauerCoeff n Q2 = 2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) *
-      ∫ u in Icc (0 : ℝ) 1, ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).eval u * φ u Q2 := by
-  simp [gegenbauerCoeff_def]
-
 /-- The right-hand side of the ERBL equation tested on `C_n^{(3/2)}(2u - 1)`. -/
 private theorem cF_mul_setIntegral_erblPolynomial (φ : DistributionAmplitude) (c : ColorFactors)
     (n : ℕ) (Q2 : ℝ) :
@@ -235,7 +228,8 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
       HasDerivWithinAt (fun t => φ.gegenbauerCoeff n (Real.exp t))
         (-erblAnomalousDimension c n * (a τ / (2 * Real.pi)) * φ.gegenbauerCoeff n (Real.exp τ))
         s τ := by
-  simp_rw [gegenbauerCoeff_eq_mul_setIntegral_eval]
+  simp_rw [gegenbauerCoeff_def, ← eval_shiftedGegenbauerThreeHalvesSequence,
+    shiftedGegenbauerThreeHalvesSequence_apply]
   refine ⟨fun h n τ hτ => ?_, fun h q => ?_⟩
   · refine ((h _ τ hτ).const_mul _).congr_deriv ?_
     rw [cF_mul_setIntegral_erblPolynomial]
@@ -377,11 +371,14 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
       (hφ.toLp _) := ⟨_, rfl⟩
   rw [← hg_eq]
   have hg : IntegrableOn (fun u => u * (1 - u) * g u) (Icc 0 1) :=
-    integrable_mul_one_sub_mul_of_integrable_gegenbauerThreeHalvesUnitIntervalMeasure
+    integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
       ((Lp.memLp g).integrable one_le_two)
   refine ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq
     (φ.integrableOn_Icc _) hg fun n => ?_
-  rw [setIntegral_Icc_mul_mul_one_sub_mul_gegenbauerThreeHalvesUnitIntervalMeasure, hg_eq,
+  have hw := integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral
+    fun u => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * g u
+  simp only [← integral_Icc_eq_integral_Ioc, smul_eq_mul, mul_left_comm _ (eval _ _)] at hw
+  rw [← hw, hg_eq,
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
   have hcoeff := h.gegenbauerCoeff_eq_exp_mul hs ha n
   rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
@@ -419,7 +416,8 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hs : IsPreconnected s) (hτ₀ 
       b n * (a (Real.log Q2) / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀)).IsErblSolutionOn
         c a s := by
   have hr (τ : ℝ) (hτ : τ ∈ s) : 0 < a τ / a τ₀ :=
-    div_pos_of_isOneLoopRGSolution (ha.mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
+    div_pos_of_isOneLoopRGSolution (isOneLoopRGSolution_iff.2 <|
+      (isOneLoopRGSolution_iff.1 ha).mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
   -- `-(2 / β₀) log (a / a(τ₀))` is a primitive of `a / (2π)`
   have hT (τ : ℝ) (hτ : τ ∈ s) :
       HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * Real.pi)) s τ :=
