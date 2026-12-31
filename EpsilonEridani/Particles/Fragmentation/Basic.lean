@@ -5,7 +5,6 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Mathlib
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 /-!
 
