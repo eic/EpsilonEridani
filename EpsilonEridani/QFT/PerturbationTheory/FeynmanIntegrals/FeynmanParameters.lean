@@ -17,9 +17,10 @@ import EpsilonEridani.Mathematics.MeasureTheory.Measure.MvPolynomialZeroLocusExt
 Let `G` be a connected graph with `L` loops, propagator powers `ν e` and momenta in dimension `d`.
 Both Symanzik polynomials are homogeneous, `U` of degree `L` and `F` of degree `L + 1`. In the
 Schwinger representation, the integral along each ray of the positive orthant is therefore a Gamma
-integral. It converges when `L * d / 2 < ∑ ν`, that is, when the superficial degree of divergence
-of `G` is negative. What remains is an integral over a slice `∑ e ∈ S, x e = 1` of the orthant, with
-integrand
+integral. Where `F` is positive, it converges if and only if `L * d / 2 < ∑ ν`, that is, when the
+superficial degree of divergence of `G` is negative. Where `F` vanishes, it is infinite, and so is
+the power of `F` below in `ℝ≥0∞`. What remains is an integral over a slice `∑ e ∈ S, x e = 1` of the
+orthant, with integrand
 
 `∏ e, x e ^ (ν e - 1) * U(x) ^ (∑ ν - (L + 1) * d / 2) * F(x) ^ (-(∑ ν - L * d / 2))`.
 

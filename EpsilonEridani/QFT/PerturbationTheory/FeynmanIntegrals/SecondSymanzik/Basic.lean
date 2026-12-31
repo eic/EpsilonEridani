@@ -11,6 +11,7 @@ public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.EvalExtensions
 import Mathlib.Algebra.MvPolynomial.Supported
 
 /-!
@@ -349,17 +350,9 @@ theorem eval_symanzikF_pos (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L →
 positive on the open positive orthant unless it is the zero polynomial. -/
 theorem eval_symanzikF₀_pos_iff (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (hQ : ∀ x, 0 ≤ Q x) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
-    0 < eval x (symanzikF₀ G Q a p) ↔ symanzikF₀ G Q a p ≠ 0 := by
-  refine ⟨fun h h₀ => by simp [h₀] at h, fun h => ?_⟩
-  refine (eval_symanzikF₀_nonneg Q a p hQ fun e he => (hx e he).le).lt_of_ne' fun h₀ => h ?_
-  rw [symanzikF₀_eq_sum_prod, map_sum, Finset.sum_eq_zero_iff_of_nonneg fun F _ => ?_] at h₀
-  · rw [symanzikF₀_eq_sum_prod]
-    refine Finset.sum_eq_zero fun F hF => ?_
-    have hF := h₀ F hF
-    rw [map_mul, eval_C] at hF
-    rw [(mul_eq_zero.mp hF).resolve_right (eval_prod_X_sdiff_pos F hx).ne', C_0, zero_mul]
-  · rw [map_mul, eval_C]
-    exact mul_nonneg (twoForestWeight_nonneg Q a p hQ) (eval_prod_X_sdiff_pos F hx).le
+    0 < eval x (symanzikF₀ G Q a p) ↔ symanzikF₀ G Q a p ≠ 0 :=
+  eval_pos_iff_of_coeff_nonneg (coeff_symanzikF₀_nonneg Q a p hQ)
+    fun e he => hx e (vars_symanzikF₀_subset_edgeSet Q a p he)
 
 /-- For a nonnegative quadratic form, the second Symanzik polynomial is positive on the open
 positive orthant unless it is the zero polynomial. -/
