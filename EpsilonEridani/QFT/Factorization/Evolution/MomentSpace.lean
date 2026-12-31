@@ -62,8 +62,7 @@ here.
 - `IsMomentSolution.dotProduct_eq_of_vecMul_eq_zero`: the combination along a left null vector of
   `γ(N)` is conserved.
 - `sumRule_conserved` is the conservation law: if the anomalous-dimension matrix has
-  vanishing column sums at `N` (`one_vecMul_gamma_eq_zero_of_sum_eq_zero`), then `∑ i, F i` is
-  `τ`-independent.
+  vanishing column sums at `N`, then `∑ i, F i` is `τ`-independent.
 - `momentum_sumRule_conserved` and `valence_sumRule_conserved` are its specializations to
   the two physical sum rules.
 - `DglapMomentSystem.transpose` is the system with the transposed anomalous-dimension matrix,
@@ -489,12 +488,6 @@ theorem IsMomentSolution.dotProduct_eq_of_vecMul_eq_zero {ι : Type} [Fintype ι
   exact eq_of_hasDerivAt_zero
     (fun τ => by simpa using hF.hasDerivAt_dotProduct_of_vecMul_eq_smul hw₀ τ) τ₁ τ₂
 
-/-- Vanishing column sums of the anomalous-dimension matrix at `N` make the constant vector one a
-left null vector of `γ(N)`. -/
-theorem one_vecMul_gamma_eq_zero_of_sum_eq_zero {ι : Type} [Fintype ι] (S : DglapMomentSystem ι)
-    (N : ℂ) (hcol : ∀ j, ∑ i, S.gamma N i j = 0) : (1 : ι → ℂ) ᵥ* S.gamma N = 0 :=
-  funext fun j => by simpa [Matrix.vecMul, dotProduct] using hcol j
-
 /-- **Sum-rule conservation in moment space.** If the anomalous-dimension matrix at Mellin
 index `N` has vanishing column sums, `∑ i, γ i j N = 0` for every `j`, then the total moment
 `∑ i, F i` of any solution is independent of the log scale.
@@ -507,7 +500,8 @@ theorem sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N
     (F : ℝ → ι → ℂ) (hF : IsMomentSolution S N F) (τ₁ τ₂ : ℝ) :
     ∑ i, F τ₁ i = ∑ i, F τ₂ i := by
   simpa [one_dotProduct] using
-    hF.dotProduct_eq_of_vecMul_eq_zero (one_vecMul_gamma_eq_zero_of_sum_eq_zero S N hcol) τ₁ τ₂
+    hF.dotProduct_eq_of_vecMul_eq_zero (w := 1)
+      (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol j) τ₁ τ₂
 
 /-! ### C.2. The physical sum rules -/
 
@@ -619,8 +613,8 @@ a left null vector of `γ(N)` (`vecMul_momentEvolution_of_vecMul_eq_zero`). -/
 theorem one_vecMul_momentEvolution (S : DglapMomentSystem ι) (N : ℂ)
     (hcol : ∀ j, ∑ i, S.gamma N i j = 0) (τ₀ τ : ℝ) :
     1 ᵥ* momentEvolution S N τ₀ τ = 1 :=
-  vecMul_momentEvolution_of_vecMul_eq_zero S N (one_vecMul_gamma_eq_zero_of_sum_eq_zero S N hcol)
-    τ₀ τ
+  vecMul_momentEvolution_of_vecMul_eq_zero S N
+    (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol j) τ₀ τ
 
 /-- **Row sums of the evolution operator.** If the anomalous-dimension matrix has vanishing row
 sums at `N`, every row of the evolution operator sums to one: it fixes the constant vector one.

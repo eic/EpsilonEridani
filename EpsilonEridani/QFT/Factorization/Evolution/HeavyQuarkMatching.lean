@@ -33,7 +33,7 @@ coefficients to the light species, so a linear combination `∑ₛ wₛ fₛ` wh
 light species are unchanged takes the same value on both sides of the threshold
 (`dotProduct_loMatchingMatrix_mulVec`). No structure function is formalised here: the continuity
 of the physical structure functions at the matching scale is not stated in this file. Matching at
-two thresholds composes (`loMatchingMatrix_mul`).
+two thresholds composes (`loMatchingMatrix_trans`).
 
 In moment space the evolution across a threshold at the log-scale `τm` is
 `thresholdMomentEvolution S S' M N τ₀ τm τ`: evolve with the `n_f`-flavour system `S` from `τ₀`
@@ -79,7 +79,7 @@ forms `IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range` and `_antiquark_
   light species, and linear combinations with unchanged light coefficients are continuous.
 * `singlet_loMatchingMatrix_mulVec`, `singletGluon_loMatchingMatrix_mulVec`: the quark singlet and
   the gluon are continuous across the threshold.
-* `loMatchingMatrix_mul`: matching at two thresholds is matching along the composite embedding.
+* `loMatchingMatrix_trans`: matching at two thresholds is matching along the composite embedding.
 * `IsMomentSolution.eq_thresholdMomentEvolution_mulVec` and
   `isMomentSolution_thresholdMomentEvolution_mulVec`: the composite flow is the unique continuation
   of a moment-space solution across the threshold.
@@ -156,7 +156,7 @@ theorem loMatchingMatrix_id [DecidableEq Flavor] :
 /-- **Matching at two thresholds composes.** Matching from `Flavor` to `Flavor'` and then from
 `Flavor'` to `Flavor''` is matching along the composite embedding. -/
 @[simp]
-theorem loMatchingMatrix_mul [Fintype Flavor'] [DecidableEq Flavor''] (e' : Flavor' ↪ Flavor'') :
+theorem loMatchingMatrix_trans [Fintype Flavor'] [DecidableEq Flavor''] (e' : Flavor' ↪ Flavor'') :
     (loMatchingMatrix e' : Matrix (Species Flavor'') (Species Flavor') R) *
         (loMatchingMatrix e : Matrix (Species Flavor') (Species Flavor) R) =
       loMatchingMatrix (e.trans e') := by
@@ -312,6 +312,13 @@ theorem thresholdMomentEvolution_self_left (τm τ : ℝ) :
     thresholdMomentEvolution S S' M N τm τm τ = momentEvolution S' N τm τ * M := by
   rw [thresholdMomentEvolution_def, momentEvolution_self, Matrix.mul_one]
 
+/-- With the same system on both sides and the identity as matching matrix, the evolution across
+the threshold is the ordinary evolution. -/
+@[simp]
+theorem thresholdMomentEvolution_one (τ₀ τm τ : ℝ) :
+    thresholdMomentEvolution S S 1 N τ₀ τm τ = momentEvolution S N τ₀ τ := by
+  rw [thresholdMomentEvolution_def, Matrix.mul_one, momentEvolution_mul_adjacent]
+
 /-- The cocycle law above the threshold: evolving across the threshold to `τ₁` and then with `S'`
 from `τ₁` to `τ₂` is evolving across the threshold to `τ₂`. -/
 theorem momentEvolution_mul_thresholdMomentEvolution (τ₀ τm τ₁ τ₂ : ℝ) :
@@ -383,8 +390,8 @@ theorem IsMomentSolution.sum_eq_sum_of_eq_mulVec {F : ℝ → ι → ℂ} {G : �
     ∑ s, G τ s = ∑ t, F τ₀ t := by
   simpa [one_dotProduct] using
     hF.dotProduct_eq_dotProduct_of_eq_mulVec hG hm
-      (one_vecMul_gamma_eq_zero_of_sum_eq_zero S N hcol)
-      (one_vecMul_gamma_eq_zero_of_sum_eq_zero S' N hcol') hM τ₀ τ
+      (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol j)
+      (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol' j) hM τ₀ τ
 
 end Threshold
 
