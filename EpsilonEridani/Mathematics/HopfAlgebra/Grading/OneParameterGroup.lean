@@ -28,11 +28,13 @@ topological vector space or a normed space, for example a character of `H`.
 
 For a grading by `ℕ` and `Y` the multiplication by the degree, `θ_t` acts on characters by the twist
 by `exp t`. In perturbative renormalisation `H` is the Hopf algebra of Feynman graphs graded by loop
-number, and multiplying the renormalisation scale by `exp t` acts on the regularised characters by
-`θ_(t * ε)`, for `ε` the dimensional regulator (Connes–Kreimer). For a fixed number `ε` this is the
-flow of this file at the parameter `t * ε`. If the characters take values in functions or Laurent
-series of `ε`, the scale lies in their target algebra, and the action is
-`EpsilonEridani.twistByDegreeHom`.
+number. Multiplying the renormalisation scale `μ` by `exp t` then acts on the regularised characters
+by `θ_(t * ε)` if the regulator `ε` lowers the spacetime dimension by `ε`, as in `d = 4 - ε`
+(Connes–Kreimer), and by `θ_(2 * t * ε)` if it lowers the dimension by `2 * ε`, as in
+`d = 4 - 2 * ε`. In the second convention `θ_(t * ε)` is the action of multiplying `μ ^ 2` by
+`exp t`. For a fixed number `ε` this is the flow of this file at the parameter `t * ε` or
+`2 * t * ε`, respectively. If the characters take values in functions or Laurent series of `ε`, the
+scale lies in their target algebra, and the action is `EpsilonEridani.twistByDegreeHom`.
 
 ## Main definitions
 
