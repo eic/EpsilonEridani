@@ -78,10 +78,16 @@ real part of `kᵢ` has the sign of `Im s`.
   the sheet `σ`, without the K-matrix, wherever `1 - i k_σ K` is invertible.
 * `meromorphicAt_sheetAmplitude_apply`: off the cuts the amplitude on each sheet is meromorphic
   wherever the K-matrix is, with no condition on `1 - i k K`.
+* `analyticAt_sheetMomentumMatrix_crossedSheet_apply`: the entries of the momentum matrix on the
+  sheet reached through the real axis at `x` are analytic off the real axis and across the interval
+  between thresholds that contains `x`.
 * `analyticAt_sheetAmplitude_crossedSheet_apply`: the amplitude on the sheet `σ` above the real axis
   and the amplitude on `σ * crossingSign s₀ x` below it form one analytic function across the
   interval between thresholds that contains `x`, wherever the K-matrix is analytic and `1 - i k K`
   is invertible.
+* `meromorphicAt_sheetAmplitude_crossedSheet_apply`: the amplitude on those sheets is meromorphic
+  off the real axis and across that interval wherever the K-matrix is, with no condition on
+  `1 - i k K`.
 * `eventuallyEq_sheetAmplitude_mul_crossingSign_apply`: every analytic continuation of the amplitude
   on the sheet `σ` along a path from the upper to the lower half-plane through that interval ends on
   the sheet `σ * crossingSign s₀ x`, if the K-matrix is analytic and `1 - i k K` is invertible along
@@ -405,6 +411,29 @@ private theorem crossedSheet_mul_channelMomentum (σ : SheetLabel n) (x : ℝ) (
   · rw [crossedSheet_of_im_neg s₀ σ x hs, Pi.mul_apply, crossingSign_apply]
     split_ifs <;> simp [channelMomentum_of_im_neg _ hs]
 
+omit [Fintype n] in
+/-- The entries of the momentum matrix on the sheet reached through the real axis at `x` are
+analytic off the real axis and across the interval between thresholds that contains `x`: in an
+open channel the momentum is the principal root `√(s - s₀)`, which has no cut at `x`, and a closed
+channel keeps its momentum. -/
+theorem analyticAt_sheetMomentumMatrix_crossedSheet_apply
+    (hs : s.im ≠ 0 ∨ ∀ i, s₀ i ≠ s.re ∧ (s₀ i < x ↔ s₀ i < s.re))
+    (σ : SheetLabel n) (i j : n) :
+    AnalyticAt ℂ (fun z ↦ sheetMomentumMatrix s₀ (crossedSheet s₀ σ x z) z i j) s := by
+  simp only [sheetMomentumMatrix_def, crossedSheet_mul_channelMomentum]
+  refine AnalyticAt.matrix_diagonal_apply (fun k ↦ analyticAt_const.mul ?_) i j
+  by_cases hk : s₀ k < x
+  · simp only [hk, ite_true]
+    have hmem : s - s₀ k ∈ slitPlane := by
+      rw [mem_slitPlane_iff]
+      exact hs.symm.imp (fun h ↦ by simpa using (h k).2.1 hk) fun h ↦ by simpa using h
+    exact (analyticAt_sqrt hmem).comp_of_eq (analyticAt_id.sub analyticAt_const) rfl
+  · simp only [hk, ite_false]
+    refine analyticAt_channelMomentum ?_
+    rw [mem_slitPlane_iff]
+    refine hs.symm.imp (fun h ↦ ?_) fun h ↦ by simpa using h
+    simpa using ((h k).1.lt_or_gt.resolve_left ((h k).2.not.1 hk))
+
 /-- **Continuation across the real axis.** The amplitude on the sheet `σ` in the closed upper
 half-plane, and on the sheet `σ * crossingSign s₀ x` in the open lower half-plane, is a single
 analytic function off the real axis and across the interval between thresholds that contains `x`,
@@ -414,22 +443,23 @@ theorem analyticAt_sheetAmplitude_crossedSheet_apply
     (hK : ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) s)
     (hdet : IsUnit (1 - I • (sheetMomentumMatrix s₀ (crossedSheet s₀ σ x s) s * K s)).det)
     (i j : n) :
-    AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ K (crossedSheet s₀ σ x z) z i j) s := by
-  refine analyticAt_kMatrixAmplitude_apply
-    (D := fun z ↦ sheetMomentumMatrix s₀ (crossedSheet s₀ σ x z) z) ?_ hK hdet i j
-  simp only [sheetMomentumMatrix_def, crossedSheet_mul_channelMomentum]
-  refine AnalyticAt.matrix_diagonal_apply fun i ↦ analyticAt_const.mul ?_
-  by_cases hi : s₀ i < x
-  · simp only [hi, ite_true]
-    have hmem : s - s₀ i ∈ slitPlane := by
-      rw [mem_slitPlane_iff]
-      exact hs.symm.imp (fun h ↦ by simpa using (h i).2.1 hi) fun h ↦ by simpa using h
-    exact (analyticAt_sqrt hmem).comp_of_eq (analyticAt_id.sub analyticAt_const) rfl
-  · simp only [hi, ite_false]
-    refine analyticAt_channelMomentum ?_
-    rw [mem_slitPlane_iff]
-    refine hs.symm.imp (fun h ↦ ?_) fun h ↦ by simpa using h
-    simpa using ((h i).1.lt_or_gt.resolve_left ((h i).2.not.1 hi))
+    AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ K (crossedSheet s₀ σ x z) z i j) s :=
+  analyticAt_kMatrixAmplitude_apply
+    (D := fun z ↦ sheetMomentumMatrix s₀ (crossedSheet s₀ σ x z) z)
+    (fun k l ↦ analyticAt_sheetMomentumMatrix_crossedSheet_apply hs σ k l) hK hdet i j
+
+/-- The amplitude on the sheet `σ` in the closed upper half-plane, and on the sheet
+`σ * crossingSign s₀ x` in the open lower half-plane, is meromorphic off the real axis and across
+the interval between thresholds that contains `x`, wherever the K-matrix is meromorphic. The
+matrix `1 - i k K` may be singular at `s`, as it is at a pole of the amplitude where the K-matrix
+is analytic. -/
+theorem meromorphicAt_sheetAmplitude_crossedSheet_apply
+    (hs : s.im ≠ 0 ∨ ∀ i, s₀ i ≠ s.re ∧ (s₀ i < x ↔ s₀ i < s.re))
+    (hK : ∀ i j, MeromorphicAt (fun z ↦ K z i j) s) (i j : n) :
+    MeromorphicAt (fun z ↦ sheetAmplitude s₀ K (crossedSheet s₀ σ x z) z i j) s :=
+  meromorphicAt_kMatrixAmplitude_apply
+    (D := fun z ↦ sheetMomentumMatrix s₀ (crossedSheet s₀ σ x z) z)
+    (fun k l ↦ (analyticAt_sheetMomentumMatrix_crossedSheet_apply hs σ k l).meromorphicAt) hK i j
 
 /-- **Continuation through an interval between thresholds.** Let `γ` be a path that meets the real
 axis only in the interval between thresholds that contains `x`. Every analytic continuation along
@@ -512,7 +542,11 @@ theorem det_one_sub_I_smul_sheetMomentumMatrix_mul_conj (hs : ∀ i, (s₀ i : �
     (hK : K (conj s) = (K s)ᴴ) (σ : SheetLabel n) :
     (1 - I • (sheetMomentumMatrix s₀ σ (conj s) * K (conj s))).det =
       conj (1 - I • (sheetMomentumMatrix s₀ σ s * K s)).det := by
-  rw [sheetMomentumMatrix_conj hs, hK, det_one_sub_I_smul_neg_conjTranspose_mul, star_def]
+  have hsmul : I • (-(sheetMomentumMatrix s₀ σ s)ᴴ * (K s)ᴴ) =
+      (I • sheetMomentumMatrix s₀ σ s)ᴴ * (K s)ᴴ := by
+    simp [conjTranspose_smul]
+  rw [sheetMomentumMatrix_conj hs, hK, hsmul, det_one_sub_conjTranspose_mul_conjTranspose,
+    Matrix.smul_mul, star_def]
 
 /-- **Hermitian analyticity on every sheet.** Off the cuts the amplitude on each sheet satisfies
 `T(s*) = T(s)ᴴ`, if `K(s*) = K(s)ᴴ`. -/

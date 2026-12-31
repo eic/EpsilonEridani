@@ -11,11 +11,14 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 /-!
 # Matrices with analytic or meromorphic entries
 
-TauCeti proves that analytic entries give analytic entries of products, adjugates and inverses
-(`AnalyticAt.matrix_mul_apply`, `AnalyticAt.matrix_adjugate`, `AnalyticAt.matrix_inv_apply`). This
-file adds diagonal matrices, and the determinant, the adjugate and the inverse for meromorphic
-entries. A matrix with meromorphic entries has an inverse with meromorphic entries also at the
-points where its determinant vanishes.
+TauCeti proves that analytic entries give analytic entries of products, determinants, adjugates
+and inverses (`AnalyticAt.matrix_mul_apply`, `AnalyticAt.matrix_det`, `AnalyticAt.matrix_adjugate`,
+`AnalyticAt.matrix_inv_apply`). This file adds diagonal matrices, and the determinant, the adjugate
+and the inverse for meromorphic entries. The statements and proofs of `MeromorphicAt.matrix_det`,
+`MeromorphicAt.matrix_adjugate` and `MeromorphicAt.matrix_inv_apply` below are adapted from
+`AnalyticAt.matrix_det`, `AnalyticAt.matrix_adjugate` and `AnalyticAt.matrix_inv_apply` in
+`TauCeti.Analysis.Calculus.ContDiff.Matrix`. A matrix with meromorphic entries has an inverse with
+meromorphic entries also at the points where its determinant vanishes.
 
 ## Main results
 

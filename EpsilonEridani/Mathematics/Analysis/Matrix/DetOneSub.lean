@@ -10,15 +10,17 @@ public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
-# The determinant of `1 - i D K` for complex matrices
+# The determinant of `1 - A B`
 
-Two facts about the determinant of `1 - i D K` for complex square matrices `D` and `K`: its complex
-conjugate, and a condition on the imaginary part of `K` under which it is non-zero.
+Two facts about the determinant of `1 - A B`: over any commutative star ring the matrices `Dᴴ`
+and `Kᴴ` give the star of the determinant, and for complex matrices `1 - i d K` is invertible for
+a diagonal matrix `d` whose entries are zero or of positive real part and a matrix `K` whose
+imaginary part is non-negative as a quadratic form.
 
 ## Main results
 
-* `Matrix.det_one_sub_I_smul_neg_conjTranspose_mul`: the matrices `-Dᴴ` and `Kᴴ` give the complex
-  conjugate determinant.
+* `Matrix.det_one_sub_conjTranspose_mul_conjTranspose`: the matrices `Dᴴ` and `Kᴴ` give the star of
+  the determinant, over any commutative star ring.
 * `Matrix.isUnit_det_one_sub_I_smul_diagonal_mul`: `1 - i d K` is invertible for a diagonal matrix
   `d` whose entries are zero or of positive real part and a matrix `K` whose imaginary part is
   non-negative as a quadratic form.
@@ -30,15 +32,16 @@ namespace Matrix
 
 open Complex
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
-/-- The determinant of `1 - i (-Dᴴ) Kᴴ` is the complex conjugate of the determinant of
-`1 - i D K`. -/
-theorem det_one_sub_I_smul_neg_conjTranspose_mul (D K : Matrix n n ℂ) :
-    (1 - I • (-Dᴴ * Kᴴ)).det = star (1 - I • (D * K)).det := by
-  rw [← det_conjTranspose, ← Matrix.smul_mul, det_one_sub_mul_comm]
-  congr 1
-  simp [conjTranspose_sub, conjTranspose_smul, conjTranspose_mul]
+/-- The determinant of `1 - Dᴴ Kᴴ` is the star of the determinant of `1 - D K`, for rectangular
+matrices `D` and `K` over any commutative star ring. -/
+theorem det_one_sub_conjTranspose_mul_conjTranspose {R : Type*} [CommRing R] [StarRing R]
+    (D : Matrix m n R) (K : Matrix n m R) :
+    (1 - Dᴴ * Kᴴ).det = star ((1 - D * K).det) := by
+  have h : 1 - Dᴴ * Kᴴ = (1 - K * D)ᴴ := by
+    rw [← conjTranspose_mul, conjTranspose_sub, conjTranspose_one]
+  rw [h, det_conjTranspose, det_one_sub_mul_comm K D]
 
 /-- Let the entries of a diagonal matrix `d` be zero or of positive real part, and let `K` have
 non-negative imaginary part as a quadratic form, `0 ≤ Im (v* K v)` for all `v`. Then `1 - i d K` is
