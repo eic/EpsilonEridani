@@ -286,8 +286,8 @@ theorem SoftHadronVertex.factorizesToAllOrders_spectatorModel
         ∫ k : ℝ × Space 2, spectatorWeight m k.1 ‖k.2‖ x * ‖V i k.1 k.2 x‖ ^ 2 else 0) Λ 2 := by
   refine SoftHadronVertex.factorizesToAllOrders_born (h := virtualityCutChargeSq e)
     (w := fun a ξ => spectatorWeight m a.2.1 ‖a.2.2‖ ξ) (r := ∑ j, e j ^ 2) (Q₀ := 1)
-    (B := fun _ => (m ^ 4)⁻¹) hV hN hVm (fun a ξ hξ => ?_) (fun a Q hQ => ?_) (fun j ξ => ?_)
-    fun j Q => ?_
+    (B := fun _ => (m ^ 4)⁻¹) hV hN hVm (fun a ξ hξ => ?_) (fun a Q hQ => ?_) (fun j ξ _ => ?_)
+    fun j Q _ => ?_
   · rw [abs_of_nonneg (spectatorWeight_nonneg _ _ _ _)]
     exact spectatorWeight_le hm _ _ hξ.2
   · refine (abs_virtualityCutChargeSq_sub_le e a (one_pos.trans_le hQ)).trans ?_
@@ -373,12 +373,9 @@ theorem not_factorizesToAllOrders_spectatorModel_const_of_isBigO (hm : 0 < m) {g
     (hCf : orderConvolution C f 0 x =O[atTop] fun _ => (1 : ℝ)) :
     ¬ FactorizesToAllOrders (spectatorModel e m fun j _ _ => g j) C f Λ p := by
   intro h
-  have hsub := (h.tendsto_sub_zero hΛ hp 0 hx).isBigO_one ℝ
-  have hF : spectatorModel e m (fun j _ _ => g j) 0 x =O[atTop] fun _ => (1 : ℝ) := by
-    simpa using hsub.add hCf
   exact not_isBoundedUnder_of_tendsto_atTop
     (tendsto_norm_atTop_atTop.comp (tendsto_spectatorModel_const_atTop hm hx.2 he hg))
-    ((isBigO_one_iff ℝ).1 hF)
+    ((isBigO_one_iff ℝ).1 (h.isBigO_one hΛ hp 0 hx hCf))
 
 /-- The conclusion of `SoftHadronVertex.factorizesToAllOrders_spectatorModel` fails for constant
 vertices, at every positive power of `Λ / Q`, if a charged flavour has a nonzero vertex at some
@@ -410,18 +407,8 @@ theorem not_factorizesToAllOrders_spectatorModel_const_of_hasDerivWithinAt (hm :
     (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t ∈ Ioi t₀,
       HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s))
         (orderConvolution (P i) f 0 ξ (Real.exp t)) (Ioi t₀) t) :
-    ¬ FactorizesToAllOrders (spectatorModel e m fun j _ _ => g j) C f Λ p := by
-  refine not_factorizesToAllOrders_spectatorModel_const_of_isBigO hm hx he hg hΛ hp
-    ((isBigO_const_const (orderConvolution C f 0 x (Real.exp (t₀ + 1))) one_ne_zero
-      atTop).congr' ?_ .rfl)
-  -- Above `exp t₀` the order-zero convolution equals its value at the scale `exp (t₀ + 1)`.
-  filter_upwards [(Real.tendsto_log_atTop.eventually_gt_atTop t₀).and (eventually_gt_atTop 0)]
-    with Q ⟨ht, hQ⟩
-  have ht₁ : t₀ < t₀ + 1 := lt_add_one t₀
-  rw [← Real.exp_log hQ, orderConvolution_zero_order, orderConvolution_zero_order]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [hC i _ (Real.exp_lt_exp.2 ht₁) _ (Real.exp_lt_exp.2 ht)]
-  exact convolve_congr_of_eqOn _ (fun ξ hξ =>
-    eq_of_hasDerivWithinAt_orderConvolution_zero_order hP (convex_Ioi t₀) hf i hξ ht₁ ht) hx.1
+    ¬ FactorizesToAllOrders (spectatorModel e m fun j _ _ => g j) C f Λ p :=
+  not_factorizesToAllOrders_spectatorModel_const_of_isBigO hm hx he hg hΛ hp
+    (orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt hx.1 hC hP hf)
 
 end EpsilonEridani.QFT.Factorization

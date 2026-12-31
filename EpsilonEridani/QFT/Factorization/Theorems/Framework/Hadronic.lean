@@ -364,8 +364,9 @@ theorem SoftHadronVertex.factorizesToAllOrders_born [MeasurableSingletonClass Fl
     {B : ℝ → ℝ} (hw : ∀ a, ∀ ξ ∈ Ioo (0 : ℝ) 1, |w a ξ| ≤ B ξ)
     (hh : ∀ a, ∀ Q ≥ Q₀,
       |h a Q - e a.1 ^ 2| ≤ r * (offShellScale a.2.1 ‖a.2.2‖ / Q) ^ 2)
-    (hwm : ∀ j ξ, AEStronglyMeasurable (fun k : ℝ × Space 2 => w (j, k) ξ))
-    (hhm : ∀ j Q, AEStronglyMeasurable (fun k : ℝ × Space 2 => h (j, k) Q)) :
+    (hwm : ∀ j, ∀ ξ ∈ Ioo (0 : ℝ) 1,
+      AEStronglyMeasurable (fun k : ℝ × Space 2 => w (j, k) ξ))
+    (hhm : ∀ j, ∀ Q ≥ Q₀, AEStronglyMeasurable (fun k : ℝ × Space 2 => h (j, k) Q)) :
     FactorizesToAllOrders
       (fun n x Q => hadronicConvolution
         (fun a => if n = 0 then deltaAtOne (h a Q) else 0)
@@ -383,7 +384,8 @@ theorem SoftHadronVertex.factorizesToAllOrders_born [MeasurableSingletonClass Fl
     (BoundedContinuousFunction.lipschitz_eval_const x).continuous.comp_aestronglyMeasurable (hVm j)
   have hsq (j : Flavor) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
       Integrable fun k : ℝ × Space 2 => w (j, k) x * ‖V j k.1 k.2 x‖ ^ 2 :=
-    ((hVx j x).integrable_prod_sq hN (hVxm j x)).bdd_mul (hwm j x) (.of_forall fun k => hw _ x hx)
+    ((hVx j x).integrable_prod_sq hN (hVxm j x)).bdd_mul (hwm j x hx)
+      (.of_forall fun k => hw _ x hx)
   refine (SoftHadronVertex.factorizesToAllOrders (V := V) (ρ := fun a v ξ => w a ξ * ‖v ξ‖ ^ 2)
     (A := fun n a Q => if n = 0 then deltaAtOne (h a Q) else 0)
     (D := fun l i a _ => if l = 0 ∧ i = a.1 then deltaAtOne 1 else 0)
@@ -398,7 +400,7 @@ theorem SoftHadronVertex.factorizesToAllOrders_born [MeasurableSingletonClass Fl
       have hcorr : Integrable fun k : ℝ × Space 2 =>
           (h (j, k) Q - e j ^ 2) * (w (j, k) x * ‖V j k.1 k.2 x‖ ^ 2) := by
         refine (((hVx j x).integrable_offShellScale_sq_mul_sq hN (hVxm j x)).const_mul
-          (r / Q ^ 2 * B x)).mono' (((hhm j Q).sub aestronglyMeasurable_const).mul
+          (r / Q ^ 2 * B x)).mono' (((hhm j Q hQ).sub aestronglyMeasurable_const).mul
             (hsq j hx).aestronglyMeasurable) (.of_forall fun k => ?_)
         rw [norm_mul, norm_mul, norm_pow, norm_norm, Real.norm_eq_abs, Real.norm_eq_abs]
         calc |h (j, k) Q - e j ^ 2| * (|w (j, k) x| * ‖V j k.1 k.2 x‖ ^ 2)

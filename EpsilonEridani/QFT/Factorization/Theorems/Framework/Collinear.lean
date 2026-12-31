@@ -50,7 +50,9 @@ integral of the densities.
 
 Densities that obey, on a convex set of log scales, an evolution equation whose kernels start at
 order one in the coupling do not depend on the scale there at order zero
-(`eq_of_hasDerivWithinAt_orderConvolution_zero_order`).
+(`eq_of_hasDerivWithinAt_orderConvolution_zero_order`). With scale-independent order-zero
+coefficient functionals, the order-zero factorised expression is then bounded for large hard scales
+(`orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt`).
 
 ## References
 
@@ -315,23 +317,44 @@ theorem not_factorizesToAllOrders_const_zero (a : ℝ) (ha : a ≠ 0) (hΛ : 0 <
   simp only [orderConvolution_zero_left, sub_zero] at ht
   exact ha (tendsto_nhds_unique tendsto_const_nhds ht)
 
-/-- **Order-zero densities do not evolve.** Let the order-zero densities obey, on `(0, 1]` and for
-the logarithm `t` of the hard scale in a convex set `T`, an evolution equation whose kernels `P i`
-start at order one in the coupling, as every perturbative kernel does. Then they take the same value
-at any two scales with logarithms in `T`. The set `T` allows for a coupling that runs only above
-some scale. The terms that a running coupling adds to the equation are also of order one and higher,
-so they do not change the order-zero equation. -/
+/-- **Order-zero densities do not evolve.** Let the order-zero density of flavour `i` at the
+momentum fraction `ξ` obey, for the logarithm `t` of the hard scale in a convex set `T`, an
+evolution equation whose kernels `P` start at order one in the coupling, as every perturbative
+kernel does. Then it takes the same value at any two scales with logarithms in `T`. The set `T`
+allows for a coupling that runs only above some scale. The terms that a running coupling adds to the
+equation are also of order one and higher, so they do not change the order-zero equation. -/
 theorem eq_of_hasDerivWithinAt_orderConvolution_zero_order
-    {P : Flavor → ℕ → Flavor → ℝ → CoefficientFunctional} (hP : ∀ i, P i 0 = 0) {T : Set ℝ}
-    (hT : Convex ℝ T)
-    (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t ∈ T, HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s))
-      (orderConvolution (P i) f 0 ξ (Real.exp t)) T t)
-    (i : Flavor) {ξ : ℝ} (hξ : ξ ∈ Ioc (0 : ℝ) 1) {t t' : ℝ} (ht : t ∈ T) (ht' : t' ∈ T) :
+    {P : ℕ → Flavor → ℝ → CoefficientFunctional} (hP : P 0 = 0) {T : Set ℝ} (hT : Convex ℝ T)
+    {i : Flavor} {ξ : ℝ} (hf : ∀ t ∈ T, HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s))
+      (orderConvolution P f 0 ξ (Real.exp t)) T t) {t t' : ℝ} (ht : t ∈ T) (ht' : t' ∈ T) :
     f 0 i ξ (Real.exp t) = f 0 i ξ (Real.exp t') := by
   have hd : ∀ s ∈ T, HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s)) 0 T s := fun s hs => by
-    simpa [hP] using hf i ξ hξ s hs
+    simpa [hP] using hf s hs
   have h := hT.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd (by simp) ht' ht
   rwa [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
+
+/-- The order-zero factorised expression at `x > 0` is bounded for large hard scales when, for
+scales above `exp t₀`, the order-zero coefficient functionals do not depend on the scale and the
+order-zero densities obey on `(0, 1]` an evolution equation whose kernels `P i` start at order one
+in the coupling. -/
+theorem orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt {x t₀ : ℝ} (hx : 0 < x)
+    (hC : ∀ i, ∀ Q > Real.exp t₀, ∀ Q' > Real.exp t₀, C 0 i Q = C 0 i Q')
+    {P : Flavor → ℕ → Flavor → ℝ → CoefficientFunctional} (hP : ∀ i, P i 0 = 0)
+    (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t ∈ Ioi t₀,
+      HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s))
+        (orderConvolution (P i) f 0 ξ (Real.exp t)) (Ioi t₀) t) :
+    orderConvolution C f 0 x =O[atTop] fun _ => (1 : ℝ) := by
+  -- Above `exp t₀` the convolution equals its value at the scale `exp (t₀ + 1)`.
+  refine (isBigO_const_const (orderConvolution C f 0 x (Real.exp (t₀ + 1))) one_ne_zero
+    atTop).congr' ?_ .rfl
+  filter_upwards [(Real.tendsto_log_atTop.eventually_gt_atTop t₀).and (eventually_gt_atTop 0)]
+    with Q ⟨ht, hQ⟩
+  have ht₁ : t₀ < t₀ + 1 := lt_add_one t₀
+  rw [← Real.exp_log hQ, orderConvolution_zero_order, orderConvolution_zero_order]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hC i _ (Real.exp_lt_exp.2 ht₁) _ (Real.exp_lt_exp.2 ht)]
+  exact convolve_congr_of_eqOn _ (fun ξ hξ =>
+    eq_of_hasDerivWithinAt_orderConvolution_zero_order (hP i) (convex_Ioi t₀) (hf i ξ hξ) ht₁ ht) hx
 
 /-- The purely existential density version of factorisation is satisfied by every observable
 if densities are freely chosen as functions of order, fraction and scale. The witness is
