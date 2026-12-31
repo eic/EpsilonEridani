@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
+public import Physlib.Mathematics.Calculus.Divergence
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
 import EpsilonEridani.Relativity.LightConeBasis
@@ -35,12 +36,15 @@ imposes no spectral condition, so its momentum distribution is not supported in 
 
 ## Main definitions
 
-* `GTMD.SpectatorModel.gaugeLink`, `GTMD.SpectatorModel.quarkField`,
+* `GTMD.SpectatorModel.gaugePotential`, `GTMD.SpectatorModel.gaugeLink`,
+  `GTMD.SpectatorModel.quarkField`,
   `GTMD.SpectatorModel.targetState`: the data of the model.
 * `GTMD.SpectatorModel.correlator`: its forward quark correlator at a finite cutoff of the staple.
 
 ## Main results
 
+* `GTMD.SpectatorModel.divergence_gaugePotential`: the model satisfies the Lorenz condition.
+* `GTMD.SpectatorModel.gaugeLink_apply_eq_exp_integral`: the straight link is its Wilson phase.
 * `GTMD.SpectatorModel.isNullPlaneCovariant`,
   `GTMD.SpectatorModel.isAsymptoticallyFlat_stapleFuture`,
   `GTMD.SpectatorModel.isCutoffLimit_stapleFuture`: the three hypotheses.
@@ -66,6 +70,31 @@ open scoped InnerProductSpace ComplexConjugate
 
 /-- The light-cone profile `t / √(1 + t²)` of the gauge potential, which tends to `±1` at `±∞`. -/
 private def potential (t : ℝ) : ℝ := t / √(1 + t ^ 2)
+
+private theorem differentiable_potential : Differentiable ℝ potential := by
+  intro t
+  unfold potential
+  fun_prop (disch := positivity)
+
+/-- The raised four-potential for a spectator at `s`. Its contraction with `w` is
+`φ(z⁻ - s⁻) q · w_T`, where `φ(t) = t / √(1 + t²)`. -/
+def gaugePotential (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) : Lorentz.Vector :=
+  potential (minusComponent z - s.1) • ofLightFront 0 0 (-q)
+
+/-- The model potential satisfies the Lorenz condition. Its scalar profile is constant along the
+transverse direction of the raised potential. -/
+theorem divergence_gaugePotential (q : Transverse) (s : ℝ × Transverse) (z : Lorentz.Vector) :
+    divergence ℝ (gaugePotential q s) z = 0 := by
+  let f := minkowskiProduct (minkowskiAxis (2 : Fin 3)).nPlus
+  have hf (w : Lorentz.Vector) : f w = minusComponent w := by simp [f]
+  have h := (differentiable_potential (f z - s.1)).hasFDerivAt.comp z
+    ((f.hasFDerivAt (x := z)).sub_const s.1)
+  simp only [Function.comp_def, hf] at h
+  unfold divergence gaugePotential
+  rw [(h.smul_const _).fderiv]
+  change LinearMap.trace ℝ _ ((_ : Lorentz.Vector →ₗ[ℝ] ℝ).smulRight _) = 0
+  rw [LinearMap.trace_smulRight]
+  simp [hf]
 
 /-- The link of the potential centred at the light-cone position `s`. The divided difference of
 `√(1 + t²)` is written in its symmetric form, which is continuous at coinciding light-cone
@@ -114,6 +143,39 @@ theorem gaugeLink_apply (q : Transverse) (a b : Lorentz.Vector) (s : ℝ × Tran
     gaugeLink q a b s = Circle.exp (-(⟪q, transversePart (b - a)⟫_ℝ *
       ((minusComponent a - s.1) + (minusComponent b - s.1)) /
         (√(1 + (minusComponent a - s.1) ^ 2) + √(1 + (minusComponent b - s.1) ^ 2)))) := (rfl)
+
+/-- The straight link is the Abelian Wilson phase of `gaugePotential` along the segment. -/
+theorem gaugeLink_apply_eq_exp_integral (q : Transverse) (a b : Lorentz.Vector)
+    (s : ℝ × Transverse) :
+    gaugeLink q a b s = Circle.exp (-(∫ t in (0 : ℝ)..1,
+      minkowskiProduct (gaugePotential q s (a + t • (b - a))) (b - a))) := by
+  have hPair (z w : Lorentz.Vector) :
+      minkowskiProduct (gaugePotential q s z) w =
+        potential (minusComponent z - s.1) * ⟪q, transversePart w⟫_ℝ := by
+    rw [gaugePotential, minkowskiProduct_symm, map_smul, minkowskiProduct_symm]
+    simp
+  rw [gaugeLink_apply, ← ofSeparable_eq, TMD.GaugeLink.ofSeparable_apply]
+  simp only [minkowskiAxis_two_minus_eq_minusComponent, transverseForm_apply, hPair,
+    minusComponent_add, minusComponent_smul, minusComponent_sub]
+  congr 2
+  split_ifs with h
+  · simp [← h, mul_comm]
+  · have hne : minusComponent b - minusComponent a ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
+    have hderiv (t : ℝ) : HasDerivAt
+        (fun t => √(1 + (minusComponent a + t * (minusComponent b - minusComponent a) -
+          s.1) ^ 2) / (minusComponent b - minusComponent a))
+        (potential (minusComponent a + t * (minusComponent b - minusComponent a) - s.1)) t := by
+      have harg := ((hasDerivAt_id t).mul_const (minusComponent b - minusComponent a)).const_add
+        (minusComponent a) |>.sub_const s.1
+      have hsqrt := (Real.hasDerivAt_sqrt_one_add_sq _).comp t harg
+      simpa [potential, hne] using hsqrt.div_const (minusComponent b - minusComponent a)
+    have hc : Continuous (fun t : ℝ =>
+        potential (minusComponent a + t * (minusComponent b - minusComponent a) - s.1)) := by
+      exact differentiable_potential.continuous.comp (by fun_prop)
+    simp only [mul_comm (potential _) _, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hderiv t)
+        (hc.intervalIntegrable 0 1), one_mul, zero_mul, add_zero, add_sub_cancel]
+    ring
 
 private theorem pathLink_gaugeLink_apply (q : Transverse) (l : List Lorentz.Vector)
     (s : ℝ × Transverse) :

@@ -15,12 +15,14 @@ trivial in light-cone gauge. The closing segment carries the entire gauge link. 
 that segment by the identity leaves the same unlinked quark fields as setting the link
 parameter `q` to zero, at every cutoff.
 
-For any nonzero `q` and nonzero diagonal spectator amplitude, the full and unlinked
-correlators have different limits at the transverse momentum of the target. The full
-correlator has a smaller real part there because the surviving phase translates the
-transverse Gaussian by `-q`. This is a correlator-level witness to the role of the
-transverse link. The comparison uses the full gauge-invariant correlator, whose value
-is shared by gauge-equivalent representatives by `GTMD.regularQuarkCorrelator_gaugeLink_smul`.
+The model potential also satisfies the Lorenz condition (`divergence_gaugePotential`), and
+`gaugeLink_apply_eq_exp_integral` identifies the full staple's segment links with its Wilson
+phases. Thus the same representative provides the full covariant-gauge correlator. For any
+nonzero `q` and nonzero diagonal spectator amplitude,
+`exists_tendsto_re_correlator_lt_omit_transverseLink` shows that its limiting real part at the
+target's transverse momentum is strictly smaller than the limit obtained by deleting the
+transverse segment in light-cone gauge. The surviving phase translates the transverse Gaussian
+by `-q`.
 
 ## Reference
 
@@ -51,22 +53,27 @@ theorem isAxialGauge_gaugeLink (q : Transverse) {n : Lorentz.Vector}
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Keeping the two longitudinal links and deleting the closing segment gives the correlator
-with link parameter zero. Both surviving links are trivial in the model's light-cone gauge,
-and the quark fields and target states are those of the original correlator. -/
-theorem correlator_zero_link_eq_fourier_omit_transverseLink (q : Transverse)
+/-- The forward quark correlator with the two longitudinal links and with the transverse
+closing segment omitted. It uses the original quark fields and target states. -/
+def correlatorWithoutTransverseLink (q : Transverse)
+    (p : Lorentz.Vector) (u : ι × Fin 4 → E)
+    (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) : ℂ :=
+  (16 * (Real.pi : ℂ) ^ 3)⁻¹ *
+    lightFrontFourier (x * plusComponent p) kT (fun z =>
+      let a := ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2))
+      let b := ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)
+      let leg := Λ • ofLightFront 0 1 0
+      GPD.quarkBilocalOfLink (phaseMul (E := E) (p := 2) (μ := volume)) (quarkField p u) A ()
+        (gaugeLink q a (a + leg) * gaugeLink q (b + leg) b) a b
+        (targetState p α).val (targetState p β).val)
+
+/-- Omitting the closing segment gives the correlator with link parameter zero because both
+surviving links are trivial in the model's light-cone gauge. -/
+theorem correlator_zero_link_eq_correlatorWithoutTransverseLink (q : Transverse)
     (p : Lorentz.Vector) (u : ι × Fin 4 → E)
     (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) :
-    correlator 0 p u A Λ α β x kT =
-      (16 * (Real.pi : ℂ) ^ 3)⁻¹ *
-        lightFrontFourier (x * plusComponent p) kT (fun z =>
-          let a := ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2))
-          let b := ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)
-          let leg := Λ • ofLightFront 0 1 0
-          GPD.quarkBilocalOfLink (phaseMul (E := E) (p := 2) (μ := volume)) (quarkField p u) A ()
-            (gaugeLink q a (a + leg) * gaugeLink q (b + leg) b) a b
-            (targetState p α).val (targetState p β).val) := by
-  rw [correlator_def, regularQuarkCorrelator_forward]
+    correlator 0 p u A Λ α β x kT = correlatorWithoutTransverseLink q p u A Λ α β x kT := by
+  rw [correlator_def, regularQuarkCorrelator_forward, correlatorWithoutTransverseLink]
   have h (a b : Lorentz.Vector) : gaugeLink 0 a b = 1 := by
     ext s
     simp
@@ -107,17 +114,34 @@ theorem momentumDensity_lt_zero_link_at_transversePart {q : Transverse} (hq : q 
   have hq' := norm_pos_iff.mpr hq
   nlinarith
 
-/-- At `k_T = p_T` the full diagonal correlator has strictly smaller real part than the
-correlator with the transverse staple segment omitted, for every sufficiently large cutoff. -/
+/-- At `k_T = p_T` the full diagonal correlator in the Lorenz-gauge representative has a
+strictly smaller limiting real part than the correlator with the transverse staple segment
+omitted in light-cone gauge. The representative satisfies both gauge conditions by
+`divergence_gaugePotential` and `isAxialGauge_gaugeLink`. -/
+theorem exists_tendsto_re_correlator_lt_omit_transverseLink {q : Transverse} (hq : q ≠ 0)
+    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) :
+    ∃ full omitted : ℝ,
+      Tendsto (fun Λ => (correlator q p u (diagonalInsertion i) Λ α α x (transversePart p)).re)
+        atTop (𝓝 full) ∧
+      Tendsto (fun Λ =>
+        (correlatorWithoutTransverseLink q p u (diagonalInsertion i) Λ α α x (transversePart p)).re)
+        atTop (𝓝 omitted) ∧ full < omitted := by
+  simp_rw [← correlator_zero_link_eq_correlatorWithoutTransverseLink]
+  have hDensity := momentumDensity_lt_zero_link_at_transversePart hq p x
+  exact ⟨_, _, tendsto_re_correlator_diagonal q p u α i x (transversePart p),
+    tendsto_re_correlator_diagonal 0 p u α i x (transversePart p),
+    mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_right hDensity (sq_pos_of_ne_zero
+      (norm_ne_zero_iff.mpr hu))) (by positivity)⟩
+
+/-- At `k_T = p_T` the strict comparison also holds for every sufficiently large cutoff. -/
 theorem eventually_re_correlator_lt_zero_link_at_transversePart {q : Transverse} (hq : q ≠ 0)
     (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) :
     ∀ᶠ Λ in atTop,
       (correlator q p u (diagonalInsertion i) Λ α α x (transversePart p)).re <
         (correlator 0 p u (diagonalInsertion i) Λ α α x (transversePart p)).re := by
-  have hDensity := momentumDensity_lt_zero_link_at_transversePart hq p x
-  exact (tendsto_re_correlator_diagonal q p u α i x (transversePart p)).eventually_lt
-    (tendsto_re_correlator_diagonal 0 p u α i x (transversePart p))
-    (mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_right hDensity (sq_pos_of_ne_zero
-      (norm_ne_zero_iff.mpr hu))) (by positivity))
+  obtain ⟨_, _, hFull, hOmitted, hlt⟩ :=
+    exists_tendsto_re_correlator_lt_omit_transverseLink hq p u α i hu x
+  simpa only [← correlator_zero_link_eq_correlatorWithoutTransverseLink] using
+    hFull.eventually_lt hOmitted hlt
 
 end EpsilonEridani.Particles.Parton.GTMD.SpectatorModel
