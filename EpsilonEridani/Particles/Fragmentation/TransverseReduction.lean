@@ -227,7 +227,7 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     simpa only [ae_iff, not_le, Iio_def] using
       K.ae_one_le_spectralMeasure μ r (amplitudeOfField ψ u) hr hX
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase z hφ hF hc,
-    charFunDensity_eqOn_zero_of_measure_zero isOpen_Iio hnull hinv,
+    charFunDensity_eqOn_zero_of_measure_zero _ isOpen_Iio hnull hinv,
     Pi.zero_apply, mul_zero]
 
 include hr hphase in

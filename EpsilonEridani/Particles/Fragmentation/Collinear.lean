@@ -191,7 +191,7 @@ theorem collinearDensity_ae_eq_mul_charFunDensity
     (hchar : Integrable (charFun (K.spectralMeasure μ r A))) :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * (K.spectralMeasure μ r A).charFunDensity z⁻¹ := by
-  have hrn := rnDeriv_ae_eq_charFunDensity hchar
+  have hrn := rnDeriv_ae_eq_charFunDensity (K.spectralMeasure μ r A) hchar
   have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
     ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le hrn)
   have hD := K.collinearDensity_ae_eq_mul μ r A hω (by

@@ -38,7 +38,7 @@ theorem charFunDensity_eq_integral_charFun_neg (ν : Measure ℝ) (ω : ℝ) :
   simp only [neg_neg, Complex.ofReal_mul, Complex.ofReal_neg, mul_neg, neg_mul, mul_comm (ω : ℂ)]
 
 /-- The continuous inversion density vanishes on every open set of measure zero. -/
-theorem charFunDensity_eqOn_zero_of_measure_zero {ν : Measure ℝ}
+theorem charFunDensity_eqOn_zero_of_measure_zero (ν : Measure ℝ)
     {s : Set ℝ} (hs : IsOpen s) (hν : ν s = 0) : Set.EqOn ν.charFunDensity 0 s := by
   by_cases hfinite : IsFiniteMeasure ν
   · by_cases h : Integrable (charFun ν)
@@ -54,7 +54,7 @@ theorem charFunDensity_eqOn_zero_of_measure_zero {ν : Measure ℝ}
 
 /-- For a finite real measure with integrable characteristic function, its Lebesgue
 Radon–Nikodym derivative equals the continuous inversion density almost everywhere. -/
-theorem rnDeriv_ae_eq_charFunDensity {ν : Measure ℝ} [IsFiniteMeasure ν]
+theorem rnDeriv_ae_eq_charFunDensity (ν : Measure ℝ) [IsFiniteMeasure ν]
     (h : Integrable (charFun ν)) :
     ν.rnDeriv volume =ᵐ[volume] fun ω => ENNReal.ofReal (ν.charFunDensity ω) := by
   nth_rw 1 [Measure.eq_withDensity_charFunDensity h]
