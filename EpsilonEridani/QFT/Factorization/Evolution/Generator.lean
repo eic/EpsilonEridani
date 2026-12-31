@@ -63,6 +63,8 @@ in `CoefficientFunctional`.
   `dglapOperator`.
 * `mellinDis_dglapGenerator`, `mellinDisConvergent_dglapGenerator`: entrywise convolution
   theorems assemble into `M[C ⊗ f](N) = m *ᵥ M[f](N)`.
+  `mellinDis_dglapGenerator_map_pairing` and `mellinDisConvergent_dglapGenerator_map_pairing` are
+  the case of a matrix of kernels in normal form, with `m` the matrix of their complex moments.
 * `mellinDis_dglapGenerator_flavorBlindMatrix`: the flavour-blind matrix of four kernels in
   normal form acts in moment space by the flavour-blind matrix of their complex moments.
   `mellinDisConvergent_dglapGenerator_flavorBlindMatrix` gives convergence.
@@ -223,6 +225,37 @@ theorem mellinDis_dglapGenerator {C : Matrix ι ι CoefficientFunctional} {f : �
   rw [funext (dglapGenerator_apply C f s)]
   simp only [mulVec, dotProduct, ← hmul]
   exact h
+
+/-- Let the Mellin transforms of the regular parts of the row `s` of a matrix `P` of kernels in
+normal form and of the densities converge at `N`, and for every entry `P_st` with a plus part let
+the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` be absolutely integrable on the unit square. Then the
+component `(P ⊗ f)_s` has a convergent Mellin transform at `N`. -/
+theorem mellinDisConvergent_dglapGenerator_map_pairing {P : Matrix ι ι KernelForm}
+    {f : ι → ℝ → ℝ} {N : ℂ} (s : ι)
+    (hreg : ∀ t, Convolution.MellinDisConvergent (P s t).regular N)
+    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
+    (hint : ∀ t, (P s t).plusCoeff = 0 ∨ IntegrableOn
+      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
+      (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    Convolution.MellinDisConvergent (dglapGenerator (P.map KernelForm.pairing) f s) N :=
+  mellinDisConvergent_dglapGenerator s fun t =>
+    (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t)
+
+/-- **The convolution theorem for a matrix of kernels in normal form.** Under the hypotheses of
+`mellinDisConvergent_dglapGenerator_map_pairing`, `M[(P ⊗ f)_s](N) = (γ(N) *ᵥ M[f](N))_s`, where
+`γ_st(N)` is the complex moment of `P_st`. -/
+theorem mellinDis_dglapGenerator_map_pairing {P : Matrix ι ι KernelForm}
+    {f : ι → ℝ → ℝ} {N : ℂ} (s : ι)
+    (hreg : ∀ t, Convolution.MellinDisConvergent (P s t).regular N)
+    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
+    (hint : ∀ t, (P s t).plusCoeff = 0 ∨ IntegrableOn
+      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
+      (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    Convolution.mellinDis (dglapGenerator (P.map KernelForm.pairing) f s) N =
+      (P.map (·.complexMoment N) *ᵥ fun t => Convolution.mellinDis (f t) N) s :=
+  mellinDis_dglapGenerator s
+    (fun t => (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t))
+    fun t => (P s t).mellinDis_convolve_pairing (hreg t) (hf t) (hint t)
 
 end General
 

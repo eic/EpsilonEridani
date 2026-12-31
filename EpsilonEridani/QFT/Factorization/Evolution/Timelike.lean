@@ -77,6 +77,9 @@ at `z ≤ 0` its value is not that of a convolution.
 
 * `loTimelikeKernelMatrix_eq_flavorBlindMatrix`: the channels of the leading-order timelike
   kernel matrix.
+* `map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix`,
+  `map_complexMoment_flavorBlindMatrix_timelike`: the timelike kernels as a matrix of kernels in
+  normal form, and its complex moments.
 * `mellinDis_dglapGenerator_loTimelikeKernelMatrix`: at a complex index with `1 < Re N` and
   the required convergence, the Mellin transform of the timelike generator is
   `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` applied to the transforms of the family.
@@ -144,6 +147,24 @@ theorem loTimelikeKernelMatrix_eq_flavorBlindMatrix :
     loTimelikeKernelMatrix (Flavor := Flavor) c =
       flavorBlindMatrix (pqq c).pairing (pgq c).pairing (pqg c).pairing (pgg c).pairing := by
   rw [loTimelikeKernelMatrix_eq_transpose, loKernelMatrix_def, transpose_flavorBlindMatrix]
+
+/-- The leading-order timelike kernel matrix is the matrix of the pairings of the four splitting
+kernels in normal form. -/
+theorem map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix :
+    (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c)).map KernelForm.pairing =
+      loTimelikeKernelMatrix (Flavor := Flavor) c := by
+  rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix, map_flavorBlindMatrix _ _ _ _
+    KernelForm.pairing_zero]
+
+/-- At an index with `1 < Re N` the moments of the timelike kernels are the leading-order anomalous
+dimensions, with the two off-diagonal channels exchanged relative to the spacelike matrix. -/
+theorem map_complexMoment_flavorBlindMatrix_timelike (hN : 1 < N.re) :
+    (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c)).map (·.complexMoment N) =
+      (flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N) :
+        Matrix (Species Flavor) (Species Flavor) ℂ) := by
+  rw [map_flavorBlindMatrix _ _ _ _ (KernelForm.complexMoment_zero N),
+    gammaQQ_eq_complexMoment c (by linarith), gammaGQ_eq_complexMoment c hN,
+    gammaQG_eq_complexMoment c (by linarith), gammaGG_eq_complexMoment c hN]
 
 /-- Entrywise form of `loTimelikeKernelMatrix_eq_transpose`. -/
 @[simp]

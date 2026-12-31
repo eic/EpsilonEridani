@@ -620,6 +620,12 @@ theorem complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) (i j : Fin
     simp [gammaQQ_eq_complexMoment c hN0, gammaQGSinglet_eq_complexMoment c hN0,
       gammaGQ_eq_complexMoment c hN, gammaGG_eq_complexMoment c hN]
 
+/-- At an index with `1 < Re N` the matrix of the moments of the leading-order singlet kernels is
+`γ^S(N)`. -/
+theorem map_complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) :
+    (loSingletKernelMatrix c).map (·.complexMoment N) = gammaS c N :=
+  Matrix.ext (complexMoment_loSingletKernelMatrix c hN)
+
 open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the
 flavour-blind matrix of the four anomalous dimensions acts on the pair `(Σ, g)`. -/

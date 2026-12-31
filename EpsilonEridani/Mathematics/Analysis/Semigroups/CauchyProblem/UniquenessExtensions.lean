@@ -32,6 +32,7 @@ In the namespace `TauCeti.Semigroups.StronglyContinuousSemigroup`:
 
 * `map_apply_of_forall_mem_graph_generator`: a bounded map between the graphs of two generators
   intertwines the semigroups.
+* `mem_graph_generator_ofBounded_iff`: the generator of `t ↦ exp (t B)` has the graph of `B`.
 * `map_apply_eq_exp_smul_apply`: if `L (A x) = B (L x)` for the generator `A` and a bounded
   operator `B`, then `L (S t x) = exp (t B) (L x)`.
 * `map_apply_eq_exp_smul_mulVec`: the same for `B` the multiplication by a real or complex matrix.
@@ -74,6 +75,17 @@ theorem map_apply_of_forall_mem_graph_generator (T : StronglyContinuousSemigroup
       (LinearPMap.image_iff _).2 hg⟩
   simpa using hu.eq_realOperator t.coe_nonneg
 
+/-- The graph of the generator `B` of the semigroup `t ↦ exp (t B)` of a bounded operator `B` is the
+graph of `B`. -/
+@[simp]
+theorem mem_graph_generator_ofBounded_iff {B : Y →L[ℝ] Y} {x y : Y} :
+    (x, y) ∈ (ofBounded B).generator.graph ↔ y = B x := by
+  rw [ofBounded_generator, LinearPMap.mem_graph_iff]
+  refine ⟨?_, fun h => ⟨⟨x, Submodule.mem_top⟩, rfl, h.symm⟩⟩
+  rintro ⟨z, hz, hy⟩
+  obtain rfl : (z : Y) = x := hz
+  exact hy.symm
+
 /-- **A bounded map that intertwines the generator with a bounded operator.** If `L y = B (L x)`
 whenever `y = A x` for the generator `A` of `S`, then `L (S t x) = exp (t B) (L x)`. -/
 theorem map_apply_eq_exp_smul_apply (L : X →L[ℝ] Y) {B : Y →L[ℝ] Y}
@@ -81,8 +93,7 @@ theorem map_apply_eq_exp_smul_apply (L : X →L[ℝ] Y) {B : Y →L[ℝ] Y}
     L (S t x) = exp ((t : ℝ) • B) (L x) := by
   rw [← ofBounded_apply_apply]
   refine S.map_apply_of_forall_mem_graph_generator _ L (fun x y hxy => ?_) t x
-  rw [ofBounded_generator, LinearPMap.mem_graph_iff]
-  exact ⟨⟨L x, Submodule.mem_top⟩, rfl, (h x y hxy).symm⟩
+  exact mem_graph_generator_ofBounded_iff.2 (h x y hxy)
 
 /-- **A bounded map that intertwines the generator with a matrix.** If `L y = M *ᵥ L x` whenever
 `y = A x` for the generator `A` of `S`, then `L (S t x) = exp (t M) *ᵥ L x`. -/

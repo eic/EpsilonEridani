@@ -21,8 +21,9 @@ integrated coupling (`couplingEvolution`).
 
 The weight must satisfy `1 < σ`: the kernels `P_gq` and `P_gg` have a `1 / z` singularity from the
 emission of soft gluons, so their moments at `σ = 1` diverge. For `1 < σ ≤ 2` the momentum fraction
-`∫₀¹ z D_h^i(z) dz` is a continuous functional on the space, and the sum rule
-`∑_h ∫₀¹ z D_h^i(z) dz = 1` for every parton `i` is preserved by the evolution.
+`∫₀¹ z D_h^i(z) dz` is a continuous functional on the space, and when `n_f` is the number of quark
+flavours the sum rule `∑_h ∫₀¹ z D_h^i(z) dz = 1` for every parton `i` is preserved by the
+evolution.
 
 Existence, continuity in the scale and the composition law hold for any initial functions in the
 space (`couplingEvolution_comp_adjacent`, `continuousOn_couplingEvolution`), and for initial
@@ -41,7 +42,10 @@ its initial functions when its right-hand side is suitably dominated.
   matrix of anomalous dimensions on the line `Re N = σ`.
 * `toDensitySpace_mem_graph_generator_timelikeSemigroup`: the generator acts by convolution with
   `loTimelikeKernelMatrix`.
-* `mellinDisL_timelikeSemigroup`: the Mellin transforms of the evolved fragmentation functions.
+* `mellinDisL_timelikeSemigroup`, `mellinDisL_couplingEvolution_timelikeSemigroup`: the Mellin
+  transforms of the evolved fragmentation functions, for the semigroup and between two scales.
+* `eq_timelikeSemigroup_apply_iff`: the evolved fragmentation functions are the only ones with these
+  transforms on the line `Re N = σ`.
 * `IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution`: solutions of the
   evolution equation in `z` are the semigroup evolution of their initial values.
 * `sum_zMoment_one_couplingEvolution_timelikeSemigroup`: conservation of the momentum sum rule.
@@ -69,26 +73,6 @@ open EpsilonEridani.QFT.Factorization.Convolution CoefficientFunctional QCD Part
   Particles.Parton Particles.Parton.Species
 
 variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor] {σ : ℝ} {N : ℂ}
-
-/-! ### The timelike kernels in normal form -/
-
-/-- The leading-order timelike kernel matrix is the matrix of the pairings of the four splitting
-kernels in normal form. -/
-theorem map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix :
-    (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c)).map KernelForm.pairing =
-      loTimelikeKernelMatrix (Flavor := Flavor) c := by
-  rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix, map_flavorBlindMatrix _ _ _ _
-    KernelForm.pairing_zero]
-
-/-- At an index with `1 < Re N` the moments of the timelike kernels are the leading-order anomalous
-dimensions, with the two off-diagonal channels exchanged relative to the spacelike matrix. -/
-theorem map_complexMoment_flavorBlindMatrix_timelike (hN : 1 < N.re) :
-    (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c)).map (·.complexMoment N) =
-      (flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N) :
-        Matrix (Species Flavor) (Species Flavor) ℂ) := by
-  rw [map_flavorBlindMatrix _ _ _ _ (KernelForm.complexMoment_zero N),
-    gammaQQ_eq_complexMoment c (by linarith), gammaGQ_eq_complexMoment c hN,
-    gammaQG_eq_complexMoment c (by linarith), gammaGG_eq_complexMoment c hN]
 
 variable (hcF : 0 ≤ c.cF) (hcA : 0 ≤ c.cA) (hσ : 1 < σ)
 
@@ -129,6 +113,19 @@ theorem timelikeSemigroup_def :
       kernelMatrixSemigroup (isEvolutionKernelMatrix_timelike c hcF hcA hσ) :=
   (rfl)
 
+/-- **The Mellin transform intertwines the generator with the transposed matrix of anomalous
+dimensions**: if `E = A D` for the generator `A`, then `M[E](N) = γ(N)ᵀ M[D](N)` at every index with
+`σ ≤ Re N`. -/
+theorem mellinDisL_eq_of_mem_graph_generator_timelikeSemigroup
+    {D E : Species Flavor → DensitySpace σ}
+    (hDE : (D, E) ∈ (timelikeSemigroup c hcF hcA hσ).generator.graph) (hN : σ ≤ N.re) :
+    (fun i => mellinDisL hN (E i)) =
+      flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N) *ᵥ
+        fun i => mellinDisL hN (D i) := by
+  rw [timelikeSemigroup_def] at hDE
+  rw [mellinDisL_eq_of_mem_graph_generator_kernelMatrixSemigroup _ hDE hN,
+    map_complexMoment_flavorBlindMatrix_timelike c (hσ.trans_le hN)]
+
 /-- **The generator is multiplication by the transposed matrix of anomalous dimensions.** A pair
 `(D, E)` lies in the graph of the generator exactly when `M[E](N) = γ(N)ᵀ M[D](N)` on the line
 `Re N = σ`. -/
@@ -153,6 +150,34 @@ theorem mellinDisL_timelikeSemigroup (hN : σ ≤ N.re) (t : ℝ≥0)
           fun j => mellinDisL hN (D j)) i := by
   rw [timelikeSemigroup_def, mellinDisL_kernelMatrixSemigroup,
     map_complexMoment_flavorBlindMatrix_timelike c (hσ.trans_le hN)]
+
+/-- **The moment-space solution between two scales.** Let the coupling `a` be non-negative from the
+log scale `τ₀` to `τ`. At every index with `σ ≤ Re N` the Mellin transforms of the fragmentation
+functions evolved from `τ₀` to `τ` are the exponential of the integrated coupling
+`∫_{τ₀}^{τ} a / (2π)` times the transposed matrix of anomalous dimensions, applied to those of the
+initial ones. -/
+theorem mellinDisL_couplingEvolution_timelikeSemigroup (hN : σ ≤ N.re) {a : ℝ → ℝ} {τ₀ τ : ℝ}
+    (hτ : τ₀ ≤ τ) (h0 : ∀ s ∈ Icc τ₀ τ, 0 ≤ a s) (D : Species Flavor → DensitySpace σ)
+    (i : Species Flavor) :
+    mellinDisL hN (couplingEvolution (timelikeSemigroup c hcF hcA hσ) a τ₀ τ D i) =
+      (NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) •
+        flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N)) *ᵥ
+          fun j => mellinDisL hN (D j)) i := by
+  rw [timelikeSemigroup_def, mellinDisL_couplingEvolution_kernelMatrixSemigroup _ hN hτ h0,
+    map_complexMoment_flavorBlindMatrix_timelike c (hσ.trans_le hN)]
+
+/-- **The evolved fragmentation functions are determined by the moment-space solution.** A vector
+`E` is the evolution of `D` exactly when its Mellin transforms on the line `Re N = σ` are the
+exponential of the transposed matrix of anomalous dimensions applied to those of `D`. -/
+theorem eq_timelikeSemigroup_apply_iff {t : ℝ≥0} {D E : Species Flavor → DensitySpace σ} :
+    E = timelikeSemigroup c hcF hcA hσ t D ↔
+      ∀ (N : ℂ) (hN : N.re = σ), (fun i => mellinDisL hN.ge (E i)) =
+        NormedSpace.exp ((t : ℂ) •
+          flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N)) *ᵥ
+            fun i => mellinDisL hN.ge (D i) := by
+  rw [timelikeSemigroup_def, eq_kernelMatrixSemigroup_apply_iff]
+  refine forall₂_congr fun N hN => ?_
+  rw [map_complexMoment_flavorBlindMatrix_timelike c (by rwa [hN])]
 
 /-- **The generator is convolution with the timelike kernels.** If the Mellin transforms of the
 fragmentation functions `D_j` converge at `σ`, and for every parton `j` whose diagonal kernel has a
@@ -179,33 +204,34 @@ theorem toDensitySpace_mem_graph_generator_timelikeSemigroup {D : Species Flavor
 variable {c}
 
 /-- **Uniqueness for the leading-order timelike evolution equation in `z`.** Let `D` solve the
-equation at `0 < z ≤ 1` on a set `T` of log scales that contains every scale `τ ≥ τ₀`, with a
-running coupling continuous and non-negative above `τ₀`. The equation may be posed on `T = Ici τ₀`
-only, where the derivative at the initial scale is one-sided. Suppose that above `τ₀` the
-fragmentation functions into the hadron `h` have convergent Mellin transforms at `σ`, that the
-Mellin integrand of `[1 / (1 - z)]₊ ⊗ D_h^j` is absolutely integrable at every scale at which the
-coupling does not vanish and for every parton `j` whose diagonal kernel has a plus part, and that
-the right-hand side with the weight `z ^ (σ - 1)` is dominated, at almost every `z` and locally
-uniformly in the scale above `τ₀`, by an integrable function. Then at every scale `τ ≥ τ₀` the
-fragmentation functions into `h` are the semigroup evolution of those at `τ₀`. -/
+equation at `0 < z ≤ 1` on a set `T` of log scales that contains the range `[τ₀, τ₁]`, with a
+running coupling continuous and non-negative on that range. The equation may be posed on
+`T = Icc τ₀ τ₁` or `T = Ici τ₀` only, where the derivative at the initial scale is one-sided.
+Suppose that at every scale in the range the fragmentation functions into the hadron `h` have
+convergent Mellin transforms at `σ`, that for every parton `j` whose diagonal kernel has a plus part
+the Mellin integrand of `[1 / (1 - z)]₊ ⊗ D_h^j` is absolutely integrable unless the coupling
+vanishes at that scale, and that the right-hand side with the weight `z ^ (σ - 1)` is dominated, at
+almost every `z` and locally uniformly in the scale within the range, by an integrable function.
+Then at every scale in the range the fragmentation functions into `h` are the semigroup evolution of
+those at `τ₀`. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution {Hadron : Type}
-    {αs : RunningCoupling} {T : Set ℝ} {τ₀ : ℝ} {D : Frag Hadron (Species Flavor)}
-    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D) (hT : Ici τ₀ ⊆ T)
-    (ha : ContinuousOn (fun τ => αs (Real.exp τ)) (Ici τ₀))
-    (h0 : ∀ τ ∈ Ici τ₀, 0 ≤ αs (Real.exp τ)) (h : Hadron)
-    (hconv : ∀ i, ∀ τ ∈ Ici τ₀, MellinDisConvergent (fun z => D h i z (Real.exp τ)) σ)
-    (hplus : ∀ j, ∀ τ ∈ Ici τ₀, αs (Real.exp τ) *
+    {αs : RunningCoupling} {T : Set ℝ} {τ₀ τ₁ : ℝ} {D : Frag Hadron (Species Flavor)}
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D) (hT : Icc τ₀ τ₁ ⊆ T)
+    (ha : ContinuousOn (fun τ => αs (Real.exp τ)) (Icc τ₀ τ₁))
+    (h0 : ∀ τ ∈ Icc τ₀ τ₁, 0 ≤ αs (Real.exp τ)) (h : Hadron)
+    (hconv : ∀ i, ∀ τ ∈ Icc τ₀ τ₁, MellinDisConvergent (fun z => D h i z (Real.exp τ)) σ)
+    (hplus : ∀ j, ∀ τ ∈ Icc τ₀ τ₁, αs (Real.exp τ) *
         (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c) j j).plusCoeff = 0 ∨
       IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (fun z => D h j z (Real.exp τ)) σ)
         (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hbound : ∀ i, ∀ τ ∈ Ici τ₀, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-      ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ Ici τ₀,
+    (hbound : ∀ i, ∀ τ ∈ Icc τ₀ τ₁, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ Icc τ₀ τ₁,
         z ^ (σ - 1) * |dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z s| ≤
           bound z)
-    {τ : ℝ} (hτ : τ₀ ≤ τ) :
+    {τ : ℝ} (hτ : τ ∈ Icc τ₀ τ₁) :
     (fun i => (hconv i τ hτ).toDensitySpace) =
       couplingEvolution (timelikeSemigroup c hcF hcA hσ) (fun τ => αs (Real.exp τ)) τ₀ τ
-        fun i => (hconv i τ₀ self_mem_Ici).toDensitySpace := by
+        fun i => (hconv i τ₀ (left_mem_Icc.2 (hτ.1.trans hτ.2))).toDensitySpace := by
   have hP := isEvolutionKernelMatrix_timelike (Flavor := Flavor) c hcF hcA hσ
   have hDh := hD.isDGLAPGeneratorLogScaleEquation h
   simp only [← map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix] at hDh hbound
@@ -216,8 +242,9 @@ theorem IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution {H
 
 /-! ### Conservation of the momentum sum rule -/
 
-/-- **A common momentum fraction is conserved.** If the first moments `∫₀¹ z D^i(z) dz` have the
-same value for every parton `i`, the timelike evolution does not change them. -/
+/-- **A common momentum fraction is conserved.** When `n_f` is the number of quark flavours and
+`σ ≤ 2`, if the first moments `∫₀¹ z D^i(z) dz` have the same value for every parton `i`, the
+timelike evolution does not change them. -/
 theorem mellinDisL_two_timelikeSemigroup_of_forall_eq (hnf : (Fintype.card Flavor : ℂ) = c.nF)
     (hσ₂ : σ ≤ (2 : ℂ).re) {D : Species Flavor → DensitySpace σ} {k : ℂ}
     (hD : ∀ i, mellinDisL hσ₂ (D i) = k) (t : ℝ≥0) (i : Species Flavor) :
@@ -230,7 +257,8 @@ theorem mellinDisL_two_timelikeSemigroup_of_forall_eq (hnf : (Fintype.card Flavo
     ← transpose_flavorBlindMatrix, mulVec_transpose, one_vecMul_flavorBlindMatrix_two_eq_zero c hnf,
     smul_zero]
 
-/-- **The momentum sum rule is conserved by the timelike evolution.** Let `D₀ h i` be the
+/-- **The momentum sum rule is conserved by the timelike evolution.** Let `n_f` be the number of
+quark flavours and let the weight satisfy `1 < σ ≤ 2`. Let `D₀ h i` be the
 fragmentation functions of the partons `i` into finitely many hadron species `h` at the log scale
 `τ₀`, with `∑_h ∫₀¹ z D₀ h i z dz = 1` for every parton `i`. Then their evolution with a running
 coupling, as a fragmentation family in the squared scale `Q²`, satisfies the sum rule at every

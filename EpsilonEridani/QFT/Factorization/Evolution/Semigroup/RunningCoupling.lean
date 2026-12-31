@@ -97,15 +97,15 @@ theorem couplingEvolution_mem_graph_generator (hxy : (x, y) ∈ S.generator.grap
 variable [CompleteSpace X]
 
 /-- **The evolution operator solves the evolution equation.** Let the coupling be continuous and
-non-negative above `τ₀`, and let `y = A x` for the generator `A` of `S`. Then the evolution
-`U τ x` of `x` from `τ₀` satisfies `∂_τ (U τ x) = (a τ / (2π)) U τ y` for `τ₀ ≤ τ`, where
-`U τ y = A (U τ x)` by `couplingEvolution_mem_graph_generator`. -/
-theorem hasDerivWithinAt_couplingEvolution (ha : ContinuousOn a (Ici τ₀))
-    (h0 : ∀ τ ∈ Ici τ₀, 0 ≤ a τ) (hxy : (x, y) ∈ S.generator.graph) (hτ : τ₀ ≤ τ) :
+non-negative on the range `[τ₀, τ₁]` of scales, and let `y = A x` for the generator `A` of `S`. Then
+the evolution `U τ x` of `x` from `τ₀` satisfies `∂_τ (U τ x) = (a τ / (2π)) U τ y` within that
+range, where `U τ y = A (U τ x)` by `couplingEvolution_mem_graph_generator`. -/
+theorem hasDerivWithinAt_couplingEvolution (ha : ContinuousOn a (Icc τ₀ τ₁))
+    (h0 : ∀ τ ∈ Icc τ₀ τ₁, 0 ≤ a τ) (hxy : (x, y) ∈ S.generator.graph) (hτ : τ ∈ Icc τ₀ τ₁) :
     HasDerivWithinAt (fun τ => couplingEvolution S a τ₀ τ x)
-      ((a τ / (2 * Real.pi)) • couplingEvolution S a τ₀ τ y) (Ici τ₀) τ :=
+      ((a τ / (2 * Real.pi)) • couplingEvolution S a τ₀ τ y) (Icc τ₀ τ₁) τ :=
   S.hasDerivWithinAt_realOperator_comp hxy (hasDerivWithinAt_integratedCouplingLogScale ha hτ)
-    (fun _ hs => integratedCouplingLogScale_nonneg hs fun r hr => h0 r hr.1) hτ
+    (fun _ hs => integratedCouplingLogScale_nonneg hs.1 fun r hr => h0 r ⟨hr.1, hr.2.trans hs.2⟩) hτ
 
 /-- **Intertwined evolutions.** A bounded map `L` that carries the graph of the generator of `S`
 into the graph of the generator of `T` intertwines the evolution operators of the two semigroups. -/
@@ -117,29 +117,28 @@ theorem map_couplingEvolution {Y : Type*} [NormedAddCommGroup Y] [NormedSpace �
   simp only [couplingEvolution_def, StronglyContinuousSemigroup.realOperator_def]
   exact S.map_apply_of_forall_mem_graph_generator T L h _ x
 
-/-- For a coupling continuous above `τ₀`, the evolution of every initial value from `τ₀` is
-continuous in the final scale. -/
-theorem continuousOn_couplingEvolution (ha : ContinuousOn a (Ici τ₀)) (x : X) :
-    ContinuousOn (fun τ => couplingEvolution S a τ₀ τ x) (Ici τ₀) :=
+/-- For a coupling continuous on the range `[τ₀, τ₁]` of scales, the evolution of every initial
+value from `τ₀` is continuous in the final scale there. -/
+theorem continuousOn_couplingEvolution (ha : ContinuousOn a (Icc τ₀ τ₁)) (x : X) :
+    ContinuousOn (fun τ => couplingEvolution S a τ₀ τ x) (Icc τ₀ τ₁) :=
   S.continuousOn_realOperator_apply
     (fun _ hτ => (hasDerivWithinAt_integratedCouplingLogScale ha hτ).continuousWithinAt)
     continuousOn_const
 
-/-- **Uniqueness of the evolution.** Let the coupling be continuous and non-negative above `τ₀`. If
-`u` solves `∂_τ u = (a τ / (2π)) A u` at the scales above `τ₀`, where `v τ = A (u τ)` for the
-generator `A` of `S`, then `u` is the evolution of its value at `τ₀`. -/
-theorem eq_couplingEvolution_of_hasDerivWithinAt (ha : ContinuousOn a (Ici τ₀))
-    (h0 : ∀ τ ∈ Ici τ₀, 0 ≤ a τ) {u v : ℝ → X}
-    (hgraph : ∀ τ ∈ Ici τ₀, (u τ, v τ) ∈ S.generator.graph)
-    (hu : ∀ τ ∈ Ici τ₀, HasDerivWithinAt u ((a τ / (2 * Real.pi)) • v τ) (Ici τ₀) τ)
-    (hτ : τ₀ ≤ τ) : u τ = couplingEvolution S a τ₀ τ (u τ₀) := by
-  have hθ (s : ℝ) (hs : s ∈ Ici τ₀) := hasDerivWithinAt_integratedCouplingLogScale ha hs
+/-- **Uniqueness of the evolution.** Let the coupling be continuous and non-negative on the range
+`[τ₀, τ]` of scales. If `u` is continuous on `[τ₀, τ]` and solves `∂_s u = (a s / (2π)) A u` at
+every `s ∈ [τ₀, τ)`, as a derivative from the right and with `v s = A (u s)` for the generator `A`
+of `S`, then `u τ` is the evolution of the value of `u` at `τ₀`. -/
+theorem eq_couplingEvolution_of_hasDerivWithinAt (hτ : τ₀ ≤ τ) (ha : ContinuousOn a (Icc τ₀ τ))
+    (h0 : ∀ s ∈ Icc τ₀ τ, 0 ≤ a s) {u v : ℝ → X} (huc : ContinuousOn u (Icc τ₀ τ))
+    (hgraph : ∀ s ∈ Ico τ₀ τ, (u s, v s) ∈ S.generator.graph)
+    (hu : ∀ s ∈ Ico τ₀ τ, HasDerivWithinAt u ((a s / (2 * Real.pi)) • v s) (Ici s) s) :
+    u τ = couplingEvolution S a τ₀ τ (u τ₀) := by
+  have hθ (s : ℝ) (hs : s ∈ Icc τ₀ τ) := hasDerivWithinAt_integratedCouplingLogScale ha hs
   have h := S.eq_realOperator_sub_of_hasDerivWithinAt_smul (b := fun s => a s / (2 * Real.pi)) hτ
-    (fun s hs => ((hθ s hs.1).continuousWithinAt).mono Icc_subset_Ici_self)
-    ((monotoneOn_integratedCouplingLogScale ha h0).mono Icc_subset_Ici_self)
-    (fun s hs => (hθ s hs.1).mono (Ici_subset_Ici.2 hs.1))
-    (fun s hs => ((hu s hs.1).continuousWithinAt).mono Icc_subset_Ici_self)
-    (fun s hs => hgraph s hs.1) fun s hs => (hu s hs.1).mono (Ici_subset_Ici.2 hs.1)
+    (fun s hs => (hθ s hs).continuousWithinAt) (monotoneOn_integratedCouplingLogScale ha h0)
+    (fun s hs => ((hθ s (Ico_subset_Icc_self hs)).mono
+      (Icc_subset_Icc_left hs.1)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hs.2)) huc hgraph hu
   rwa [integratedCouplingLogScale_self, sub_zero] at h
 
 end EpsilonEridani.QFT.Factorization.Evolution
