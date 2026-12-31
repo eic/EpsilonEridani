@@ -6,16 +6,14 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Determinant
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.CyclePairing.Basic
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.LoopMomentum
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
-public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 import EpsilonEridani.Mathematics.Graph.MatrixTree
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.CompletingSquare
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.ReducedLaplacian
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.MvPolynomial.Funext
-import TauCeti.LinearAlgebra.BilinearMap.Sum
-import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!
 # The second Symanzik polynomial and the quadratic form of the loop momenta
@@ -199,48 +197,6 @@ private theorem eval_symanzikF₀_div_eval_symanzikU_of_weights_ne_zero
 
 variable [AddCommGroup M]
 
-section CyclePairing
-
-open scoped TensorProduct
-
-variable {R : Type*} [CommRing R] [Module R M]
-
-/-- Pair two weighted fundamental-cycle sums of a fixed routing using a bilinear form,
-with the edge weights treated as polynomial variables. -/
-noncomputable def cyclePairingPolynomial (hT : G.IsSpanningForest T)
-    (B : LinearMap.BilinForm R M) (q : E(G) → M) (i j : (E(G) \ T : Set β)) :
-    MvPolynomial β R :=
-  B.baseChange (MvPolynomial β R)
-    (∑ e : E(G), X e.val ⊗ₜ[R] ((fundamentalCycleMatrix o hT i e : R) • q e))
-    (∑ e : E(G), X e.val ⊗ₜ[R] ((fundamentalCycleMatrix o hT j e : R) • q e))
-
-omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
-/-- The cycle pairing is the base-changed bilinear form applied to the two tensor sums. -/
-theorem cyclePairingPolynomial_def (hT : G.IsSpanningForest T)
-    (B : LinearMap.BilinForm R M) (q : E(G) → M) (i j : (E(G) \ T : Set β)) :
-    cyclePairingPolynomial (o := o) hT B q i j =
-      B.baseChange (MvPolynomial β R)
-        (∑ e : E(G), X e.val ⊗ₜ[R] ((fundamentalCycleMatrix o hT i e : R) • q e))
-        (∑ e : E(G), X e.val ⊗ₜ[R] ((fundamentalCycleMatrix o hT j e : R) • q e)) := by
-  unfold cyclePairingPolynomial
-  rfl
-
-omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
-/-- Evaluating the cycle-pairing polynomial pairs the cycle sums at the supplied weights. -/
-@[simp]
-theorem eval_cyclePairingPolynomial (hT : G.IsSpanningForest T)
-    (B : LinearMap.BilinForm R M) (q : E(G) → M) (x : β → R) (i j : (E(G) \ T : Set β)) :
-    eval x (cyclePairingPolynomial (o := o) hT B q i j) =
-      B (∑ e, (fundamentalCycleMatrix o hT i e * x e : R) • q e)
-        (∑ e, (fundamentalCycleMatrix o hT j e * x e : R) • q e) := by
-  change aeval x _ = _
-  rw [cyclePairingPolynomial_def, ← LinearMap.BilinForm.baseChange_rTensor_rTensor (aeval x),
-    LinearMap.BilinForm.baseChange_self_apply]
-  simp only [map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, aeval_X,
-    TensorProduct.lid_tmul, smul_smul, mul_comm (x _)]
-
-end CyclePairing
-
 variable [Module ℝ M]
 
 private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M)
@@ -255,7 +211,7 @@ private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M
               QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
                 (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e)) := by
   simp only [map_sub, map_mul (eval x), map_sum (eval x), eval_X, eval_C,
-    ← eval_symanzikU_mul_inv_loopMatrix o hT hU, eval_cyclePairingPolynomial,
+    ← eval_symanzikU_mul_inv_loopMatrix o hT hU.isUnit, eval_cyclePairingPolynomial,
     mul_sub, mul_sum, mul_assoc]
 
 /-- On a connected graph, the adjugate of the loop matrix clears the denominator of the

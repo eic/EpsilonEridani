@@ -82,9 +82,10 @@ theorem isParametricLandauSolution_congr {m' x' : β → ℝ}
     congr 2
     exact finsum_mem_congr rfl fun e he => by rw [hm he]
   have hxE : x ∘ (Subtype.val : E(G) → β) = x' ∘ Subtype.val :=
-    funext fun e => hx e.property
+    Set.EqOn.comp_eq (Subtype.range_coe ▸ hx)
   have heval {P : MvPolynomial β ℝ} (hP : ↑P.vars ⊆ E(G)) : eval x P = eval x' P :=
-    eval₂Hom_congr' rfl (fun _ hi _ => hx (hP hi)) rfl
+    MvPolynomial.hom_congr_vars (by ext c; simp only [RingHom.comp_apply, eval_C])
+      (fun i hi _ => by simpa only [eval_X] using hx (hP hi)) rfl
   have hvars := vars_symanzikF_subset_edgeSet (-Q) a p m'
   have hderiv (e : E(G)) :
       eval x (pderiv e.val (symanzikF G (-Q) a p m')) =

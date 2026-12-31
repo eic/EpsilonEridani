@@ -133,18 +133,11 @@ hold for every cycle as soon as they hold for the fundamental cycles of a spanni
 theorem isLandauSolution_iff_fundamentalCycleMatrix {T : Set β} (hT : G.IsSpanningForest T) :
     IsLandauSolution o Q m a p x q ↔ q ∈ momentumRoutings ℝ o a p ∧ x ≠ 0 ∧
       (∀ e, x e * (Q (q e) - m e ^ 2) = 0) ∧
-        ∀ i, ∑ e, fundamentalCycleMatrix o hT i e • x e • q e = 0 := by
+        ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 := by
+  simp only [← smul_smul, Int.cast_smul_eq_zsmul]
   rw [← forall_mem_cycleSpace_sum_smul_eq_zero_iff o hT ℝ fun e => x e • q e]
   exact ⟨fun ⟨hr, hne, hon, hloop⟩ => ⟨hr, hne, hon, hloop⟩,
     fun ⟨hr, hne, hon, hloop⟩ => ⟨hr, hne, hon, hloop⟩⟩
-
-/-- A momentum-form Landau solution satisfies the scalar-weighted fundamental-cycle equations. -/
-theorem IsLandauSolution.sum_fundamentalCycleMatrix_mul_smul_eq_zero {T : Set β}
-    (h : IsLandauSolution o Q m a p x q) (hT : G.IsSpanningForest T)
-    (i : (E(G) \ T : Set β)) :
-    ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 := by
-  simpa only [← Int.cast_smul_eq_zsmul ℝ, smul_smul] using
-    ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp h).2.2.2 i
 
 /-- Every line that survives in the reduced graph is on its mass shell. -/
 theorem IsLandauSolution.apply_eq_sq (h : IsLandauSolution o Q m a p x q) {e : E(G)}

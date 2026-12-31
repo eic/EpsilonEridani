@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
-public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.Stationary
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
 
 /-!
 # Uniqueness for the momentum-form Landau equations
@@ -37,7 +37,8 @@ theorem IsLandauSolution.eq_of_eval_symanzikU_ne_zero
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   have huniq := existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero hT
     ⟨q, hq.mem_momentumRoutings⟩ hU.isUnit
-  exact huniq.unique ⟨hq.mem_momentumRoutings, hq.sum_fundamentalCycleMatrix_mul_smul_eq_zero hT⟩
-    ⟨hr.mem_momentumRoutings, hr.sum_fundamentalCycleMatrix_mul_smul_eq_zero hT⟩
+  exact huniq.unique
+    ⟨hq.mem_momentumRoutings, ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp hq).2.2.2⟩
+    ⟨hr.mem_momentumRoutings, ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp hr).2.2.2⟩
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

@@ -215,20 +215,20 @@ theorem det_loopMatrix_eq_eval_symanzikU
   · exact powersetCard.prod_comp_ofFinEmbEquiv_symm A (x ∘ Subtype.val)
   · rfl
 
-/-- At weights where the first Symanzik polynomial is nonzero, its value times an entry
+/-- At weights where the first Symanzik polynomial is a unit, its value times an entry
 of the inverse loop matrix equals the evaluation of the corresponding polynomial adjugate
 entry. This specializes TauCeti's `Matrix.GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map`. -/
-theorem eval_symanzikU_mul_inv_loopMatrix {K : Type*} [Field K]
+theorem eval_symanzikU_mul_inv_loopMatrix {K : Type*} [CommRing K]
     [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)]
-    {x : β → K} (hU : eval x (symanzikU K G) ≠ 0) (i j : (E(G) \ T : Set β)) :
+    {x : β → K} (hU : IsUnit (eval x (symanzikU K G))) (i j : (E(G) \ T : Set β)) :
     eval x (symanzikU K G) *
         (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j =
       eval x ((loopMatrix (fundamentalCycleMatrix o hT)
         (fun e => X e.val : E(G) → MvPolynomial β K)).adjugate i j) := by
   let A := loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)
   have hdet : A.det = eval x (symanzikU K G) := det_loopMatrix_eq_eval_symanzikU o hT x
-  let g := Matrix.GeneralLinearGroup.mkOfDetNeZero A (hdet.trans_ne hU)
-  have hg : (g : Matrix _ _ K) = A := Matrix.GeneralLinearGroup.val_mkOfDetNeZero ..
+  let g := Matrix.GeneralLinearGroup.mk'' A (hdet.symm ▸ hU)
+  have hg : (g : Matrix _ _ K) = A := Matrix.GeneralLinearGroup.val_mk'' ..
   have heval : (g : Matrix _ _ K) = (loopMatrix (fundamentalCycleMatrix o hT)
       (fun e => X e.val : E(G) → MvPolynomial β K)).map (eval x) := by
     simp only [map_loopMatrix, Function.comp_def, eval_X, hg, A]

@@ -154,6 +154,21 @@ theorem isSpanningKForest_iff_componentCount_restrict_eq_of_connected (hG : G.Co
   refine and_congr_right fun hk => and_congr_right fun _ => and_congr_right fun _ => ?_
   omega
 
+/-- The complement of a spanning `k`-forest has `k - 1` more edges than the complement of any
+spanning forest, even when the vertex set is infinite. -/
+theorem _root_.EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest [Finite E(G)] {T : Set β}
+    (hF : G.IsSpanningKForest k F) (hT : G.IsSpanningForest T) :
+    (E(G) \ F).ncard = (E(G) \ T).ncard + (k - 1) := by
+  obtain ⟨S, hS, hFS, hcard⟩ := hF.exists_isSpanningForest
+  have hE := Set.toFinite E(G)
+  have hdiff : (S \ F).ncard = k - 1 := by
+    rw [Set.ncard_def, hcard, ENat.toNat_natCast]
+  have hSF := Set.ncard_sdiff_add_ncard_of_subset hFS (hE.subset hS.subset_edgeSet)
+  have hES := Set.ncard_sdiff_add_ncard_of_subset hS.subset_edgeSet hE
+  have hEF := Set.ncard_sdiff_add_ncard_of_subset hF.subset_edgeSet hE
+  rw [← EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest hS hT]
+  omega
+
 variable [Finite V(G)]
 
 /-- For `0 < k`, a spanning `k`-forest of a finite-vertex graph is obtained by deleting exactly
@@ -195,10 +210,9 @@ theorem IsSpanningKForest.ncard_add_componentCount
 /-- The complement of a spanning `k`-forest contains the loop number plus `k - 1` edges. -/
 theorem IsSpanningKForest.ncard_sdiff_eq_loopNumber_add [Finite E(G)]
     (h : G.IsSpanningKForest k F) : (E(G) \ F).ncard = G.loopNumber + (k - 1) := by
-  have hF := h.ncard_add_componentCount
-  have hL := G.loopNumber_add_ncard_vertexSet
-  have hdiff := ncard_sdiff_add_ncard_of_subset h.subset_edgeSet
-  omega
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest h hT
 
 /-- The possible positive spanning-forest indices range from `1` through the index of the
 edgeless spanning restriction, namely `|V(G)| - c(G) + 1`. -/
