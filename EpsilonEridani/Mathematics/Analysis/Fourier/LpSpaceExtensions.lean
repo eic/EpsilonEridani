@@ -24,21 +24,18 @@ applied to the values of the function.
   `L²` commutes with linear isometry equivalences.
 * `MeasureTheory.Lp.fourier_apply_neg_ae_eq_of_even`: the Fourier transform on `L²` preserves
   evenness.
-* `MeasureTheory.Lp.fourier_compLpL`: the Fourier transform on `L²` commutes with a continuous
-  linear map applied to the values.
+* `MeasureTheory.Lp.fourier_continuousLinearMap_compLp`: the Fourier transform on `L²` commutes with
+  a continuous linear map applied to the values.
 
 ## Implementation notes
 
-`MeasureTheory.Lp.fourier_compLpL` is also in TauCeti, as `MeasureTheory.Lp.fourier_compLp` in
-`TauCeti.Analysis.Fourier.Postcomposition`. That module cannot be imported together with
-`Physlib.Mathematics.ForMathlib.HasTemperateGrowth`, because its dependency
-`TauCeti.Analysis.Distribution.TemperateGrowth` declares `Function.HasTemperateGrowth.prod` too.
-The Schwartz-level step of its proof is `ContinuousLinearMap.fourier_comp`, imported from
-`TauCeti.Analysis.Fourier.Continuous`, which has no such dependency.
-
-`MeasureTheory.Lp.fourier_compLpL` is not a `simp` lemma: its left-hand side is not in
-`simp`-normal form, because `ContinuousLinearMap.compLpL_apply`, a `simp` lemma of TauCeti, rewrites
-`L.compLpL p μ f` to `L.compLp f`. -/
+`MeasureTheory.Lp.fourier_continuousLinearMap_compLp` is also in TauCeti, as
+`MeasureTheory.Lp.fourier_compLp` in `TauCeti.Analysis.Fourier.Postcomposition`. That module cannot
+be imported together with `Physlib.Mathematics.ForMathlib.HasTemperateGrowth`, because its
+dependency `TauCeti.Analysis.Distribution.TemperateGrowth` declares
+`Function.HasTemperateGrowth.prod` too. The Schwartz-level step of its proof is
+`ContinuousLinearMap.fourier_comp`, imported from `TauCeti.Analysis.Fourier.Continuous`, which has
+no such dependency. -/
 
 public section
 
@@ -97,20 +94,24 @@ theorem fourier_apply_neg_ae_eq_of_even {f : Lp F 2 (volume : Measure V)}
   exact (hcoe (𝓕 f)).symm.trans (by rw [← h])
 
 /-- The Fourier transform on `L²` commutes with a continuous linear map applied to the values. -/
-theorem fourier_compLpL {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
-    [CompleteSpace G] (L : F →L[ℂ] G) (f : Lp F 2 (volume : Measure V)) :
-    𝓕 (L.compLpL 2 volume f) = L.compLpL 2 volume (𝓕 f) := by
+@[simp]
+theorem fourier_continuousLinearMap_compLp {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℂ G] [CompleteSpace G] (L : F →L[ℂ] G) (f : Lp F 2 (volume : Measure V)) :
+    𝓕 (L.compLp f) = L.compLp (𝓕 f) := by
+  -- `L.compLp` is the function underlying the continuous linear map `L.compLpL 2 volume`.
+  have hcont : Continuous fun f : Lp F 2 (volume : Measure V) ↦ L.compLp f :=
+    (L.compLpL 2 volume).continuous
   -- Both sides are continuous in `f`, so it suffices to compare them on Schwartz functions.
   refine DenseRange.induction_on
     (p := fun f : Lp F 2 (volume : Measure V) ↦
-      𝓕 (L.compLpL 2 volume f) = L.compLpL 2 volume (𝓕 f))
+      𝓕 (L.compLp f) = L.compLp (𝓕 f))
     (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f
-    (isClosed_eq (FourierTransform.continuous_fourier.comp (L.compLpL 2 volume).continuous)
-      ((L.compLpL 2 volume).continuous.comp FourierTransform.continuous_fourier)) fun φ ↦ ?_
-  have h (ψ : 𝓢(V, F)) : L.compLpL 2 volume (ψ.toLp 2 volume) =
+    (isClosed_eq (FourierTransform.continuous_fourier.comp hcont)
+      (hcont.comp FourierTransform.continuous_fourier)) fun φ ↦ ?_
+  have h (ψ : 𝓢(V, F)) : L.compLp (ψ.toLp 2 volume) =
       (ψ.postcompCLM L).toLp 2 volume := by
     refine Lp.ext ?_
-    filter_upwards [L.coeFn_compLpL (ψ.toLp 2 volume), ψ.coeFn_toLp two_ne_zero volume,
+    filter_upwards [L.coeFn_compLp (ψ.toLp 2 volume), ψ.coeFn_toLp two_ne_zero volume,
       (ψ.postcompCLM L).coeFn_toLp two_ne_zero volume] with x h₁ h₂ h₃
     rw [h₁, h₂, h₃, SchwartzMap.postcompCLM_apply]
   rw [SchwartzMap.toLpCLM_apply, h, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq, h]

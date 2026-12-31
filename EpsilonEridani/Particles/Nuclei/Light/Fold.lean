@@ -63,8 +63,10 @@ average over the distribution of the integral of `F₁` (`setIntegral_Ioi_lightC
 Both are cases of the fold `∫ w(α) F(x / α, v) dρ(α, v)` with a weight `w`
 (`weightedLightConeFold`), with `w = 1` for `F₂` and `w(α) = A / α` for `F₁`. The properties that do
 not depend on the form of the weight are stated for it: linearity in the distribution and in the
-structure function, the support, the sign (`weightedLightConeFold_nonneg`), the reach for a positive
-weight, and the reduction to the light-cone momentum distribution without off-shell dependence.
+structure function, a sufficient condition for convergence
+(`integrable_weightedLightConeFold_integrand`), the support, the sign
+(`weightedLightConeFold_nonneg`), the reach for a positive weight, and the reduction to the
+light-cone momentum distribution without off-shell dependence.
 
 ## References
 
@@ -92,7 +94,7 @@ the light-cone fraction: `∫ w α * F (x / α) v dρ(α, v)`, for the joint dis
 light-cone fraction `α` and the invariant mass squared `v` of the struck nucleon. The structure
 functions `F₂` (`lightConeFold`) and `F₁` (`lightConeFoldF1`) of a nucleus are the cases `w = 1` and
 `w α = A / α`. The integral is the Bochner integral, which is `0` when the integrand is not
-integrable. -/
+integrable; see `integrable_weightedLightConeFold_integrand` for a sufficient condition. -/
 def weightedLightConeFold (w : ℝ → ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
   ∫ p, w p.1 * F (x / p.1) p.2 ∂ρ
 
@@ -160,6 +162,21 @@ theorem weightedLightConeFold_eq_zero_of_notMem {B : ℝ} (hα : ∀ᵐ p ∂ρ,
   refine mul_eq_zero_of_right _ (hFp _ fun hz ↦ hx ⟨(div_pos_iff_of_pos_right hp.1).1 hz.1, ?_⟩)
   exact ((div_le_one hp.1).1 hz.2).trans_lt hp.2
 
+/-- **Convergence of the fold.** For a finite distribution carried by light-cone fractions in
+`(0, B)` and a measurable weight and nucleon structure function, the weighted fold converges at
+`x > 0` if its integrand, as a function of the Bjorken variable `z = x / α` of the nucleon, is
+bounded on `[x / B, ∞)`, uniformly in the invariant masses that occur. No bound is needed at small
+Bjorken variable. -/
+theorem integrable_weightedLightConeFold_integrand {B : ℝ} [IsFiniteMeasure ρ] (hx : 0 < x)
+    (hα : ∀ᵐ p ∂ρ, p.1 ∈ Ioo 0 B) (hw : Measurable w) (hF : Measurable (Function.uncurry F))
+    {C : ℝ} (hC : ∀ᵐ p ∂ρ, ∀ z, x / B ≤ z → |w (x / z) * F z p.2| ≤ C) :
+    Integrable (fun p : ℝ × ℝ ↦ w p.1 * F (x / p.1) p.2) ρ := by
+  refine .of_bound ((hw.comp measurable_fst).mul (hF.comp (f := fun p : ℝ × ℝ ↦ (x / p.1, p.2))
+    (by fun_prop))).aestronglyMeasurable C ?_
+  filter_upwards [hα, hC] with p hp hCp
+  simpa only [Real.norm_eq_abs, div_div_cancel₀ hx.ne'] using
+    hCp _ (div_le_div_of_nonneg_left hx.le hp.1 hp.2.le)
+
 /-- The fold of a nonnegative nucleon structure function with a nonnegative weight is
 nonnegative. -/
 theorem weightedLightConeFold_nonneg (hw : ∀ᵐ p ∂ρ, 0 ≤ w p.1)
@@ -193,9 +210,8 @@ theorem weightedLightConeFold_pos (hx : 0 < x) (hw : ∀ᵐ p ∂ρ, 0 < w p.1)
 
 /-- **The reach of the fold.** For a positive weight and a nonnegative nucleon structure function
 that is positive exactly on `(0, 1)`, and provided the weighted fold converges at `x > 0`, it is
-positive there exactly when the distribution charges the light-cone fractions `α > x`. Sufficient
-conditions for convergence are `integrable_lightConeFold_integrand` for the weight `1` and
-`integrable_lightConeFoldF1_integrand` for the weight `A / α`. -/
+positive there exactly when the distribution charges the light-cone fractions `α > x`. A sufficient
+condition for convergence is `integrable_weightedLightConeFold_integrand`. -/
 theorem weightedLightConeFold_pos_iff (hx : 0 < x) (hw : ∀ᵐ p ∂ρ, 0 < w p.1)
     (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) (hpos : ∀ᵐ p ∂ρ, ∀ z, 0 < F z p.2 ↔ z ∈ Ioo 0 1)
     (hint : Integrable (fun p : ℝ × ℝ ↦ w p.1 * F (x / p.1) p.2) ρ) :
@@ -270,10 +286,8 @@ theorem integrable_lightConeFold_integrand [IsFiniteMeasure ρ] (hx : 0 < x)
     (hF : Measurable (Function.uncurry F)) {C : ℝ}
     (hC : ∀ᵐ p ∂ρ, ∀ z, x / A ≤ z → |F z p.2| ≤ C) :
     Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ := by
-  refine .of_bound (hF.comp (f := fun p : ℝ × ℝ ↦ (x / p.1, p.2))
-    (by fun_prop)).aestronglyMeasurable C ?_
-  filter_upwards [hα, hC] with p hp hCp
-  exact hCp _ (div_le_div_of_nonneg_left hx.le hp.1 hp.2.le)
+  simpa only [one_mul] using integrable_weightedLightConeFold_integrand (w := fun _ ↦ 1) hx hα
+    measurable_const hF (by simpa only [one_mul] using hC)
 
 /-! ### Comparison with the nucleon convolution -/
 
@@ -342,12 +356,12 @@ theorem integrable_lightConeFoldF1_integrand {B : ℝ} [IsFiniteMeasure ρ] (hx 
     (hF : Measurable (Function.uncurry F)) {C : ℝ}
     (hC : ∀ᵐ p ∂ρ, ∀ z, x / B ≤ z → |z * F z p.2| ≤ C) :
     Integrable (fun p : ℝ × ℝ ↦ A / p.1 * F (x / p.1) p.2) ρ := by
-  have hm : Measurable fun q : ℝ × ℝ ↦ q.1 * F q.1 q.2 := measurable_fst.mul hF
-  have hint : Integrable (fun p : ℝ × ℝ ↦ x / p.1 * F (x / p.1) p.2) ρ :=
-    integrable_lightConeFold_integrand (F := fun z v ↦ z * F z v) hx hα hm hC
-  refine (hint.const_mul (A / x)).congr ?_
-  filter_upwards with p
-  rw [← mul_assoc, ← mul_div_assoc, div_mul_cancel₀ _ hx.ne']
+  refine integrable_weightedLightConeFold_integrand (w := fun α ↦ A / α) (C := |A / x| * C) hx hα
+    (measurable_const.div measurable_id) hF ?_
+  filter_upwards [hC] with p hCp z hz
+  have h : A / (x / z) * F z p.2 = A / x * (z * F z p.2) := by rw [div_div_eq_mul_div]; ring
+  rw [h, abs_mul]
+  exact mul_le_mul_of_nonneg_left (hCp z hz) (abs_nonneg _)
 
 /-- For a finite distribution, the integral of the absolute value of the nucleon structure function
 over `z > 0` is integrable over the distribution if it is bounded uniformly in the invariant masses

@@ -218,13 +218,13 @@ variable {ψ χ}
 
 /-- A continuous linear map of the spin space that carries `χ` to `χ'` carries the momentum-space
 wave function of polarisation `χ` to that of polarisation `χ'` when there is no d-wave. -/
-theorem compLpL_momentumWave_of_dStateProbability_eq_zero (h : ψ.dStateProbability = 0)
+theorem compLp_momentumWave_of_dStateProbability_eq_zero (h : ψ.dStateProbability = 0)
     (L : ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) (χ : ℂ² ⊗[ℂ] ℂ²) :
-    L.compLpL 2 volume (ψ.momentumWave χ) = ψ.momentumWave (L χ) := by
-  rw [momentumWave_def, momentumWave_def, ← Lp.fourier_compLpL]
+    L.compLp (ψ.momentumWave χ) = ψ.momentumWave (L χ) := by
+  rw [momentumWave_def, momentumWave_def, ← Lp.fourier_continuousLinearMap_compLp]
   congr 1
   refine Lp.ext ?_
-  filter_upwards [L.coeFn_compLpL ((ψ.memLp_orbitalSpinWave volume χ).toLp _),
+  filter_upwards [L.coeFn_compLp ((ψ.memLp_orbitalSpinWave volume χ).toLp _),
     (ψ.memLp_orbitalSpinWave volume χ).coeFn_toLp,
     (ψ.memLp_orbitalSpinWave volume (L χ)).coeFn_toLp,
     orbitalSpinWave_ae_eq_of_dStateProbability_eq_zero volume h χ,
@@ -240,15 +240,15 @@ theorem momentumDistribution_eq_of_dStateProbability_eq_zero (h : ψ.dStateProba
   obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq ℂ hχ
   have hnorm : ∀ y : ℂ² ⊗[ℂ] ℂ²,
       ‖e.toContinuousLinearEquiv.toContinuousLinearMap y‖ = ‖y‖ := fun y ↦ e.norm_map y
-  have hwave : e.toContinuousLinearEquiv.toContinuousLinearMap.compLpL 2 volume
+  have hwave : e.toContinuousLinearEquiv.toContinuousLinearMap.compLp
       (ψ.momentumWave χ) = ψ.momentumWave χ' := by
-    rw [compLpL_momentumWave_of_dStateProbability_eq_zero h _ χ]
+    rw [compLp_momentumWave_of_dStateProbability_eq_zero h _ χ]
     exact congrArg ψ.momentumWave he
   rw [momentumDistribution_def, momentumDistribution_def, finalStateMeasure_def,
     finalStateMeasure_def]
   congr 1
   refine withDensity_congr_ae ?_
-  filter_upwards [e.toContinuousLinearEquiv.toContinuousLinearMap.coeFn_compLpL
+  filter_upwards [e.toContinuousLinearEquiv.toContinuousLinearMap.coeFn_compLp
     (ψ.momentumWave χ)] with ξ hξ
   rw [← hwave, hξ, ← ofReal_norm, ← ofReal_norm, hnorm]
 
