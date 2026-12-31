@@ -71,16 +71,28 @@ private theorem ofReal_pow_card_mul_weight {t : ℝ} (ht : 0 < t) {x : E(G) → 
       MvPolynomial.eval (Function.extend Subtype.val (t • x) 0) (symanzikU ℝ G) ^ (-d / 2) =
       t ^ (∑ e : E(G), ν e - G.loopNumber * d / 2) *
         MvPolynomial.eval (Function.extend Subtype.val x 0) (symanzikU ℝ G) ^ (-d / 2) := by
-    have hext : Function.extend Subtype.val (t • x) (0 : β → ℝ) =
-        t • Function.extend Subtype.val x 0 :=
-      map_smul (Function.ExtendByZero.linearMap ℝ ℝ Subtype.val) t x
-    rw [hext, symanzikU_isHomogeneous.eval_smul, Real.mul_rpow (by positivity) hu.le,
-      ← mul_assoc, ← Real.rpow_natCast, ← Real.rpow_mul ht.le, ← Real.rpow_add ht]
+    rw [Function.extend_smul_zero, symanzikU_isHomogeneous.eval_smul,
+      Real.mul_rpow (by positivity) hu.le, ← mul_assoc, ← Real.rpow_natCast,
+      ← Real.rpow_mul ht.le, ← Real.rpow_add ht]
     congr 2
     ring
   rw [← mul_assoc, ofReal_pow_card_mul_prod_rpow_sub_one ht hx fun e => ν e, mul_right_comm,
     ← ENNReal.ofReal_mul (by positivity), hpow, ENNReal.ofReal_mul (by positivity)]
   ring
+
+omit [Fintype E(G)] [FiniteDimensional ℝ M] [MeasurableSpace M] [BorelSpace M]
+  [DecidableEq V(G)] in
+/-- The ratio `F / U` of the Symanzik polynomials is homogeneous of degree one. Its negative is the
+exponent in the Schwinger representation. -/
+private theorem eval_symanzikF_div_eval_symanzikU_smul [Finite E(G)] (Q : QuadraticForm ℝ M)
+    (a : L → V(G)) (p : L → M) (m : β → ℝ) {t : ℝ} (ht : t ≠ 0) (x : E(G) → ℝ) :
+    MvPolynomial.eval (Function.extend Subtype.val (t • x) 0) (symanzikF G Q a p m) /
+        MvPolynomial.eval (Function.extend Subtype.val (t • x) 0) (symanzikU ℝ G) =
+      t * (MvPolynomial.eval (Function.extend Subtype.val x 0) (symanzikF G Q a p m) /
+        MvPolynomial.eval (Function.extend Subtype.val x 0) (symanzikU ℝ G)) := by
+  rw [Function.extend_smul_zero, symanzikU_isHomogeneous.eval_smul,
+    (symanzikF_isHomogeneous Q a p m).eval_smul, pow_succ, mul_assoc,
+    mul_div_mul_left _ _ (pow_ne_zero _ ht), mul_div_assoc]
 
 /-- **The Feynman-parameter representation, with the Cheng–Wu theorem.** For a connected graph with
 `L` loops and external momenta that sum to zero, let `L * d / 2 < ∑ e, ν e`. The Feynman integral in
@@ -111,17 +123,6 @@ theorem euclideanLIntegral_eq_lintegral_feynmanParameters (hG : G.Connected) (o 
   have hfm : Measurable f := by fun_prop
   have hu {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) : 0 < u x :=
     eval_symanzikU_pos (Function.extend_subtypeVal_pos hx)
-  have hD : ∀ t : ℝ, 0 < t → ∀ x : E(G) → ℝ, (∀ e, 0 < x e) →
-      f (t • x) / u (t • x) = t * (f x / u x) := by
-    intro t ht x hx
-    have := (hu hx).ne'
-    have hext : Function.extend Subtype.val (t • x) (0 : β → ℝ) =
-        t • Function.extend Subtype.val x 0 :=
-      map_smul (Function.ExtendByZero.linearMap ℝ ℝ Subtype.val) t x
-    simp only [u, f, hext, symanzikU_isHomogeneous.eval_smul,
-      (symanzikF_isHomogeneous _ a p m).eval_smul] at this ⊢
-    field_simp
-    ring
   rw [euclideanLIntegral_eq_lintegral_symanzik hG o a hp m ν hν, ← ENNReal.mul_div_right_comm]
   congr 1
   calc _ = ∫⁻ x in univ.pi fun _ : E(G) => Ioi (0 : ℝ),
@@ -133,7 +134,8 @@ theorem euclideanLIntegral_eq_lintegral_feynmanParameters (hG : G.Connected) (o 
     _ = ENNReal.ofReal (Real.Gamma s) *
           ∫⁻ x, w x * ENNReal.ofReal (f x / u x) ^ (-s) ∂orthantSliceMeasure S :=
         lintegral_orthant_mul_exp_neg hS hs₀ (by fun_prop) (by fun_prop)
-          (fun t ht x hx => ofReal_pow_card_mul_weight ht hx (finrank ℝ M)) hD
+          (fun t ht x hx => ofReal_pow_card_mul_weight ht hx (finrank ℝ M))
+          (fun t ht x _ => eval_symanzikF_div_eval_symanzikU_smul _ a p m ht.ne' x)
     _ = _ := by
         refine congrArg _ (lintegral_congr_ae
           ((ae_orthantSliceMeasure_pos_and_sum_eq_one hS).mono fun x hx => ?_))
