@@ -44,8 +44,9 @@ An antilepton beam is described by the same formulas with the charge-conjugate c
 `-q`, vector coupling `-g_V` and axial coupling `g_A`.
 
 The relative normalisation of the two exchanges is a free real parameter `η`, the ratio of the
-`Z`-exchange to the photon-exchange propagator-and-coupling factor. Its tree-level value is not
-used in this file.
+`Z`-exchange to the photon-exchange propagator-and-coupling factor. `neutralCurrent` and its three
+terms leave `η` free. Its tree-level value is `Electroweak.zPhotonRatio`, used here only in
+`CrossSection.zBosonTerm_zPhotonRatio`.
 
 ## Main results
 

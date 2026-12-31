@@ -72,6 +72,13 @@ lemma chiralNeutralCurrentAmplitudeFactor_eta_zero (q e : ℝ) (ℓ c : VectorAx
     (h r : Bool) : chiralNeutralCurrentAmplitudeFactor q e 0 ℓ c h r = q * e := by
   simp [chiralNeutralCurrentAmplitudeFactor_def]
 
+/-- At zero beam charge, the chiral amplitude factor reduces to the `Z` coupling. -/
+@[simp]
+lemma chiralNeutralCurrentAmplitudeFactor_charge_zero (e η : ℝ) (ℓ c : VectorAxialCouplings)
+    (h r : Bool) : chiralNeutralCurrentAmplitudeFactor 0 e η ℓ c h r =
+      η * ℓ.helicityCoupling h * c.helicityCoupling r := by
+  simp [chiralNeutralCurrentAmplitudeFactor_def]
+
 variable {Flavor : Type} [Fintype Flavor]
 
 /-- The contribution to `d²σ/dx dQ²` from beam helicity `h` and quark field chirality `r`
@@ -179,7 +186,7 @@ theorem neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (ℓ : VectorAxialCo
     field_simp
   rw [neutralCurrentChiralTermLO_def, ← mul_assoc, hflux,
     ← two_mul_pi_mul_sq_div_sq_mul_zPhotonRatio_sq α GF mZ Q2 hα hQ]
-  simp only [chiralNeutralCurrentAmplitudeFactor_def, zero_mul, zero_add, mul_pow, Finset.mul_sum]
+  simp only [chiralNeutralCurrentAmplitudeFactor_charge_zero, mul_pow, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- **The leading-order neutrino cross section.** On the leading-order structure functions of a
@@ -217,16 +224,15 @@ theorem antileptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_true (h
             (1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2) +
           (c i).gR ^ 2 * ((1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
             ((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2)) := by
-  rw [antileptonNeutralCurrent_eq_neutralCurrent_neg_chargeConj,
-    VectorAxialCouplings.ofQuantumNumbers_neutrino, doubletElectricCharge_standardModel_YL_zero,
-    neg_zero, neutralCurrent_eq_sum_chiralTermLO]
-  simp only [Fintype.sum_bool,
-    neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (hα := hα) (hx := hx) (hQ := hQ),
-    VectorAxialCouplings.helicityCoupling_true, VectorAxialCouplings.helicityCoupling_false,
-    VectorAxialCouplings.chargeConj_gR,
-    VectorAxialCouplings.gL_def { gV := 1 / 2, gA := 1 / 2 }, Bool.true_eq_false, ↓reduceIte,
-    ← mul_add, ← Finset.sum_add_distrib, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  -- This is the neutrino formula at the parity-conjugate quark couplings, which exchange `g_L`
+  -- and `g_R`.
+  rw [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not, Bool.not_true,
+    neutralCurrentStructureFunctionsLO_parityConj,
+    leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false (hα := hα)
+      (hx := hx) (hQ := hQ)]
+  simp only [VectorAxialCouplings.parityConj_gL, VectorAxialCouplings.parityConj_gR]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ => add_comm _ _
 
 end Neutrino
 
