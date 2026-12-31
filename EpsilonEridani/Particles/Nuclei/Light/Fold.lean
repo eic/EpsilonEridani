@@ -65,8 +65,10 @@ Both are cases of the fold `∫ w(α) F(x / α, v) dρ(α, v)` with a weight `w`
 not depend on the form of the weight are stated for it: linearity in the distribution and in the
 structure function, a sufficient condition for convergence
 (`integrable_weightedLightConeFold_integrand`), the support, the sign
-(`weightedLightConeFold_nonneg`), the reach for a positive weight, and the reduction to the
-light-cone momentum distribution without off-shell dependence.
+(`weightedLightConeFold_nonneg`), the reach for a positive weight, the reduction to the
+light-cone momentum distribution without off-shell dependence, and the integral over `x > 0`, which
+is the average over the distribution of `α w(α)` times the integral of `F`
+(`setIntegral_Ioi_weightedLightConeFold`).
 
 ## References
 
@@ -262,6 +264,53 @@ theorem weightedLightConeFold_eq_integral_fst {f : ℝ → ℝ} (hF : ∀ᵐ p �
   filter_upwards [hF] with p hp
   rw [hp]
 
+section Moment
+
+variable [SFinite ρ] (hα : ∀ᵐ p ∂ρ, 0 < p.1) (hw : Measurable w)
+  (hF : Measurable (Function.uncurry F)) (hint : ∀ᵐ p ∂ρ, IntegrableOn (F · p.2) (Ioi 0))
+  (hnorm : Integrable (fun p ↦ |p.1 * w p.1| * ∫ z in Ioi 0, |F z p.2|) ρ)
+
+include hα hw hF hint hnorm
+
+/-- The integrand of the weighted fold is integrable jointly in `x > 0` and in the light-cone
+fraction and invariant mass of the nucleon. -/
+theorem integrable_prod_weightedLightConeFold_integrand :
+    Integrable (fun q : ℝ × ℝ × ℝ ↦ w q.2.1 * F (q.1 / q.2.1) q.2.2)
+      ((volume.restrict (Ioi 0)).prod ρ) := by
+  have hmeas : Measurable fun q : ℝ × ℝ × ℝ ↦ w q.2.1 * F (q.1 / q.2.1) q.2.2 :=
+    (hw.comp (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ q.2.1)).mul
+      (hF.comp (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ (q.1 / q.2.1, q.2.2)))
+  refine (integrable_prod_iff' hmeas.aestronglyMeasurable).2 ⟨?_, hnorm.congr ?_⟩
+  · filter_upwards [hα, hint] with p hp hFp
+    simp only [div_eq_mul_inv _ p.1]
+    exact ((integrableOn_Ioi_comp_mul_right_iff (F · p.2) 0 (inv_pos.2 hp)).2
+      (by rwa [zero_mul])).const_mul _
+  · filter_upwards [hα] with p hp
+    simp only [Real.norm_eq_abs, abs_mul, integral_const_mul, div_eq_mul_inv _ p.1, abs_of_pos hp]
+    rw [integral_comp_mul_right_Ioi (fun z ↦ |F z p.2|) 0 (inv_pos.2 hp)]
+    simp only [zero_mul, inv_inv, smul_eq_mul]
+    ring
+
+/-- The weighted fold is integrable over `x > 0`. -/
+theorem integrableOn_weightedLightConeFold : IntegrableOn (weightedLightConeFold w ρ F) (Ioi 0) :=
+  (integrable_prod_weightedLightConeFold_integrand hα hw hF hint hnorm).integral_prod_left
+
+/-- **The integral of the fold.** The integral of the weighted fold over `x > 0` is the average over
+the distribution of `α w(α)` times the integral of the nucleon structure function over `z > 0`. -/
+theorem setIntegral_Ioi_weightedLightConeFold :
+    ∫ x in Ioi 0, weightedLightConeFold w ρ F x =
+      ∫ p, p.1 * w p.1 * (∫ z in Ioi 0, F z p.2) ∂ρ := by
+  simp only [weightedLightConeFold_def]
+  rw [integral_integral_swap (integrable_prod_weightedLightConeFold_integrand hα hw hF hint hnorm)]
+  refine integral_congr_ae ?_
+  filter_upwards [hα] with p hp
+  simp only [integral_const_mul, div_eq_mul_inv _ p.1]
+  rw [integral_comp_mul_right_Ioi (F · p.2) 0 (inv_pos.2 hp)]
+  simp only [zero_mul, inv_inv, smul_eq_mul]
+  ring
+
+end Moment
+
 /-! ### The fold of the structure function `F₂` -/
 
 /-- The light-cone fold of the structure function `F z v` of a nucleon of invariant mass squared
@@ -369,7 +418,7 @@ that occur. -/
 theorem integrable_setIntegral_Ioi_abs [IsFiniteMeasure ρ] (hF : Measurable (Function.uncurry F))
     {C : ℝ} (hC : ∀ᵐ p ∂ρ, ∫ z in Ioi 0, |F z p.2| ≤ C) :
     Integrable (fun p : ℝ × ℝ ↦ ∫ z in Ioi 0, |F z p.2|) ρ :=
-  integrable_integral_norm (g := fun q : (ℝ × ℝ) × ℝ ↦ F q.2 q.1.2)
+  AEStronglyMeasurable.integrable_integral_norm (g := fun q : (ℝ × ℝ) × ℝ ↦ F q.2 q.1.2)
     (hF.comp (f := fun q : (ℝ × ℝ) × ℝ ↦ (q.2, q.1.2)) (by fun_prop)).aestronglyMeasurable hC
 
 section Moment
@@ -380,43 +429,22 @@ variable [SFinite ρ] (hα : ∀ᵐ p ∂ρ, 0 < p.1) (hF : Measurable (Function
 
 include hα hF hint hnorm
 
-/-- The integrand of the fold of `F₁` is integrable jointly in `x > 0` and in the light-cone
-fraction and invariant mass of the nucleon. -/
-theorem integrable_prod_lightConeFoldF1_integrand (A : ℝ) :
-    Integrable (fun q : ℝ × ℝ × ℝ ↦ A / q.2.1 * F (q.1 / q.2.1) q.2.2)
-      ((volume.restrict (Ioi 0)).prod ρ) := by
-  have hmeas : Measurable fun q : ℝ × ℝ × ℝ ↦ A / q.2.1 * F (q.1 / q.2.1) q.2.2 :=
-    (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ A / q.2.1).mul
-      (hF.comp (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ (q.1 / q.2.1, q.2.2)))
-  refine (integrable_prod_iff' hmeas.aestronglyMeasurable).2 ⟨?_, (hnorm.const_mul |A|).congr ?_⟩
-  · filter_upwards [hα, hint] with p hp hFp
-    simp only [div_eq_mul_inv _ p.1]
-    exact ((integrableOn_Ioi_comp_mul_right_iff (F · p.2) 0 (inv_pos.2 hp)).2
-      (by rwa [zero_mul])).const_mul _
-  · filter_upwards [hα] with p hp
-    simp only [Real.norm_eq_abs, abs_mul, integral_const_mul, div_eq_mul_inv _ p.1,
-      abs_of_pos (inv_pos.2 hp)]
-    rw [integral_comp_mul_right_Ioi (fun z ↦ |F z p.2|) 0 (inv_pos.2 hp)]
-    simp only [zero_mul, inv_inv, smul_eq_mul]
-    field_simp
-
 /-- The fold of `F₁` is integrable over `x > 0`. -/
-theorem integrableOn_lightConeFoldF1 (A : ℝ) : IntegrableOn (lightConeFoldF1 A ρ F) (Ioi 0) :=
-  (integrable_prod_lightConeFoldF1_integrand hα hF hint hnorm A).integral_prod_left
+theorem integrableOn_lightConeFoldF1 (A : ℝ) : IntegrableOn (lightConeFoldF1 A ρ F) (Ioi 0) := by
+  refine integrableOn_weightedLightConeFold hα (measurable_const.div measurable_id) hF hint
+    ((hnorm.const_mul |A|).congr ?_)
+  filter_upwards [hα] with p hp
+  rw [mul_div_cancel₀ _ hp.ne']
 
 /-- **The first moment of the fold of `F₁`.** The integral over `x > 0` is the mass number times the
 average over the distribution of the integral of the nucleon structure function. -/
 theorem setIntegral_Ioi_lightConeFoldF1 (A : ℝ) :
     ∫ x in Ioi 0, lightConeFoldF1 A ρ F x = A * ∫ p, (∫ z in Ioi 0, F z p.2) ∂ρ := by
-  simp only [lightConeFoldF1_def]
-  rw [integral_integral_swap (integrable_prod_lightConeFoldF1_integrand hα hF hint hnorm A),
-    ← integral_const_mul]
-  refine integral_congr_ae ?_
-  filter_upwards [hα] with p hp
-  simp only [integral_const_mul, div_eq_mul_inv _ p.1]
-  rw [integral_comp_mul_right_Ioi (F · p.2) 0 (inv_pos.2 hp)]
-  simp only [zero_mul, inv_inv, smul_eq_mul]
-  field_simp
+  have hA : ∀ᵐ p ∂ρ, p.1 * (A / p.1) = A := hα.mono fun p hp ↦ mul_div_cancel₀ _ hp.ne'
+  rw [setIntegral_Ioi_weightedLightConeFold (w := fun α ↦ A / α) hα
+    (measurable_const.div measurable_id) hF hint
+    ((hnorm.const_mul |A|).congr (hA.mono fun p hp ↦ by simp only [hp])), ← integral_const_mul]
+  exact integral_congr_ae (hA.mono fun p hp ↦ by simp only [hp])
 
 end Moment
 
