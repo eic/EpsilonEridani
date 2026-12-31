@@ -52,17 +52,12 @@ theorem existsUnique_isBase_prefixSet {β : Type*} {M : Matroid β} {S : Set β}
     rw [_root_.Matroid.isMaxWeightBase_sum_indicator_iff_isBasis' hchain hpositive]
     simp only [prefixes, Finset.forall_mem_image, Finset.mem_univ, true_implies]
   have hinj : InjOn w M.E := by
-    rw [hS]
-    intro e he f hf hef
-    obtain ⟨i, hi⟩ := σ.surjective ⟨e, he⟩
-    obtain ⟨j, hj⟩ := σ.surjective ⟨f, hf⟩
-    have hei : (σ i : β) = e := congrArg Subtype.val hi
-    have hfj : (σ j : β) = f := congrArg Subtype.val hj
-    rw [← hei, ← hfj] at hef ⊢
+    rw [hS, Set.injOn_iff_injective, ← σ.injective_comp]
+    intro i j hij
     have index_le {k l : Fin n} (hkl : w (σ k) ≤ w (σ l)) : l ≤ k := by
       have hw := (IsChain.sum_indicator_apply_le_iff hchain hpositive).mp hkl _ (hmem k)
       exact (apply_mem_prefixSet_iff σ l k).mp (hw ((apply_mem_prefixSet_iff σ k k).mpr le_rfl))
-    exact congrArg (fun k => (σ k : β)) (le_antisymm (index_le hef.ge) (index_le hef.le))
+    exact le_antisymm (index_le hij.ge) (index_le hij.le)
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
   exact ⟨B, hmax.mp hB, fun B' hB' => (hmax.mpr hB').eq_of_injOn hB hinj⟩
 
