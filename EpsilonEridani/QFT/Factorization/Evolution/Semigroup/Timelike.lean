@@ -260,21 +260,24 @@ theorem mellinDisL_two_timelikeSemigroup_of_forall_eq (hnf : (Fintype.card Flavo
     (hσ₂ : σ ≤ (2 : ℂ).re) {D : Species Flavor → DensitySpace σ} {k : ℂ}
     (hD : ∀ i, mellinDisL hσ₂ (D i) = k) (t : ℝ≥0) (i : Species Flavor) :
     mellinDisL hσ₂ (timelikeSemigroup c hcF hcA hσ t D i) = k := by
-  rw [timelikeSemigroup_def, mellinDisL_kernelMatrixSemigroup_of_mulVec_eq_zero _ hσ₂ ?_, hD]
+  rw [timelikeSemigroup_def, mellinDisL_kernelMatrixSemigroup_of_mulVec_eq_smul (κ := 0) _ hσ₂ ?_,
+    hD, mul_zero, Complex.exp_zero, one_mul]
   have hk : (fun i => mellinDisL hσ₂ (D i)) = k • (1 : Species Flavor → ℂ) := by
     ext i
     simp [hD]
   rw [map_complexMoment_loTimelikeKernelFormMatrix c (by simp), hk, mulVec_smul,
     ← transpose_flavorBlindMatrix, mulVec_transpose, one_vecMul_flavorBlindMatrix_two_eq_zero c hnf,
-    smul_zero]
+    smul_zero, zero_smul]
 
 /-- **The fragmentation functions evolved from the log scale `τ₀`.** For the fragmentation functions
 `D₀ h i` of the partons `i` into the hadrons `h` at `τ₀` and a coupling `a` as a function of the log
 scale, the family whose value at the squared scale `Q²` is the leading-order timelike evolution of
-`D₀ h` from `τ₀` to `log Q²`. It is the solution of the evolution equation at the physical scales
-`0 < Q²`, `τ₀ ≤ log Q²`, up to which the coupling is continuous and non-negative
-(`hasDerivWithinAt_couplingEvolution`). Elsewhere the conventions of `couplingEvolution` and of
-`Real.log` apply; where they make the integrated coupling negative or zero, the value is `D₀`. -/
+`D₀ h` from `τ₀` to `log Q²`. If each `D₀ h` lies in the domain of the generator, it solves the
+evolution equation in the norm of the space at the physical scales `0 < Q²`, `τ₀ ≤ log Q²`, up to
+which the coupling is continuous and non-negative (`hasDerivWithinAt_couplingEvolution`); for other
+`D₀` it is there the orbit of the semigroup only. Elsewhere the conventions of `couplingEvolution`
+and of `Real.log` apply; where they make the integrated coupling negative or zero, the value is
+`D₀`. -/
 def timelikeEvolvedFrag {Hadron : Type} (a : ℝ → ℝ) (τ₀ : ℝ)
     (D₀ : Hadron → Species Flavor → DensitySpace σ) : Frag Hadron (Species Flavor) :=
   fun h i z Q2 =>
@@ -293,9 +296,11 @@ quark flavours and let the weight satisfy `1 < σ ≤ 2`. If the fragmentation f
 the partons `i` into finitely many hadron species `h` at the log scale `τ₀` satisfy
 `∑_h ∫₀¹ z D₀ h i z dz = 1` for every parton `i`, then the family evolved from them with any running
 coupling satisfies the momentum sum rule. `MomentumSumRule` ranges over every real `Q²`. The
-physical content is at the scales `0 < Q²` at which `timelikeEvolvedFrag` is the solution of the
-evolution equation; at the others the sum rule holds because the family is still a semigroup
-evolution of `D₀`, possibly for zero time. -/
+physical content is at the scales `0 < Q²`, `τ₀ ≤ log Q²`, up to which the coupling is continuous
+and non-negative, where the family is the semigroup orbit of `D₀` at the integrated coupling, and a
+solution of the evolution equation if each `D₀ h` lies in the domain of the generator. At the others
+the sum rule holds because the family is still a semigroup evolution of `D₀`, possibly for zero
+time. -/
 theorem momentumSumRule_timelikeEvolvedFrag {Hadron : Type} [Fintype Hadron]
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) (hσ₂ : σ ≤ 2) (a : ℝ → ℝ) (τ₀ : ℝ)
     {D₀ : Hadron → Species Flavor → DensitySpace σ}

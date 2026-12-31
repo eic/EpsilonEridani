@@ -24,8 +24,9 @@ Existence is the chain rule for the orbits of `S`, `hasDerivWithinAt_realOperato
 follows the argument for a constant rate,
 `TauCeti.Semigroups.IsClassicalSolution.eq_realOperator`: the interpolation
 `s ↦ S (θ t - θ s) (u s)` between the two sides has zero derivative. The rate may vanish, so the
-equation cannot in general be reduced to the one with constant rate by inverting `θ`; it is only
-assumed that `θ` does not decrease, since `S` runs forward in time.
+equation cannot in general be reduced to the one with constant rate by inverting `θ`. It may also be
+negative: it is only assumed that `θ` does not exceed its final value, since `S` runs forward in the
+remaining time `θ t - θ s`.
 
 ## Main results
 
@@ -68,12 +69,12 @@ private theorem hasDerivWithinAt_interpolate {u : ℝ → X} {y : X} {s c : ℝ}
     ((hθt.continuousWithinAt.eventually_lt_const (lt_add_one _)).mono fun r hr => hC _ hr.le)
   exact HasDerivWithinAt.mono_of_mem_nhdsWithin (by simpa using h) (Icc_mem_nhdsGE hst)
 
-/-- **Uniqueness for the Cauchy problem with a time-dependent rate.** Let `θ` be continuous and
-non-decreasing on `[a, t]` with right derivative `b s` at every `s ∈ [a, t)`, and let `u` be
+/-- **Uniqueness for the Cauchy problem with a time-dependent rate.** Let `θ` be continuous on
+`[a, t]` and at most `θ t` there, with right derivative `b s` at every `s ∈ [a, t)`, and let `u` be
 continuous on `[a, t]` and solve `u' s = b s • A (u s)` on `[a, t)`, where `v s = A (u s)` for the
 generator `A` of `S`. Then `u t = S (θ t - θ a) (u a)`. -/
 theorem eq_realOperator_sub_of_hasDerivWithinAt_smul {u v : ℝ → X} (hat : a ≤ t)
-    (hθc : ContinuousOn θ (Icc a t)) (hθm : MonotoneOn θ (Icc a t))
+    (hθc : ContinuousOn θ (Icc a t)) (hθm : ∀ r ∈ Icc a t, θ r ≤ θ t)
     (hθ : ∀ s ∈ Ico a t, HasDerivWithinAt θ (b s) (Ici s) s) (huc : ContinuousOn u (Icc a t))
     (hgraph : ∀ s ∈ Ico a t, (u s, v s) ∈ S.generator.graph)
     (hu : ∀ s ∈ Ico a t, HasDerivWithinAt u (b s • v s) (Ici s) s) :
@@ -82,7 +83,7 @@ theorem eq_realOperator_sub_of_hasDerivWithinAt_smul {u v : ℝ → X} (hat : a 
   have h := constant_of_has_deriv_right_zero
     (S.continuousOn_realOperator_apply (continuousOn_const.sub hθc) huc)
     (fun s hs => S.hasDerivWithinAt_interpolate hs.2
-      (fun r hr => hθm ⟨hs.1.trans hr.1, hr.2⟩ ht hr.2) (hθ s hs) (hgraph s hs) (hu s hs)) t ht
+      (fun r hr => hθm r ⟨hs.1.trans hr.1, hr.2⟩) (hθ s hs) (hgraph s hs) (hu s hs)) t ht
   simpa using h
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
