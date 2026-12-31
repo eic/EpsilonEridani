@@ -393,9 +393,10 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
   pinned revision from Hugging Face. A build embeds only the docstrings whose
   embedding it does not already have: minutes then, and from about a quarter of an hour to
   several hours for a first build, depending on the runner's processor. It takes earlier
-  embeddings from an unfinished run, if this repository's Actions cache holds one (a failed
-  or cancelled run saves its work there, and the newest is used even if it was of an earlier
-  Physlib commit), and otherwise from the newest published index.
+  embeddings from the newest published index and from an unfinished run, if this repository's
+  Actions cache holds one (a failed or cancelled run saves its work there, and the newest
+  save is used even if it was of an earlier Physlib commit or is older than the published
+  index).
 - **Plain objects, not Lake artifacts.** The files sit under the `artifacts/` prefix only
   because that prefix is publicly readable; no revision map names them, so Lake never
   downloads them.
@@ -509,11 +510,9 @@ from a description in words, for the declarations that have a docstring.
   the four saves of a slow first build of about five runs hold one, two, three and four
   extractions, ten in all and an estimated 13 GB, past the repository's 10 GB of Actions
   cache, and the oldest saves, superseded, are evicted. The next run continues from the newest: as for the Physlib index, it takes
-  earlier embeddings from an unfinished run, if this repository's Actions cache holds one
-  (the newest, even if it was of an earlier Mathlib commit, and it may lack what the last
-  successful run embedded), and otherwise from the newest published index, embedding only
-  the docstrings whose embedding it does not already have; a bump that finds no unfinished
-  run embeds only what is new or changed. There is no automatic retry: the next
+  earlier embeddings from that save and from the newest published index, embedding only the
+  docstrings that neither has. Once an index is published, a bump therefore embeds only what
+  is new or changed. There is no automatic retry: the next
   triggering push or manual start continues the build.
 - **Not covered:** Batteries, Aesop and the other packages Mathlib depends on, and core.
 
