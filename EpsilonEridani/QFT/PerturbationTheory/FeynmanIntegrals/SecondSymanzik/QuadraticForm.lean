@@ -12,6 +12,9 @@ import EpsilonEridani.Mathematics.Graph.MatrixTree
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.CompletingSquare
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.ReducedLaplacian
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 
 /-!
 # The second Symanzik polynomial and the quadratic form of the loop momenta
@@ -27,7 +30,7 @@ where `q` is any routing of the external momenta and `C` is the matrix of fundam
 spanning forest. This file proves that the constant is `F₀ / U`, the ratio of the momentum part of
 the second Symanzik polynomial to the first (`eval_symanzikF₀_div_eval_symanzikU`). It is the
 exponent that the Gaussian integral over the loop momenta produces in the Schwinger representation.
-The quadratic form need not be positive, and the weights need only be nonzero with `U ≠ 0`.
+The quadratic form need not be positive, and individual weights may vanish as long as `U ≠ 0`.
 
 The proof reads the weights as resistances. Completing the square removes the loop momenta, so the
 constant is a quadratic form in the external momenta alone, and conservation of momentum expresses
@@ -42,6 +45,8 @@ times its value as a sum over the spanning two-forests separating `v` from `w`.
 * C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010) 2585,
   §§3–4.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach (1971), ch. 2.
+* TauCeti, `Matrix.GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map`, for specializing the
+  denominator-clearing adjugate identity.
 * TauCeti, `TauCeti.Combinatorics.ElectricalNetwork.SpanningTree`, for Kirchhoff's formula for the
   effective resistance of a simple graph with conductances, whose proof by Cramer's rule is
   followed here.
@@ -156,11 +161,8 @@ private theorem sum_mul_sub_sum_inv_loopMatrix_mul_eq [Fintype L] [DecidableEq L
   simp [mul_diagonal, diagonal_apply, QuadraticMap.associated_eq_self_apply,
     -fundamentalCycleMatrix_apply]
 
-/-- **The second Symanzik polynomial from the loop momenta.** The ratio `F₀ / U` is the quadratic
-form `∑ e, x e * Q (q e)` of any routing `q` of the external momenta, minus the square completed in
-the loop momenta: the inverse loop matrix applied to the weighted sums of `q` around the fundamental
-cycles of any spanning forest. -/
-theorem eval_symanzikF₀_div_eval_symanzikU [Finite V(G)] [Fintype L] [AddCommGroup M] [Module ℝ M]
+private theorem eval_symanzikF₀_div_eval_symanzikU_of_weights_ne_zero
+    [Fintype L] [AddCommGroup M] [Module ℝ M]
     (hG : G.Connected) (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
     (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) {x : β → ℝ}
     (hx : ∀ e ∈ E(G), x e ≠ 0) (hU : eval x (symanzikU ℝ G) ≠ 0) :
@@ -170,6 +172,8 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Finite V(G)] [Fintype L] [AddCommG
           QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
             (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
   classical
+  let := hG.finite_connectedComponent
+  let := Graph.finite_vertexSet (K := G)
   have hp : ∑ l, p l = 0 := (nonempty_momentumRoutings_iff_of_connected hG).mp ⟨q, hq⟩
   have hA := (det_loopMatrix_eq_eval_symanzikU o hT x).symm ▸ hU.isUnit
   -- Completing the square leaves the Schur complement on the unit flows between two legs.
@@ -193,5 +197,92 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Finite V(G)] [Fintype L] [AddCommG
   rw [map_mul, eval_C, hweight, map_prod, finprod_mem_eq_finite_toFinset_prod _ (Set.toFinite _)]
   simp only [eval_X, ← sum_mul]
   ring
+
+variable [AddCommGroup M] [Module ℝ M]
+
+/-- Pair two weighted fundamental-cycle sums of a fixed routing using a bilinear form,
+with the edge weights treated as polynomial variables. -/
+@[expose]
+noncomputable def cyclePairingPolynomial (hT : G.IsSpanningForest T)
+    (B : LinearMap.BilinForm ℝ M) (q : E(G) → M) (i j : (E(G) \ T : Set β)) :
+    MvPolynomial β ℝ :=
+  ∑ e : E(G), ∑ f : E(G), X e.val * X f.val *
+    C (B ((fundamentalCycleMatrix o hT i e : ℝ) • q e)
+      ((fundamentalCycleMatrix o hT j f : ℝ) • q f))
+
+omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
+private theorem eval_cyclePairingPolynomial (hT : G.IsSpanningForest T)
+    (B : LinearMap.BilinForm ℝ M) (q : E(G) → M) (x : β → ℝ) (i j : (E(G) \ T : Set β)) :
+    eval x (cyclePairingPolynomial (o := o) hT B q i j) =
+      B (∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e)
+        (∑ e, (fundamentalCycleMatrix o hT j e * x e : ℝ) • q e) := by
+  rw [B.apply_sum_smul_sum_smul]
+  simp only [cyclePairingPolynomial, map_sum, map_mul, eval_X, eval_C,
+    map_smul, smul_eq_mul, LinearMap.smul_apply]
+  exact sum_congr rfl fun e _ => sum_congr rfl fun f _ => by ring
+
+private theorem eval_symanzikU_mul_inv_loopMatrix (hT : G.IsSpanningForest T)
+    {x : β → ℝ} (hU : eval x (symanzikU ℝ G) ≠ 0) (i j : (E(G) \ T : Set β)) :
+    eval x (symanzikU ℝ G) *
+        (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j =
+      eval x ((loopMatrix (fundamentalCycleMatrix o hT)
+        (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j) := by
+  let A := loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)
+  have hdet : A.det = eval x (symanzikU ℝ G) := det_loopMatrix_eq_eval_symanzikU o hT x
+  let g := Matrix.GeneralLinearGroup.mkOfDetNeZero A (hdet.trans_ne hU)
+  have hg : (g : Matrix _ _ ℝ) = A := rfl
+  have heval : (g : Matrix _ _ ℝ) = (loopMatrix (fundamentalCycleMatrix o hT)
+      (fun e => X e.val : E(G) → MvPolynomial β ℝ)).map (eval x) := by
+    simp only [loopMatrix_map, Function.comp_def, eval_X, hg, A]
+  have h := congrFun₂ (Matrix.GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map
+    (eval x) heval) i j
+  simpa only [Matrix.GeneralLinearGroup.coe_inv, hg, Matrix.smul_apply, smul_eq_mul,
+    Matrix.map_apply, hdet, A] using h
+
+/-- The completed square with its denominator cleared by the adjugate of the loop matrix.
+As a polynomial identity, it holds at all weights, including those at which `U` vanishes. -/
+theorem symanzikF₀_eq_mul_sub_cyclePairingPolynomial [Fintype L] (hG : G.Connected)
+    (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
+    (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) :
+    symanzikF₀ G Q a p =
+      symanzikU ℝ G * (∑ e : E(G), X e.val * C (Q (q e))) -
+        ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
+          (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
+            cyclePairingPolynomial (o := o) hT (QuadraticMap.associated Q) q i j := by
+  classical
+  refine MvPolynomial.funext_set (fun _ => Set.Ioi (0 : ℝ))
+    (fun _ => Set.Ioi_infinite _) fun x hx => ?_
+  have hpos (e : β) : 0 < x e := hx e (Set.mem_univ _)
+  have hU₀ : eval x (symanzikU ℝ G) ≠ 0 :=
+    (eval_symanzikU_pos (fun e _ => hpos e)).ne'
+  have h := (div_eq_iff hU₀).mp
+    (eval_symanzikF₀_div_eval_symanzikU_of_weights_ne_zero hG hT hq Q
+      (fun e _ => (hpos e).ne') hU₀)
+  simp only [map_sub, map_mul (eval x), map_sum (eval x), eval_X, eval_C,
+    ← eval_symanzikU_mul_inv_loopMatrix hT hU₀, eval_cyclePairingPolynomial]
+  rw [h, mul_comm _ (eval x (symanzikU ℝ G)), mul_sub]
+  congr 1
+  simp only [mul_sum, mul_assoc]
+
+/-- **The second Symanzik polynomial from the loop momenta.** The ratio `F₀ / U` is the quadratic
+form `∑ e, x e * Q (q e)` of any routing `q` of the external momenta, minus the square completed in
+the loop momenta: the inverse loop matrix applied to the weighted sums of `q` around the fundamental
+cycles of any spanning forest. Individual edge weights may vanish as long as `U ≠ 0`. -/
+theorem eval_symanzikF₀_div_eval_symanzikU [Fintype L]
+    (hG : G.Connected) (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
+    (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) {x : β → ℝ}
+    (hU : eval x (symanzikU ℝ G) ≠ 0) :
+    eval x (symanzikF₀ G Q a p) / eval x (symanzikU ℝ G) =
+      ∑ e : E(G), x e * Q (q e) -
+        ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
+          QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
+            (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
+  apply (div_eq_iff hU).mpr
+  rw [symanzikF₀_eq_mul_sub_cyclePairingPolynomial hG hT hq Q]
+  simp only [map_sub, map_mul (eval x), map_sum (eval x), eval_X, eval_C,
+    ← eval_symanzikU_mul_inv_loopMatrix hT hU, eval_cyclePairingPolynomial]
+  rw [mul_comm _ (eval x (symanzikU ℝ G)), mul_sub]
+  congr 1
+  simp only [mul_sum, mul_assoc]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

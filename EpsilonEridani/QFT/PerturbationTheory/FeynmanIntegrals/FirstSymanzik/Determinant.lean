@@ -63,6 +63,14 @@ theorem loopMatrix_apply (C : Matrix ι E(G) ℤ) (x : E(G) → R) (i j : ι) :
   rw [loopMatrix_def, Matrix.mul_apply]
   simp [Matrix.mul_diagonal]
 
+/-- A ring homomorphism sends the loop matrix to the loop matrix of the mapped weights. -/
+@[simp]
+theorem loopMatrix_map {S : Type*} [CommRing S] (f : R →+* S)
+    (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+    (loopMatrix C x).map f = loopMatrix C (f ∘ x) := by
+  ext i j
+  simp only [Matrix.map_apply, loopMatrix_apply, map_sum, map_mul, map_intCast, Function.comp_apply]
+
 /-- The loop matrix is symmetric over any commutative coefficient ring. -/
 theorem isSymm_loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
     (loopMatrix C x).IsSymm := by

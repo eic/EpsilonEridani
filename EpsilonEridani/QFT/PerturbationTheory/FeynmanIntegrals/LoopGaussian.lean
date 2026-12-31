@@ -185,7 +185,7 @@ omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
 connected graph and external momenta that sum to zero, it is `U ^ (-d / 2) * exp (-F / U)`, where
 `U` and `F` are the values of the two Symanzik polynomials at the weights `x`. The measure is
 `d ^ d ℓ / π ^ (d / 2)` for each loop momentum. -/
-theorem lintegral_exp_neg_routingMeasure_eq_symanzik [Finite V(G)] (hG : G.Connected)
+theorem lintegral_exp_neg_routingMeasure_eq_symanzik (hG : G.Connected)
     (o : G.Orientation) (a : L → V(G)) (hp : ∑ l, p l = 0) (m : β → ℝ) {x : β → ℝ}
     (hx : ∀ e ∈ E(G), 0 < x e) :
     ∫⁻ k, ENNReal.ofReal (rexp (-∑ e : E(G), x e * (‖k e‖ ^ 2 + m e ^ 2)))
@@ -202,7 +202,7 @@ theorem lintegral_exp_neg_routingMeasure_eq_symanzik [Finite V(G)] (hG : G.Conne
   have hassoc : QuadraticMap.associated (R := ℝ) (LinearMap.BilinMap.toQuadraticMap (innerₗ M)) =
       innerₗ M := QuadraticMap.associated_left_inverse ℝ fun v w => real_inner_comm w v
   have hF₀ := eval_symanzikF₀_div_eval_symanzikU hG hT hq
-    (LinearMap.BilinMap.toQuadraticMap (innerₗ M)) (fun e he => (hx e he).ne') hU.ne'
+    (LinearMap.BilinMap.toQuadraticMap (innerₗ M)) hU.ne'
   simp only [hassoc, LinearMap.BilinMap.toQuadraticMap_apply, innerₗ_apply_apply,
     real_inner_self_eq_norm_sq] at hF₀
   rw [lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp hT hq m hx, eval_symanzikF,
