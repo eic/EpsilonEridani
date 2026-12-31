@@ -22,9 +22,9 @@ of the original monomials of the forests that attain all the bounds.
 
 In the edge order of a Hepp sector, replace the parameter of edge `i` by the product of the
 sector variables from `i` onwards. The prefixes admit exactly one spanning forest attaining
-all the minima, by `existsUnique_isSpanningForest_prefixSet`. That forest contributes one
-after the original edge parameters are specialized to one. The remaining polynomial has
-natural coefficients and zero constant term. Extracting the prefix-loop monomial makes explicit
+all the minima, by `existsUnique_isSpanningForest_forall_restrict_prefixSet`. That forest
+contributes one after the original edge parameters are specialized to one. The remaining polynomial
+has natural coefficients and zero constant term. Extracting the prefix-loop monomial makes explicit
 the sector powers contributed by `U` in the Schwinger integrand for ultraviolet power counting.
 
 See K. Hepp, *Proof of the Bogoliubov–Parasiuk theorem on renormalization*, Commun. Math.
@@ -53,7 +53,7 @@ theorem exists_eval_symanzikU_heppSectorParameters_eq_mul [Finite V(G)] (σ : Fi
   let : Finite E(G) := Finite.of_equiv (Fin n) σ
   obtain ⟨P, hP, hfactor⟩ := exists_eval_symanzikU_rescalingFactor_eq_mul (G := G)
     (prefixSet σ) (fun _ => (1 : ℕ))
-  obtain ⟨T, hT, huniq⟩ := existsUnique_isSpanningForest_prefixSet σ
+  obtain ⟨T, hT, huniq⟩ := existsUnique_isSpanningForest_forall_restrict_prefixSet σ
   have hset : {U | G.IsSpanningForest U ∧
       ∀ j, (G.restrict (prefixSet σ j)).IsSpanningForest (U ∩ prefixSet σ j)} = {T} :=
     Set.eq_singleton_iff_unique_mem.mpr ⟨hT, huniq⟩

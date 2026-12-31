@@ -31,7 +31,8 @@ namespace EpsilonEridani
 
 /-- A finite bijective enumeration of the ground set has a unique base that meets every prefix
 in a basis of that prefix. -/
-theorem existsUnique_isBase_prefixSet {β : Type*} {M : Matroid β} {S : Set β} {n : ℕ}
+theorem existsUnique_isBase_forall_isBasis'_inter_prefixSet
+    {β : Type*} {M : Matroid β} {S : Set β} {n : ℕ}
     (hS : M.E = S) (σ : Fin n ≃ S) :
     ∃! B, M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ prefixSet σ j) (prefixSet σ j) := by
   classical
@@ -43,7 +44,7 @@ theorem existsUnique_isBase_prefixSet {β : Type*} {M : Matroid β} {S : Set β}
   have hmem (j : Fin n) : prefixSet σ j ∈ prefixes :=
     Finset.mem_image_of_mem _ (Finset.mem_univ _)
   have hchain : IsChain (· ⊆ ·) (prefixes : Set (Set β)) := by
-    simpa only [prefixes, Fintype.coe_image_univ] using (prefixSet_mono σ).isChain_range
+    simpa only [prefixes, Fintype.coe_image_univ] using (prefixSet_monotone σ).isChain_range
   have hpositive : ∀ F ∈ prefixes, 0 < (fun _ : Set β => (1 : ℕ)) F :=
     fun _ _ => Nat.one_pos
   let w : β → ℕ := ∑ F ∈ prefixes, F.indicator fun _ => 1

@@ -7,11 +7,9 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Duality
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
-public import EpsilonEridani.Mathematics.Data.Set.Card
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Division
-import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -312,9 +310,8 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
   have hvalue (T : Set β) :
       eval scale (∏ e ∈ edges T, X e) = eval₂ f t (monomial (degree T) (original T)) := by
     have hedges : (edges T : Set β) = E(G) \ T := Set.Finite.coe_toFinset _
-    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, rescalingFactor_def,
-      Finset.prod_prod_filter_eq_prod_pow_card (edges T) univ t (fun j e => e ∈ F j),
-      card_filter_mem_eq_ncard_inter, hedges, degree, heval, original]
+    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, prod_rescalingFactor, hedges,
+      degree, heval, original]
   calc
     eval scale (symanzikU A G) = ∑ T ∈ forests, eval₂ f t (monomial (degree T) (original T)) := by
       rw [symanzikU_eq_sum_prod, map_sum]

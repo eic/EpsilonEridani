@@ -47,14 +47,14 @@ theorem prefixSet_subset (σ : Fin n ≃ S) (j : Fin n) : prefixSet σ j ⊆ S :
   Subtype.coe_image_subset S _
 
 /-- The prefixes increase in the given order. -/
-theorem prefixSet_mono (σ : Fin n ≃ S) : Monotone (prefixSet σ) :=
+theorem prefixSet_monotone (σ : Fin n ≃ S) : Monotone (prefixSet σ) :=
   fun _ _ h => image_mono (image_mono (Iic_subset_Iic.mpr h))
 
 @[simp]
 theorem prefixSet_subset_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
     prefixSet σ i ⊆ prefixSet σ j ↔ i ≤ j := by
   exact ⟨fun h => (apply_mem_prefixSet_iff σ i j).mp
-    (h ((apply_mem_prefixSet_iff σ i i).mpr le_rfl)), fun h => prefixSet_mono σ h⟩
+    (h ((apply_mem_prefixSet_iff σ i i).mpr le_rfl)), fun h => prefixSet_monotone σ h⟩
 
 @[simp]
 theorem prefixSet_last {k : ℕ} (σ : Fin (k + 1) ≃ S) : prefixSet σ (Fin.last k) = S := by
