@@ -57,7 +57,8 @@ and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 
 
 - `SmallX.cutoffDipoleKernel_emissionPoint`: dilatation covariance of the cut-off kernel.
 - `SmallX.integral_cutoffDipoleKernel`: all non-degenerate dipoles have the same total emission
-  rate, bounded explicitly by `SmallX.cutoffEmissionRate_le`.
+  rate, positive by `SmallX.cutoffEmissionRate_pos` and bounded explicitly by
+  `SmallX.cutoffEmissionRate_le`.
 - `SmallX.mul_le_integral_cutoffDipoleKernel_mul` and
   `SmallX.integral_cutoffDipoleKernel_mul_le_mul`: a pointwise lower or upper bound of a function
   bounds its average over the emission point by the total emission rate times the same constant.
@@ -336,6 +337,25 @@ theorem cutoffEmissionRate_def (ε : ℝ) : cutoffEmissionRate ε = ∫ u, emiss
 /-- The total emission rate is non-negative. -/
 theorem cutoffEmissionRate_nonneg (ε : ℝ) : 0 ≤ cutoffEmissionRate ε :=
   integral_nonneg (emissionProfile_nonneg ε)
+
+/-- With a positive cut-off the total emission rate is positive. -/
+theorem cutoffEmissionRate_pos (hε : 0 < ε) : 0 < cutoffEmissionRate ε := by
+  rw [cutoffEmissionRate_def,
+    integral_pos_iff_support_of_nonneg (emissionProfile_nonneg ε) (integrable_emissionProfile hε)]
+  -- The profile is positive on a non-empty open set, the exterior of both cut-off discs.
+  have ho : IsOpen {u : ℂ | ε < ‖u‖ ∧ ε < ‖u - 1‖} :=
+    (isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u‖)).inter
+      (isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u - 1‖))
+  refine (ho.measure_pos volume ⟨((ε + 2 : ℝ) : ℂ), ?_, ?_⟩).trans_le (measure_mono fun u hu ↦ ?_)
+  · rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    linarith
+  · rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_of_nonneg (by linarith)]
+    linarith
+  · rw [Function.mem_support, emissionProfile_of_le hu.1.le hu.2.le]
+    have h₀ := hε.trans hu.1
+    have h₁ := hε.trans hu.2
+    positivity
 
 /-- **Every non-degenerate dipole has the same total emission rate**: the integral of the cut-off
 kernel over the emission point does not depend on the endpoints. The content is in `ε > 0`; for
