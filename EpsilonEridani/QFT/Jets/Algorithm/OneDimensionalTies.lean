@@ -25,8 +25,8 @@ genericity theorems, `g` is negative definite on spatial parts.
 ## Main statements
 
 * `Frame.not_isPairTieFree_of_angle_eq_zero`: a triple of momenta in which the first is at angle
-  zero to two different others is not free of ties, for a measure whose pair distance vanishes at
-  angle zero.
+  zero to two different others is not free of ties below any positive cut, for a measure whose pair
+  distance vanishes at angle zero.
 * `Frame.not_ae_isPairTieFree_of_finrank_eq_one` and
   `Frame.not_ae_isPairTieFree_onShellMomentum_of_finrank_eq_one`: for such a measure and any
   positive cut, in one spatial dimension it is false that almost every triple of momenta, or of

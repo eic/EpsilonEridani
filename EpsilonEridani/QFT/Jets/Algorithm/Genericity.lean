@@ -29,11 +29,11 @@ senses the form `g` is symmetric and negative definite on spatial parts, as a Mi
 
 ## Main statements
 
-* `Frame.IsAngleDetermining`: the two properties of a clustering measure that are used. The beam
-  distance depends on the energy only, and at fixed nonzero energies the pair distance determines
-  the cosine of the opening angle. `Frame.isAngleDetermining_genKtMeasure` and
-  `Frame.isAngleDetermining_durhamMeasure`: the generalised-`k_T` measure with `R ≠ 0` and the
-  Durham measure with `Q² > 0` have them.
+* `Frame.IsAngleDetermining`: the properties of a clustering measure that are used. Its pair and
+  beam distances are measurable, the beam distance depends on the energy only, and at fixed nonzero
+  energies the pair distance determines the cosine of the opening angle.
+  `Frame.isAngleDetermining_genKtMeasure` and `Frame.isAngleDetermining_durhamMeasure`: the
+  generalised-`k_T` measure with `R ≠ 0` and the Durham measure with `Q² > 0` have them.
 * `Frame.ae_isPairTieFree`: for almost every tuple of momenta, at every reachable state and at any
   cut, the pseudojets are distinct, the distances of two different pairs are distinct and no pair
   distance equals a beam distance (`IsPairTieFree` at the cut `⊤`).
@@ -327,7 +327,8 @@ theorem ae_isPairTieFree_of_isReflectionInvariantNondegenerate (hg : g.IsSymm)
     P.disjoint hA hB h
   rw [← hP]
   refine ⟨Multiset.Nodup.map_on (fun A hA B hB h => ?_) P.parts.nodup,
-    isPairTieFree_map (fun A hA B hB C hC D hD hAB _ hAC hAD => ?_) fun A hA B hB C _ hAB => ?_⟩
+    isPairTieFree_map (fun A hA B hB C hC D hD hAB _ hAC hAD _ => ?_)
+      fun A hA B hB C _ hAB _ => ?_⟩
   · by_contra hAB
     exact hne A B (h0 hA) (hd hA hB hAB) h
   · exact hpair A B C D (h0 hA) (h0 hB) (hd hA hB hAB) (hd hA hC hAC) (hd hA hD hAD)
