@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Normed.Group.Indicator
 /-!
 # Radial indicators
 
-The indicator of a closed ball about the origin applied to a radial profile is the indicator
-of a real half-line applied to the profile and evaluated at the norm.
+Restricting a radial function to points whose norm lies in a set amounts to restricting the
+profile to that set. A closed ball about the origin corresponds to a real half-line.
 -/
 
 public section
@@ -19,6 +19,12 @@ public section
 namespace EpsilonEridani
 
 open Metric Set
+
+/-- Restricting a radial function to the points whose norm lies in `s` is restricting its profile
+to `s`. -/
+theorem indicator_preimage_norm {X E : Type*} [Norm X] [Zero E] (s : Set ℝ) (f : ℝ → E) :
+    ((norm : X → ℝ) ⁻¹' s).indicator (fun x ↦ f ‖x‖) = fun x ↦ s.indicator f ‖x‖ :=
+  funext fun _ ↦ indicator_comp_right (s := s) (g := f) norm
 
 /-- Restricting a radial profile to a closed ball about the origin amounts to restricting the
 profile to radii at most `R`. -/
@@ -29,6 +35,6 @@ lemma indicator_closedBall_zero_norm {X E : Type*} [SeminormedAddGroup X] [Zero 
     ext y
     exact mem_closedBall_zero_iff.symm
   rw [← h]
-  exact (indicator_comp_right (s := Iic R) norm (g := f) (x := x)).symm
+  exact congrFun (indicator_preimage_norm (Iic R) f) x
 
 end EpsilonEridani
