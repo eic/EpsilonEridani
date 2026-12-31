@@ -147,19 +147,16 @@ theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEM
   exact SigmaFinite.withDensity_of_ne_top
     ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
 
-private theorem coe_measurableEquiv_prodComm {β : Type*} [MeasurableSpace β] :
-    (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α) = (Prod.swap : α × β → β × α) := rfl
-
-private theorem coe_measurableEquiv_prodComm_symm {β : Type*} [MeasurableSpace β] :
-    ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap := rfl
-
 /-- Swapping the coordinates of a weighted product of s-finite measures swaps the
 reference measures and precomposes the density with `Prod.swap`. -/
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  simpa only [coe_measurableEquiv_prodComm, coe_measurableEquiv_prodComm_symm, Measure.prod_swap]
-    using MeasurableEquiv.prodComm.map_withDensity (μ.prod ν) f
+  have h := MeasurableEquiv.prodComm.map_withDensity (μ.prod ν) f
+  -- The swap rewrite lemmas apply to the underlying `Equiv` coercions.
+  change ((μ.prod ν).withDensity f).map (Equiv.prodComm α β) =
+    ((μ.prod ν).map (Equiv.prodComm α β)).withDensity (f ∘ (Equiv.prodComm α β).symm) at h
+  simpa only [Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap, Function.comp_def] using h
 
 /-- For a nonnegative real density that is almost-everywhere measurable for the product
 measure and has almost-everywhere integrable slices, the first marginal has density given
