@@ -147,7 +147,7 @@ theorem loMatchingMatrix_apply (s : Species Flavor') (t : Species Flavor) :
 
 /-- Matching along the identity of the flavours is the identity. -/
 @[simp]
-theorem loMatchingMatrix_id [DecidableEq Flavor] :
+theorem loMatchingMatrix_refl [DecidableEq Flavor] :
     (loMatchingMatrix (Function.Embedding.refl Flavor) :
       Matrix (Species Flavor) (Species Flavor) R) = 1 := by
   ext s t
