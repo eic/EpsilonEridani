@@ -9,6 +9,8 @@ public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairMultiplet
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
+import Mathlib.Analysis.InnerProductSpace.StarOrder
+import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.StarAlgebra.GNS.Basic
 
@@ -83,6 +85,57 @@ structure TaggedHadronProjection {Hadron OutState V : Type*}
   range_eq (H : Hadron) :
     LinearMap.range (representation (insertion H).val).toLinearMap =
       (Submodule.span ℂ (outState '' {s | contains H s})).topologicalClosure
+
+section VacuumExpectation
+
+open scoped InnerProductSpace
+
+variable {Hadron OutState V A : Type*}
+  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [Ring A] [Algebra ℂ A] [StarRing A] [PartialOrder A] [StarOrderedRing A]
+  {outState : OutState → V} {contains : Hadron → OutState → Prop}
+
+/-- The vector expectation of the vacuum `Ω` in the same representation as the tagged
+out-state projection. -/
+noncomputable def TaggedHadronProjection.vacuumExpectation
+    (out : TaggedHadronProjection A outState contains) (Ω : V) : A →ₚ[ℂ] ℂ :=
+  PositiveLinearMap.mk₀
+    ((TauCeti.vectorFunctional Ω Ω).toLinearMap.comp out.representation.toLinearMap)
+    (fun a ha ↦ by
+      have hrep : 0 ≤ out.representation a := by
+        induction ha using StarOrderedRing.induction_on with
+        | star_mul_self b => simpa only [map_mul, map_star] using
+            star_mul_self_nonneg (out.representation b)
+        | zero => rw [map_zero]
+        | add b c _ _ hb hc =>
+          rw [map_add]
+          exact add_nonneg hb hc
+      simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, AlgHom.toLinearMap_apply,
+        StarAlgHom.coe_toAlgHom, TauCeti.vectorFunctional_apply] using
+        (ContinuousLinearMap.nonneg_iff_isPositive.mp hrep).inner_nonneg_right Ω)
+
+/-- Evaluate an operator in the vacuum of the tagged out-state representation. -/
+theorem TaggedHadronProjection.vacuumExpectation_apply
+    (out : TaggedHadronProjection A outState contains) (Ω : V) (a : A) :
+    out.vacuumExpectation Ω a = ⟪Ω, out.representation a Ω⟫_ℂ := by
+  apply TauCeti.vectorFunctional_apply
+
+/-- Evaluating the self-adjoint part of an operator gives the real part of its expectation. -/
+theorem TaggedHadronProjection.vacuumExpectation_selfAdjointPart [StarModule ℂ A]
+    (out : TaggedHadronProjection A outState contains) (Ω : V) (a : A) :
+    out.vacuumExpectation Ω (selfAdjointPart ℝ a) = ((out.vacuumExpectation Ω a).re : ℂ) := by
+  let f := out.vacuumExpectation Ω
+  have hstar : f (star a) = star (f a) := by
+    simpa only [TauCeti.StarPositiveFunctional.ofPositiveLinearMap_apply] using
+      (TauCeti.StarPositiveFunctional.ofPositiveLinearMap f).map_star a
+  have h := LinearMapClass.map_smul_of_tower f ((2 : ℝ)⁻¹) (a + star a)
+  rw [map_add, hstar, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_ofNat,
+    ← div_eq_inv_mul] at h
+  have hre : (f a + star (f a)) / 2 = ((f a).re : ℂ) := by
+    simpa only [starRingEnd_apply] using (Complex.re_eq_add_conj (f a)).symm
+  simpa only [selfAdjointPart_apply_coe, invOf_eq_inv] using h.trans hre
+
+end VacuumExpectation
 
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   [PartialOrder A] (vev : A →ₚ[ℂ] ℂ)

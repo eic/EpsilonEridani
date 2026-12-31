@@ -23,9 +23,10 @@ hadron and scale. The pairing is preserved by dual evolution on the retained cha
 long-distance matrix elements of a graded Hermitian production basis. The channel degree is the
 sum of the two bilinear degrees. The cutoff on this degree is independent of the two error orders.
 The insertion projects onto the entire tagged out-state sector. The matrix elements have no
-spin or colour average, and their vacuum functional can depend on the process. Parity and singlet
-charge symmetry allow the corresponding odd interference terms to be dropped. Gauge-invariant
-octet production uses Wilson-line-completed matrix elements.
+spin or colour average. The vacuum vector can depend on the process and belongs to the same
+representation as the tagged projection. Parity and singlet charge symmetry allow the
+corresponding odd interference terms to be dropped. Gauge-invariant octet production
+uses Wilson-line-completed matrix elements.
 
 ## Reference
 
@@ -315,7 +316,7 @@ variable {P : ProductionPowerCounting bilinears}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   {outState : OutState → V} {contains : Hadron → OutState → Prop}
   [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A]
-  (vev : Process → ℝ → ℝ × ℝ → (A →ₚ[ℂ] ℂ))
+  [StarOrderedRing A] (vacuum : Process → ℝ → ℝ × ℝ → V)
   (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
   (out : TaggedHadronProjection A outState contains)
 
@@ -323,16 +324,16 @@ variable {P : ProductionPowerCounting bilinears}
 noncomputable def ScalarProductionChannel.matrixElement
     (c : ScalarProductionChannel bilinears) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) : ℂ :=
   let K' : PairMultiplet c.channel.left.val.J := c.J_eq.symm ▸ c.channel.right.val.multiplet
-  longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.channel.left.val.color
-    (out.insertion H).val c.channel.left.val.multiplet.kernel K'.kernel
+  longDistanceMatrixElement (out.vacuumExpectation (vacuum p L x)) DL DR χdag ψ
+    c.channel.left.val.color (out.insertion H).val c.channel.left.val.multiplet.kernel K'.kernel
 
 /-- The ordered scalar entry evaluates the two matching magnetic kernel families with the
 full tagged-hadron projection inserted. -/
 theorem ScalarProductionChannel.matrixElement_def
     (c : ScalarProductionChannel bilinears) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) :
-    c.matrixElement vev DL DR χdag ψ out p H L x =
-      longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.channel.left.val.color
-        (out.insertion H).val c.channel.left.val.multiplet.kernel
+    c.matrixElement vacuum DL DR χdag ψ out p H L x =
+      longDistanceMatrixElement (out.vacuumExpectation (vacuum p L x)) DL DR χdag ψ
+        c.channel.left.val.color (out.insertion H).val c.channel.left.val.multiplet.kernel
         (c.J_eq.symm ▸ c.channel.right.val.multiplet : PairMultiplet c.channel.left.val.J).kernel :=
   (rfl)
 
@@ -340,25 +341,38 @@ theorem ScalarProductionChannel.matrixElement_def
 `longDistanceMatrixElement`. -/
 noncomputable def ScalarProductionChannel.hermitianMatrixElement
     (c : ScalarProductionChannel bilinears) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) : ℝ :=
-  (c.phase * c.matrixElement vev DL DR χdag ψ out p H L x).re
+  (c.phase * c.matrixElement vacuum DL DR χdag ψ out p H L x).re
 
 /-- Apply the channel phase before taking the real part of its ordered matrix element. -/
 theorem ScalarProductionChannel.hermitianMatrixElement_def
     (c : ScalarProductionChannel bilinears) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) :
-    c.hermitianMatrixElement vev DL DR χdag ψ out p H L x =
-      (c.phase * c.matrixElement vev DL DR χdag ψ out p H L x).re := (rfl)
+    c.hermitianMatrixElement vacuum DL DR χdag ψ out p H L x =
+      (c.phase * c.matrixElement vacuum DL DR χdag ψ out p H L x).re := (rfl)
+
+/-- The vacuum expectation of the Hermitian part of the phase-weighted operator is real
+and equals the extracted interference component. -/
+theorem ScalarProductionChannel.vacuumExpectation_hermitianPart
+    (c : ScalarProductionChannel bilinears) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) :
+    let K' : PairMultiplet c.channel.left.val.J := c.J_eq.symm ▸ c.channel.right.val.multiplet
+    let X := c.phase • kernelProduction DL DR χdag ψ c.channel.left.val.color
+      (out.insertion H).val c.channel.left.val.multiplet.kernel K'.kernel
+    out.vacuumExpectation (vacuum p L x) (selfAdjointPart ℝ X) =
+      (c.hermitianMatrixElement vacuum DL DR χdag ψ out p H L x : ℂ) := by
+  dsimp only
+  rw [out.vacuumExpectation_selfAdjointPart, hermitianMatrixElement_def, matrixElement_def,
+    longDistanceMatrixElement_apply, map_smul, smul_eq_mul]
 
 /-- For a diagonal channel the real component is nonnegative and the imaginary component
 vanishes, so either choice gives a nonnegative matrix element. -/
 theorem ScalarProductionChannel.hermitianMatrixElement_nonneg
-    [StarOrderedRing A] (c : ScalarProductionChannel bilinears)
+    (c : ScalarProductionChannel bilinears)
     (hc : c.channel.left = c.channel.right) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) :
-    0 ≤ c.hermitianMatrixElement vev DL DR χdag ψ out p H L x := by
+    0 ≤ c.hermitianMatrixElement vacuum DL DR χdag ψ out p H L x := by
   obtain ⟨⟨b, b', _⟩, _, im⟩ := c
   dsimp only at hc
   subst b'
   obtain ⟨hre, him⟩ := Complex.nonneg_iff.mp
-    (longDistanceMatrixElement_self_nonneg (vev p L x) DL DR χdag ψ
+    (longDistanceMatrixElement_self_nonneg (out.vacuumExpectation (vacuum p L x)) DL DR χdag ψ
       (out.insertion H).property.nonneg b.val.color b.val.multiplet.kernel)
   cases im
   · simpa [hermitianMatrixElement_def, matrixElement_def, phase_def] using hre
@@ -375,15 +389,15 @@ of opposite charge sign. -/
 def LocalNRQCDProductionFactorization
     (p : Process) (H : Hadron) (L : ℝ) (d n k : ℕ) : Prop :=
   ProductionFactorization σ C
-    (fun p H L x c ↦ c.val.hermitianMatrixElement vev DL DR χdag ψ out p H L x)
+    (fun p H L x c ↦ c.val.hermitianMatrixElement vacuum DL DR χdag ψ out p H L x)
     (basis.truncation d) p H L n k
 
 /-- The local hypothesis is finite-channel factorization in the truncated Hermitian basis. -/
 theorem localNRQCDProductionFactorization_iff
     (p : Process) (H : Hadron) (L : ℝ) (d n k : ℕ) :
-    LocalNRQCDProductionFactorization vev DL DR χdag ψ out basis σ C p H L d n k ↔
+    LocalNRQCDProductionFactorization vacuum DL DR χdag ψ out basis σ C p H L d n k ↔
       ProductionFactorization σ C
-        (fun p H L x c ↦ c.val.hermitianMatrixElement vev DL DR χdag ψ out p H L x)
+        (fun p H L x c ↦ c.val.hermitianMatrixElement vacuum DL DR χdag ψ out p H L x)
         (basis.truncation d) p H L n k := Iff.rfl
 
 /-- If parity and charge conjugation preserve the tagged insertion and the vacuum and the
@@ -401,15 +415,17 @@ theorem LocalNRQCDProductionFactorization.iff_filter_isParityChargeEven
     (hP : θP (out.insertion H).val = (out.insertion H).val)
     (hC : θC (out.insertion H).val = (out.insertion H).val)
     (hVac : ∀ᶠ x in 𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ),
-      (∀ a, vev p L x (θP a) = vev p L x a) ∧ (∀ a, vev p L x (θC a) = vev p L x a)) :
-    LocalNRQCDProductionFactorization vev DL DR χdag ψ out basis σ C p H L d n k ↔
+      let f := out.vacuumExpectation (vacuum p L x)
+      (∀ a, f (θP a) = f a) ∧ (∀ a, f (θC a) = f a)) :
+    LocalNRQCDProductionFactorization vacuum DL DR χdag ψ out basis σ C p H L d n k ↔
       ProductionFactorization σ C
-        (fun p H L x c ↦ c.val.hermitianMatrixElement vev DL DR χdag ψ out p H L x)
+        (fun p H L x c ↦ c.val.hermitianMatrixElement vacuum DL DR χdag ψ out p H L x)
         ((basis.truncation d).filter fun c ↦ c.val.channel.IsParityChargeEven) p H L n k := by
   rw [localNRQCDProductionFactorization_iff]
   unfold ProductionFactorization
   refine Asymptotics.isBigO_congr ?_ .rfl
-  filter_upwards [hVac] with x ⟨hVP, hVC⟩
+  filter_upwards [hVac] with x hx
+  obtain ⟨hVP, hVC⟩ := hx
   apply congrArg (fun z : ℝ ↦ σ p H x - RCLike.re z)
   symm
   refine Finset.sum_subset (Finset.filter_subset _ _) fun c hc hout ↦ ?_
@@ -417,7 +433,7 @@ theorem LocalNRQCDProductionFactorization.iff_filter_isParityChargeEven
     hout (Finset.mem_filter.mpr ⟨hc, h⟩)
   rw [ScalarProductionChannel.hermitianMatrixElement_def]
   have hzero (b : ScalarProductionChannel bilinears) (hb : ¬ b.channel.IsParityChargeEven) :
-      b.matrixElement vev DL DR χdag ψ out p H L x = 0 := by
+      b.matrixElement vacuum DL DR χdag ψ out p H L x = 0 := by
     obtain ⟨⟨⟨⟨color, J, K⟩, hl⟩, ⟨⟨color', J', K'⟩, hr⟩, hcolor⟩, hJ, im⟩ := b
     dsimp only at hJ
     subst J'
@@ -427,21 +443,22 @@ theorem LocalNRQCDProductionFactorization.iff_filter_isParityChargeEven
         by_contra hn
         exact hb ⟨hp, fun hs ↦ not_not.mp fun hd ↦ hn ⟨hs, hd⟩⟩
       obtain ⟨rfl, hodd⟩ := hcharge
-      exact longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne (vev p L x)
-        DL DR χdag ψ θC K K' id id _ hCharge hC hVC hodd
-    · exact longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne (vev p L x)
-        DL DR χdag ψ θP color (hParity color) K K' id id _ hP hVP hp
+      exact longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne
+        (out.vacuumExpectation (vacuum p L x)) DL DR χdag ψ θC K K' id id _ hCharge hC hVC hodd
+    · exact longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne
+        (out.vacuumExpectation (vacuum p L x)) DL DR χdag ψ θP color (hParity color)
+        K K' id id _ hP hVP hp
   simp [hzero c.val heven]
 
 /-- At fixed error orders, lowering the total-degree cutoff preserves NRQCD factorisation exactly
 when the omitted production matrix elements, weighted by their coefficients, obey the same bound. -/
 theorem LocalNRQCDProductionFactorization.iff_isBigO_sum_sdiff
     [DecidableEq basis.channels] {p : Process} {H : Hadron} {L : ℝ} {d₁ d₂ n k : ℕ}
-    (h : LocalNRQCDProductionFactorization vev DL DR χdag ψ out basis σ C p H L d₂ n k)
+    (h : LocalNRQCDProductionFactorization vacuum DL DR χdag ψ out basis σ C p H L d₂ n k)
     (hd : d₁ ≤ d₂) :
-    LocalNRQCDProductionFactorization vev DL DR χdag ψ out basis σ C p H L d₁ n k ↔
+    LocalNRQCDProductionFactorization vacuum DL DR χdag ψ out basis σ C p H L d₁ n k ↔
       (fun x ↦ ∑ c ∈ basis.truncation d₂ \ basis.truncation d₁,
-        C p L x c * c.val.hermitianMatrixElement vev DL DR χdag ψ out p H L x)
+        C p L x c * c.val.hermitianMatrixElement vacuum DL DR χdag ψ out p H L x)
         =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) := by
   rw [localNRQCDProductionFactorization_iff] at h ⊢
   simpa only [RCLike.re_to_real] using
