@@ -40,13 +40,9 @@ theorem exists_sum_monomial_eq_monomial_mul {κ σ R : Type*} [CommSemiring R]
     simp only [q, p, coeff_divMonomial, add_zero, coeff_sum, coeff_monomial,
       Finset.sum_filter, eq_comm (a := m)]
   have hsplit : C (q.coeff 0) + q.erase 0 = q := by
-    rw [← monomial_zero']
-    exact AddMonoidAlgebra.single_add_erase 0 q
+    simpa only [single_eq_monomial, monomial_zero'] using AddMonoidAlgebra.single_add_erase 0 q
   refine ⟨q.erase 0, ?_, ?_⟩
-  · rw [constantCoeff_eq]
-    change (AddMonoidAlgebra.erase 0 q).coeff 0 = 0
-    rw [AddMonoidAlgebra.coeff_erase, Finsupp.erase_same]
-  · change p = _
-    rw [← hcoeff, hsplit, hquot]
+  · simp only [constantCoeff_eq, AddMonoidAlgebra.coeff_erase, Finsupp.erase_same]
+  · simpa only [p, ← hcoeff, hsplit] using hquot.symm
 
 end EpsilonEridani.MvPolynomial
