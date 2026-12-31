@@ -56,7 +56,6 @@ theorem heppSectorParameters_apply (σ : Fin n ≃ E(G)) (t : Fin n → A) (i : 
     Finset.filter_le_eq_Ici]
 
 /-- The last edge parameter is the last sector variable. -/
-@[simp]
 theorem heppSectorParameters_last {k : ℕ} (σ : Fin (k + 1) ≃ E(G)) (t : Fin (k + 1) → A) :
     heppSectorParameters σ t (σ (Fin.last k)) = t (Fin.last k) := by
   rw [heppSectorParameters_apply, ← Fin.top_eq_last, Finset.Ici_top, Finset.prod_singleton]
