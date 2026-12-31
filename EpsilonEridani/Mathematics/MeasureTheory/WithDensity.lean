@@ -147,8 +147,23 @@ theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEM
   exact SigmaFinite.withDensity_of_ne_top
     ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
 
-/-- For a nonnegative real product density with almost-everywhere integrable slices, the
-first marginal has density given by the Bochner integral over the second coordinate. -/
+private theorem coe_measurableEquiv_prodComm {β : Type*} [MeasurableSpace β] :
+    (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α) = (Prod.swap : α × β → β × α) := rfl
+
+private theorem coe_measurableEquiv_prodComm_symm {β : Type*} [MeasurableSpace β] :
+    ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap := rfl
+
+/-- Swapping the coordinates of a weighted product of s-finite measures swaps the
+reference measures and precomposes the density with `Prod.swap`. -/
+theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
+    ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
+  simpa only [coe_measurableEquiv_prodComm, coe_measurableEquiv_prodComm_symm, Measure.prod_swap]
+    using MeasurableEquiv.prodComm.map_withDensity (μ.prod ν) f
+
+/-- For a nonnegative real density that is almost-everywhere measurable for the product
+measure and has almost-everywhere integrable slices, the first marginal has density given
+by the Bochner integral over the second coordinate. The second reference measure is s-finite. -/
 theorem fst_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite ν] {g : α × β → ℝ} (hg : AEMeasurable g (μ.prod ν))
     (hg0 : 0 ≤ᵐ[μ.prod ν] g) (hInt : ∀ᵐ x ∂μ, Integrable (fun y => g (x, y)) ν) :
@@ -157,9 +172,7 @@ theorem fst_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Meas
   rw [Measure.fst_withDensity_prod hg.ennreal_ofReal]
   apply withDensity_congr_ae
   filter_upwards [hInt, Measure.ae_ae_of_ae_prod hg0] with x hx hx0
-  rw [integral_eq_lintegral_of_nonneg_ae hx0 hx.aestronglyMeasurable,
-    ENNReal.ofReal_toReal
-      ((lintegral_ofReal_ne_top_iff_integrable hx.aestronglyMeasurable hx0).2 hx)]
+  exact (ofReal_integral_eq_lintegral_ofReal hx hx0).symm
 
 /-- The signed measure with a non-integrable density is `0`. -/
 theorem withDensityᵥ_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]
