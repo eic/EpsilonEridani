@@ -506,6 +506,7 @@ theorem transpose_flavorBlindMatrix :
   cases s <;> cases t <;> simp [eq_comm]
 
 /-- A map that preserves zero acts on a flavour-blind matrix channel by channel. -/
+@[simp]
 theorem map_flavorBlindMatrix {S : Type*} [Zero S] {f : R → S} (hf : f 0 = 0) :
     (flavorBlindMatrix qq qg gq gg : Matrix (Species Flavor) (Species Flavor) R).map f =
       flavorBlindMatrix (f qq) (f qg) (f gq) (f gg) := by

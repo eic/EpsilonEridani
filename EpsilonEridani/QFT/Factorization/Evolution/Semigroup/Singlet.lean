@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.KernelMatrix
+import TauCeti.Analysis.MellinInversion
 
 /-!
 # The leading-order singlet evolution semigroup
@@ -155,11 +156,11 @@ theorem mellinInv_exp_smul_gammaS_mulVec_ae_eq (τ : ℝ≥0) (f : Fin 2 → Den
   -- Both transforms only involve the line `Re N = σ`, where the moments of the kernels are `γ^S`.
   have hline (y : ℝ) := map_complexMoment_loSingletKernelMatrix c (N := σ + y * Complex.I)
     (by simpa using hσ)
-  have h := mellinInv_exp_smul_complexMoment_mulVec_ae_eq
-    (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ) τ f i
-    (by simpa only [Complex.VerticalIntegrable, hline] using hF)
-  unfold mellinInv at h ⊢
-  simpa only [hline] using h
+  refine (Filter.EventuallyEq.of_eq (funext fun x => TauCeti.mellinInv_congr_ae
+    (.of_forall fun y => by rw [← hline y]))).trans <|
+      mellinInv_exp_smul_complexMoment_mulVec_ae_eq
+        (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ) τ f i ?_
+  simpa only [Complex.VerticalIntegrable, hline] using hF
 
 /-! ### Conserved combinations of moments -/
 

@@ -78,6 +78,8 @@ entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalu
 * `gammaS_zero_zero`, `gammaS_zero_one`, `gammaS_one_zero`, `gammaS_one_one`: the entries of
   `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
+* `map_complexMoment_loSingletKernelMatrix`, `map_complexMoment_loTimelikeKernelFormMatrix`: the
+  matrices of the complex moments of the singlet and of the timelike kernels, on `1 < Re N`.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
 * `norm_gammaQQ_sub_le`, `lipschitzOnWith_gammaQQ`: on the closed half-plane `a ≤ Re N`, `a > 0`,
   `γ_qq` is Lipschitz with constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
@@ -625,6 +627,19 @@ theorem complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) (i j : Fin
 theorem map_complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) :
     (loSingletKernelMatrix c).map (·.complexMoment N) = gammaS c N :=
   Matrix.ext (complexMoment_loSingletKernelMatrix c hN)
+
+open Particles.Parton.Species in
+/-- At an index with `1 < Re N` the moments of the leading-order timelike kernels are the anomalous
+dimensions, with the two off-diagonal channels exchanged relative to the spacelike matrix. -/
+theorem map_complexMoment_loTimelikeKernelFormMatrix {Flavor : Type} [DecidableEq Flavor] {N : ℂ}
+    (hN : 1 < N.re) :
+    (loTimelikeKernelFormMatrix (Flavor := Flavor) c).map (·.complexMoment N) =
+      flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N) := by
+  have hN0 := zero_lt_one.trans hN
+  rw [loTimelikeKernelFormMatrix_def,
+    map_flavorBlindMatrix _ _ _ _ (KernelForm.complexMoment_zero N),
+    gammaQQ_eq_complexMoment c hN0, gammaGQ_eq_complexMoment c hN, gammaQG_eq_complexMoment c hN0,
+    gammaGG_eq_complexMoment c hN]
 
 open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the

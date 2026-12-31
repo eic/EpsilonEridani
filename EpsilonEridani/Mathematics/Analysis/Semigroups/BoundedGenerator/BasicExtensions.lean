@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The graph of a bounded generator
@@ -27,13 +28,12 @@ namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
 
 /-- The graph of the generator `B` of the semigroup `t ↦ exp (t B)` of a bounded operator `B` is the
-graph of `B`. -/
+graph of `B`. It is a simp lemma applied before the subterms are simplified, because
+`ofBounded_generator` would otherwise rewrite the generator first. -/
+@[simp↓]
 theorem mem_graph_generator_ofBounded_iff {B : Y →L[ℝ] Y} {x y : Y} :
     (x, y) ∈ (ofBounded B).generator.graph ↔ y = B x := by
-  rw [ofBounded_generator, LinearPMap.mem_graph_iff]
-  refine ⟨?_, fun h => ⟨⟨x, Submodule.mem_top⟩, rfl, h.symm⟩⟩
-  rintro ⟨z, hz, hy⟩
-  obtain rfl : (z : Y) = x := hz
-  exact hy.symm
+  rw [← LinearPMap.exists_apply_eq_iff_mem_graph, ofBounded_generator]
+  simp [eq_comm]
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup

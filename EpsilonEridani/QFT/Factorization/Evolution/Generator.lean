@@ -92,6 +92,8 @@ in `CoefficientFunctional`.
   `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
   kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
   subtractive where the defining integrals converge.
+  `mellinDisConvergent_regular_flavorBlindMatrix`: the Mellin transforms of their regular parts
+  converge where those of the four kernels do.
 * `dglapGenerator_flavorBlindMatrix_quark`, `dglapGenerator_flavorBlindMatrix_antiquark`,
   `dglapGenerator_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind matrix.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
@@ -352,6 +354,18 @@ theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t 
     Pqq.pairing_apply_sub Pqg.pairing_apply_sub Pgq.pairing_apply_sub Pgg.pairing_apply_sub s t
     hφ hψ hplus
 
+/-- Every entry of the flavour-blind matrix of four kernels in normal form has a regular part with a
+convergent Mellin transform where those of the four kernels converge. -/
+theorem mellinDisConvergent_regular_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm} {N : ℂ}
+    (hqq : Convolution.MellinDisConvergent Pqq.regular N)
+    (hqg : Convolution.MellinDisConvergent Pqg.regular N)
+    (hgq : Convolution.MellinDisConvergent Pgq.regular N)
+    (hgg : Convolution.MellinDisConvergent Pgg.regular N) (s t : Species Flavor) :
+    Convolution.MellinDisConvergent (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).regular N :=
+  flavorBlindMatrix_induction
+    (p := fun P : KernelForm => Convolution.MellinDisConvergent P.regular N)
+    (Convolution.mellinDisConvergent_zero N) hqq hqg hgq hgg s t
+
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/
 theorem dependsOn_loKernelMatrix (s t : Species Flavor) :
@@ -475,18 +489,6 @@ theorem dglapGenerator_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ)
   rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_gluon]
 
 end Rows
-
-/-- Every entry of the flavour-blind matrix of four kernels in normal form has a regular part with a
-convergent Mellin transform where those of the four kernels converge. -/
-private theorem mellinDisConvergent_regular_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm} {N : ℂ}
-    (hqq : Convolution.MellinDisConvergent Pqq.regular N)
-    (hqg : Convolution.MellinDisConvergent Pqg.regular N)
-    (hgq : Convolution.MellinDisConvergent Pgq.regular N)
-    (hgg : Convolution.MellinDisConvergent Pgg.regular N) (s t : Species Flavor) :
-    Convolution.MellinDisConvergent (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).regular N :=
-  flavorBlindMatrix_induction
-    (p := fun P : KernelForm => Convolution.MellinDisConvergent P.regular N)
-    (Convolution.mellinDisConvergent_zero N) hqq hqg hgq hgg s t
 
 private theorem plusCoeff_flavorBlindMatrix (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
     (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).plusCoeff =

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.OperatorFamily
 import TauCeti.Analysis.Semigroups.GrowthBound
 
 /-!
@@ -19,8 +20,9 @@ change of time: if `θ` is a primitive of `b`, its solutions are `u t = S (θ t 
 is the form of a renormalisation-group evolution equation at leading order, where `b` is
 proportional to the running coupling and `θ` is the integrated coupling.
 
-Existence is the chain rule for the orbits of `S`. Uniqueness follows the argument for a constant
-rate, `TauCeti.Semigroups.IsClassicalSolution.eq_realOperator`: the interpolation
+Existence is the chain rule for the orbits of `S`, `hasDerivWithinAt_realOperator_comp`. Uniqueness
+follows the argument for a constant rate,
+`TauCeti.Semigroups.IsClassicalSolution.eq_realOperator`: the interpolation
 `s ↦ S (θ t - θ s) (u s)` between the two sides has zero derivative. The rate may vanish, so the
 equation cannot in general be reduced to the one with constant rate by inverting `θ`; it is only
 assumed that `θ` does not decrease, since `S` runs forward in time.
@@ -29,7 +31,6 @@ assumed that `θ` does not decrease, since `S` runs forward in time.
 
 In the namespace `TauCeti.Semigroups.StronglyContinuousSemigroup`:
 
-* `hasDerivWithinAt_realOperator_comp`: the derivative of the orbit `t ↦ S (θ t) x`.
 * `eq_realOperator_sub_of_hasDerivWithinAt_smul`: a solution of `u' = b • A u` on `[a, t]` satisfies
   `u t = S (θ t - θ a) (u a)`.
 
@@ -49,14 +50,6 @@ namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   (S : StronglyContinuousSemigroup X) {θ b : ℝ → ℝ} {a t : ℝ}
 
-/-- **The orbit in a changed time.** Let `(x, y)` lie in the graph of the generator of `S`. If `θ`
-is non-negative on `s` and has derivative `c` within `s` at `t ∈ s`, then `r ↦ S (θ r) x` has
-derivative `c • S (θ t) y` within `s` at `t`. -/
-theorem hasDerivWithinAt_realOperator_comp {x y : X} (hxy : (x, y) ∈ S.generator.graph)
-    {s : Set ℝ} {c : ℝ} (hθ : HasDerivWithinAt θ c s t) (h0 : ∀ r ∈ s, 0 ≤ θ r) (ht : t ∈ s) :
-    HasDerivWithinAt (fun r => S.realOperator (θ r) x) (c • S.realOperator (θ t) y) s t :=
-  (S.hasDerivWithinAt_realOperator_of_mem_graph_generator hxy (h0 t ht)).scomp t hθ h0
-
 /-- For a solution of `u' = b • A u`, the interpolation `r ↦ S (θ t - θ r) (u r)` has zero right
 derivative before the time `t`. -/
 private theorem hasDerivWithinAt_interpolate {u : ℝ → X} {y : X} {s c : ℝ} (hst : s < t)
@@ -68,16 +61,12 @@ private theorem hasDerivWithinAt_interpolate {u : ℝ → X} {y : X} {s c : ℝ}
     (hθ.mono Icc_subset_Ici_self).const_sub (θ t)
   have horbit := S.hasDerivWithinAt_realOperator_comp hgraph hθt
     (fun r hr => sub_nonneg.2 (hθm r hr)) hs
-  refine HasDerivWithinAt.mono_of_mem_nhdsWithin ?_ (Icc_mem_nhdsGE hst)
-  have hquot := hu.mono (Icc_subset_Ici_self : Icc s t ⊆ Ici s)
-  rw [hasDerivWithinAt_iff_tendsto_slope] at hquot horbit ⊢
-  -- The operator moves with the slope of `u`; its own slope is taken at the fixed vector `u s`.
-  have hsum := (S.tendsto_realOperator_apply
-    (hθt.continuousWithinAt.mono sdiff_subset) hquot).add horbit
-  rw [map_smul, neg_smul, add_neg_cancel] at hsum
-  refine hsum.congr fun r => ?_
-  simp only [slope_def_module, map_smul, map_sub, smul_sub]
-  abel
+  -- The operators are bounded near `s`, since `θ t - θ r` is close to `θ t - θ s` there.
+  obtain ⟨C, -, hC⟩ := S.exists_norm_realOperator_le (θ t - θ s + 1)
+  have h := horbit.clm_apply_of_tendsto (hu.mono Icc_subset_Ici_self)
+    (((S.continuous_realOperator_apply (c • y)).tendsto _).comp hθt.continuousWithinAt)
+    ((hθt.continuousWithinAt.eventually_lt_const (lt_add_one _)).mono fun r hr => hC _ hr.le)
+  exact HasDerivWithinAt.mono_of_mem_nhdsWithin (by simpa using h) (Icc_mem_nhdsGE hst)
 
 /-- **Uniqueness for the Cauchy problem with a time-dependent rate.** Let `θ` be continuous and
 non-decreasing on `[a, t]` with right derivative `b s` at every `s ∈ [a, t)`, and let `u` be

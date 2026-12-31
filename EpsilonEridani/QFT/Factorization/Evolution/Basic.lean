@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -341,12 +342,10 @@ integrated coupling from `τ₀` does not decrease there. -/
 lemma monotoneOn_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ₁ : ℝ}
     (ha : IntervalIntegrable a MeasureTheory.volume τ₀ τ₁) (h0 : ∀ τ ∈ Set.Icc τ₀ τ₁, 0 ≤ a τ) :
     MonotoneOn (integratedCouplingLogScale a τ₀) (Set.Icc τ₀ τ₁) := by
-  intro s hs t ht hst
-  have hs' := Set.Icc_subset_uIcc hs
-  rw [← integratedCouplingLogScale_add_adjacent (ha.mono_set (Set.uIcc_subset_uIcc_left hs'))
-    (ha.mono_set (Set.uIcc_subset_uIcc hs' (Set.Icc_subset_uIcc ht)))]
-  exact le_add_of_nonneg_right (integratedCouplingLogScale_nonneg hst fun r hr =>
-    h0 r ⟨hs.1.trans hr.1, hr.2.trans ht.2⟩)
+  rw [funext (integratedCouplingLogScale_def a τ₀)]
+  exact TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg
+    (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Ioc fun τ hτ =>
+      div_nonneg (h0 τ (Set.Ioc_subset_Icc_self hτ)) (by positivity)) (ha.div_const _)
 
 /-- For a continuous, everywhere positive log-scale coupling, the integrated coupling is
 strictly increasing in its upper limit, hence injective, so it can serve as an evolution

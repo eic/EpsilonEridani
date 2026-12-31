@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Semigroups.Generator.Basic
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.TimeChange
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.UniquenessExtensions
 import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
-import TauCeti.Analysis.Semigroups.GrowthBound
 
 /-!
 # Evolution between two scales with a running coupling
@@ -32,8 +31,7 @@ semigroup need not have an inverse, and where the integrated coupling is negativ
 the identity. A divergent integral is the same fallback: the integrated coupling is an interval
 integral, which is zero at a coupling that is not interval-integrable between the scales, so the
 operator is the identity there too. The theorems that identify the operator with the solution of
-the evolution equation therefore assume a coupling that is continuous between the scales, and the
-ones that read off its moments after integrating the coupling one that is interval-integrable.
+the evolution equation therefore assume a coupling that is continuous between the scales.
 
 ## Main definitions
 
@@ -81,19 +79,19 @@ theorem couplingEvolution_self (a : ℝ → ℝ) (τ : ℝ) : couplingEvolution 
   rw [couplingEvolution_def, integratedCouplingLogScale_self, S.realOperator_zero,
     ContinuousLinearMap.one_def]
 
-/-- **The semigroup property between scales.** For a coupling non-negative and integrable between
-the scales, evolving from `τ₀` to `τ₁` and then from `τ₁` to `τ₂` is evolving from `τ₀` to `τ₂`. -/
-theorem couplingEvolution_comp_adjacent (h₀₁ : τ₀ ≤ τ₁) (h₁₂ : τ₁ ≤ τ₂)
-    (ha : IntervalIntegrable a volume τ₀ τ₂) (h0 : ∀ τ ∈ Icc τ₀ τ₂, 0 ≤ a τ) :
+/-- **The semigroup property between scales.** For a coupling integrable between the scales, with
+non-negative integrated couplings from `τ₀` to `τ₁` and from `τ₁` to `τ₂`, evolving from `τ₀` to
+`τ₁` and then from `τ₁` to `τ₂` is evolving from `τ₀` to `τ₂`. The coupling itself may change sign;
+for a non-negative one and `τ₀ ≤ τ₁ ≤ τ₂` the sign conditions are
+`integratedCouplingLogScale_nonneg`. -/
+theorem couplingEvolution_comp_adjacent (ha₀₁ : IntervalIntegrable a volume τ₀ τ₁)
+    (ha₁₂ : IntervalIntegrable a volume τ₁ τ₂) (h₀₁ : 0 ≤ integratedCouplingLogScale a τ₀ τ₁)
+    (h₁₂ : 0 ≤ integratedCouplingLogScale a τ₁ τ₂) :
     (couplingEvolution S a τ₁ τ₂).comp (couplingEvolution S a τ₀ τ₁) =
       couplingEvolution S a τ₀ τ₂ := by
-  have h₁ : τ₁ ∈ uIcc τ₀ τ₂ := mem_uIcc_of_le h₀₁ h₁₂
   simp only [couplingEvolution_def]
-  rw [← S.realOperator_add _ _
-      (integratedCouplingLogScale_nonneg h₁₂ fun τ hτ => h0 τ ⟨h₀₁.trans hτ.1, hτ.2⟩)
-      (integratedCouplingLogScale_nonneg h₀₁ fun τ hτ => h0 τ ⟨hτ.1, hτ.2.trans h₁₂⟩),
-    add_comm, integratedCouplingLogScale_add_adjacent
-      (ha.mono_set (uIcc_subset_uIcc_left h₁)) (ha.mono_set (uIcc_subset_uIcc_right h₁))]
+  rw [← S.realOperator_add _ _ h₁₂ h₀₁, add_comm,
+    integratedCouplingLogScale_add_adjacent ha₀₁ ha₁₂]
 
 /-- The evolution operators preserve the graph of the generator. -/
 theorem couplingEvolution_mem_graph_generator (hxy : (x, y) ∈ S.generator.graph)

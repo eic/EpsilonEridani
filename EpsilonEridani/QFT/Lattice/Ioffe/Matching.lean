@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.QFT.Lattice.Ioffe.Evolution
-import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.TimeChange
 import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.OneSubPow
@@ -435,8 +434,10 @@ theorem hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup
   set S := (plusSemigroup hP0 hP le_rfl).toStronglyContinuousSemigroup
   have hu : HasDerivWithinAt (fun t => S.realOperator (a * t) f) (a • S.realOperator (a * t) h)
       (Ici 0) t :=
-    S.hasDerivWithinAt_realOperator_comp hfh
-      (by simpa using (hasDerivWithinAt_id t (Ici 0)).const_mul a) (fun _ hx => mul_nonneg ha hx) ht
+    HasDerivWithinAt.scomp (h := fun t => a * t) t
+      (S.hasDerivWithinAt_realOperator_of_mem_graph_generator hfh (mul_nonneg ha ht))
+      (by simpa using (hasDerivWithinAt_id t (Ici 0)).const_mul a)
+      (fun _ hx => mul_nonneg ha hx)
   have hgen := lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup hP0 hP
     (S.realOperator_mem_graph_generator hfh (a * t)) ν
   rw [← ioffePlusConvolveL_apply hP] at hgen
