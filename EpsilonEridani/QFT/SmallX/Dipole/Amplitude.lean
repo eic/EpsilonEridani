@@ -95,6 +95,8 @@ dipole amplitude and its unitarity bound.
 - `SmallX.isAdmissible_blackDisc`, `SmallX.isAdmissible_golecBiernatWusthoff` and
   `SmallX.isAdmissible_zero`: the black disc, the Golec-Biernat-Wüsthoff amplitude and the zero
   amplitude are admissible.
+- `SmallX.tendsto_golecBiernatWusthoffProfile_atTop`: at a non-zero saturation scale the
+  Golec-Biernat-Wüsthoff profile tends to one for large squared sizes.
 - `SmallX.uniformContinuous_uncurry_one_sub_comp_norm_sub`: an amplitude whose S-matrix is a
   continuous function of the dipole size that vanishes at infinity is uniformly continuous in the
   pair of endpoints.
@@ -166,9 +168,9 @@ theorem apply_le_two_mul_add_of_posSemidef_dipoleSMatrix {α : Type*} {N : α �
   have hxy := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hx hy
   have hxz := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hx hz
   have hzy := norm_kolmogorovFeature_sub_sq_dipoleSMatrix N hS hz hy
-  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h 2,
-    sq_nonneg (‖hS.kolmogorovFeature x - hS.kolmogorovFeature z‖ -
-      ‖hS.kolmogorovFeature z - hS.kolmogorovFeature y‖)]
+  have hsq := (pow_le_pow_left₀ (norm_nonneg _) h 2).trans add_sq_le
+  rw [hxy, hxz, hzy] at hsq
+  linarith
 
 /-- A dipole amplitude `N x y` at fixed rapidity, for a quark at `x` and an antiquark at `y`, is
 *admissible* when it is colour transparent, its S-matrix `1 - N` is a positive-semidefinite
@@ -341,6 +343,13 @@ lemma golecBiernatWusthoffProfile_pos {Qs s : ℝ} (hQs : Qs ≠ 0) (hs : 0 < s)
     Continuous (golecBiernatWusthoffProfile Qs) :=
   (differentiable_golecBiernatWusthoffProfile Qs).continuous
 
+/-- At nonzero saturation scale the profile tends to one for large squared sizes. -/
+lemma tendsto_golecBiernatWusthoffProfile_atTop {Qs : ℝ} (hQs : Qs ≠ 0) :
+    Filter.Tendsto (golecBiernatWusthoffProfile Qs) Filter.atTop (nhds 1) := by
+  have h := (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (Filter.tendsto_id.const_mul_atTop (by positivity : 0 < Qs ^ 2 / 4))).const_sub 1
+  simpa [Function.comp_def, ← golecBiernatWusthoffProfile_def] using h
+
 /-- The **Golec-Biernat-Wüsthoff amplitude** `N x y = 1 - exp (-Q_s² ‖x - y‖² / 4)` at
 saturation scale `Q_s`. It is colour transparent; for `Q_s ≠ 0` it saturates at one for a large
 dipole and is quadratic at small dipole size, while at `Q_s = 0` it degenerates to the zero
@@ -417,12 +426,11 @@ theorem uniformContinuous_uncurry_golecBiernatWusthoff (Qs : ℝ) :
     UniformContinuous (Function.uncurry (golecBiernatWusthoff Qs)) := by
   rcases eq_or_ne Qs 0 with rfl | hQs
   · simpa [Function.uncurry_def] using uniformContinuous_const
-  have hc : 0 < Qs ^ 2 / 4 := by positivity
-  simp only [Function.uncurry_def, golecBiernatWusthoff_def]
-  exact uniformContinuous_uncurry_one_sub_comp_norm_sub
-    (φ := fun r ↦ Real.exp (-(Qs ^ 2 / 4 * r ^ 2))) (by fun_prop) <|
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp <|
-      (Filter.tendsto_pow_atTop two_ne_zero).const_mul_atTop hc
+  have h := ((tendsto_golecBiernatWusthoffProfile_atTop hQs).comp
+    (Filter.tendsto_pow_atTop two_ne_zero)).const_sub 1
+  rw [sub_self] at h
+  simpa only [Function.comp_apply, sub_sub_cancel, ← golecBiernatWusthoff_eq_profile] using
+    uniformContinuous_uncurry_one_sub_comp_norm_sub (by fun_prop) h
 
 /-- The zero amplitude, describing a completely transparent target, is admissible. -/
 @[simp]

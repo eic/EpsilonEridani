@@ -55,6 +55,8 @@ Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4.
 - `SmallX.norm_cutoffSmallXSystem_bfklKernel_le` and
   `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`: the explicit bounds on the BFKL operator and on
   the dipole pairing.
+- `SmallX.norm_cutoffSmallXSystem_bfklKernel_add_smul_one_le`: the bound on the emission terms of
+  the BFKL operator, without the virtual term.
 - `SmallX.toAmplitude_bkRhs_cutoffSmallXSystem`: the Balitsky-Kovchegov right-hand side in terms of
   amplitudes.
 - `SmallX.bkRhs_cutoffSmallXSystem_le_bfklKernel`: on non-negative amplitudes the
@@ -92,7 +94,9 @@ private theorem uniformContinuous_daughter_right (N : dipoleSpace) :
   exact (uniformContinuous_coe_dipoleSpace N).comp
     (uniformContinuous_snd.prodMk (uniformContinuous_snd.comp uniformContinuous_fst))
 
-private theorem uniformContinuous_bracket (N : dipoleSpace) :
+/-- The bracket `N x z + N z y - N x y` of an element of the dipole space is uniformly continuous in
+the endpoints and the emission point. -/
+theorem uniformContinuous_bfklBracket_toAmplitude (N : dipoleSpace) :
     UniformContinuous fun p : (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) ×
       EuclideanSpace ℝ (Fin 2) ↦ bfklBracket (toAmplitude N) p.1.1 p.1.2 p.2 := by
   have h : UniformContinuous fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
@@ -102,7 +106,9 @@ private theorem uniformContinuous_bracket (N : dipoleSpace) :
   exact ((uniformContinuous_daughter_left N).add (uniformContinuous_daughter_right N)).sub
     (h.comp uniformContinuous_fst)
 
-private theorem norm_bracket_le (N : dipoleSpace) (x y z : EuclideanSpace ℝ (Fin 2)) :
+/-- The bracket `N x z + N z y - N x y` of an element of the dipole space is at most three times its
+norm. -/
+theorem norm_bfklBracket_toAmplitude_le (N : dipoleSpace) (x y z : EuclideanSpace ℝ (Fin 2)) :
     ‖bfklBracket (toAmplitude N) x y z‖ ≤ 3 * ‖N‖ :=
   abs_bfklBracket_le (norm_toAmplitude_apply_le N x) (fun w ↦ norm_toAmplitude_apply_le N w y) z
 
@@ -129,8 +135,9 @@ theorem integrable_cutoffDipoleKernel_mul_bfklBracket (hε : 0 < ε) (N : dipole
     (x y : EuclideanSpace ℝ (Fin 2)) :
     Integrable fun z ↦ cutoffDipoleKernel ε x y z * bfklBracket (toAmplitude N) x y z :=
   (integrable_cutoffDipoleKernel hε x y).mul_bdd
-    ((uniformContinuous_bracket N).continuous.comp
-      (Continuous.prodMk_right (x, y))).aestronglyMeasurable (ae_of_all _ (norm_bracket_le N x y))
+    ((uniformContinuous_bfklBracket_toAmplitude N).continuous.comp
+      (Continuous.prodMk_right (x, y))).aestronglyMeasurable
+    (ae_of_all _ (norm_bfklBracket_toAmplitude_le N x y))
 
 /-- With a positive cut-off, the integrand of the dipole pairing is integrable over the emission
 point for all elements of the dipole space. -/
@@ -186,8 +193,9 @@ private theorem norm_cutoffAverage_le (αbar : ℝ) (hε : 0 < ε)
   exact norm_integral_cutoffDipoleKernel_mul_le hε x y (hC x y)
 
 private theorem norm_cutoffAverage_bracket_le (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace) :
-    ‖cutoffAverage αbar hε (bfklBracket (toAmplitude N)) (uniformContinuous_bracket N) (3 * ‖N‖)
-        (norm_bracket_le N) (by simp [bfklBracket_def])‖ ≤
+    ‖cutoffAverage αbar hε (bfklBracket (toAmplitude N))
+        (uniformContinuous_bfklBracket_toAmplitude N) (3 * ‖N‖)
+        (norm_bfklBracket_toAmplitude_le N) (by simp [bfklBracket_def])‖ ≤
       |αbar| / (2 * Real.pi) * (3 * cutoffEmissionRate ε) * ‖N‖ :=
   (norm_cutoffAverage_le ..).trans_eq (by ring)
 
@@ -209,7 +217,8 @@ Both are bounded, by `SmallX.norm_cutoffSmallXSystem_bfklKernel_le` and
 def cutoffSmallXSystem (αbar : ℝ) (hε : 0 < ε) : SmallXSystem dipoleSpace where
   bfklKernel := LinearMap.mkContinuous
     { toFun := fun N ↦ cutoffAverage αbar hε (bfklBracket (toAmplitude N))
-        (uniformContinuous_bracket N) (3 * ‖N‖) (norm_bracket_le N) (by simp [bfklBracket_def])
+        (uniformContinuous_bfklBracket_toAmplitude N) (3 * ‖N‖)
+        (norm_bfklBracket_toAmplitude_le N) (by simp [bfklBracket_def])
       map_add' := fun N M ↦ by
         ext x y
         simp only [map_add, Pi.add_apply, toAmplitude_cutoffAverage, bfklBracket_add, mul_add,
@@ -297,6 +306,37 @@ theorem norm_cutoffSmallXSystem_bfklKernel_le (αbar : ℝ) (hε : 0 < ε) :
   simp only [cutoffSmallXSystem]
   exact LinearMap.mkContinuous_norm_le _
     (mul_nonneg (by positivity) (mul_nonneg (by norm_num) (cutoffEmissionRate_nonneg ε))) _
+
+/-- The emission terms of the cut-off BFKL operator, without the virtual term, have operator norm at
+most `2 |αbar| / (2 π)` times the total emission rate, the factor `2` counting the two daughter
+dipoles. -/
+theorem norm_cutoffSmallXSystem_bfklKernel_add_smul_one_le (αbar : ℝ) (hε : 0 < ε) :
+    ‖(cutoffSmallXSystem αbar hε).bfklKernel +
+        (αbar / (2 * Real.pi) * cutoffEmissionRate ε) • (1 : dipoleSpace →L[ℝ] dipoleSpace)‖ ≤
+      |αbar| / (2 * Real.pi) * (2 * cutoffEmissionRate ε) := by
+  refine ContinuousLinearMap.opNorm_le_bound _
+    (mul_nonneg (by positivity) (mul_nonneg two_pos.le (cutoffEmissionRate_nonneg ε))) fun N ↦ ?_
+  have hN : ((cutoffSmallXSystem αbar hε).bfklKernel +
+      (αbar / (2 * Real.pi) * cutoffEmissionRate ε) • (1 : dipoleSpace →L[ℝ] dipoleSpace)) N =
+      cutoffAverage αbar hε (fun x y z ↦ toAmplitude N x z + toAmplitude N z y)
+        ((uniformContinuous_daughter_left N).add (uniformContinuous_daughter_right N)) (2 * ‖N‖)
+        (fun x y z ↦ (norm_add_le_of_le (norm_toAmplitude_apply_le N x z)
+          (norm_toAmplitude_apply_le N z y)).trans_eq (two_mul _).symm) (by simp) := by
+    ext x y
+    rcases eq_or_ne x y with rfl | hxy
+    · simp
+    have hb (z : EuclideanSpace ℝ (Fin 2)) : toAmplitude N x z + toAmplitude N z y =
+        bfklBracket (toAmplitude N) x y z + toAmplitude N x y := by
+      rw [bfklBracket_def, sub_add_cancel]
+    simp only [toAmplitude_cutoffAverage, hb, mul_add]
+    rw [integral_add (integrable_cutoffDipoleKernel_mul_bfklBracket hε N x y)
+      ((integrable_cutoffDipoleKernel hε x y).mul_const _), integral_mul_const,
+      integral_cutoffDipoleKernel ε hxy]
+    simp only [add_apply, smul_apply, one_apply_eq_self, map_add, map_smul, Pi.add_apply,
+      Pi.smul_apply, smul_eq_mul, toAmplitude_cutoffSmallXSystem_bfklKernel]
+    ring
+  rw [hN]
+  exact (norm_cutoffAverage_le ..).trans_eq (by ring)
 
 /-- The norm of the cut-off dipole pairing is at most `|αbar| / (2 π)` times the total emission
 rate. With `SmallX.cutoffEmissionRate_le` this is at most

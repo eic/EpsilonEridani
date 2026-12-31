@@ -348,9 +348,18 @@ kernel. -/
 def bfklEvolution (S : SmallXSystem E) (Y₀ Y : ℝ) : E →L[ℝ] E :=
   NormedSpace.exp ((Y - Y₀) • S.bfklKernel)
 
+/-- The BFKL evolution operator as an operator exponential. -/
+lemma bfklEvolution_def (S : SmallXSystem E) (Y₀ Y : ℝ) :
+    bfklEvolution S Y₀ Y = NormedSpace.exp ((Y - Y₀) • S.bfklKernel) := rfl
+
 /-- The BFKL solution with initial amplitude `N₀` at rapidity `Y₀`. -/
 def bfklFlow (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) : ℝ → E :=
   fun Y => bfklEvolution S Y₀ Y N₀
+
+/-- The BFKL solution at rapidity `Y` is the evolution operator applied to the initial
+amplitude. -/
+lemma bfklFlow_apply (S : SmallXSystem E) (N₀ : E) (Y₀ Y : ℝ) :
+    bfklFlow S N₀ Y₀ Y = bfklEvolution S Y₀ Y N₀ := rfl
 
 @[simp]
 lemma bfklFlow_self (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) :
