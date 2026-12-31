@@ -36,8 +36,8 @@ and any source; the leading-order source is `fractureSource`, in `Evolution/Frac
 
 ## References
 
-* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of target
-  fragmentation in hard processes*, Phys. Lett. B323 (1994) 201.
+* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of inclusive
+  hard processes in QCD*, Phys. Lett. B323 (1994) 201.
 -/
 
 public section

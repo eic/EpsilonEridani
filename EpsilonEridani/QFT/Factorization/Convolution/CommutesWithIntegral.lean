@@ -43,8 +43,8 @@ module proves it for the three generators and shows that it is preserved by the 
   satisfies a one-sided Lipschitz condition at `z = 1` with a constant integrable in `a`.
 * `CoefficientFunctional.CommutesWithIntegral.convolve_integral_right`: the convolution with an
   integral of densities is the integral of the convolutions.
-* `CoefficientFunctional.intervalIntegrable_plusOneMinus_integrand_integral`: joint integrability of
-  the subtracted integrand of `[1 / (1 - z)]₊` for a family of densities gives convergence of the
+* `Convolution.intervalIntegrable_plusOneMinus_integrand_integral`: joint integrability of the
+  subtracted integrand of `[1 / (1 - z)]₊` for a family of densities gives convergence of the
   integral of `[1 / (1 - z)]₊` for the integral of the densities.
 
 ## References
@@ -196,10 +196,14 @@ theorem CommutesWithIntegral.convolve_integral_right {g : κ → ℝ → ℝ} {x
   simp only [convolve_def, mellinTestFunction_integral]
   exact h.apply_integral
 
-/-- The integral of `[1 / (1 - z)]₊` in the convolution with `∫ gₐ dν(a)` converges when its
-integrand for `gₐ` is integrable in `(a, z)` and `gₐ x` is integrable in `a`. -/
-theorem intervalIntegrable_plusOneMinus_integrand_integral {g : κ → ℝ → ℝ} {x : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
+end CoefficientFunctional
+
+namespace Convolution
+
+/-- The integral of `[1 / (1 - z)]₊` in the convolution with `∫ gₐ dν(a)` at `x ≤ 1` converges when
+its integrand for `gₐ` is integrable in `(a, z)` and `gₐ x` is integrable in `a`. -/
+theorem intervalIntegrable_plusOneMinus_integrand_integral [SFinite ν] {g : κ → ℝ → ℝ} {x : ℝ}
+    (hx : x ≤ 1) (h1 : Integrable (fun a => g a x) ν)
     (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction (g p.1) x p.2 - g p.1 x))
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ *
@@ -208,11 +212,11 @@ theorem intervalIntegrable_plusOneMinus_integrand_integral {g : κ → ℝ → �
   refine h.integral_prod_right.congr ?_
   have hφ := integrable_of_integrable_plusOneMinus_integrand
     (φ := fun a => mellinTestFunction (g a) x)
-    (by simpa only [mellinTestFunction_one _ hx.2.le])
-    (by simpa only [mellinTestFunction_one _ hx.2.le])
+    (by simpa only [mellinTestFunction_one _ hx])
+    (by simpa only [mellinTestFunction_one _ hx])
   filter_upwards [hφ.prod_left_ae] with z hz
   rw [integral_const_mul, integral_sub hz h1, mellinTestFunction_integral]
 
-end CoefficientFunctional
+end Convolution
 
 end EpsilonEridani.QFT.Factorization

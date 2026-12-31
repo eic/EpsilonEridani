@@ -77,8 +77,8 @@ not derived from an operator definition of the target correlator.
 
 ## References
 
-* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of target
-  fragmentation in hard processes*, Phys. Lett. B323 (1994) 201.
+* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of inclusive
+  hard processes in QCD*, Phys. Lett. B323 (1994) 201.
 * M. Grazzini, L. Trentadue and G. Veneziano, *Fracture functions from cut vertices*,
   Nucl. Phys. B519 (1998) 394.
 -/

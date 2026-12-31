@@ -47,6 +47,8 @@ where `R_st` is the unregularised kernel and `x / z - x` is the momentum of the 
   `loUnregularizedKernelMatrix_gluon_gluon_pos`: positivity of the diagonal entries.
 * `sum_loSplittingFunction`: the sum over the emitted species.
 * `one_sub_mul_convolve_loKernelMatrix_sub`: the momentum balance of the leading-order kernels.
+  `intervalIntegrable_loSplittingFunction_mul_mellinTestFunction`: its integrand is integrable for
+  each emitted species.
 
 ## References
 
@@ -260,6 +262,7 @@ theorem loSplittingFunction_of_not_isCollinearSplitting {a b k : Species Flavor}
 
 /-- **The emitted parton is determined by flavour conservation**: summed over its species, the
 splitting functions give the unregularised kernel. -/
+@[simp]
 theorem sum_loSplittingFunction [Fintype Flavor] (b a : Species Flavor) (z : ℝ) :
     ∑ k, loSplittingFunction c b a k z = loUnregularizedKernelMatrix c b a z := by
   by_cases h : ∃ k, IsCollinearSplitting a b k
@@ -308,26 +311,37 @@ theorem intervalIntegrable_loSplittingFunction_mul (b a k : Species Flavor)
 
 /-! ### The momentum balance -/
 
+/-- The splitting function of `a → b(z) + k(1 - z)`, weighted by the momentum `y - x` of the emitted
+parton at `y = x / z`, is integrable against `f` at `0 < x` when the test function of `f` is
+integrable: the weight cancels the soft singularity at `z = 1`. -/
+theorem intervalIntegrable_loSplittingFunction_mul_mellinTestFunction (b a k : Species Flavor)
+    {f : ℝ → ℝ} {x : ℝ} (hx : 0 < x) (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1) :
+    IntervalIntegrable (fun z => loSplittingFunction c b a k z *
+      mellinTestFunction (fun y => (y - x) * f y) x z) volume 0 1 :=
+  intervalIntegrable_loSplittingFunction_mul c b a k
+    (intervalIntegrable_mellinTestFunction_sub_mul_div hx hf)
+    (intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx hf)
+
 /-- **The momentum balance of the leading-order kernels.** Let the integral of `[1 / (1 - z)]₊` in
-the convolution with `f` converge at `0 < x < 1`. Then the convolution with `f` times the momentum
+the convolution with `f` converge at `0 < x ≤ 1`. Then the convolution with `f` times the momentum
 `1 - x` left after the splitting, minus the convolution with `f` times the momentum `1 - y` left
 before it, is the integral of the unregularised kernel weighted by the momentum `y - x` of the
 emitted parton, with `y = x / z`. The plus distribution and the `δ(1 - z)` term cancel in the
 difference. -/
 theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hx : x ∈ Ioc (0 : ℝ) 1)
     (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
     (1 - x) * CoefficientFunctional.convolve (loKernelMatrix c s t) f x -
         CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
       ∫ z in (0 : ℝ)..1, loUnregularizedKernelMatrix c s t z *
         mellinTestFunction (fun y => (y - x) * f y) x z := by
-  have hφ := intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le hf
+  have hφ := intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 hf
   have hψ₁ := intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1 hφ
   have h1 : mellinTestFunction (fun y => (y - x) * f y) x 1 = 0 := by
-    rw [mellinTestFunction_one _ hx.2.le, sub_self, zero_mul]
+    rw [mellinTestFunction_one _ hx.2, sub_self, zero_mul]
   rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def,
     mellinTestFunction_one_sub_mul,
-    loKernelMatrix_apply_mellinTestFunction_sub c s t (Ioo_subset_Ioc_self hx) ?_ ?_,
+    loKernelMatrix_apply_mellinTestFunction_sub c s t hx ?_ ?_,
     mellinTestFunction_const_mul, loKernelMatrix_apply_smul, sub_sub_cancel,
     loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1
       (intervalIntegrable_mellinTestFunction_sub_mul_div hx.1 hφ) hψ₁]

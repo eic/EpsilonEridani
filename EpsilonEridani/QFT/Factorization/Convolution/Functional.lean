@@ -394,16 +394,16 @@ theorem mellinTestFunction_one_sub_mul (f : ℝ → ℝ) (x : ℝ) :
   congr 1 with y
   ring
 
-/-- If the integral of `[1 / (1 - z)]₊` in the convolution with `f` converges at `0 < x < 1`, then
+/-- If the integral of `[1 / (1 - z)]₊` in the convolution with `f` converges at `0 < x ≤ 1`, then
 so does the one in the convolution with `(1 - y) f y`. -/
 theorem intervalIntegrable_plusOneMinus_integrand_one_sub_mul {f : ℝ → ℝ} {x : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hx : x ∈ Ioc (0 : ℝ) 1)
     (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun y => (1 - y) * f y) x z - (1 - x) * f x)) volume 0 1 := by
   refine ((hf.const_mul (1 - x)).sub
     (intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1
-      (intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le hf))).congr
+      (intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 hf))).congr
     fun z _ => ?_
   simp only [mellinTestFunction_one_sub_mul, mellinTestFunction_const_mul, Pi.sub_apply,
     Pi.smul_apply, smul_eq_mul]

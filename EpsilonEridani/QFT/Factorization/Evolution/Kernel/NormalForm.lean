@@ -365,18 +365,18 @@ theorem convolve_pairing_congr_of_eqOn_Ico (P : KernelForm) {f g : ℝ → ℝ} 
     with z hz hzx using h hz.2 hzx
 
 /-- A kernel in normal form whose regular part is continuous on `(0, 1]` commutes with the integral
-of a family `gₐ` of densities at `0 < x < 1`, when `gₐ x` is integrable in `a` and the integrand of
+of a family `gₐ` of densities at `0 < x ≤ 1`, when `gₐ x` is integrable in `a` and the integrand of
 `[1 / (1 - z)]₊` is integrable in `(a, z)`. The regular part needs no further hypothesis: the test
 functions vanish below `x`, and it is bounded on `[x, 1]`. -/
 theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
     (P : KernelForm) (hP : ContinuousOn P.regular (Ioc 0 1)) {g : κ → ℝ → ℝ} {x : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
+    (hx : x ∈ Ioc (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
     (h : Integrable (fun p : κ × ℝ =>
       (1 - p.2)⁻¹ * (Convolution.mellinTestFunction (g p.1) x p.2 - g p.1 x))
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     CoefficientFunctional.CommutesWithIntegral P.pairing ν
       fun a => Convolution.mellinTestFunction (g a) x := by
-  simp only [← Convolution.mellinTestFunction_one _ hx.2.le] at h h1
+  simp only [← Convolution.mellinTestFunction_one _ hx.2] at h h1
   have hφ := integrable_of_integrable_plusOneMinus_integrand h1 h
   rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
   refine ((CoefficientFunctional.commutesWithIntegral_ofRegular ?_).add
@@ -393,7 +393,7 @@ theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Mea
     · by_cases hp : p.2 ∈ Icc x 1
       · simpa only [indicator_of_mem hp] using hC _ hp
       · simpa only [indicator_of_notMem hp, norm_zero] using
-          (norm_nonneg _).trans (hC x (left_mem_Icc.2 hx.2.le))
+          (norm_nonneg _).trans (hC x (left_mem_Icc.2 hx.2))
     · filter_upwards [Measure.quasiMeasurePreserving_snd.ae
         (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
       rcases le_or_gt x p.2 with hxz | hzx
