@@ -8,7 +8,9 @@ module
 public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Physlib.Relativity.PauliMatrices.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
@@ -45,6 +47,9 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
   `PauliMatrix.trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix`: the matrix `(1 + a · σ) / 2`
   has trace one, and its trace against `σᵢ` is `aᵢ`.
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
+* `PauliMatrix.det_smul_one_add_vectorMatrix`: `det (c + a · σ) = c² - a · a`.
+* `PauliMatrix.charpoly_smul_one_add_vectorMatrix_of_sq_eq`: the characteristic polynomial of
+  `c + a · σ` is `(X - (c + r)) (X - (c - r))` for `r² = a · a`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
   self-adjoint operator.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_vectorMatrix`: the operator `a · σ` on `ℂ²` is
@@ -174,6 +179,31 @@ theorem trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ)
 theorem det_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a).det = -((a ⬝ᵥ a : ℝ) : ℂ) := by
   apply Complex.ext <;>
     simp [det_fin_two, vectorMatrix, Fin.sum_univ_three, pauliMatrix, dotProduct] <;> ring
+
+/-- The determinant of a scalar plus a Pauli vector is `det (c + a · σ) = c² - a · a`. -/
+theorem det_smul_one_add_vectorMatrix (c : ℂ) (a : Fin 3 → ℝ) :
+    (c • 1 + vectorMatrix a).det = c ^ 2 - ((a ⬝ᵥ a : ℝ) : ℂ) := by
+  have ht := trace_vectorMatrix a
+  have hd := det_vectorMatrix a
+  rw [trace_fin_two] at ht
+  rw [det_fin_two] at hd
+  simp only [det_fin_two, Matrix.add_apply, Matrix.smul_apply, one_apply_eq, ne_eq, zero_ne_one,
+    one_ne_zero, not_false_eq_true, one_apply_ne, smul_eq_mul]
+  linear_combination hd + c * ht
+
+open Polynomial in
+/-- The eigenvalues of `c + a · σ` are `c + r` and `c - r`, where `r² = a · a`: its characteristic
+polynomial is `(X - (c + r)) (X - (c - r))`. -/
+theorem charpoly_smul_one_add_vectorMatrix_of_sq_eq (c : ℂ) {r : ℂ} {a : Fin 3 → ℝ}
+    (hr : r ^ 2 = ((a ⬝ᵥ a : ℝ) : ℂ)) :
+    (c • 1 + vectorMatrix a).charpoly = (X - C (c + r)) * (X - C (c - r)) := by
+  have ht : (c • 1 + vectorMatrix a).trace = 2 * c := by
+    simp [mul_comm]
+  have hdiscr : (2 * r) ^ 2 = (c • 1 + vectorMatrix a).discr := by
+    rw [discr_fin_two, ht, det_smul_one_add_vectorMatrix, ← hr]
+    ring
+  rw [charpoly_eq_X_sub_C_mul_X_sub_C_of_sq_eq_discr hdiscr, ht, ← mul_add, ← mul_sub,
+    mul_div_cancel_left₀ _ two_ne_zero, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- Each Pauli matrix acts on `ℂ²` as a self-adjoint operator. -/
 theorem isSelfAdjoint_toEuclideanLin_pauliMatrix (μ : Fin 1 ⊕ Fin 3) :

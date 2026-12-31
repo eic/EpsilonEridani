@@ -194,6 +194,16 @@ namespace IsCutoffLimit
 variable (h : IsCutoffLimit W ρ ψ f L v F)
 include h
 
+/-- The limit restricts to a subfamily `v ∘ e` of the hadron states. -/
+theorem comp {κ : Type*} (e : κ → ι) : IsCutoffLimit W ρ ψ f L (v ∘ e) fun z =>
+    (F z).submatrix (Prod.map e id) (Prod.map e id) where
+  integrable Λ α β := h.integrable Λ (e α) (e β)
+  tendsto a b := h.tendsto (e a.1, a.2) (e b.1, b.2)
+  dominated := by
+    obtain ⟨g, hg, hbound⟩ := h.dominated
+    exact ⟨g, hg, hbound.mono fun _ hΛ a b => hΛ (e a.1, a.2) (e b.1, b.2)⟩
+  continuousAt_zero a b := h.continuousAt_zero (e a.1, a.2) (e b.1, b.2)
+
 /-- The limiting profiles are integrable. -/
 theorem integrable_limit (a b : ι × Fin 4) : Integrable fun z => F z a b := by
   obtain ⟨g, hg, hbound⟩ := h.dominated
@@ -285,7 +295,7 @@ theorem posSemidef_of_tendsto_regularQuarkSpinMatrix [Finite ι]
 hypotheses of `posSemidef_of_tendsto_regularQuarkSpinMatrix`, let the chiral matrix of the spin
 insertion `A` be positive semidefinite. Then the limit as `Λ → ∞` of the correlator with insertion
 `A` between equal states is real and non-negative. -/
-theorem nonneg_of_tendsto_regularQuarkCorrelator [Finite ι]
+theorem nonneg_of_tendsto_regularQuarkCorrelator
     (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
       (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) {A : Module.End ℂ Dirac}
@@ -295,11 +305,11 @@ theorem nonneg_of_tendsto_regularQuarkCorrelator [Finite ι]
       (h.integrable Λ α α A) x kT) atTop (𝓝 c)) : 0 ≤ c := by
   rw [tendsto_nhds_unique hc (h.tendsto_regularQuarkCorrelator A α α x kT)]
   -- `∑ᵢⱼ Aᵢⱼ Pᵢⱼ` is the quadratic form of the Hadamard product `A ⊙ P` at the vector of ones.
-  have hP := (h.posSemidef_lightFrontFourier hcov hflat (x * plusComponent p) kT).submatrix
-    (Prod.mk α)
+  have hP := ((h.comp fun _ : Unit => α).posSemidef_lightFrontFourier hcov hflat
+    (x * plusComponent p) kT).submatrix (Prod.mk ())
   have hsum := (hA.hadamard hP).dotProduct_mulVec_nonneg 1
   simp only [Matrix.dot_mulVec_eq_sum_sum, star_one, Pi.one_apply, one_mul, mul_one,
-    Matrix.hadamard_apply, Matrix.submatrix_apply, Matrix.of_apply] at hsum
+    Matrix.hadamard_apply, Matrix.submatrix_apply, Matrix.of_apply, Prod.map_apply, id] at hsum
   rw [Finset.sum_comm] at hsum
   exact mul_nonneg (by exact_mod_cast (by positivity : 0 ≤ (16 * Real.pi ^ 3)⁻¹)) hsum
 
@@ -307,7 +317,7 @@ theorem nonneg_of_tendsto_regularQuarkCorrelator [Finite ι]
 the hypotheses of `posSemidef_of_tendsto_regularQuarkSpinMatrix`, let `Φ` be the limit as `Λ → ∞` of
 the Dirac matrix `GTMD.regularQuarkDiracMatrix` between equal states. Then `Tr(γ·w Φ)` is real and
 non-negative for every four-vector `w` with `0 ≤ w⁰` and `0 ≤ w · w`. -/
-theorem trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite ι]
+theorem trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix
     (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
       (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) {w : Lorentz.Vector}
@@ -329,7 +339,7 @@ theorem trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite 
 /-- The case of `trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix` with
 `γ·w = γ⁺`, for the light-like vector `w = ofLightFront 0 1 0` along the gauge link:
 `Tr(γ⁺ Φ)` is real and non-negative. Averaged over the target spin, this is `0 ≤ f₁`. -/
-theorem trace_gammaMatrix_ofLightFront_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite ι]
+theorem trace_gammaMatrix_ofLightFront_mul_nonneg_of_tendsto_regularQuarkDiracMatrix
     (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
       (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) (α : ι) (x : ℝ)
