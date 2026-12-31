@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.GPD.Gluon.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
@@ -214,6 +215,18 @@ lemma gluonLightFrontProfile_def (i j : Fin 2) (z : ℝ × Transverse) :
       gluonBilocal W ρ F L (ofLightFront 0 1 0) Λ
         (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
         (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) i j v.val u.val := (rfl)
+
+/-- At zero transverse separation, the gluon GTMD profile restricts to the straight-link profile
+for either staple topology and any cutoff. -/
+@[simp]
+theorem gluonLightFrontProfile_mk_zero
+    (i j : Fin 2) (s : ℝ) :
+    gluonLightFrontProfile W ρ F L Λ v u i j (s, 0) =
+      GPD.gluonLightConeProfile W ρ F v u i j s := by
+  simpa only [gluonLightFrontProfile_def, _root_.smul_zero, neg_zero,
+    GPD.gluonLightConeProfile_def] using
+    gluonBilocal_of_sub_mem_span_singleton W ρ F L
+      (ofLightFront_sub_mem_span_singleton 0 (-(s / 2)) (s / 2) 0) Λ i j v.val u.val
 
 /-- The light-front profile is invariant under the simultaneous gauge transformation of
 the field strengths and the two links. -/

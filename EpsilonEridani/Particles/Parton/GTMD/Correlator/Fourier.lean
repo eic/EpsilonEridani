@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 witeg4. All rights reserved.
+Copyright (c) 2026 witeg4, wdconinc. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: witeg4
+Authors: witeg4, wdconinc
 -/
 module
 

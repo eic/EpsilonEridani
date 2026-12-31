@@ -5,24 +5,24 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
+public import EpsilonEridani.Particles.MomentumEigenstate
+public import EpsilonEridani.Particles.Parton.MomentumFractionFourier
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
 
 /-!
 # Straight-link gluon light-cone correlator
 
 In a light-front frame, the off-forward field-strength bilocal has two open transverse indices.
 The outgoing and incoming components are joined by straight Wilson lines in the colour trace.
-The field-amplitude model is the same one used by `GTMD.gluonBilocal`, with `F^{+i}` supplied as
-linear maps from target states to colour matrices. The gauge transformation acts on both fields
-and on the endpoint links.
+The components `F^{+i}` are linear maps from target states to colour matrices. The gauge
+transformation acts on both fields and on the endpoint links.
 
 The open indices retain the trace, antisymmetric and symmetric traceless channels for separate
 helicity decompositions. The trace normalization is that of an `x`-weighted density.
-The transverse integral of the existing gluon GTMD, multiplied by `x`, recovers this correlator
-at nonzero `x` when the partial Fourier inversion is valid. Both staple topologies reduce to
-the same straight-link operator at zero transverse separation.
 
 ## References
 
@@ -67,18 +67,6 @@ theorem gluonLightConeProfile_def (i j : Fin 2) (s : ℝ) :
       trace ((F a i v.val)ᴴ * (ρ (W a b) : Matrix c c ℂ) * F b j u.val *
         (ρ (W b a) : Matrix c c ℂ)) := (rfl)
 
-/-- At zero transverse separation, the gluon GTMD profile restricts to the straight-link profile
-for either staple topology and any cutoff. -/
-@[simp]
-theorem _root_.EpsilonEridani.Particles.Parton.GTMD.gluonLightFrontProfile_mk_zero
-    (L : GTMD.GluonLinkTopology) (Λ : ℝ) (i j : Fin 2) (s : ℝ) :
-    GTMD.gluonLightFrontProfile W ρ F L Λ v u i j (s, 0) =
-      gluonLightConeProfile W ρ F v u i j s := by
-  simpa only [GTMD.gluonLightFrontProfile_def, _root_.smul_zero, neg_zero,
-    gluonLightConeProfile_def] using
-    GTMD.gluonBilocal_of_sub_mem_span_singleton W ρ F L
-      (ofLightFront_sub_mem_span_singleton (-(s / 2)) (s / 2)) Λ i j v.val u.val
-
 /-- Gauge covariance of the fields and of the straight links gives gauge invariance of the
 contracted colour trace. -/
 @[simp]
@@ -86,8 +74,20 @@ theorem gluonLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (i j : 
     gluonLightConeProfile (Ω • W) ρ
       (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
       v u i j s = gluonLightConeProfile W ρ F v u i j s := by
-  simpa only [GTMD.gluonLightFrontProfile_mk_zero] using
-    GTMD.gluonLightFrontProfile_gaugeLink_smul W ρ F (.weizsaeckerWilliams true) 0 v u Ω i j (s, 0)
+  have cancel (A : unitaryGroup c ℂ) (M : Matrix c c ℂ) :
+      (A : Matrix c c ℂ)ᴴ * ((A : Matrix c c ℂ) * M) = M := by
+    rw [← Matrix.mul_assoc, ← star_eq_conjTranspose, UnitaryGroup.star_mul_self, one_mul]
+  simp only [gluonLightConeProfile_def, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    StarAlgEquiv.coe_toAlgEquiv, Unitary.conjStarAlgAut_apply, TMD.GaugeLink.smul_apply,
+    map_mul, map_inv, UnitaryGroup.mul_val, UnitaryGroup.inv_val, star_eq_conjTranspose,
+    conjTranspose_mul, conjTranspose_conjTranspose]
+  rw [trace_mul_comm]
+  simp only [Matrix.mul_assoc, cancel]
+  simp only [← Matrix.mul_assoc]
+  rw [trace_mul_comm]
+  simp only [Matrix.mul_assoc, cancel]
+  rw [trace_mul_comm]
+  simp only [Matrix.mul_assoc]
 
 /-- Gauge transformations of the link and the fields preserve profile integrability. -/
 @[simp]
@@ -102,8 +102,14 @@ theorem integrable_gluonLightConeProfile_gaugeLink_smul_iff
 the profile at the reversed separation. -/
 theorem gluonLightConeProfile_swap (i j : Fin 2) (s : ℝ) :
     gluonLightConeProfile W ρ F u v j i s = conj (gluonLightConeProfile W ρ F v u i j (-s)) := by
-  simpa only [Prod.neg_mk, neg_zero, GTMD.gluonLightFrontProfile_mk_zero] using
-    GTMD.gluonLightFrontProfile_swap W ρ F (.weizsaeckerWilliams true) 0 v u i j (s, 0)
+  simp only [gluonLightConeProfile_def, neg_div, neg_neg]
+  rw [← Complex.star_def, ← trace_conjTranspose,
+    W.apply_swap_eq_inv (ofLightFront 0 (s / 2) 0) (ofLightFront 0 (-(s / 2)) 0),
+    W.apply_swap_eq_inv (ofLightFront 0 (-(s / 2)) 0) (ofLightFront 0 (s / 2) 0)]
+  simp only [map_inv, UnitaryGroup.inv_val, star_eq_conjTranspose, conjTranspose_mul,
+    conjTranspose_conjTranspose]
+  conv_rhs => rw [trace_mul_comm]
+  simp only [Matrix.mul_assoc]
 
 /-- Swapping the external states and transposing the indices preserves profile integrability. -/
 theorem integrable_gluonLightConeProfile_swap {i j : Fin 2}
@@ -166,34 +172,5 @@ theorem regularGluonCorrelator_swap {i j : Fin 2}
     momentumFractionFourier_eq_conj_of_eq_conj_neg
     (gluonLightConeProfile_swap W ρ F v u i j)]
   simp only [map_div₀, map_ofNat, Complex.conj_ofReal]
-
-/-- The `x`-weighted transverse gluon GTMD integral recovers the straight-link gluon correlator.
-The longitudinal Fourier integral must be continuous at zero transverse separation, so that
-transverse Fourier inversion identifies the pointwise value there. -/
-theorem regularGluonCorrelator_eq_mul_integral_gtmd
-    (L : GTMD.GluonLinkTopology) (Λ : ℝ) (i j : Fin 2) {x : ℝ}
-    (hx : x ≠ 0) (hP : P⁺ ≠ 0)
-    (h : Integrable (gluonLightConeProfile W ρ F v u i j))
-    (hGTMD : Integrable (GTMD.gluonLightFrontProfile W ρ F L Λ v u i j))
-    (hTransverse : Integrable (GTMD.regularGluonCorrelator W ρ F L Λ v u i j hGTMD x))
-    (hc : ContinuousAt (fun zT => ∫ s : ℝ, Complex.exp (↑(x * P⁺ * s) * Complex.I) *
-      GTMD.gluonLightFrontProfile W ρ F L Λ v u i j (s, zT)) 0) :
-    regularGluonCorrelator W ρ F v u i j h x =
-      (x : ℂ) * ∫ kT, GTMD.regularGluonCorrelator W ρ F L Λ v u i j hGTMD x kT := by
-  have hNorm : (↑(4 * Real.pi ^ 3 * (x * P⁺) : ℝ) : ℂ)⁻¹ ≠ 0 := by
-    exact inv_ne_zero (Complex.ofReal_ne_zero.mpr
-      (mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ Real.pi_ne_zero)) (mul_ne_zero hx hP)))
-  have hFourier : Integrable (GTMD.lightFrontFourier (x * P⁺) ·
-      (GTMD.gluonLightFrontProfile W ρ F L Λ v u i j)) :=
-    (integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hNorm) _).mp (by
-      rwa [← funext (GTMD.regularGluonCorrelator_def W ρ F L Λ v u i j hGTMD x)])
-  simp only [regularGluonCorrelator_eq_integral, GTMD.regularGluonCorrelator_def,
-    integral_const_mul, GTMD.integral_lightFrontFourier _ hGTMD hFourier hc,
-    GTMD.gluonLightFrontProfile_mk_zero]
-  generalize (∫ s : ℝ, Complex.exp (↑(x * P⁺ * s) * Complex.I) *
-    gluonLightConeProfile W ρ F v u i j s) = amplitude
-  push_cast
-  field_simp [Real.pi_ne_zero, hx, hP]
-  ring
 
 end EpsilonEridani.Particles.Parton.GPD

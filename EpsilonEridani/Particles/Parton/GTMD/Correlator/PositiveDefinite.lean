@@ -83,7 +83,7 @@ theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transvers
   let V := WithLp 2 (ℝ × Transverse)
   have hpd : IsPositiveDefiniteSub fun v : V => φ v.ofLp :=
     hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × Transverse)).toAddMonoidHom
-  rw [lightFrontFourier_eq_fourier_withLp]
+  rw [lightFrontFourier_eq_fourier_withLp, WithLp.coe_addEquiv]
   exact fourier_nonneg_of_isPositiveDefiniteSub
     (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd _
 
