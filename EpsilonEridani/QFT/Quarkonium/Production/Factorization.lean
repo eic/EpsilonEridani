@@ -26,16 +26,18 @@ while the error orders specify the accuracy with which that pairing describes th
 
 `ProductionFactorisation` is the finite-channel hypothesis of the QuarkoniaAndExotics roadmap
 §2.1. `LocalNRQCDProductionFactorisation` uses its graded channel set and the local matrix
-elements of §2.3. The operative octet hypothesis of §2.3 requires Wilson-line-completed
+elements of §2.3. `LocalNRQCDPolarizedProductionFactorisation` retains both magnetic indices
+for polarization-resolved production. The operative octet hypothesis requires Wilson-line-completed
 matrix elements. The local predicate leaves their construction and the relation between the
 two prescriptions to that prerequisite.
 
-The channel degree is the sum of the degrees of the two colour-labelled bilinears whose
-kernels are contracted over a common angular-momentum basis. The hadron insertion sums the
-orthogonal out-state projections for the selected polarizations. These entries have no spin
-or colour average. Any conversion to the normalization of the cross section belongs in the
-short-distance coefficients. The vacuum functional can depend on the process, so universality
-is a separate hypothesis.
+The channel degree is the sum of the degrees of the two colour-labelled bilinears. The
+spin-summed channel contracts a common angular-momentum basis. For a polarization selection,
+the long-distance spin block is paired with the corresponding short-distance block. The hadron
+insertion sums orthogonal out-state projections for the selected polarizations of one tagged
+hadron. These entries have no spin or colour average. Any conversion to the normalization
+of the cross section belongs in the short-distance coefficients. The vacuum functional can
+depend on the process, so universality is a separate hypothesis.
 
 The finite pairing is invariant under dual renormalisation-group evolution of the two vectors.
 The scale transfer theorem treats a constant anomalous-dimension matrix on the retained channels.
@@ -46,6 +48,9 @@ It uses `constantRenormalizationGroup_apply` and Mathlib's `Matrix.exp_add_of_co
 G. T. Bodwin, E. Braaten and G. P. Lepage, *Rigorous QCD analysis of inclusive
 annihilation and production of heavy quarkonium*, Phys. Rev. D 51 (1995) 1125,
 Sections III and VI, arXiv:hep-ph/9407339.
+
+Y.-Q. Ma, J.-W. Qiu and H. Zhang, *Fragmentation functions of polarized heavy quarkonium*,
+JHEP 06 (2015) 021, section 2.1, arXiv:1501.04556.
 -/
 
 public section
@@ -161,149 +166,205 @@ structure PairMultiplet (J : ℕ) where
   /-- The map preserves each Cartesian angular momentum generator. -/
   intertwines : ∀ i : Fin 3, (PairKernel.angularMomentum i).comp toLinearMap =
     toLinearMap.comp ((standard (2 * J)).Jalong (Pi.single i 1))
+  /-- The homogeneous relative momentum order of the multiplet. -/
+  momentumOrder : ℕ
+  /-- Every momentum word with nonzero coefficient has the declared order. -/
+  homogeneous : ∀ a : Fin (2 * J + 1), ∀ w,
+    w ∈ (toLinearMap (fun b ↦ (normVec (2 * J) a b : ℂ))).support → w.length = momentumOrder
 
 /-- The kernel in the normalized magnetic basis, with magnetic number `J - a`. -/
 noncomputable def PairMultiplet.kernel {J : ℕ} (K : PairMultiplet J) (a : Fin (2 * J + 1)) :
     PairKernel :=
   K.toLinearMap (fun b ↦ (normVec (2 * J) a b : ℂ))
 
-/-- The colour-labelled bilinears whose products are graded by velocity power counting. -/
-abbrev ProductionBilinear := ColorChannel × (Σ J : ℕ, PairMultiplet J)
+/-- A colour-labelled pair bilinear for velocity power counting. -/
+structure ProductionBilinear where
+  /-- The singlet or octet colour channel. -/
+  color : ColorChannel
+  /-- The total angular momentum. -/
+  J : ℕ
+  /-- The spin-orbital multiplet in the bilinear. -/
+  multiplet : PairMultiplet J
 
 variable {bilinears : Set ProductionBilinear}
 
-/-- The colour and the two multiplets of a local production operator from the chosen
-bilinears. The two sides use the same spin-`J` representation and normalized basis
-for their contraction. -/
-structure ProductionChannel (bilinears : Set ProductionBilinear) where
-  /-- The singlet or octet colour contraction. -/
-  color : ColorChannel
-  /-- The common total angular momentum of the two bilinears. -/
-  J : ℕ
-  /-- The multiplet on the left of the hadron insertion. -/
-  left : PairMultiplet J
-  /-- The multiplet on the right of the hadron insertion. -/
-  right : PairMultiplet J
-  /-- The left bilinear belongs to the power-counted family. -/
-  left_mem : (color, ⟨J, left⟩) ∈ bilinears
-  /-- The right bilinear belongs to the power-counted family. -/
-  right_mem : (color, ⟨J, right⟩) ∈ bilinears
+/-- An ordered pair of power-counted bilinears of the same colour and parity. A homogeneous
+quark-antiquark bilinear of momentum order `n` has parity `(-1)^(n + 1)`. -/
+structure ProductionChannel (P : PowerCounting bilinears) where
+  /-- The bilinear on the left of the hadron insertion. -/
+  left : bilinears
+  /-- The bilinear on the right of the hadron insertion. -/
+  right : bilinears
+  /-- Both sides of the production operator contract the same colour channel. -/
+  sameColor : left.val.color = right.val.color
+  /-- The product of the two bilinears is parity even. -/
+  sameParity : left.val.multiplet.momentumOrder % 2 = right.val.multiplet.momentumOrder % 2
+  /-- The left bilinear's velocity degree includes its momentum order. -/
+  leftOrder : left.val.multiplet.momentumOrder ≤ (P.deg left).1
+  /-- The right bilinear's velocity degree includes its momentum order. -/
+  rightOrder : right.val.multiplet.momentumOrder ≤ (P.deg right).1
+
+variable {P : PowerCounting bilinears}
 
 /-- The production word consists of the same two bilinears used in the matrix element. -/
-def ProductionChannel.word (c : ProductionChannel bilinears) : FreeMonoid bilinears :=
-  FreeMonoid.ofList [⟨(c.color, ⟨c.J, c.left⟩), c.left_mem⟩,
-    ⟨(c.color, ⟨c.J, c.right⟩), c.right_mem⟩]
+def ProductionChannel.word (c : ProductionChannel P) : FreeMonoid bilinears :=
+  FreeMonoid.ofList [c.left, c.right]
 
-/-- The Hermitian kernel coefficients of the channel, before evaluating the fields.
+private theorem ProductionChannel.word_injective :
+    Function.Injective (ProductionChannel.word (P := P)) := by
+  rintro ⟨l, r, _, _, _, _⟩ ⟨l', r', _, _, _, _⟩ h
+  have hw := FreeMonoid.ofList.inj h
+  simp only [List.cons.injEq] at hw
+  obtain ⟨rfl, rfl, _⟩ := hw
+  rfl
+
+/-- All ordered production channels through total degree `d`, pulled back from the finite
+truncation of the composite words. -/
+noncomputable def ProductionChannel.truncation (P : PowerCounting bilinears) (d : ℕ) :
+    Finset (ProductionChannel P) :=
+  (P.truncation d).preimage ProductionChannel.word ProductionChannel.word_injective.injOn
+
+/-- A production channel is retained exactly when its word meets the cutoff. -/
+@[simp]
+theorem ProductionChannel.mem_truncation {d : ℕ} {c : ProductionChannel P} :
+    c ∈ ProductionChannel.truncation P d ↔ totalDegree (compositeDeg P.deg c.word) ≤ d := by
+  rw [truncation, Finset.mem_preimage, PowerCounting.mem_truncation]
+
+/-- A channel for spin-summed production has the same total angular momentum on both sides. -/
+abbrev ScalarProductionChannel (P : PowerCounting bilinears) :=
+  {c : ProductionChannel P // c.left.val.J = c.right.val.J}
+
+/-- The Hermitian kernel coefficients of a scalar channel, before evaluating the fields.
 A coefficient index consists of a momentum word and two Pauli matrix indices. The
 sum with the adjoint accounts for taking the real part of the matrix element. -/
-noncomputable def ProductionChannel.hermitianCoefficients (c : ProductionChannel bilinears)
+noncomputable def ScalarProductionChannel.hermitianCoefficients (c : ScalarProductionChannel P)
     (color : ColorChannel) (a b : List (Fin 3) × Fin 2 × Fin 2) : ℂ :=
-  if color = c.color then
-    ∑ m, ((c.left.kernel m a.1 a.2.1 a.2.2) * star (c.right.kernel m b.1 b.2.1 b.2.2) +
-      (c.right.kernel m a.1 a.2.1 a.2.2) * star (c.left.kernel m b.1 b.2.1 b.2.2))
+  let K := c.val.left.val.multiplet
+  let K' : PairMultiplet c.val.left.val.J := c.property.symm ▸ c.val.right.val.multiplet
+  if color = c.val.left.val.color then
+    ∑ m, (K.kernel m a.1 a.2.1 a.2.2 * star (K'.kernel m b.1 b.2.1 b.2.2) +
+      K'.kernel m a.1 a.2.1 a.2.2 * star (K.kernel m b.1 b.2.1 b.2.2))
   else 0
 
-/-- A basis of homogeneous local production operators for a power counting on their
-bilinears. Linear independence of the Hermitian coefficients excludes duplicate real
-contributions, including the two orderings of a single interference term. -/
+/-- A basis for the real scalar local production operators for a power counting on their
+bilinears. The basis spans the admissible scalar operators at each degree cutoff.
+Independence excludes duplicate contributions such as the two orderings of a real
+interference term. -/
 structure ProductionBasis (P : PowerCounting bilinears) where
-  /-- The production operators of the basis. -/
-  channels : Set (ProductionChannel bilinears)
+  /-- The scalar production channels representing the basis operators. -/
+  channels : Set (ScalarProductionChannel P)
   /-- The Hermitian kernel coefficients form an independent family over the reals. -/
   independent : LinearIndependent ℝ (fun c : channels ↦ c.val.hermitianCoefficients)
-  /-- Each bilinear occurring in the basis has a homogeneous momentum order, included
-  in its velocity degree. Any remaining degree comes from the chosen power counting. -/
-  homogeneous : ∀ c ∈ channels, ∀ b ∈ c.word, ∃ n ≤ (P.deg b).1,
-    ∀ a w, w ∈ (b.val.2.2.kernel a).support → w.length = n
+  /-- Each scalar operator through a cutoff is in the span of basis operators through that
+  same cutoff. -/
+  spanning : ∀ d (c : ScalarProductionChannel P), c.val ∈ ProductionChannel.truncation P d →
+    c.hermitianCoefficients ∈ Submodule.span ℝ (ScalarProductionChannel.hermitianCoefficients ''
+      {b ∈ channels | b.val ∈ ProductionChannel.truncation P d})
 
 namespace ProductionBasis
 
-variable {P : PowerCounting bilinears} (basis : ProductionBasis P)
+variable (basis : ProductionBasis P)
 
-private theorem word_injective :
-    Function.Injective (ProductionChannel.word (bilinears := bilinears)) := by
-  rintro ⟨c, j, l, r, _, _⟩ ⟨c', j', l', r', _, _⟩ h
-  have hw := FreeMonoid.ofList.inj h
-  simp only [List.cons.injEq, Subtype.mk.injEq, Prod.mk.injEq, Sigma.mk.inj_iff] at hw
-  obtain ⟨⟨rfl, hj, hl⟩, ⟨_, _, hr⟩, _⟩ := hw
-  subst j'
-  cases eq_of_heq hl
-  cases eq_of_heq hr
-  rfl
-
-/-- The production operators through total degree `d`, pulled back from the finite truncation
-of the composite words. -/
+/-- The scalar basis operators through total degree `d`. -/
 noncomputable def truncation (d : ℕ) : Finset basis.channels :=
-  (P.truncation d).preimage (fun c : basis.channels ↦ c.val.word)
-    (word_injective.comp Subtype.val_injective).injOn
+  (ProductionChannel.truncation P d).preimage (fun c : basis.channels ↦ c.val.val)
+    (Subtype.val_injective.comp Subtype.val_injective).injOn
 
-/-- A production operator is retained exactly when its word meets the cutoff. -/
+/-- A scalar basis operator is retained exactly when its word meets the cutoff. -/
 @[simp]
 theorem mem_truncation {d : ℕ} {c : basis.channels} :
-    c ∈ basis.truncation d ↔ totalDegree (compositeDeg P.deg c.val.word) ≤ d := by
-  rw [truncation, Finset.mem_preimage, PowerCounting.mem_truncation]
+    c ∈ basis.truncation d ↔ totalDegree (compositeDeg P.deg c.val.val.word) ≤ d := by
+  rw [truncation, Finset.mem_preimage, ProductionChannel.mem_truncation]
 
-/-- Raising the degree cutoff retains every previously retained production operator. -/
+/-- Raising the degree cutoff retains every previously retained scalar basis operator. -/
 theorem truncation_mono : Monotone basis.truncation :=
-  (Finset.monotone_preimage (word_injective.comp Subtype.val_injective)).comp P.truncation_mono
+  fun _ _ hd _ hc ↦ basis.mem_truncation.mpr ((basis.mem_truncation.mp hc).trans hd)
 
 end ProductionBasis
 
-/-- In a model of the field algebra, the projections onto out states containing a given hadron
-in each polarization. Distinct polarizations of the same hadron are orthogonal. -/
+/-- Out-state projections for one tagged hadron. Each `H : Hadron` identifies an occurrence
+to observe, so its polarization alternatives are orthogonal even in multi-hadron out states. -/
 structure HadronOutProjectors (Hadron Polarization A : Type*) [Semiring A] [StarRing A] where
-  /-- The out-state projection for a hadron with a resolved polarization. -/
+  /-- The out-state projection for the tagged hadron with a resolved polarization. -/
   projector : Hadron → Polarization → A
   /-- Each polarization projection is self-adjoint. -/
   isSelfAdjoint : ∀ H a, IsSelfAdjoint (projector H a)
   /-- The polarization projections of a hadron are orthogonal idempotents. -/
   orthogonalIdempotents : ∀ H, OrthogonalIdempotents (projector H)
 
-/-- The projection onto out states containing the hadron in one of the selected polarizations.
-A singleton resolves one polarization. Selecting all polarizations gives the inclusive sum. -/
+/-- The nonnegative star projection for the tagged hadron in one of the selected polarizations.
+A singleton resolves one polarization. Selecting all polarizations gives the spin sum. -/
 def HadronOutProjectors.insertion {Hadron Polarization A : Type*} [Semiring A] [StarRing A]
+    [PartialOrder A] [StarOrderedRing A]
     (out : HadronOutProjectors Hadron Polarization A) (H : Hadron) (pol : Finset Polarization) :
-    {a : A // IsStarProjection a} :=
-  ⟨∑ a ∈ pol, out.projector H a, (out.orthogonalIdempotents H).isIdempotentElem_sum,
-    isSelfAdjoint_sum pol fun a _ ↦ out.isSelfAdjoint H a⟩
+    {a : A // IsStarProjection a ∧ 0 ≤ a} :=
+  let h : IsStarProjection (∑ a ∈ pol, out.projector H a) :=
+    ⟨(out.orthogonalIdempotents H).isIdempotentElem_sum,
+      isSelfAdjoint_sum pol fun a _ ↦ out.isSelfAdjoint H a⟩
+  ⟨_, h, h.nonneg⟩
 
 section NRQCD
 
 variable {Process Hadron Polarization A : Type*} {N : ℕ}
-  [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A]
-  {P : PowerCounting bilinears} (basis : ProductionBasis P)
-  (σ : Process → Hadron × Finset Polarization → ℝ × ℝ → ℝ)
-  (C : Process → ℝ → ℝ × ℝ → basis.channels → ℝ)
+  [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A] [StarOrderedRing A]
   (vev : Process → ℝ → ℝ × ℝ → (A →ₚ[ℂ] ℂ))
   (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
   (out : HadronOutProjectors Hadron Polarization A)
 
-/-- The real part of the local production matrix element for a channel and the selected hadron
-polarizations, with the normalization of `longDistanceMatrixElement`. -/
-noncomputable def ProductionChannel.matrixElementRe
-    (c : ProductionChannel bilinears) (p : Process) (H : Hadron × Finset Polarization)
-    (L : ℝ) (x : ℝ × ℝ) : ℝ :=
-  (longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.color (out.insertion H.1 H.2).val
-    c.left.kernel c.right.kernel).re
+/-- The local long-distance matrix element with both magnetic indices open. The row indexes
+the left bilinear and the column indexes the right bilinear. The unit-index families retain
+the colour sum of `longDistanceMatrixElement` without any magnetic sum. -/
+@[expose] noncomputable def ProductionChannel.spinMatrix
+    (c : ProductionChannel P) (p : Process) (H : Hadron × Finset Polarization)
+    (L : ℝ) (x : ℝ × ℝ) :
+    Matrix (Fin (2 * c.left.val.J + 1)) (Fin (2 * c.right.val.J + 1)) ℂ :=
+  fun m n ↦ longDistanceMatrixElement (κ := Unit) (vev p L x) DL DR χdag ψ c.left.val.color
+    (out.insertion H.1 H.2).val (fun _ ↦ c.left.val.multiplet.kernel m)
+    (fun _ ↦ c.right.val.multiplet.kernel n)
+
+/-- The graded local NRQCD hypothesis for a polarization selection on the tagged hadron.
+Each short-distance spin block has the reverse index order so that the trace of its product
+with the long-distance block contracts the two magnetic indices. The sum runs over all
+admissible ordered pairs through total degree `d`. -/
+@[expose] def LocalNRQCDPolarizedProductionFactorisation
+    (σ : Process → Hadron × Finset Polarization → ℝ × ℝ → ℝ)
+    (C : Process → ℝ → ℝ × ℝ → (c : ProductionChannel P) →
+      Matrix (Fin (2 * c.right.val.J + 1)) (Fin (2 * c.left.val.J + 1)) ℂ)
+    (p : Process) (H : Hadron × Finset Polarization) (L : ℝ) (d n k : ℕ) : Prop :=
+  ProductionFactorisation σ (fun _ _ _ _ ↦ 1)
+    (fun p H L x c ↦ (Matrix.trace (C p L x c * c.spinMatrix vev DL DR χdag ψ out p H L x)).re)
+    (ProductionChannel.truncation P d) p H L n k
+
+variable [Fintype Polarization]
+
+/-- The real part of the spin-summed local production matrix element for a scalar channel,
+with the normalization of `longDistanceMatrixElement`. -/
+noncomputable def ScalarProductionChannel.matrixElementRe
+    (c : ScalarProductionChannel P) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) : ℝ :=
+  let K' : PairMultiplet c.val.left.val.J := c.property.symm ▸ c.val.right.val.multiplet
+  (longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.val.left.val.color
+    (out.insertion H Finset.univ).val c.val.left.val.multiplet.kernel K'.kernel).re
 
 /-- For a diagonal channel the real matrix element of the hadron projection is nonnegative. -/
-theorem ProductionChannel.matrixElementRe_nonneg [StarOrderedRing A]
-    (c : ProductionChannel bilinears)
-    (hc : c.left = c.right) (p : Process) (H : Hadron × Finset Polarization) (L : ℝ) (x : ℝ × ℝ) :
+theorem ScalarProductionChannel.matrixElementRe_nonneg
+    (c : ScalarProductionChannel P)
+    (hc : c.val.left = c.val.right) (p : Process) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) :
     0 ≤ c.matrixElementRe vev DL DR χdag ψ out p H L x := by
-  unfold ProductionChannel.matrixElementRe
-  rw [← hc]
+  obtain ⟨⟨b, b', _, _, _, _⟩, _⟩ := c
+  change b = b' at hc
+  subst b'
   exact (Complex.nonneg_iff.mp (longDistanceMatrixElement_self_nonneg (vev p L x)
-    DL DR χdag ψ (out.insertion H.1 H.2).property.nonneg c.color c.left.kernel)).1
+    DL DR χdag ψ (out.insertion H Finset.univ).property.2
+    b.val.color b.val.multiplet.kernel)).1
 
-/-- The graded NRQCD production hypothesis for local operators, with real short-distance
-coefficients. The octet terms use the local matrix elements of `longDistanceMatrixElement`.
-The sum uses every basis operator through total degree `d`, independent of the velocity
-and coupling error orders `n` and `k`. The selection `H` specifies the hadron
-and its polarizations. -/
+variable (basis : ProductionBasis P) (σ : Process → Hadron → ℝ × ℝ → ℝ)
+  (C : Process → ℝ → ℝ × ℝ → basis.channels → ℝ)
+
+/-- The spin-summed graded NRQCD production hypothesis for local operators, with real
+short-distance coefficients. The sum uses every scalar basis operator through total degree
+`d`, independent of the velocity and coupling error orders `n` and `k`. -/
 @[expose] def LocalNRQCDProductionFactorisation
-    (p : Process) (H : Hadron × Finset Polarization) (L : ℝ) (d n k : ℕ) : Prop :=
+    (p : Process) (H : Hadron) (L : ℝ) (d n k : ℕ) : Prop :=
   ProductionFactorisation σ C
     (fun p H L x c ↦ c.val.matrixElementRe vev DL DR χdag ψ out p H L x)
     (basis.truncation d) p H L n k
@@ -311,11 +372,10 @@ and its polarizations. -/
 /-- At fixed error orders, lowering the total-degree cutoff preserves NRQCD factorisation exactly
 when the omitted production matrix elements, weighted by their coefficients, obey the same bound. -/
 theorem LocalNRQCDProductionFactorisation.iff_isBigO_sum_sdiff
-    [DecidableEq basis.channels] {p : Process} {H : Hadron × Finset Polarization}
-    {L : ℝ} {d₁ d₂ n k : ℕ}
-    (h : LocalNRQCDProductionFactorisation basis σ C vev DL DR χdag ψ out p H L d₂ n k)
+    [DecidableEq basis.channels] {p : Process} {H : Hadron} {L : ℝ} {d₁ d₂ n k : ℕ}
+    (h : LocalNRQCDProductionFactorisation vev DL DR χdag ψ out basis σ C p H L d₂ n k)
     (hd : d₁ ≤ d₂) :
-    LocalNRQCDProductionFactorisation basis σ C vev DL DR χdag ψ out p H L d₁ n k ↔
+    LocalNRQCDProductionFactorisation vev DL DR χdag ψ out basis σ C p H L d₁ n k ↔
       (fun x ↦ ∑ c ∈ basis.truncation d₂ \ basis.truncation d₁,
         C p L x c * c.val.matrixElementRe vev DL DR χdag ψ out p H L x)
         =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) :=
