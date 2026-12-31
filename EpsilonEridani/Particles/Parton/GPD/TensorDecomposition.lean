@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Dirac
 import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
-import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
 # Tensor structures of the quark GPD
@@ -115,11 +114,10 @@ theorem tensorGpdSandwich_apply (c : Fin 4 → ℂ) (a : {a : Vector 3 // ⟪n̂
 private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (c : Fin 4 → ℂ)
     (hc : tensorGpdSandwich K c = 0) : c 0 = 0 ∧ c 3 = (K.skewness : ℂ) * c 1 := by
-  obtain ⟨e, he, hp, horth⟩ :=
-    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by decide)
-      (by rw [K.minkowskiProduct_p_self]; positivity) ![n̂, K.pPrime]
-  have hn : ⟪n̂, e⟫ₘ = 0 := horth 0
-  have hp' : ⟪K.pPrime, e⟫ₘ = 0 := horth 1
+  obtain ⟨e, he, hep, hep', hen⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal hm
+  have hn : ⟪n̂, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hen
+  have hp : ⟪K.p, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hep
+  have hp' : ⟪K.pPrime, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hep'
   have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simp [K.avgMomentum_def, hp, hp']
   have hΔ : ⟪K.delta, e⟫ₘ = 0 := by simp [K.delta_def, hp, hp']
   have hmC := Complex.ofReal_ne_zero.mpr hm
@@ -132,8 +130,7 @@ private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     rw [tensorGpdVertex_apply, hσ, K.minkowskiProduct_delta_normalizedLightConeDirection_eq, hP, hΔ]
     simp [add_mul, smul_smul]
     module
-  have hcomm := diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
-    ((minkowskiProduct_symm e K.p).trans hp)
+  have hcomm := diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero hep
   have hmove : slash e * S₂ = -diracMassShellNumerator K.p (-M) * slash e := by
     simp only [diracMassShellNumerator_def, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
       hcomm, mul_one, one_mul, Complex.ofReal_neg, neg_add, neg_mul, _root_.neg_smul]

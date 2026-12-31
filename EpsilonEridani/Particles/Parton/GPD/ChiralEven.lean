@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.AxialDecomposition
 public import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
 public import EpsilonEridani.Relativity.Fermions.Dirac.SolutionSpace
-import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
 # Reflection-parity criteria for the chiral-even GPD ranges
@@ -100,23 +99,12 @@ theorem diracReflection_mul_axialGpdSandwich {e : Vector 3}
   rw [axialGpdSandwich_eq_unscaledAxialGpdSandwich]
   exact diracReflection_mul_unscaledAxialGpdSandwich K hp hp' hn _
 
-/-- At nonzero mass there is a unit spacelike vector orthogonal to the two hadron momenta and the
-light-cone direction. The reflection normal to it fixes the kinematics. -/
-theorem exists_minkowskiProduct_self_eq_neg_one_orthogonal (hm : M ≠ 0) :
-    ∃ e : Vector 3, ⟪e, e⟫ₘ = -1 ∧ ⟪e, K.p⟫ₘ = 0 ∧ ⟪e, K.pPrime⟫ₘ = 0 ∧
-      ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := by
-  obtain ⟨e, he, hpe, horth⟩ :=
-    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by decide)
-      (by rw [K.minkowskiProduct_p_self]; positivity) ![K.normalizedLightConeDirection, K.pPrime]
-  exact ⟨e, he, (minkowskiProduct_symm _ _).trans hpe, (minkowskiProduct_symm _ _).trans (horth 1),
-    (minkowskiProduct_symm _ _).trans (horth 0)⟩
-
 /-- At nonzero mass and strict transfer the two vector and the two unscaled axial structures are
 independent on the mass shell. -/
 theorem vectorGpdSandwich_coprod_unscaledAxialGpdSandwich_injective (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) :
     Function.Injective ((vectorGpdSandwich K).coprod (unscaledAxialGpdSandwich K)) := by
-  obtain ⟨e, he, hp, hp', hn⟩ := exists_minkowskiProduct_self_eq_neg_one_orthogonal K hm
+  obtain ⟨e, he, hp, hp', hn⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal hm
   apply (injective_iff_map_eq_zero _).2
   rintro ⟨c, d⟩ h
   rw [LinearMap.coprod_apply] at h

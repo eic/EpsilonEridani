@@ -409,6 +409,18 @@ lemma minkowskiProduct_deltaOrthN_self_eq :
   simp only [map_smul, smul_eq_mul, K.minkowskiProduct_delta_avgMomentum_eq_zero, tMom_def]
   ring
 
+/-- At nonzero mass there is a unit spacelike vector orthogonal to the two hadron momenta and the
+light-cone direction. The reflection normal to it fixes the kinematics. -/
+theorem exists_minkowskiProduct_self_eq_neg_one_orthogonal {M : ℝ} (K : OffForwardKinematics 3 M)
+    (hm : M ≠ 0) :
+    ∃ e : Vector 3, ⟪e, e⟫ₘ = -1 ∧ ⟪e, K.p⟫ₘ = 0 ∧ ⟪e, K.pPrime⟫ₘ = 0 ∧
+      ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := by
+  obtain ⟨e, he, hpe, horth⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by decide)
+      (by rw [K.minkowskiProduct_p_self]; positivity) ![K.normalizedLightConeDirection, K.pPrime]
+  exact ⟨e, he, (minkowskiProduct_symm _ _).trans hpe, (minkowskiProduct_symm _ _).trans (horth 1),
+    (minkowskiProduct_symm _ _).trans (horth 0)⟩
+
 /-- At strict transfer in four-dimensional space-time, the normalized light-cone direction,
 the orthogonalized transfer, and a non-null vector orthogonal to both span the orthogonal
 complement of the light-cone direction. -/
