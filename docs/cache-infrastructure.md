@@ -500,8 +500,8 @@ from a description in words, for the declarations that have a docstring.
   Mathlib index had been built when this was written.
 - **The first build takes more than one run on a slow runner.** At the rates measured for
   the Physlib index, embedding takes about 2.3 hours on a fast runner and about 15 on a
-  slow one. The embedding step stops itself after three hours, the run fails, and its
-  embeddings are saved in the Actions cache (about as large as the index, under a key of
+  slow one. The embedding step stops itself once the job has run three hours, the run fails,
+  and its embeddings are saved in the Actions cache (about as large as the index, under a key of
   its own per run, counted against the repository's 10 GB). Starting the workflow again
   continues from them; nothing does that by itself. A Mathlib bump embeds only docstrings
   that are new or changed, from the newest published Mathlib index.
@@ -546,8 +546,9 @@ bash scripts/physlib-search-setup.sh . > physlib-search-mcp.json   # exit 3: no 
   commit and the one used before it. Each server loads the embedding model and its index
   into memory; how much a server over the Mathlib index uses has not been measured.
 - Size and time: the install is 6 GB with the default build of torch (the CPU build, which
-  the script tries first, is smaller), the model 1.2 GB, an unpacked index about 250 MB. The first query loads the model (7 to 47 s measured); later
-  ones took 0.2 to 0.8 s.
+  the script tries first, is smaller), the model 1.2 GB, an unpacked index about 250 MB
+  (the Mathlib index is an estimated 1.3 GB; see "The Mathlib search index"). The first query
+  loads the model (7 to 47 s measured); later ones took 0.2 to 0.8 s.
 - The archive is checked for its hash and its form (plain files below one directory), not
   for its contents: see "Trust" above.
 

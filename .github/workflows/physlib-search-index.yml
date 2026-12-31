@@ -171,6 +171,9 @@ jobs:
       - name: Check out LeanExplore at the pinned commit
         run: |
           set -euo pipefail
+          # When this job began. The Embed step measures its budget from here, so that its
+          # deadline counts the steps before it and still leaves the job time to save.
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
           [[ "$NAME" =~ ^([0-9a-f]{40}|main)$ ]]
           git init -q .
           git fetch -q --depth 1 "$LEAN_EXPLORE_REPOSITORY" "$LEAN_EXPLORE_REV"
@@ -320,14 +323,17 @@ jobs:
 
       # In batches, each committed to the database, with the time each took: a run that is stopped
       # keeps what it embedded (saved below), and the log shows the rate. The step stops itself
-      # after EMBED_MINUTES, well inside the job's limit: a job that GitHub stops at its limit
-      # may not get to save anything. The next run continues from what was saved.
+      # before a batch that, at the rate of the last, would run the job past EMBED_MINUTES of
+      # its start (JOB_START, written by the job's first step); counting from the job, not from
+      # this step, leaves the rest of the job's 240 minutes for the save below, which a job
+      # that GitHub stops at its limit may never reach. The next run continues from what was
+      # saved.
       - name: Embed
         env:
           EMBED_MINUTES: 180
         run: |
           nproc; free -g | sed -n 2p
-          deadline=$(( $(date +%s) + EMBED_MINUTES * 60 ))
+          deadline=$(( JOB_START + EMBED_MINUTES * 60 ))
           left() {
             python - <<'PY'
           import glob, sqlite3
@@ -337,16 +343,18 @@ jobs:
               " and informalization_embedding is null").fetchone()[0])
           PY
           }
+          batch=0  # the seconds the last batch took; the next is expected to take as many
           while n="$(left)"; [ "$n" -gt 0 ]; do
-            start=$(date +%s)
-            if [ "$start" -gt "$deadline" ]; then
-              echo "::error::$n docstrings are left after $EMBED_MINUTES minutes; they are saved, and the next run of this workflow continues from them"
+            if [ $(( $(date +%s) + batch )) -gt "$deadline" ]; then
+              echo "::error::$n docstrings are left: the next batch would run the job past $EMBED_MINUTES minutes; they are saved, and the next run of this workflow continues from them"
               exit 1
             fi
+            start=$(date +%s)
             python -m lean_explore.extract --registry registry.json \
               --no-parse-docs --no-informalize --embeddings --embedding-limit 2000 --no-index \
               2>&1 | grep -E "Applied|Generated|Error|error" || true
-            echo "left before this batch: $n; batch took $(( $(date +%s) - start )) s"
+            batch=$(( $(date +%s) - start ))
+            echo "left before this batch: $n; batch took $batch s"
             [ "$(left)" -lt "$n" ] || { echo "no progress"; exit 1; }
           done
 

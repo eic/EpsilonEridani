@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Set up LeanExplore over the published Physlib search index for a checkout, and print an MCP
-# config for it.
+# Set up LeanExplore over a published search index for a checkout, and print an MCP config
+# for it: the Physlib index by default, the project's with --project, Mathlib's with --mathlib.
 #
 #   physlib-search-setup.sh [--project|--mathlib] <project-dir>
 #
@@ -9,8 +9,9 @@
 #      (LEAN_EXPLORE_REPOSITORY, LEAN_EXPLORE_REV), the one that built the index, into a
 #      Python environment of its own under $LEAN_EXPLORE_HOME;
 #   2. fetch the index of the Physlib commit <project-dir>/lake-manifest.json pins (with
-#      --project, the newest index of main instead), check it against its published sha256
-#      and unpack it under $PHYSLIB_SEARCH_INDEX_DIR;
+#      --mathlib, of the Mathlib commit it pins; with --project, the newest index of main
+#      instead), check it against its published sha256 and unpack it under
+#      $PHYSLIB_SEARCH_INDEX_DIR;
 #   3. download the embedding model, at the revision that LeanExplore commit pins, to
 #      $LEAN_EXPLORE_HOME/huggingface (queries are embedded locally, on the CPU);
 #   4. print, on stdout, an MCP config ({"mcpServers": {"lean-explore": ...}}) that starts
@@ -20,7 +21,7 @@
 # cross-encoder (LEAN_EXPLORE_RANKING=fusion), which would need a second model and is slow
 # on a CPU. Without an option the index covers Physlib only.
 #
-# With --project, step 2 fetches the other index the workflow publishes instead: Physlib,
+# With --project, step 2 fetches the project index instead: Physlib,
 # the project's own declarations, and the part of TauCeti that the project builds on (the
 # workflow's TAUCETI_MODULES says which), at the newest indexed commit of main. It is not the index
 # of this checkout: it is whatever main held when it was built, with the Physlib and TauCeti
@@ -126,35 +127,37 @@ download() {  # <object>: its archive to $TMP/index.tar.gz
   curl -sSf --connect-timeout 15 --retry 3 --speed-limit 1024 --speed-time 60 --max-time 3600 \
     -o "$TMP/index.tar.gz" "$BASE/$1.tar.gz" || die "could not download $BASE/$1.tar.gz"
 }
-if [ "$SCOPE" = physlib ]; then
-  DATA="$INDEX_DIR/$REF"
-  if [ ! -f "$DATA/lean_explore.db" ]; then
-    describe "$REF"
-    say "fetching the index of Physlib ${REF:0:12}"
-    download "$REF"
-    python3 "$HERE/physlib_search_index.py" unpack "$TMP/description.json" "$REF" \
-      "$TMP/index.tar.gz" "$TMP/index"
-    rm -rf "$DATA"
-    mv "$TMP/index" "$DATA"
-  fi
-elif [ "$SCOPE" = mathlib ]; then
-  DATA="$INDEX_DIR/mathlib-$REF"
-  if [ ! -f "$DATA/lean_explore.db" ]; then
-    describe "$REF"
-    say "fetching the index of Mathlib ${REF:0:12}"
-    download "$REF"
-    python3 "$HERE/physlib_search_index.py" unpack --mathlib "$TMP/description.json" "$REF" \
-      "$TMP/index.tar.gz" "$TMP/index"
-    rm -rf "$DATA"
-    mv "$TMP/index" "$DATA"
-  fi
-  touch "$DATA"
-  # Keep this index and the one used before it, which a running server may still read.
-  kept=0
+# The index of the commit the manifest pins, under a directory of its own that is moved into
+# place only when complete. <library> names the index in the message; a third argument is
+# the flag that tells unpack whose index it is (none for Physlib, the default).
+fetch_pinned() {  # <data-dir> <library> [unpack flag]
+  local data="$1" library="$2"
+  shift 2
+  [ ! -f "$data/lean_explore.db" ] || return 0
+  describe "$REF"
+  say "fetching the index of $library ${REF:0:12}"
+  download "$REF"
+  python3 "$HERE/physlib_search_index.py" unpack "$@" "$TMP/description.json" "$REF" \
+    "$TMP/index.tar.gz" "$TMP/index"
+  rm -rf "$data"
+  mv "$TMP/index" "$data"
+}
+# Keep this index and the one used before it, which a running server may still read.
+prune() {  # <prefix>: remove all but the two newest $INDEX_DIR/<prefix>-<commit> indices
+  local kept=0 old
   while IFS= read -r old; do
     kept=$((kept + 1))
     [ "$kept" -le 2 ] || rm -rf "$old"
-  done < <(ls -dt "$INDEX_DIR"/mathlib-???????????????????????????????????????? 2> /dev/null)
+  done < <(ls -dt "$INDEX_DIR/$1"-???????????????????????????????????????? 2> /dev/null)
+}
+if [ "$SCOPE" = physlib ]; then
+  DATA="$INDEX_DIR/$REF"
+  fetch_pinned "$DATA" Physlib
+elif [ "$SCOPE" = mathlib ]; then
+  DATA="$INDEX_DIR/mathlib-$REF"
+  fetch_pinned "$DATA" Mathlib --mathlib
+  touch "$DATA"
+  prune mathlib
 else
   # The newest index replaces the one before it under one name. Between the upload of an
   # archive and of its description the two do not match, so a mismatch is read once more.
@@ -180,12 +183,7 @@ else
     "{\"physlib_ref\": \"$REF\"}" \
     || say "note: this index holds another Physlib commit than the $REF this checkout pins"
   touch "$DATA"
-  # Keep this index and the one used before it, which a running server may still read.
-  kept=0
-  while IFS= read -r old; do
-    kept=$((kept + 1))
-    [ "$kept" -le 2 ] || rm -rf "$old"
-  done < <(ls -dt "$INDEX_DIR"/project-???????????????????????????????????????? 2> /dev/null)
+  prune project
 fi
 [ ! -f "$DATA/name_clashes.json" ] \
   || say "names that two packages declare, and the module the index lists for each: $DATA/name_clashes.json"

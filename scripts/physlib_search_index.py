@@ -44,7 +44,7 @@ SHA256 = re.compile(r"\A[0-9a-f]{64}\Z")
 MEMBER = re.compile(r"\A\.(/[A-Za-z0-9._-]+)*\Z")
 DATABASE = "lean_explore.db"
 # Far above an index (about 250 MB unpacked for Physlib, twice that with the project, and an
-# estimated 2 GB for Mathlib); a bound, so that an archive cannot fill the disk.
+# estimated 1.3 GB for Mathlib); a bound, so that an archive cannot fill the disk.
 MAX_UNPACKED = 8 * 1024**3
 
 
