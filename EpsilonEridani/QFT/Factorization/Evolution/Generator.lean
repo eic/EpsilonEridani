@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
+public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.FlavorBlind
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -92,9 +93,10 @@ in `CoefficientFunctional`.
   `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
   kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
   subtractive where the defining integrals converge.
-  `mellinDisConvergent_flavorBlindMatrix_regular`: the Mellin transforms of their regular parts
-  converge where those of the four kernels do.
-  `flavorBlindMatrix_plusCoeff`: their plus coefficients.
+  `mellinDisConvergent_flavorBlindMatrix_regular` and `flavorBlindMatrix_plusCoeff`
+  (`Kernel/FlavorBlind.lean`): the Mellin transforms of the regular parts of the entries converge
+  where those of the four kernels do, and their plus coefficients are the flavour-blind matrix of
+  the four plus coefficients.
 * `dglapGenerator_flavorBlindMatrix_quark`, `dglapGenerator_flavorBlindMatrix_antiquark`,
   `dglapGenerator_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind matrix.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
@@ -245,8 +247,9 @@ theorem mellinDisConvergent_dglapGenerator_map_pairing {P : Matrix ι ι KernelF
       (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
       (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.MellinDisConvergent (dglapGenerator (P.map KernelForm.pairing) f s) N :=
-  mellinDisConvergent_dglapGenerator s fun t =>
-    (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t)
+  mellinDisConvergent_dglapGenerator s fun t => by
+    simpa only [Matrix.map_apply] using
+      (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t)
 
 /-- **The convolution theorem for a matrix of kernels in normal form.** Under the hypotheses of
 `mellinDisConvergent_dglapGenerator_map_pairing`, `M[(P ⊗ f)_s](N) = (γ(N) *ᵥ M[f](N))_s`, where
@@ -261,8 +264,12 @@ theorem mellinDis_dglapGenerator_map_pairing {P : Matrix ι ι KernelForm}
     Convolution.mellinDis (dglapGenerator (P.map KernelForm.pairing) f s) N =
       (P.map (·.complexMoment N) *ᵥ fun t => Convolution.mellinDis (f t) N) s :=
   mellinDis_dglapGenerator s
-    (fun t => (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t))
-    fun t => (P s t).mellinDis_convolve_pairing (hreg t) (hf t) (hint t)
+    (fun t => by
+      simpa only [Matrix.map_apply] using
+        (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t))
+    fun t => by
+      simpa only [Matrix.map_apply] using
+        (P s t).mellinDis_convolve_pairing (hreg t) (hf t) (hint t)
 
 end General
 
@@ -350,26 +357,6 @@ theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t 
     (fun _ _ _ => (sub_zero 0).symm)
     Pqq.pairing_apply_sub Pqg.pairing_apply_sub Pgq.pairing_apply_sub Pgg.pairing_apply_sub s t
     hφ hψ hplus
-
-/-- Every entry of the flavour-blind matrix of four kernels in normal form has a regular part with a
-convergent Mellin transform where those of the four kernels converge. -/
-theorem mellinDisConvergent_flavorBlindMatrix_regular {Pqq Pqg Pgq Pgg : KernelForm} {N : ℂ}
-    (hqq : Convolution.MellinDisConvergent Pqq.regular N)
-    (hqg : Convolution.MellinDisConvergent Pqg.regular N)
-    (hgq : Convolution.MellinDisConvergent Pgq.regular N)
-    (hgg : Convolution.MellinDisConvergent Pgg.regular N) (s t : Species Flavor) :
-    Convolution.MellinDisConvergent (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).regular N :=
-  flavorBlindMatrix_induction
-    (p := fun P : KernelForm => Convolution.MellinDisConvergent P.regular N)
-    (Convolution.mellinDisConvergent_zero N) hqq hqg hgq hgg s t
-
-/-- The plus coefficients of the flavour-blind matrix of four kernels in normal form are the
-flavour-blind matrix of the four plus coefficients. -/
-theorem flavorBlindMatrix_plusCoeff (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
-    (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).plusCoeff =
-      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t := by
-  rw [← map_flavorBlindMatrix (f := KernelForm.plusCoeff) _ _ _ _ KernelForm.zero_plusCoeff,
-    map_apply]
 
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/

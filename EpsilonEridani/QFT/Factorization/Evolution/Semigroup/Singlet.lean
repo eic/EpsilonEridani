@@ -6,16 +6,18 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.KernelMatrix
+import TauCeti.Analysis.MellinInversion
 
 /-!
 # The leading-order singlet evolution semigroup
 
 On pairs of weighted integrable densities in the order `(Σ, g)`, the matrix `loSingletKernelMatrix`
 of the kernels `P_qq`, `P_qg^S`, `P_gq` and `P_gg` generates a strongly continuous evolution
-semigroup in the integrated coupling. It is the instance of `kernelMatrixSemigroup`
-(`Semigroup/KernelMatrix.lean`) at that matrix: plus distributions occur on the diagonal only, with
-the coefficients `2 C_F` and `2 C_A`, and the Mellin moments of the regular parts converge for
-`1 < σ`, which is the weight restriction in the construction.
+semigroup in the integrated coupling, for colour factors with `0 ≤ C_F` and `0 ≤ C_A`. It is the
+instance of `kernelMatrixSemigroup` (`Semigroup/KernelMatrix.lean`) at that matrix: plus
+distributions occur on the diagonal only, with the non-negative coefficients `2 C_F` and `2 C_A`,
+and the Mellin moments of the regular parts converge for `1 < σ`, which is the weight restriction
+in the construction.
 
 The generator graph is characterised by multiplication by `gammaS` on the line `Re N = σ`,
 with the same moment identity throughout `σ ≤ Re N`. This is the singlet block of the
@@ -41,8 +43,9 @@ conservation of the total momentum.
 * `mellinDisL_singletSemigroup`: `M[S τ f](N) = exp (τ γ^S(N)) M[f](N)` for `σ ≤ Re N`.
 * `eq_singletSemigroup_apply_iff`: `S τ f` is the only density vector with these transforms on the
   line `Re N = σ`.
-* `mellinInv_exp_smul_gammaS_mulVec_ae_eq`: the inverse Mellin transform of the moment-space
-  solution is the semigroup orbit.
+* `mellinInv_exp_smul_gammaS_mulVec_ae_eq`: every component of the moment-space solution that is
+  integrable along the line `Re N = σ` recovers the corresponding component of the semigroup orbit
+  by inverse Mellin transform, almost everywhere on `(0, 1]`.
 * `dotProduct_mellinDisL_singletSemigroup_of_vecMul_eq_smul`,
   `sum_mellinDisL_two_singletSemigroup`: the evolution of a left eigenvector of `γ^S(N)`, and
   conservation of momentum.
@@ -75,14 +78,16 @@ variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 variable (hcF : 0 ≤ c.cF) (hcA : 0 ≤ c.cA) (hσ : 1 < σ)
 
 include hcF hcA hσ in
-/-- The leading-order singlet kernels generate an evolution semigroup on the densities integrable
-against `x ^ (σ - 1)`, for `1 < σ`. -/
+/-- The leading-order singlet kernel matrix is an evolution kernel matrix on the densities
+integrable against `x ^ (σ - 1)`: for colour factors with `0 ≤ C_F` and `0 ≤ C_A` its plus
+coefficients `2 C_F` and `2 C_A` on the diagonal are non-negative, there is no plus distribution
+off the diagonal, and the Mellin transforms of the regular parts converge for `1 < σ`. -/
 theorem isEvolutionKernelMatrix_loSingletKernelMatrix :
     IsEvolutionKernelMatrix (loSingletKernelMatrix c) σ where
   one_le := hσ.le
-  plusCoeff_nonneg i := by
+  diag_plusCoeff_nonneg i := by
     fin_cases i <;> simp [loSingletKernelMatrix_def, hcF, hcA]
-  plusCoeff_eq_zero i j hij := by
+  plusCoeff_eq_zero_of_ne i j hij := by
     fin_cases i <;> fin_cases j <;> simp_all [loSingletKernelMatrix_def]
   mellinDisConvergent_regular := mellinDisConvergent_loSingletKernelMatrix_regular c (by simpa)
 
@@ -150,12 +155,39 @@ theorem mellinInv_exp_smul_gammaS_mulVec_ae_eq (τ : ℝ≥0) (f : Fin 2 → Den
       (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i) σ) :
     mellinInv σ (fun N =>
         (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i)
-      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) :=
-  ((singletSemigroup c hcF hcA hσ τ f i).mellinDisConvergent (N := σ)
-    (by simp)).mellinInv_ae_eq_of_eqOn_verticalLine
-      (fun N hN => by
-        simpa only [mellinDisL_apply] using
-          (mellinDisL_singletSemigroup c hcF hcA hσ (Eq.ge hN) τ f i).symm) hF
+      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) := by
+  -- On the line `Re N = σ` the matrix of kernel moments is `γ^S(N)`, so the singlet integrand
+  -- agrees there with the kernel-matrix integrand of the general inverse Mellin theorem.
+  have hline : ∀ N : ℂ, N.re = σ →
+      (NormedSpace.exp ((τ : ℂ) • (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
+        fun j => mellinDis (f j) N) i =
+      (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i := by
+    intro N hN
+    rw [map_complexMoment_loSingletKernelMatrix c (by rw [hN]; exact hσ)]
+  have hae : ∀ y : ℝ,
+      (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) •
+        (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
+        fun j => mellinDis (f j) N) i) (σ + y * Complex.I) =
+      (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ
+        fun j => mellinDis (f j) N) i) (σ + y * Complex.I) :=
+    fun y => hline _ (by simp)
+  have hF' : Complex.VerticalIntegrable (fun N : ℂ =>
+      (NormedSpace.exp ((τ : ℂ) • (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
+        fun j => mellinDis (f j) N) i) σ := by
+    have hint : Integrable (fun y : ℝ =>
+        (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ
+          fun j => mellinDis (f j) N) i) (σ + y * Complex.I)) volume := hF
+    exact (integrable_congr (Filter.Eventually.of_forall hae)).mpr hint
+  have h := mellinInv_exp_smul_complexMoment_mulVec_ae_eq
+    (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ) τ f i hF'
+  rw [singletSemigroup_def,
+    show mellinInv σ (fun N : ℂ => (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ
+      fun j => mellinDis (f j) N) i) = mellinInv σ (fun N : ℂ =>
+      (NormedSpace.exp ((τ : ℂ) • (loSingletKernelMatrix c).map (·.complexMoment N)) *ᵥ
+      fun j => mellinDis (f j) N) i) from
+      funext fun x =>
+        TauCeti.mellinInv_congr_ae (Filter.Eventually.of_forall fun y => (hae y).symm)]
+  exact h
 
 /-! ### Conserved combinations of moments -/
 

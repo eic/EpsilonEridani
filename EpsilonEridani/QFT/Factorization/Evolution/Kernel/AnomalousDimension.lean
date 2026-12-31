@@ -79,7 +79,7 @@ entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalu
   `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
 * `map_complexMoment_loSingletKernelMatrix`: the matrix of the complex moments of the singlet
-  kernels is `γ^S(N)` on `1 < Re N`.
+  kernels is `γ^S(N)` on `1 < Re N`; `complexMoment_loSingletKernelMatrix` is its entrywise form.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
 * `norm_gammaQQ_sub_le`, `lipschitzOnWith_gammaQQ`: on the closed half-plane `a ≤ Re N`, `a > 0`,
   `γ_qq` is Lipschitz with constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
@@ -613,20 +613,25 @@ theorem det_gammaS (N : ℂ) :
     (gammaS c N).det = gammaQQ c N * gammaGG c N - gammaQGSinglet c N * gammaGQ c N := by
   simp [det_fin_two]
 
-/-- The entrywise complex Mellin moment of the singlet splitting matrix is the singlet
-anomalous dimension on `1 < Re N`. -/
-theorem complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) (i j : Fin 2) :
-    (loSingletKernelMatrix c i j).complexMoment N = gammaS c N i j := by
+/-- At an index with `1 < Re N` the matrix of the moments of the leading-order singlet kernels is
+`γ^S(N)`. -/
+@[simp]
+theorem map_complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) :
+    (loSingletKernelMatrix c).map (·.complexMoment N) = gammaS c N := by
+  ext i j
+  simp only [Matrix.map_apply]
   have hN0 := zero_lt_one.trans hN
   fin_cases i <;> fin_cases j <;>
     simp [gammaQQ_eq_complexMoment c hN0, gammaQGSinglet_eq_complexMoment c hN0,
       gammaGQ_eq_complexMoment c hN, gammaGG_eq_complexMoment c hN]
 
-/-- At an index with `1 < Re N` the matrix of the moments of the leading-order singlet kernels is
-`γ^S(N)`. -/
-theorem map_complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) :
-    (loSingletKernelMatrix c).map (·.complexMoment N) = gammaS c N :=
-  Matrix.ext (complexMoment_loSingletKernelMatrix c hN)
+/-- The entrywise complex Mellin moment of the singlet splitting matrix is the singlet
+anomalous dimension on `1 < Re N`. -/
+@[simp]
+theorem complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) (i j : Fin 2) :
+    (loSingletKernelMatrix c i j).complexMoment N = gammaS c N i j := by
+  simpa only [Matrix.map_apply] using
+    congr_fun₂ (map_complexMoment_loSingletKernelMatrix c hN) i j
 
 open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the

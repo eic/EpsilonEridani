@@ -58,8 +58,6 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
 - `Matrix.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
   by `exp A` is the exponential of the operator of multiplication by `A`.
-- `Matrix.exp_mulVec_eq_smul_of_mulVec_eq_smul`: `exp M` multiplies an eigenvector of `M` by the
-  exponential of the eigenvalue.
 - `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
   from omitted columns commutes with the action of the matrix exponential.
 - `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
@@ -98,18 +96,6 @@ theorem exp_mulVecLin_toContinuousLinearMap [Fintype m] [DecidableEq m] [RCLike 
     Matrix.toMatrix'_mulVecLin] at h
   apply ContinuousLinearMap.coe_injective
   rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
-
-/-- The exponential of a matrix acts on an eigenvector by the exponential of the eigenvalue: if
-`M *ᵥ v = μ • v`, then `exp M *ᵥ v = exp μ • v`. The vector may be zero. -/
-theorem exp_mulVec_eq_smul_of_mulVec_eq_smul [Fintype m] [DecidableEq m] [RCLike 𝕂]
-    {M : Matrix m m 𝕂} {v : m → 𝕂} {μ : 𝕂} (h : M *ᵥ v = μ • v) :
-    NormedSpace.exp M *ᵥ v = NormedSpace.exp μ • v := by
-  -- TauCeti's `Matrix.exp_mulVec_of_mulVec_eq_smul` is this statement, in the matrix-exponential
-  -- module whose import would clash with Physlib's `Matrix.det_exp`; use its operator form.
-  have hexp := M.mulVecLin.toContinuousLinearMap.exp_apply_of_apply_eq_smul (x := v) (μ := μ)
-    (by simpa using h)
-  rw [exp_mulVecLin_toContinuousLinearMap] at hexp
-  simpa using hexp
 
 /-- If the selected rows of a matrix vanish outside the columns selected by an injection,
 the restricted action of its exponential agrees with the action of the principal block
