@@ -72,13 +72,14 @@ theorem comul_comp_diagonalAlgHom [CoalgebraStruct R C]
   simpa [IsInternal.diagonalAlgHom_apply_of_mem _ w hx] using h.symm
 
 /-- **The Leibniz rule for the convolution product**: on linear maps from a graded coalgebra to an
-algebra, composition with the grading operator `Y` satisfies
+algebra, not necessarily unital or associative, composition with the grading operator `Y` satisfies
 `(f * g) ∘ Y = (f ∘ Y) * g + f * (g ∘ Y)`. -/
 theorem convMul_comp_diagonalAlgHom [CoalgebraStruct R C]
     (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := C)) 𝒞
       ((InternalGrading.ofDecomposition 𝒞).tensorProduct
         (InternalGrading.ofDecomposition 𝒞)).piece 0)
-    {S : Type*} [Semiring S] [Algebra R S] (f g : WithConv (C →ₗ[R] S)) :
+    {S : Type*} [NonUnitalNonAssocSemiring S] [Module R S]
+    [SMulCommClass R S S] [IsScalarTower R S S] (f g : WithConv (C →ₗ[R] S)) :
     toConv ((f * g).ofConv ∘ₗ (Decomposition.isInternal 𝒞).diagonalAlgHom w) =
       toConv (f.ofConv ∘ₗ (Decomposition.isInternal 𝒞).diagonalAlgHom w) * g +
         f * toConv (g.ofConv ∘ₗ (Decomposition.isInternal 𝒞).diagonalAlgHom w) := by
