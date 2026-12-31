@@ -15,7 +15,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "796c4375e6a6174280b0359817236a51ef8778f3",
+   "rev": "dc658bd5f9a017a33fc05ba230a681b869e42510",
    "name": "PhyslibFrontier",
    "manifestFile": "lake-manifest.json",
    "inputRev": "main",
