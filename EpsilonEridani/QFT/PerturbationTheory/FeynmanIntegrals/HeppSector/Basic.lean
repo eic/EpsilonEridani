@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Order.SuccPred.Fin
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Hepp sector coordinates
@@ -78,12 +79,12 @@ theorem heppSectorParameters_of_notMem (σ : Fin n ≃ E(G)) (t : Fin n → A) {
   exact rescalingFactor_of_forall_notMem t fun j h => he (prefixSet_subset σ j h)
 
 /-- In a product of edge parameters, the exponent of each sector variable counts the selected
-edges of the corresponding prefix. -/
+edges of the corresponding prefix, by TauCeti's `Finset.prod_prod_filter_eq_prod_pow_card`. -/
 theorem prod_heppSectorParameters (σ : Fin n ≃ E(G)) (t : Fin n → A) (S : Finset β) :
     ∏ e ∈ S, heppSectorParameters σ t e =
       ∏ j, t j ^ ((S : Set β) ∩ prefixSet σ j).ncard := by
   classical
-  simpa only [heppSectorParameters_def, card_filter_mem_eq_ncard_inter] using
-    prod_rescalingFactor (prefixSet σ) t S
+  simpa only [heppSectorParameters_def, rescalingFactor_def, card_filter_mem_eq_ncard_inter] using
+    Finset.prod_prod_filter_eq_prod_pow_card S univ t (fun j e => e ∈ prefixSet σ j)
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

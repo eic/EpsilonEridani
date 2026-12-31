@@ -6,8 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Data.Finset.Card
-import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Simultaneous rescaling along a finite family of sets
@@ -41,13 +39,5 @@ theorem rescalingFactor_of_forall_notMem {F : ι → Set β} (t : ι → A) {e :
     (h : ∀ j, e ∉ F j) : rescalingFactor F t e = 1 := by
   classical
   simp [rescalingFactor_def, h]
-
-open scoped Classical in
-/-- In a product of rescaling factors, each variable occurs once for every selected element in
-its set, by TauCeti's `Finset.prod_prod_filter_eq_prod_pow_card`. -/
-theorem prod_rescalingFactor (F : ι → Set β) (t : ι → A) (s : Finset β) :
-    ∏ e ∈ s, rescalingFactor F t e = ∏ j, t j ^ (s.filter (· ∈ F j)).card := by
-  simpa only [rescalingFactor_def] using
-    Finset.prod_prod_filter_eq_prod_pow_card s univ t (fun j e => e ∈ F j)
 
 end EpsilonEridani
