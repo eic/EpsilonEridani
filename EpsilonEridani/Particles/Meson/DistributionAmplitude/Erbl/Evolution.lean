@@ -350,9 +350,11 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a
       Real.exp (-erblAnomalousDimension c n * integratedCouplingLogScale a τ₀ τ) *
         φ.gegenbauerCoeff n (Real.exp τ₀) := by
   rw [integratedCouplingLogScale_def, ← intervalIntegral.integral_const_mul]
+  have hderiv := isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n
+  simp_rw [← smul_eq_mul (_ * _) (φ.gegenbauerCoeff n _)] at hderiv
+  rw [← smul_eq_mul (Real.exp _)]
   exact TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_uIcc
-    ((ha.div_const _).const_mul _) (isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n)
-    left_mem_uIcc right_mem_uIcc
+    ((ha.div_const _).const_mul _) hderiv left_mem_uIcc right_mem_uIcc
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL
 equation between the log scales `τ₀` and `τ`, with a coupling `a = α_s` for which `a / (4π)` solves
@@ -426,21 +428,18 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
     (fun u => φ u (Real.exp τ)) =ᵐ[volume.restrict (Icc 0 1)] fun u =>
       u * (1 - u) *
         erblSemigroup c hc (integratedCouplingLogScale a τ₀ τ).toNNReal (hφ.toLp _) u := by
+  -- the weight times the evolved reduced amplitude, written with `•` for the weighted measure
+  simp_rw [← smul_eq_mul ((_ : ℝ) * (1 - _))]
   refine ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq
     (φ.integrableOn_Icc _) (integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
       ((Lp.memLp _).integrable one_le_two)) fun n => ?_
-  simp_rw [mul_left_comm (eval _ _)]
-  refine .trans ?_ (integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral _)
-  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
+  simp_rw [mul_smul_comm]
+  rw [← integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
   have hcoeff := h.gegenbauerCoeff_eq_exp_mul hs ha n
   rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
   -- the weight of the space cancels the denominator of the reduced amplitude
-  have hLp : ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hφ.toLp _ u
-        ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-      ∫ u in Set.Icc (0 : ℝ) 1,
-        (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u (Real.exp τ₀) :=
-    integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure hφ _
-  rw [hLp]
+  rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
   exact mul_left_cancel₀ (by positivity) hcoeff
 
 /-! ### Finite Gegenbauer expansions -/

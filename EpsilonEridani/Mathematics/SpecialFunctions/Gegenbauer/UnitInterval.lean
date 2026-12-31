@@ -66,7 +66,9 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
   dividing by `u (1 - u)` turns integrals and integrability for the measure into those for Lebesgue
   measure on `[0, 1]`.
 * `EpsilonEridani.integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure`: the same
-  for the `Lᵖ` class of `(u (1 - u))⁻¹ • f`, integrated against any real-valued function.
+  for the `Lᵖ` class of `(u (1 - u))⁻¹ • f`, integrated against any real-valued function;
+  `EpsilonEridani.integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure` is its form
+  with products, for real-valued `f`.
 * `EpsilonEridani.smul_gegenbauerThreeHalvesUnitIntervalMeasure_eq_betaMeasure`: six times the
   measure is Mathlib's beta distribution `ProbabilityTheory.betaMeasure 2 2`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalMeasure_univ`: the total mass is `1 / 6`.
@@ -207,6 +209,19 @@ theorem integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure {p 
   refine integral_congr_ae ?_
   filter_upwards [hf.coeFn_toLp] with u hu
   rw [hu, smul_smul, smul_smul, mul_comm (q u)]
+
+/-- For a real-valued function `f`, the integral of the product of `q` and the `Lᵖ` class of
+`(u (1 - u))⁻¹ • f` for `gegenbauerThreeHalvesUnitIntervalMeasure` is the integral of `q * f` for
+Lebesgue measure on `[0, 1]`. With `q(u) = C_n^{(3/2)}(2u - 1)` this gives the Gegenbauer moments of
+the class. -/
+theorem integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure {p : ENNReal}
+    {f : ℝ → ℝ}
+    (hf : MemLp (fun u => (u * (1 - u))⁻¹ • f u) p gegenbauerThreeHalvesUnitIntervalMeasure)
+    (q : ℝ → ℝ) :
+    ∫ u, q u * hf.toLp _ u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+      ∫ u in Set.Icc (0 : ℝ) 1, q u * f u := by
+  simp_rw [← smul_eq_mul (q _)]
+  exact integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure hf q
 
 /-- A function is integrable for `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when its
 product with the weight `u (1 - u)` is integrable for Lebesgue measure on `[0, 1]`. -/

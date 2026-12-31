@@ -250,13 +250,8 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
   simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
   -- the weight of the space cancels the denominator of a reduced amplitude
-  have hLp {ψ : ℝ → ℝ} (hψ : MemLp (fun u => (u * (1 - u))⁻¹ • ψ u) 2
-      gegenbauerThreeHalvesUnitIntervalMeasure) :
-      ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hψ.toLp _ u
-          ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-        ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * ψ u :=
-    integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure hψ _
-  rw [hLp, hLp]
+  rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure,
+    integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
   simp_rw [erbl_def, mul_left_comm _ c.cF]
   rw [integral_const_mul, h, ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
