@@ -7,11 +7,20 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.QuadraticForm
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Analysis.Calculus.LineDeriv.QuadraticMap
+import Mathlib.LinearAlgebra.Matrix.Module
 import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
-# The value and first derivatives of the second Symanzik polynomial
+# Stationary momentum routings and the second Symanzik polynomial
+
+If the first Symanzik polynomial is nonzero and the external momenta admit a routing,
+there is a unique routing with vanishing weighted sums around the fundamental cycles.
+For a nondegenerate momentum square, it is the unique critical routing of the weighted
+momentum quadratic under independent loop variations.
 
 At a routing whose weighted momenta sum to zero around the fundamental cycles, the
 completion-of-the-square correction vanishes to first order in the edge weights.
@@ -30,6 +39,102 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
 variable {α β L M : Type*} {G : Graph α β} [Fintype E(G)] [DecidableEq V(G)] {T : Set β}
   {o : G.Orientation} [AddCommGroup M] [Module ℝ M]
+
+/-- The weighted sum of a loop routing around a fundamental cycle is the corresponding
+row of the loop matrix acting on the loop momenta. -/
+theorem sum_smul_loopRouting_eq [Fintype (E(G) \ T : Set β)]
+    (hT : G.IsSpanningForest T) (x : β → ℝ)
+    (ℓ : (E(G) \ T : Set β) → M) (i : (E(G) \ T : Set β)) :
+    ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • loopRouting ℝ M o hT ℓ e =
+      ∑ j, loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val) i j • ℓ j := by
+  simp only [loopRouting_apply, loopMatrix_apply, Function.comp_apply,
+    ← Int.cast_smul_eq_zsmul ℝ, smul_sum, sum_smul, smul_smul]
+  exact sum_comm
+
+section Routing
+
+variable [Fintype L] {a : L → V(G)} {p : L → M} {x : β → ℝ}
+
+open scoped Matrix.Module in
+/-- When `U` is nonzero there is exactly one routing that satisfies the weighted
+cycle conditions at fixed edge weights and conserved external momenta. -/
+theorem existsUnique_momentumRouting_sum_smul_eq_zero (hT : G.IsSpanningForest T)
+    (hp : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty)
+    (hU : eval x (symanzikU ℝ G) ≠ 0) :
+    ∃! q : E(G) → M, q ∈ momentumRoutings ℝ o a p ∧
+      ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 := by
+  classical
+  let := Fintype.ofFinite (E(G) \ T : Set β)
+  let A := loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)
+  have hA : IsUnit A.det :=
+    (det_loopMatrix_eq_eval_symanzikU o hT x).symm ▸ hU.isUnit
+  let q₀ := treeRouting ℝ M T o a p
+  let b (i : (E(G) \ T : Set β)) := ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q₀ e
+  let ℓ : (E(G) \ T : Set β) → M := A⁻¹ • (-b)
+  have hb (v : (E(G) \ T : Set β) → M) (i : (E(G) \ T : Set β)) :
+      ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) •
+        (loopRouting ℝ M o hT v + q₀) e = (A • v) i + b i := by
+    simp only [Pi.add_apply, smul_add, sum_add_distrib, sum_smul_loopRouting_eq,
+      Matrix.Module.smul_apply, A, b]
+  refine ⟨loopRouting ℝ M o hT ℓ + q₀,
+    ⟨loopRouting_add_treeRouting_mem_momentumRoutings hT hp ℓ, fun i => ?_⟩, ?_⟩
+  · rw [hb]
+    change (A • (A⁻¹ • (-b))) i + b i = 0
+    rw [← mul_smul, Matrix.mul_nonsing_inv A hA, one_smul]
+    exact neg_add_cancel (b i)
+  · rintro q ⟨hq, hcycle⟩
+    rw [eq_loopRouting_add_treeRouting hT hq] at hcycle ⊢
+    let v : (E(G) \ T : Set β) → M := q ∘ Set.inclusion Set.sdiff_subset
+    have hc : A • v = -b :=
+      funext fun i => eq_neg_of_add_eq_zero_left ((hb v i).symm.trans (hcycle i))
+    have hv : v = ℓ := by
+      change v = A⁻¹ • (-b)
+      rw [← hc, ← mul_smul, Matrix.nonsing_inv_mul A hA, one_smul]
+    change loopRouting ℝ M o hT v + q₀ = loopRouting ℝ M o hT ℓ + q₀
+    rw [hv]
+
+variable {Q : QuadraticForm ℝ M}
+
+omit [Fintype L] in
+/-- For a nondegenerate momentum square, the weighted cycle equations are equivalent to
+stationarity of the weighted momentum quadratic under every independent loop variation. -/
+theorem forall_lineDeriv_loop_eq_zero_iff_sum_smul_eq_zero (hT : G.IsSpanningForest T)
+    (hQ : (QuadraticMap.associated Q).SeparatingLeft) (q : E(G) → M) :
+    (∀ i : (E(G) \ T : Set β), ∀ v : M,
+      lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+        (fun e => fundamentalCycleMatrix o hT i e • v) = 0) ↔
+      ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 := by
+  have hderiv (i : (E(G) \ T : Set β)) (v : M) :
+      lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+        (fun e => fundamentalCycleMatrix o hT i e • v) =
+        Q.polarBilin (∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e) v := by
+    have hterm (e : E(G)) : HasDerivAt
+        (fun t : ℝ => Q (q e + t • (fundamentalCycleMatrix o hT i e • v)))
+        (Q.polarBilin (q e) (fundamentalCycleMatrix o hT i e • v)) 0 :=
+      Q.hasLineDerivAt _ _
+    have h := HasDerivAt.fun_sum (u := univ) fun e _ => (hterm e).const_mul (x e)
+    simp only [lineDeriv, Pi.add_apply, Pi.smul_apply, h.deriv, map_sum, LinearMap.sum_apply]
+    refine sum_congr rfl fun e _ => ?_
+    simp only [← Int.cast_smul_eq_zsmul ℝ, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    ring
+  simp only [hderiv, ← QuadraticMap.two_nsmul_associated ℝ Q, two_nsmul, LinearMap.add_apply,
+    ← two_mul, mul_eq_zero, two_ne_zero, false_or]
+  exact ⟨fun h i => hQ _ (h i), fun h i v => by rw [h i, map_zero, LinearMap.zero_apply]⟩
+
+/-- For a nondegenerate momentum square and `U ≠ 0`, there is a unique routing at which
+the weighted momentum quadratic has zero derivative in every loop momentum. -/
+theorem existsUnique_momentumRouting_lineDeriv_loop_eq_zero (hT : G.IsSpanningForest T)
+    (hQ : (QuadraticMap.associated Q).SeparatingLeft)
+    (hp : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty)
+    (hU : eval x (symanzikU ℝ G) ≠ 0) :
+    ∃! q : E(G) → M, q ∈ momentumRoutings ℝ o a p ∧
+      ∀ i : (E(G) \ T : Set β), ∀ v : M,
+        lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+          (fun e => fundamentalCycleMatrix o hT i e • v) = 0 := by
+  simpa only [forall_lineDeriv_loop_eq_zero_iff_sum_smul_eq_zero hT hQ] using
+    (existsUnique_momentumRouting_sum_smul_eq_zero (o := o) hT hp hU)
+
+end Routing
 
 private noncomputable def cyclePairing (hT : G.IsSpanningForest T)
     (B : LinearMap.BilinForm ℝ M) (q : E(G) → M) (i j : (E(G) \ T : Set β)) :
@@ -110,8 +215,9 @@ private theorem symanzikF₀_eq_mul_sub_cyclePairing [Fintype (E(G) \ T : Set β
     simp only [Matrix.map_apply, A, loopMatrix_apply, map_sum, map_mul, map_intCast,
       eval_X, Function.comp_apply]
   have hinv (i j) : A.det * A⁻¹ i j = A.adjugate i j := by
-    rw [Matrix.nonsing_inv_apply A hA.ne'.isUnit, Matrix.smul_apply, smul_eq_mul,
-      ← mul_assoc, Units.val_inv_eq_inv_val, IsUnit.unit_spec, mul_inv_cancel₀ hA.ne', one_mul]
+    simpa only [Matrix.smul_apply, smul_eq_mul] using
+      (congrFun₂ (adjugate_eq_det_smul_of_mul_eq_one
+        (Matrix.mul_nonsing_inv A hA.ne'.isUnit)) i j).symm
   have hU₀ : eval x (symanzikU ℝ G) ≠ 0 := hU.trans_ne hA.ne'
   have h := (div_eq_iff hU₀).mp
     (eval_symanzikF₀_div_eval_symanzikU hG hT hq Q (fun e _ => (hpos e).ne') hU₀)
@@ -130,7 +236,7 @@ private theorem symanzikF₀_eq_mul_sub_cyclePairing [Fintype (E(G) \ T : Set β
 /-- At a stationary routing the value and the first parameter derivatives of `F` agree with
 those of `U` times the sum of the weighted inverse propagators in the sign convention of `F`.
 This holds even on the boundary of the parameter simplex. -/
-theorem eval_symanzikF_and_pderiv_eq_of_cycleSum_eq_zero (hG : G.Connected)
+theorem eval_symanzikF_and_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
     (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
     (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) (m x : β → ℝ)
     (hloop : ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0) :
