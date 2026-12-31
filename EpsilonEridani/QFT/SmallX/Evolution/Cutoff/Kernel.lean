@@ -57,7 +57,13 @@ and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 
 
 - `SmallX.cutoffDipoleKernel_emissionPoint`: dilatation covariance of the cut-off kernel.
 - `SmallX.integral_cutoffDipoleKernel`: all non-degenerate dipoles have the same total emission
-  rate, bounded explicitly by `SmallX.cutoffEmissionRate_le`.
+  rate, positive by `SmallX.cutoffEmissionRate_pos` and bounded explicitly by
+  `SmallX.cutoffEmissionRate_le`.
+- `SmallX.integral_emissionProfile_mul_pos`: a non-negative continuous weight that is positive at
+  one point outside the cut-off discs has a positive integral against the emission profile.
+- `SmallX.mul_le_integral_cutoffDipoleKernel_mul` and
+  `SmallX.integral_cutoffDipoleKernel_mul_le_mul`: a pointwise lower or upper bound of a function
+  bounds its average over the emission point by the total emission rate times the same constant.
 - `SmallX.uniformContinuous_integral_cutoffDipoleKernel_mul`: averages over the emission point of
   a bounded, uniformly continuous function that vanishes when the quark, antiquark and emission
   point coincide are uniformly continuous in the parent dipole.
@@ -334,6 +340,39 @@ theorem cutoffEmissionRate_def (ε : ℝ) : cutoffEmissionRate ε = ∫ u, emiss
 theorem cutoffEmissionRate_nonneg (ε : ℝ) : 0 ≤ cutoffEmissionRate ε :=
   integral_nonneg (emissionProfile_nonneg ε)
 
+/-- The integral against the emission profile of a non-negative continuous function `g` is positive
+if `g` is positive at one point where both daughter dipoles are larger than the cut-off. -/
+theorem integral_emissionProfile_mul_pos (hε : 0 < ε) {g : ℂ → ℝ} (hg : Continuous g)
+    (hg₀ : ∀ u, 0 ≤ g u) (hi : Integrable fun u ↦ emissionProfile ε u * g u) {u₀ : ℂ}
+    (h₀ : ε < ‖u₀‖) (h₁ : ε < ‖u₀ - 1‖) (hu₀ : 0 < g u₀) :
+    0 < ∫ u, emissionProfile ε u * g u := by
+  rw [integral_pos_iff_support_of_nonneg
+    (fun u ↦ mul_nonneg (emissionProfile_nonneg ε u) (hg₀ u)) hi]
+  -- The integrand is positive on an open set that contains `u₀`.
+  have ho : IsOpen {u : ℂ | (ε < ‖u‖ ∧ ε < ‖u - 1‖) ∧ 0 < g u} :=
+    ((isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u‖)).inter
+      (isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u - 1‖))).inter
+      (isOpen_lt continuous_const hg)
+  refine (ho.measure_pos volume ⟨u₀, ⟨h₀, h₁⟩, hu₀⟩).trans_le (measure_mono fun u hu ↦ ?_)
+  have h₂ := hε.trans hu.1.1
+  have h₃ := hε.trans hu.1.2
+  have h₄ : 0 < g u := hu.2
+  rw [Function.mem_support, emissionProfile_of_le hu.1.1.le hu.1.2.le]
+  positivity
+
+/-- With a positive cut-off the total emission rate is positive. -/
+theorem cutoffEmissionRate_pos (hε : 0 < ε) : 0 < cutoffEmissionRate ε := by
+  have h₀ : ε < ‖((ε + 2 : ℝ) : ℂ)‖ := by
+    rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    linarith
+  have h₁ : ε < ‖((ε + 2 : ℝ) : ℂ) - 1‖ := by
+    rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_of_nonneg (by linarith)]
+    linarith
+  simpa [cutoffEmissionRate_def] using integral_emissionProfile_mul_pos hε (g := fun _ ↦ 1)
+    continuous_const (fun _ ↦ zero_le_one) (by simpa using integrable_emissionProfile hε) h₀ h₁
+    one_pos
+
 /-- **Every non-degenerate dipole has the same total emission rate**: the integral of the cut-off
 kernel over the emission point does not depend on the endpoints. The content is in `ε > 0`; for
 `ε ≤ 0` the kernel is not integrable and both sides are `0`. -/
@@ -387,6 +426,31 @@ theorem norm_integral_cutoffDipoleKernel_mul_le (hε : 0 < ε) (x y : EuclideanS
     (ae_of_all _ fun z ↦ ?_)
   rw [norm_mul, Real.norm_of_nonneg (cutoffDipoleKernel_nonneg _ _ _ _)]
   exact mul_le_mul_of_nonneg_left (hC z) (cutoffDipoleKernel_nonneg _ _ _ _)
+
+/-- The integral against the cut-off kernel of a function that is at least `c` is at least `c` times
+the total emission rate. A dipole of zero size does not emit, so for it the bound requires
+`c ≤ 0`. -/
+theorem mul_le_integral_cutoffDipoleKernel_mul (hε : 0 < ε) {g : EuclideanSpace ℝ (Fin 2) → ℝ}
+    {c : ℝ} (hg : Integrable fun z ↦ cutoffDipoleKernel ε x y z * g z) (hc : ∀ z, c ≤ g z)
+    (h₀ : x = y → c ≤ 0) :
+    cutoffEmissionRate ε * c ≤ ∫ z, cutoffDipoleKernel ε x y z * g z := by
+  rcases eq_or_ne x y with rfl | hxy
+  · simpa using mul_nonpos_of_nonneg_of_nonpos (cutoffEmissionRate_nonneg ε) (h₀ rfl)
+  rw [← integral_cutoffDipoleKernel ε hxy, ← integral_mul_const]
+  exact integral_mono ((integrable_cutoffDipoleKernel hε x y).mul_const _) hg fun z ↦
+    mul_le_mul_of_nonneg_left (hc z) (cutoffDipoleKernel_nonneg ε x y z)
+
+/-- The integral against the cut-off kernel of a function that is at most `c` is at most `c` times
+the total emission rate. A dipole of zero size does not emit, so for it the bound requires
+`0 ≤ c`. -/
+theorem integral_cutoffDipoleKernel_mul_le_mul (hε : 0 < ε) {g : EuclideanSpace ℝ (Fin 2) → ℝ}
+    {c : ℝ} (hg : Integrable fun z ↦ cutoffDipoleKernel ε x y z * g z) (hc : ∀ z, g z ≤ c)
+    (h₀ : x = y → 0 ≤ c) :
+    ∫ z, cutoffDipoleKernel ε x y z * g z ≤ cutoffEmissionRate ε * c := by
+  have h := mul_le_integral_cutoffDipoleKernel_mul hε (g := fun z ↦ -g z) (c := -c)
+    (by simpa only [mul_neg] using hg.fun_neg) (fun z ↦ neg_le_neg (hc z))
+    fun hxy ↦ neg_nonpos.2 (h₀ hxy)
+  simpa only [mul_neg, integral_neg, neg_le_neg_iff] using h
 
 /-- **Averages over the emission point are uniformly continuous in the parent dipole.** If `b x y z`
 is bounded, uniformly continuous in the three positions together, and vanishes when they coincide,

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
+import EpsilonEridani.Mathematics.Analysis.Semigroups.BoundedGenerator.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
 
 /-!
@@ -32,7 +33,6 @@ In the namespace `TauCeti.Semigroups.StronglyContinuousSemigroup`:
 
 * `map_apply_of_forall_mem_graph_generator`: a bounded map between the graphs of two generators
   intertwines the semigroups.
-* `mem_graph_generator_ofBounded_iff`: the generator of `t ↦ exp (t B)` has the graph of `B`.
 * `map_apply_eq_exp_smul_apply`: if `L (A x) = B (L x)` for the generator `A` and a bounded
   operator `B`, then `L (S t x) = exp (t B) (L x)`.
 * `map_apply_eq_exp_smul_mulVec`: the same for `B` the multiplication by a real or complex matrix.
@@ -74,17 +74,6 @@ theorem map_apply_of_forall_mem_graph_generator (T : StronglyContinuousSemigroup
       (S.hasDerivWithinAt_realOperator_of_mem_graph_generator hzy hs),
       (LinearPMap.image_iff _).2 hg⟩
   simpa using hu.eq_realOperator t.coe_nonneg
-
-/-- The graph of the generator `B` of the semigroup `t ↦ exp (t B)` of a bounded operator `B` is the
-graph of `B`. -/
-@[simp]
-theorem mem_graph_generator_ofBounded_iff {B : Y →L[ℝ] Y} {x y : Y} :
-    (x, y) ∈ (ofBounded B).generator.graph ↔ y = B x := by
-  rw [ofBounded_generator, LinearPMap.mem_graph_iff]
-  refine ⟨?_, fun h => ⟨⟨x, Submodule.mem_top⟩, rfl, h.symm⟩⟩
-  rintro ⟨z, hz, hy⟩
-  obtain rfl : (z : Y) = x := hz
-  exact hy.symm
 
 /-- **A bounded map that intertwines the generator with a bounded operator.** If `L y = B (L x)`
 whenever `y = A x` for the generator `A` of `S`, then `L (S t x) = exp (t B) (L x)`. -/

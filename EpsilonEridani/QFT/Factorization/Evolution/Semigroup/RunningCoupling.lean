@@ -117,13 +117,12 @@ theorem map_couplingEvolution {Y : Type*} [NormedAddCommGroup Y] [NormedSpace �
   simp only [couplingEvolution_def, StronglyContinuousSemigroup.realOperator_def]
   exact S.map_apply_of_forall_mem_graph_generator T L h _ x
 
-/-- For a coupling continuous on the range `[τ₀, τ₁]` of scales, the evolution of every initial
-value from `τ₀` is continuous in the final scale there. -/
-theorem continuousOn_couplingEvolution (ha : ContinuousOn a (Icc τ₀ τ₁)) (x : X) :
+/-- For a coupling integrable between the scales `τ₀` and `τ₁`, the evolution of every initial value
+from `τ₀` is continuous in the final scale on `[τ₀, τ₁]`. -/
+theorem continuousOn_couplingEvolution (ha : IntervalIntegrable a volume τ₀ τ₁) (x : X) :
     ContinuousOn (fun τ => couplingEvolution S a τ₀ τ x) (Icc τ₀ τ₁) :=
   S.continuousOn_realOperator_apply
-    (fun _ hτ => (hasDerivWithinAt_integratedCouplingLogScale ha hτ).continuousWithinAt)
-    continuousOn_const
+    ((continuousOn_integratedCouplingLogScale ha).mono Icc_subset_uIcc) continuousOn_const
 
 /-- **Uniqueness of the evolution.** Let the coupling be continuous and non-negative on the range
 `[τ₀, τ]` of scales. If `u` is continuous on `[τ₀, τ]` and solves `∂_s u = (a s / (2π)) A u` at
@@ -136,7 +135,8 @@ theorem eq_couplingEvolution_of_hasDerivWithinAt (hτ : τ₀ ≤ τ) (ha : Cont
     u τ = couplingEvolution S a τ₀ τ (u τ₀) := by
   have hθ (s : ℝ) (hs : s ∈ Icc τ₀ τ) := hasDerivWithinAt_integratedCouplingLogScale ha hs
   have h := S.eq_realOperator_sub_of_hasDerivWithinAt_smul (b := fun s => a s / (2 * Real.pi)) hτ
-    (fun s hs => (hθ s hs).continuousWithinAt) (monotoneOn_integratedCouplingLogScale ha h0)
+    (fun s hs => (hθ s hs).continuousWithinAt)
+    (monotoneOn_integratedCouplingLogScale (ha.intervalIntegrable_of_Icc hτ) h0)
     (fun s hs => ((hθ s (Ico_subset_Icc_self hs)).mono
       (Icc_subset_Icc_left hs.1)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hs.2)) huc hgraph hu
   rwa [integratedCouplingLogScale_self, sub_zero] at h

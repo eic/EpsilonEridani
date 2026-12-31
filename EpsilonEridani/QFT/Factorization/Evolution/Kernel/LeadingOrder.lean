@@ -167,11 +167,6 @@ emission off a quark is weighted by the colour charge of the quark. -/
 theorem pqq_plusCoeff : (pqq c).plusCoeff = 2 * c.cF :=
   (rfl)
 
-/-- The plus coefficient of `P_qq` is non-negative when the fundamental colour factor is. -/
-theorem pqq_plusCoeff_nonneg (hcF : 0 ≤ c.cF) : 0 ≤ (pqq c).plusCoeff := by
-  rw [pqq_plusCoeff]
-  positivity
-
 @[simp]
 theorem pqq_deltaCoeff : (pqq c).deltaCoeff = 3 / 2 * c.cF :=
   (rfl)
@@ -243,11 +238,6 @@ theorem pgg_plusCoeff : (pgg c).plusCoeff = 2 * c.cA :=
 @[simp]
 theorem pgg_deltaCoeff : (pgg c).deltaCoeff = 11 / 6 * c.cA - 2 / 3 * c.nF * c.tF :=
   (rfl)
-
-/-- The plus coefficient of `P_gg` is non-negative when the adjoint colour factor is. -/
-theorem pgg_plusCoeff_nonneg (hcA : 0 ≤ c.cA) : 0 ≤ (pgg c).plusCoeff := by
-  rw [pgg_plusCoeff]
-  positivity
 
 /-- The coefficient of `δ(1-z)` in `P_gg` is half the one-loop beta-function coefficient,
 `β₀ / 2 = (11/6) C_A - (2/3) n_f T_F`. This is what makes the gluon-column momentum identity

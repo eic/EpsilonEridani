@@ -21,7 +21,10 @@ a combination `∑ i, w i * ∫₀¹ x ^ (N - 1) f_i dx` that evolves on its own
 index `N`; for a left null vector it does not depend on the scale. For the leading-order spacelike
 kernels at `N = 2`, when `n_f` is the number of quark flavours, the vector `(1, …, 1)` is such a
 null vector, because every column of the anomalous-dimension matrix sums to zero there. The
-conserved combination is the total momentum of the partons.
+conserved combination is the total momentum of the partons. A non-singlet combination `w ⬝ᵥ f`, in
+which the gluon has weight zero, solves the scalar equation of `P_qq`. There the law applies at
+`N = 1`, where `γ_qq` vanishes, and it needs no convergence of the zeroth moments of the densities
+separately.
 
 The equation is assumed on a set of log scales, because a perturbative coupling need not exist at
 every scale; the conservation laws hold on an open interval of log scales, for example above the
@@ -47,6 +50,10 @@ also assumed to converge absolutely. The running coupling is not assumed to be c
   hypotheses, when `n_f` is the number of quark flavours, the total momentum of a solution of the
   leading-order spacelike equation is the same at any two positive scales whose logarithms lie in
   the open interval on which the equation holds.
+* `IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_pqq`: for a flavour-blind matrix with
+  `P_qq` in the quark-quark channel, the integral `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` of a non-singlet
+  combination is the same at any two such scales, because `γ_qq(1) = 0`. The convergence and
+  domination hypotheses on the moment concern the combination only.
 
 ## References
 
@@ -222,6 +229,70 @@ theorem IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_of_loKernelMatr
     Real.exp_log hQ2₂, ← Complex.ofReal_sum, Complex.ofReal_inj] using key
 
 end Momentum
+
+section NonSinglet
+
+variable {c : ColorFactors} [Fintype Flavor] [DecidableEq Flavor]
+
+/-- **The integral of a non-singlet combination is conserved by leading-order evolution.** Let `f`
+solve the generator equation of a flavour-blind matrix with `P_qq` in the quark-quark channel, such
+as `loKernelMatrix c`, on an open preconnected set `T` of log scales, and let `w` be non-singlet.
+Suppose that at every log scale in `T` the integral of `[1 / (1 - z)]₊` in the convolution converges
+at every `0 < x < 1` for every density with a non-zero weight, the combination `w ⬝ᵥ f` is
+integrable on `(0, 1]`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ (w ⬝ᵥ f)` converges absolutely at
+the index one, and the right-hand side of the scalar equation is dominated, at almost every
+`x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale. Then `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx`
+is the same at any two positive scales with logarithms in `T`, because `γ_qq(1) = 0`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_pqq
+    {qg gq gg : CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (flavorBlindMatrix (pqq c).pairing qg gq gg) αs T f)
+    (hTo : IsOpen T) (hTc : IsPreconnected T) {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
+      (fun z => (1 - z)⁻¹ *
+        (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
+      volume 0 1)
+    (hint : ∀ τ ∈ T, IntegrableOn (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) (Ioc 0 1))
+    (hplusN : ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+      (fun z => (1 - z)⁻¹) (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) 1) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |dglapGeneratorRhsLogScale (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+          (fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2) () x s| ≤ bound x)
+    {Q1 Q2 : ℝ} (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) (hT1 : Real.log Q1 ∈ T)
+    (hT2 : Real.log Q2 ∈ T) :
+    ∫ x in (0 : ℝ)..1, w ⬝ᵥ (fun s => f s x Q1) = ∫ x in (0 : ℝ)..1, w ⬝ᵥ fun s => f s x Q2 := by
+  have h1 : ((0 : ℕ) : ℂ) + 1 = 1 := by simp
+  have hN : 0 < (1 : ℂ).re := by simp
+  have hint' (τ : ℝ) (hτ : τ ∈ T) :
+      Convolution.MellinDisConvergent (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) 1 := by
+    rw [← h1]
+    exact Convolution.mellinDisConvergent_natCast_add_one_iff.mpr
+      (by simpa only [pow_zero, one_mul] using hint τ hτ)
+  have hreg := mellinDisConvergent_pqq_regular c hN
+  -- The scalar equation of `P_qq` has the `1 × 1` matrix `γ_qq(1) = 0` at the index one.
+  have key := (hf.dotProduct_of_mem_nonSingletSector_of_pqq hw
+      hplus).dotProduct_mellinDis_eq_of_vecMul_eq_zero (N := 1) (γ := 0) (w := 1)
+    (vecMul_zero _) hTo hTc (fun _ _ => hint')
+    (fun _ _ τ hτ => by
+      obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound τ hτ
+      exact ⟨ε, hε, bound, hb,
+        by simpa only [Complex.one_re, sub_self, Real.rpow_zero, one_mul] using hbd⟩)
+    (fun _ _ τ hτ => mellinDis_dglapGenerator _
+      (fun _ => (pqq c).mellinDisConvergent_convolve_pairing hreg (hint' τ hτ)
+        (Or.inr (hplusN τ hτ)))
+      fun _ => by
+        have h := (pqq c).mellinDis_convolve_pairing hreg (hint' τ hτ) (Or.inr (hplusN τ hτ))
+        rwa [← gammaQQ_eq_complexMoment c hN, gammaQQ_one] at h)
+    hT1 hT2
+  simp only [one_dotProduct, Finset.univ_unique, Finset.sum_singleton, Real.exp_log hQ1,
+    Real.exp_log hQ2] at key
+  rw [← h1, Convolution.mellinDis_natCast_add_one_eq_ofReal,
+    Convolution.mellinDis_natCast_add_one_eq_ofReal] at key
+  simpa only [pow_zero, one_mul, intervalIntegral.integral_of_le zero_le_one] using
+    Complex.ofReal_injective key
+
+end NonSinglet
 
 end Evolution
 end Factorization

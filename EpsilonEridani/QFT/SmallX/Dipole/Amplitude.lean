@@ -93,6 +93,9 @@ dipole amplitude and its unitarity bound.
 - `SmallX.isAdmissible_blackDisc`, `SmallX.isAdmissible_golecBiernatWusthoff` and
   `SmallX.isAdmissible_zero`: the black disc, the Golec-Biernat-Wüsthoff amplitude and the zero
   amplitude are admissible.
+- `SmallX.uniformContinuous_uncurry_one_sub_comp_norm_sub`: an amplitude whose S-matrix is a
+  continuous function of the dipole size that vanishes at infinity is uniformly continuous in the
+  pair of endpoints.
 - `SmallX.uniformContinuous_uncurry_golecBiernatWusthoff`: the Golec-Biernat-Wüsthoff amplitude
   is uniformly continuous in the pair of endpoints.
 -/
@@ -378,6 +381,17 @@ target is completely transparent. -/
   funext x y
   simp [golecBiernatWusthoff_eq_profile]
 
+/-- An amplitude whose S-matrix is a continuous function `φ` of the dipole size that vanishes at
+infinity is uniformly continuous in the pair of endpoints. -/
+theorem uniformContinuous_uncurry_one_sub_comp_norm_sub {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hφ₀ : Filter.Tendsto φ Filter.atTop (nhds 0)) :
+    UniformContinuous
+      (Function.uncurry fun x y : EuclideanSpace ℝ (Fin 2) ↦ 1 - φ ‖x - y‖) := by
+  have hS : UniformContinuous fun r : EuclideanSpace ℝ (Fin 2) ↦ φ ‖r‖ :=
+    (hφ.comp continuous_norm).uniformContinuous_of_tendsto_cocompact
+      (hφ₀.comp tendsto_norm_cocompact_atTop)
+  exact uniformContinuous_const.sub (hS.comp (uniformContinuous_fst.sub uniformContinuous_snd))
+
 /-- The Golec-Biernat-Wüsthoff amplitude is uniformly continuous in the pair of endpoints. For a
 nonzero saturation scale its S-matrix `exp (-Q_s² ‖x - y‖² / 4)` is a continuous function of the
 dipole size that vanishes at infinity, hence uniformly continuous. -/
@@ -386,14 +400,11 @@ theorem uniformContinuous_uncurry_golecBiernatWusthoff (Qs : ℝ) :
   rcases eq_or_ne Qs 0 with rfl | hQs
   · simpa [Function.uncurry_def] using uniformContinuous_const
   have hc : 0 < Qs ^ 2 / 4 := by positivity
-  -- The S-matrix as a function of the dipole size vanishes at infinity.
-  have hS : UniformContinuous fun r : EuclideanSpace ℝ (Fin 2) =>
-      Real.exp (-(Qs ^ 2 / 4 * ‖r‖ ^ 2)) := by
-    refine Continuous.uniformContinuous_of_tendsto_cocompact (x := 0) (by fun_prop) ?_
-    exact Real.tendsto_exp_atBot.comp <| Filter.tendsto_neg_atTop_atBot.comp <|
-      ((Filter.tendsto_pow_atTop two_ne_zero).const_mul_atTop hc).comp tendsto_norm_cocompact_atTop
   simp only [Function.uncurry_def, golecBiernatWusthoff_def]
-  exact uniformContinuous_const.sub (hS.comp (uniformContinuous_fst.sub uniformContinuous_snd))
+  exact uniformContinuous_uncurry_one_sub_comp_norm_sub
+    (φ := fun r ↦ Real.exp (-(Qs ^ 2 / 4 * r ^ 2))) (by fun_prop) <|
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp <|
+      (Filter.tendsto_pow_atTop two_ne_zero).const_mul_atTop hc
 
 /-- The zero amplitude, describing a completely transparent target, is admissible. -/
 @[simp]

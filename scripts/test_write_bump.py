@@ -118,7 +118,7 @@ class Write(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
-        shutil.copy(REPO / "lakefile.toml", self.root / "lakefile.toml")
+        shutil.copy(PHYSLIB / "lakefile.toml", self.root / "lakefile.toml")
         (self.root / "lake-manifest.json").write_text(wb.render(load(PHYSLIB / "base.json")))
         (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.34.1\n")
 

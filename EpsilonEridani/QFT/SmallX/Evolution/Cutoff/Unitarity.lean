@@ -75,14 +75,6 @@ variable {αbar ε : ℝ}
 
 /-! ### The right-hand side on the unitarity set -/
 
-private theorem integrable_bkIntegrand (hε : 0 < ε) (N : dipoleSpace)
-    (x y : EuclideanSpace ℝ (Fin 2)) :
-    Integrable fun z ↦ cutoffDipoleKernel ε x y z *
-      (bfklBracket (toAmplitude N) x y z - toAmplitude N x z * toAmplitude N z y) := by
-  simp only [mul_sub]
-  exact (integrable_cutoffDipoleKernel_mul_bfklBracket hε N x y).sub
-    (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N N x y)
-
 /-- **The right-hand side at the lower face.** On amplitudes with values in `[0, 1]` the
 Balitsky-Kovchegov right-hand side is at least `-Γ N x y`, with `Γ` the emission rate of the
 parent dipole. In particular it is non-negative where the amplitude vanishes. -/
@@ -91,16 +83,14 @@ theorem neg_mul_toAmplitude_le_toAmplitude_bkRhs (hα : 0 ≤ αbar) (hε : 0 < 
     -(αbar / (2 * Real.pi) * cutoffEmissionRate ε) * toAmplitude N x y ≤
       toAmplitude (bkRhs (cutoffSmallXSystem αbar hε) N) x y := by
   rw [mem_unitaritySet_iff] at hN
-  rcases eq_or_ne x y with rfl | hxy
-  · simp
-  rw [toAmplitude_bkRhs_cutoffSmallXSystem, neg_mul, mul_assoc, ← mul_neg, ← mul_neg,
-    ← integral_cutoffDipoleKernel ε hxy, ← integral_mul_const]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  refine integral_mono ((integrable_cutoffDipoleKernel hε x y).mul_const _)
-    (integrable_bkIntegrand hε N x y) fun z ↦ ?_
-  refine mul_le_mul_of_nonneg_left ?_ (cutoffDipoleKernel_nonneg ε x y z)
-  rw [bfklBracket_sub_mul]
-  nlinarith [(hN x z).1, (hN x z).2, (hN z y).1, (hN z y).2]
+  rw [toAmplitude_bkRhs_cutoffSmallXSystem, neg_mul_comm, mul_assoc]
+  refine mul_le_mul_of_nonneg_left (mul_le_integral_cutoffDipoleKernel_mul hε
+    (integrable_cutoffDipoleKernel_mul_bfklBracket_sub_mul hε N x y) (fun z ↦ ?_) ?_)
+    (by positivity)
+  · rw [bfklBracket_sub_mul]
+    nlinarith [(hN x z).1, (hN x z).2, (hN z y).1, (hN z y).2]
+  · rintro rfl
+    simp
 
 /-- **The right-hand side at the upper face.** On amplitudes with `N ≤ 1` the Balitsky-Kovchegov
 right-hand side is at most `Γ (1 - N x y)`, with `Γ` the emission rate of the parent dipole. In
@@ -109,16 +99,14 @@ theorem toAmplitude_bkRhs_le_mul_one_sub (hα : 0 ≤ αbar) (hε : 0 < ε) {N :
     (hN : ∀ x y, toAmplitude N x y ≤ 1) (x y : EuclideanSpace ℝ (Fin 2)) :
     toAmplitude (bkRhs (cutoffSmallXSystem αbar hε) N) x y ≤
       αbar / (2 * Real.pi) * cutoffEmissionRate ε * (1 - toAmplitude N x y) := by
-  rcases eq_or_ne x y with rfl | hxy
-  · simpa using mul_nonneg (by positivity) (cutoffEmissionRate_nonneg ε)
-  rw [toAmplitude_bkRhs_cutoffSmallXSystem, mul_assoc,
-    ← integral_cutoffDipoleKernel ε hxy, ← integral_mul_const]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  refine integral_mono (integrable_bkIntegrand hε N x y)
-    ((integrable_cutoffDipoleKernel hε x y).mul_const _) fun z ↦ ?_
-  refine mul_le_mul_of_nonneg_left ?_ (cutoffDipoleKernel_nonneg ε x y z)
-  rw [bfklBracket_sub_mul]
-  nlinarith [hN x z, hN z y]
+  rw [toAmplitude_bkRhs_cutoffSmallXSystem, mul_assoc]
+  refine mul_le_mul_of_nonneg_left (integral_cutoffDipoleKernel_mul_le_mul hε
+    (integrable_cutoffDipoleKernel_mul_bfklBracket_sub_mul hε N x y) (fun z ↦ ?_) ?_)
+    (by positivity)
+  · rw [bfklBracket_sub_mul]
+    nlinarith [hN x z, hN z y]
+  · rintro rfl
+    simp
 
 /-! ### The truncated equation
 
@@ -199,14 +187,6 @@ private theorem hasDerivAt_truncatedFlow (αbar : ℝ) (hε : 0 < ε) (N : dipol
       (truncatedRhs αbar hε (truncatedFlow αbar hε Y N)) Y :=
   TauCeti.hasDerivAt_flowOfLipschitz (exists_lipschitzWith_truncatedRhs αbar hε).choose_spec N Y
 
-private theorem hasDerivAt_toAmplitude_truncatedFlow (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace)
-    (x y : EuclideanSpace ℝ (Fin 2)) (Y : ℝ) :
-    HasDerivAt (fun Y ↦ toAmplitude (truncatedFlow αbar hε Y N) x y)
-      (toAmplitude (truncatedRhs αbar hε (truncatedFlow αbar hε Y N)) x y) Y := by
-  have h := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
-    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt Y (hasDerivAt_truncatedFlow αbar hε N Y)
-  simpa [Function.comp_def] using h
-
 /-- With `Γ` the emission rate of the parent dipole, `u = N x y` and `u = 1 - N x y` both satisfy
 `u' ≥ -Γ u` along the flow, so they stay non-negative if they start non-negative. -/
 private theorem truncatedFlow_mem (hα : 0 ≤ αbar) (hε : 0 < ε) {N : dipoleSpace}
@@ -215,7 +195,7 @@ private theorem truncatedFlow_mem (hα : 0 ≤ αbar) (hε : 0 < ε) {N : dipole
   refine mem_unitaritySet_iff.2 fun x y ↦ ?_
   have h₀ := mem_unitaritySet_iff.1 hN x y
   rw [← (truncatedFlow αbar hε).map_zero_apply N] at h₀
-  have hu := hasDerivAt_toAmplitude_truncatedFlow αbar hε N x y
+  have hu (Y : ℝ) := (hasDerivAt_truncatedFlow αbar hε N Y).toAmplitude_apply x y
   have hu' (Y : ℝ) := (hu Y).const_sub 1
   have hmem (Y : ℝ) := truncate_mem_unitaritySet (truncatedFlow αbar hε Y N)
   constructor

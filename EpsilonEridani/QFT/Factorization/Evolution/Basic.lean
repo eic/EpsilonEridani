@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 
 # DGLAP Evolution Core
@@ -314,31 +315,17 @@ limit within that range. -/
 lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ₁ τ : ℝ}
     (ha : ContinuousOn a (Set.Icc τ₀ τ₁)) (hτ : τ ∈ Set.Icc τ₀ τ₁) :
     HasDerivWithinAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) (Set.Icc τ₀ τ₁) τ := by
-  -- Extend the coupling outside the range by its values at the endpoints.
-  have h01 : τ₀ ≤ τ₁ := hτ.1.trans hτ.2
-  have hext : Continuous fun s => a (max τ₀ (min τ₁ s)) :=
-    ha.comp_continuous (by fun_prop) fun s => ⟨le_max_left _ _, max_le h01 (min_le_left _ _)⟩
-  have hval {s : ℝ} (hs : s ∈ Set.Icc τ₀ τ₁) : max τ₀ (min τ₁ s) = s := by
-    rw [min_eq_right hs.2, max_eq_right hs.1]
-  have h := (hasDerivAt_integratedCouplingLogScale hext τ₀ τ).hasDerivWithinAt
-    (s := Set.Icc τ₀ τ₁)
-  rw [hval hτ] at h
-  refine h.congr_of_mem (fun s hs => ?_) hτ
-  simp only [integratedCouplingLogScale_def]
-  refine intervalIntegral.integral_congr fun r hr => ?_
-  rw [Set.uIcc_of_le hs.1] at hr
-  simp only [hval ⟨hr.1, hr.2.trans hs.2⟩]
+  rw [funext (integratedCouplingLogScale_def a τ₀)]
+  exact TauCeti.intervalIntegral.hasDerivWithinAt_integral (ha.div_const _)
+    (Set.left_mem_Icc.2 (hτ.1.trans hτ.2)) hτ
 
-/-- For a log-scale coupling continuous and non-negative on a range `[τ₀, τ₁]` of scales, the
-integrated coupling from `τ₀` does not decrease there. -/
-lemma monotoneOn_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ₁ : ℝ}
-    (ha : ContinuousOn a (Set.Icc τ₀ τ₁)) (h0 : ∀ τ ∈ Set.Icc τ₀ τ₁, 0 ≤ a τ) :
-    MonotoneOn (integratedCouplingLogScale a τ₀) (Set.Icc τ₀ τ₁) := by
-  have hd (τ : ℝ) (hτ : τ ∈ Set.Icc τ₀ τ₁) := hasDerivWithinAt_integratedCouplingLogScale ha hτ
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun τ => a τ / (2 * Real.pi))
-    (convex_Icc τ₀ τ₁) (fun τ hτ => (hd τ hτ).continuousWithinAt)
-    (fun τ hτ => (hd τ (interior_subset hτ)).mono interior_subset)
-    fun τ hτ => div_nonneg (h0 τ (interior_subset hτ)) (by positivity)
+/-- For a log-scale coupling integrable between the scales `τ₀` and `τ₁`, the integrated coupling
+from `τ₀` is continuous in its upper limit there. -/
+lemma continuousOn_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ₁ : ℝ}
+    (ha : IntervalIntegrable a MeasureTheory.volume τ₀ τ₁) :
+    ContinuousOn (integratedCouplingLogScale a τ₀) (Set.uIcc τ₀ τ₁) := by
+  rw [funext (integratedCouplingLogScale_def a τ₀)]
+  exact intervalIntegral.continuousOn_primitive_interval' (ha.div_const _) Set.left_mem_uIcc
 
 /-- The integrated coupling from `τ₁` to a scale `τ₂ ≥ τ₁` is non-negative if the log-scale coupling
 is non-negative between them. -/
@@ -346,6 +333,18 @@ lemma integratedCouplingLogScale_nonneg {a : ℝ → ℝ} {τ₁ τ₂ : ℝ} (h
     (h0 : ∀ τ ∈ Set.Icc τ₁ τ₂, 0 ≤ a τ) : 0 ≤ integratedCouplingLogScale a τ₁ τ₂ := by
   rw [integratedCouplingLogScale_def]
   exact intervalIntegral.integral_nonneg h fun τ hτ => div_nonneg (h0 τ hτ) (by positivity)
+
+/-- For a log-scale coupling integrable and non-negative on a range `[τ₀, τ₁]` of scales, the
+integrated coupling from `τ₀` does not decrease there. -/
+lemma monotoneOn_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ₁ : ℝ}
+    (ha : IntervalIntegrable a MeasureTheory.volume τ₀ τ₁) (h0 : ∀ τ ∈ Set.Icc τ₀ τ₁, 0 ≤ a τ) :
+    MonotoneOn (integratedCouplingLogScale a τ₀) (Set.Icc τ₀ τ₁) := by
+  intro s hs t ht hst
+  have hs' := Set.Icc_subset_uIcc hs
+  rw [← integratedCouplingLogScale_add_adjacent (ha.mono_set (Set.uIcc_subset_uIcc_left hs'))
+    (ha.mono_set (Set.uIcc_subset_uIcc hs' (Set.Icc_subset_uIcc ht)))]
+  exact le_add_of_nonneg_right (integratedCouplingLogScale_nonneg hst fun r hr =>
+    h0 r ⟨hs.1.trans hr.1, hr.2.trans ht.2⟩)
 
 /-- For a continuous, everywhere positive log-scale coupling, the integrated coupling is
 strictly increasing in its upper limit, hence injective, so it can serve as an evolution

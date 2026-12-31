@@ -6,8 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.KernelMatrix
-import TauCeti.Analysis.Normed.Operator.Mul
-import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.UniquenessExtensions
 
 /-!
 # The leading-order singlet evolution semigroup
@@ -152,12 +150,16 @@ theorem mellinInv_exp_smul_gammaS_mulVec_ae_eq (τ : ℝ≥0) (f : Fin 2 → Den
       (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i) σ) :
     mellinInv σ (fun N =>
         (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDis (f j) N) i)
-      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) :=
-  ((singletSemigroup c hcF hcA hσ τ f i).mellinDisConvergent (N := σ)
-    (by simp)).mellinInv_ae_eq_of_eqOn_verticalLine
-      (fun N hN => by
-        simpa only [mellinDisL_apply] using
-          (mellinDisL_singletSemigroup c hcF hcA hσ (Eq.ge hN) τ f i).symm) hF
+      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (singletSemigroup c hcF hcA hσ τ f i x : ℂ) := by
+  rw [singletSemigroup_def]
+  -- Both transforms only involve the line `Re N = σ`, where the moments of the kernels are `γ^S`.
+  have hline (y : ℝ) := map_complexMoment_loSingletKernelMatrix c (N := σ + y * Complex.I)
+    (by simpa using hσ)
+  have h := mellinInv_exp_smul_complexMoment_mulVec_ae_eq
+    (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ) τ f i
+    (by simpa only [Complex.VerticalIntegrable, hline] using hF)
+  unfold mellinInv at h ⊢
+  simpa only [hline] using h
 
 /-! ### Conserved combinations of moments -/
 
@@ -168,15 +170,9 @@ theorem dotProduct_mellinDisL_singletSemigroup_of_vecMul_eq_smul {w : Fin 2 → 
     (hw : w ᵥ* gammaS c N = κ • w) (hN : σ ≤ N.re) (τ : ℝ≥0) (f : Fin 2 → DensitySpace σ) :
     (w ⬝ᵥ fun i => mellinDisL hN (singletSemigroup c hcF hcA hσ τ f i)) =
       Complex.exp (τ * κ) * (w ⬝ᵥ fun i => mellinDisL hN (f i)) := by
-  have h := (singletSemigroup c hcF hcA hσ).map_apply_eq_exp_smul_apply
-    (∑ i, w i • (mellinDisL hN).comp (ContinuousLinearMap.proj i))
-    (B := ContinuousLinearMap.mul ℝ ℂ κ) (fun x y hxy => ?_) τ f
-  · rw [← map_smul, TauCeti.exp_mulLeft_apply, ← Complex.exp_eq_exp_ℂ, Complex.real_smul] at h
-    simpa [dotProduct, -mellinDisL_singletSemigroup] using h
-  · have hy := mellinDisL_eq_of_mem_graph_generator_singletSemigroup c hcF hcA hσ hxy hN
-    have := congrArg (w ⬝ᵥ ·) hy
-    simp only [dotProduct_mulVec, hw, smul_dotProduct] at this
-    simpa [dotProduct] using this
+  rw [singletSemigroup_def]
+  exact dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul _
+    (by rwa [map_complexMoment_loSingletKernelMatrix c (hσ.trans_le hN)]) hN τ f
 
 /-- **Conservation of momentum.** The total momentum `∫₀¹ x (Σ(x) + g(x)) dx` of the quark singlet
 and the gluon does not change under leading-order evolution. -/
@@ -189,11 +185,11 @@ theorem sum_mellinDisL_two_singletSemigroup (hσ₂ : σ ≤ (2 : ℂ).re) (τ :
 /-! ### The action on densities -/
 
 /-- On densities for which the plus convolutions converge absolutely, the singlet generator acts
-by the convolution of the leading-order splitting matrix with the density vector. An entry with
-zero plus coefficient requires only convergence of the density's Mellin transform. -/
+by the convolution of the leading-order splitting matrix with the density vector. A diagonal kernel
+with zero plus coefficient requires only convergence of the density's Mellin transform. -/
 theorem toDensitySpace_mem_graph_generator_singletSemigroup {f : Fin 2 → ℝ → ℝ}
     (hf : ∀ i, MellinDisConvergent (f i) σ)
-    (hint : ∀ i j, (loSingletKernelMatrix c i j).plusCoeff = 0 ∨
+    (hint : ∀ j, (loSingletKernelMatrix c j j).plusCoeff = 0 ∨
       IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f j) σ)
         (Ioc 0 1 ×ˢ Ioc 0 1)) :
     ∃ hP : ∀ i, MellinDisConvergent

@@ -79,7 +79,7 @@ variable (hcF : 0 ≤ c.cF) (hcA : 0 ≤ c.cA) (hσ : 1 < σ)
 include hcF hcA hσ in
 /-- The leading-order timelike kernels generate an evolution semigroup on the functions integrable
 against `z ^ (σ - 1)`, for `1 < σ`. -/
-theorem isEvolutionKernelMatrix_timelike :
+theorem isEvolutionKernelMatrix_flavorBlindMatrix_timelike :
     IsEvolutionKernelMatrix (flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c) :
       Matrix (Species Flavor) (Species Flavor) KernelForm) σ where
   one_le := hσ.le
@@ -104,13 +104,13 @@ into one hadron, as functions integrable against `z ^ (σ - 1)` with `1 < σ`. I
 `∂_t D = P^T ⊗ D` for the leading-order timelike kernels `P^T`; the time `t` is the integral of
 `α_s / (2π)` over the log scale. -/
 def timelikeSemigroup : StronglyContinuousSemigroup (Species Flavor → DensitySpace σ) :=
-  kernelMatrixSemigroup (isEvolutionKernelMatrix_timelike c hcF hcA hσ)
+  kernelMatrixSemigroup (isEvolutionKernelMatrix_flavorBlindMatrix_timelike c hcF hcA hσ)
 
 /-- The timelike semigroup is the evolution semigroup of the flavour-blind matrix of the kernels
 `P_qq`, `P_gq`, `P_qg` and `P_gg`. -/
 theorem timelikeSemigroup_def :
     timelikeSemigroup (Flavor := Flavor) c hcF hcA hσ =
-      kernelMatrixSemigroup (isEvolutionKernelMatrix_timelike c hcF hcA hσ) :=
+      kernelMatrixSemigroup (isEvolutionKernelMatrix_flavorBlindMatrix_timelike c hcF hcA hσ) :=
   (rfl)
 
 /-- **The Mellin transform intertwines the generator with the transposed matrix of anomalous
@@ -194,10 +194,7 @@ theorem toDensitySpace_mem_graph_generator_timelikeSemigroup {D : Species Flavor
         (timelikeSemigroup c hcF hcA hσ).generator.graph := by
   simpa only [map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix, timelikeSemigroup_def] using
     toDensitySpace_mem_graph_generator_kernelMatrixSemigroup
-      (isEvolutionKernelMatrix_timelike c hcF hcA hσ) hD fun i j => by
-        rcases eq_or_ne i j with rfl | hij
-        · exact hint i
-        · exact .inl ((isEvolutionKernelMatrix_timelike c hcF hcA hσ).plusCoeff_eq_zero i j hij)
+      (isEvolutionKernelMatrix_flavorBlindMatrix_timelike c hcF hcA hσ) hD hint
 
 /-! ### Solutions of the evolution equation in the momentum fraction -/
 
@@ -232,13 +229,10 @@ theorem IsLOTimelikeDGLAPLogScaleEquation.toDensitySpace_eq_couplingEvolution {H
     (fun i => (hconv i τ hτ).toDensitySpace) =
       couplingEvolution (timelikeSemigroup c hcF hcA hσ) (fun τ => αs (Real.exp τ)) τ₀ τ
         fun i => (hconv i τ₀ (left_mem_Icc.2 (hτ.1.trans hτ.2))).toDensitySpace := by
-  have hP := isEvolutionKernelMatrix_timelike (Flavor := Flavor) c hcF hcA hσ
   have hDh := hD.isDGLAPGeneratorLogScaleEquation h
   simp only [← map_pairing_flavorBlindMatrix_eq_loTimelikeKernelMatrix] at hDh hbound
-  refine hDh.toDensitySpace_eq_couplingEvolution hP hT ha h0 hconv (fun i j τ hτ => ?_) hbound hτ
-  rcases eq_or_ne i j with rfl | hij
-  · exact hplus i τ hτ
-  · exact .inl (by rw [hP.plusCoeff_eq_zero i j hij, mul_zero])
+  exact hDh.toDensitySpace_eq_couplingEvolution
+    (isEvolutionKernelMatrix_flavorBlindMatrix_timelike c hcF hcA hσ) hT ha h0 hconv hplus hbound hτ
 
 /-! ### Conservation of the momentum sum rule -/
 
