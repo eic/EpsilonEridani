@@ -21,6 +21,8 @@ parity-even brackets of the photon and interference terms are `x P` times flavou
 densities, with `P = Y₊ - 2 M² x² y² / Q²`
 (`crossSectionBracket_neutralCurrentStructureFunctionsLO_photon`,
 `crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ`).
+Parity conjugation of the structure functions is parity conjugation of the quark couplings
+(`neutralCurrentStructureFunctionsLO_parityConj`).
 
 ## References
 
@@ -188,6 +190,14 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
   by_cases hx : x = 0
   · simp [hx, xf3NCLO_def]
   · exact mul_div_cancel₀ _ hx
+
+/-- **Parity in the parton model.** The parity-conjugate leading-order structure functions are
+those of the parity-conjugate quark couplings `(g_V, -g_A)`. -/
+theorem neutralCurrentStructureFunctionsLO_parityConj (e : Flavor → ℝ)
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (neutralCurrentStructureFunctionsLO e c f x Q2).parityConj =
+      neutralCurrentStructureFunctionsLO e (fun i => (c i).parityConj) f x Q2 := by
+  ext <;> simp [xf3NCLO_def, neg_div]
 
 /-- **The interference pair obeys the Callan-Gross relation.** The leading-order photon-`Z`
 interference structure functions satisfy `F₂ = 2 x F₁`, since each of the three leading-order

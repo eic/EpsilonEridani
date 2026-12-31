@@ -82,6 +82,9 @@ used in this file.
   reflection `VectorAxialCouplings.parityConj` of the couplings together with
   `NeutralCurrentStructureFunctions.parityConj` of the hadronic input, which negates the
   parity-odd structure functions.
+* `CrossSection.neutralCurrent_neg_chargeConj`: an antilepton beam has the cross section of the
+  lepton beam at the opposite helicity, with the parity-odd structure functions negated.
+* `CrossSection.neutralCurrent_charge_zero`: a neutral beam sees only the pure-`Z` term.
 * `CrossSection.neutralCurrent_true_add_false_div_two`: for every charge `q` and couplings `ℓ`,
   the helicity average is the unpolarised cross section `Inclusive.dSigmaDxDQ2` at the fixed sign
   `-1` of the parity-odd term (the beam enters only through `q` and `ℓ`, charge-conjugated for an
@@ -334,6 +337,24 @@ theorem zBosonTerm_eta_zero : zBosonTerm K M x Q2 y 0 ℓ h F1 F2 F3 = 0 := by
 @[simp]
 theorem neutralCurrent_eta_zero :
     neutralCurrent K M x Q2 y q 0 ℓ H h = photonTerm K M x Q2 y q H.photonF1 H.photonF2 := by
+  simp [neutralCurrent_eq_add]
+
+/-- A neutral beam has no pure-photon term. -/
+@[simp]
+theorem photonTerm_charge_zero : photonTerm K M x Q2 y 0 F1 F2 = 0 := by
+  simp [photonTerm_def]
+
+/-- A neutral beam has no interference term. -/
+@[simp]
+theorem gammaZTerm_charge_zero : gammaZTerm K M x Q2 y 0 η ℓ h F1 F2 F3 = 0 := by
+  simp [gammaZTerm_def]
+
+/-- **A neutral beam sees only the `Z`.** At zero beam charge the neutral-current cross section is
+its pure-`Z` term. -/
+@[simp]
+theorem neutralCurrent_charge_zero :
+    neutralCurrent K M x Q2 y 0 η ℓ H h =
+      zBosonTerm K M x Q2 y η ℓ h H.zBosonF1 H.zBosonF2 H.zBosonF3 := by
   simp [neutralCurrent_eq_add]
 
 /-- **The electromagnetic limit.** Switching off the `Z` exchange, a beam of unit charge at zero
@@ -602,6 +623,18 @@ theorem neutralCurrent_not :
     NeutralCurrentStructureFunctions.parityConj_zBosonF3]
   congr 1
   ring
+
+/-- **Charge conjugation of the beam.** The cross section of the antiparticle, with charge `-q` and
+couplings `(-g_V, g_A)`, is the cross section of the particle at the opposite helicity on the
+hadronic input with the parity-odd structure functions negated. -/
+theorem neutralCurrent_neg_chargeConj :
+    neutralCurrent K M x Q2 y (-q) η ℓ.chargeConj H h =
+      neutralCurrent K M x Q2 y q η ℓ H.parityConj (!h) := by
+  have hc : ℓ.chargeConj.helicityCoupling h = -ℓ.helicityCoupling (!h) := by
+    simpa using ℓ.helicityCoupling_chargeConj_not (!h)
+  rw [neutralCurrent_not, NeutralCurrentStructureFunctions.parityConj_parityConj,
+    neutralCurrent_def, neutralCurrent_def, VectorAxialCouplings.helicityCoupling_parityConj, hc]
+  congr 1 <;> ring
 
 end
 
