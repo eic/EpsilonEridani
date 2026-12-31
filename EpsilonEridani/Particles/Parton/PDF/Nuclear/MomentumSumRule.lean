@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Ratio
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The nuclear momentum sum rule and the momentum-weighted crossing theorem

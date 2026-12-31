@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 /-!
 
 # Fragmentation Function Interfaces (Stage 13)

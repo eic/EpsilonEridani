@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 /-!
 
 # Polarized DIS Interfaces
