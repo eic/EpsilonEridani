@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Constructions.Pi
@@ -41,6 +42,8 @@ choose the slice is the Cheng–Wu theorem.
 * `orthantSliceMeasure_eq_map`: the slice measure is Lebesgue measure in all coordinates but one.
 * `lintegral_orthant_eq_lintegral_orthantSliceMeasure`: the radial decomposition of an integral over
   the positive orthant.
+* `lintegral_orthant_mul_exp_neg`: radial integration of `w * exp (-D)` for homogeneous `w` and `D`,
+  which gives a Gamma function.
 * `lintegral_orthantSliceMeasure_eq_of_homogeneous`: the Cheng–Wu theorem.
 
 ## References
@@ -273,6 +276,41 @@ theorem lintegral_orthant_eq_lintegral_orthantSliceMeasure (hS : S.Nonempty)
   rw [lintegral_orthant_eq_lintegral_piSplitAt S i hf, orthantSliceMeasure_eq_map hi,
     lintegral_map (Measurable.lintegral_prod_right (by fun_prop)) (by fun_prop)]
 
+/-- **Radial integration of an exponential.** Let `w` be homogeneous of degree `s - n` on the
+positive orthant in `n` coordinates, with `0 < s`, and let `D` be homogeneous of degree one. The
+integral of `w * exp (-D)` over the orthant is `Γ(s)` times the integral of `w * D ^ (-s)` over the
+slice `∑ i ∈ S, x i = 1`, for every nonempty `S`. Where `D ≤ 0`, the power `D ^ (-s)` is `∞`. -/
+theorem lintegral_orthant_mul_exp_neg (hS : S.Nonempty) {s : ℝ} (hs : 0 < s)
+    {w : (ι → ℝ) → ℝ≥0∞} {D : (ι → ℝ) → ℝ} (hw : Measurable w) (hD : Measurable D)
+    (hwhom : ∀ t : ℝ, 0 < t → ∀ x : ι → ℝ, (∀ i, 0 < x i) →
+      ENNReal.ofReal (t ^ Fintype.card ι) * w (t • x) = ENNReal.ofReal (t ^ s) * w x)
+    (hDhom : ∀ t : ℝ, 0 < t → ∀ x : ι → ℝ, (∀ i, 0 < x i) → D (t • x) = t * D x) :
+    ∫⁻ x in univ.pi fun _ => Ioi 0, w x * ENNReal.ofReal (Real.exp (-D x)) =
+      ENNReal.ofReal (Real.Gamma s) *
+        ∫⁻ x, w x * ENNReal.ofReal (D x) ^ (-s) ∂orthantSliceMeasure S := by
+  rw [lintegral_orthant_eq_lintegral_orthantSliceMeasure hS (by fun_prop),
+    ← lintegral_const_mul _ (by fun_prop)]
+  refine lintegral_congr_ae ((ae_orthantSliceMeasure_pos_and_sum_eq_one hS).mono fun x hx => ?_)
+  have hn : Fintype.card ι ≠ 0 := (Fintype.card_pos_iff.mpr ⟨hS.choose⟩).ne'
+  have hray (t : ℝ) (ht : 0 < t) : ENNReal.ofReal (t ^ (Fintype.card ι - 1)) * w (t • x) =
+      ENNReal.ofReal (t ^ (s - 1)) * w x := by
+    have h := hwhom t ht x hx.1
+    have hts : t ^ s = t ^ (s - 1) * t := by rw [← Real.rpow_add_one ht.ne', sub_add_cancel]
+    rw [← pow_sub_one_mul hn t, hts,
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      mul_right_comm, mul_right_comm _ (ENNReal.ofReal t)] at h
+    exact (ENNReal.mul_left_inj (ENNReal.ofReal_pos.mpr ht).ne' ENNReal.ofReal_ne_top).mp h
+  calc ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (Fintype.card ι - 1)) *
+        (w (t • x) * ENNReal.ofReal (Real.exp (-D (t • x))))
+      = ∫⁻ t in Ioi (0 : ℝ), w x *
+          ENNReal.ofReal (t ^ (s - 1) * Real.exp (-(D x * t))) := by
+        refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+        rw [← mul_assoc, hray t ht, hDhom t ht x hx.1, ENNReal.ofReal_mul (by positivity),
+          mul_comm t, mul_comm _ (w x), mul_assoc]
+    _ = _ := by
+        rw [lintegral_const_mul _ (by fun_prop), lintegral_rpow_mul_exp_neg_mul_Ioi hs,
+          mul_left_comm]
+
 /-- **The Cheng–Wu theorem.** The integral of a function that is homogeneous of degree minus the
 number of coordinates is the same over all slices of the positive orthant. -/
 theorem lintegral_orthantSliceMeasure_eq_of_homogeneous {T : Finset ι} (hS : S.Nonempty)
@@ -280,32 +318,22 @@ theorem lintegral_orthantSliceMeasure_eq_of_homogeneous {T : Finset ι} (hS : S.
     (hhom : ∀ t : ℝ, 0 < t → ∀ x : ι → ℝ, (∀ i, 0 < x i) →
       ENNReal.ofReal (t ^ Fintype.card ι) * f (t • x) = f x) :
     ∫⁻ x, f x ∂orthantSliceMeasure S = ∫⁻ x, f x ∂orthantSliceMeasure T := by
-  -- Both integrals are the integral of `f x * (u * exp (-u))` over the orthant, `u = ∑ i ∈ T, x i`.
-  let k (x : ι → ℝ) : ℝ≥0∞ := ENNReal.ofReal ((∑ i ∈ T, x i) * Real.exp (-∑ i ∈ T, x i))
+  -- Both integrals are the integral of `f x * u * exp (-u)` over the orthant, `u = ∑ i ∈ T, x i`.
   have key {R : Finset ι} (hR : R.Nonempty) :
-      ∫⁻ x in univ.pi fun _ => Ioi 0, f x * k x = ∫⁻ x, f x ∂orthantSliceMeasure R := by
-    rw [lintegral_orthant_eq_lintegral_orthantSliceMeasure hR (by fun_prop)]
-    refine lintegral_congr_ae ((ae_orthantSliceMeasure_pos_and_sum_eq_one hR).mono fun x hx => ?_)
-    have hu : 0 < ∑ i ∈ T, x i := Finset.sum_pos (fun i _ => hx.1 i) hT
-    have hn : Fintype.card ι ≠ 0 := (Fintype.card_pos_iff.mpr ⟨hR.choose⟩).ne'
-    have hexp : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-((∑ i ∈ T, x i) * t))) =
-        ENNReal.ofReal (∑ i ∈ T, x i)⁻¹ := by
-      have h := lintegral_rpow_mul_exp_neg_mul_Ioi one_pos (∑ i ∈ T, x i)
-      simpa [ENNReal.rpow_neg_one, ENNReal.ofReal_inv_of_pos hu] using h
-    calc ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (Fintype.card ι - 1)) *
-          (f (t • x) * k (t • x))
-        = ∫⁻ t in Ioi (0 : ℝ), f x * ENNReal.ofReal (∑ i ∈ T, x i) *
-            ENNReal.ofReal (Real.exp (-((∑ i ∈ T, x i) * t))) := by
-          refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
-          have hsum : ∑ i ∈ T, (t • x) i = t * ∑ i ∈ T, x i := by simp [Finset.mul_sum]
-          simp only [k, hsum]
-          rw [← hhom t ht x hx.1, ← pow_sub_one_mul hn t, mul_comm _ t,
-            ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul ht.le,
-            ENNReal.ofReal_mul (by positivity), mul_comm t (∑ i ∈ T, x i)]
-          ring
-      _ = f x := by
-          rw [lintegral_const_mul _ (by fun_prop), hexp, mul_assoc, ← ENNReal.ofReal_mul hu.le,
-            mul_inv_cancel₀ hu.ne', ENNReal.ofReal_one, mul_one]
+      ∫⁻ x in univ.pi fun _ => Ioi 0, f x * ENNReal.ofReal (∑ i ∈ T, x i) *
+        ENNReal.ofReal (Real.exp (-∑ i ∈ T, x i)) = ∫⁻ x, f x ∂orthantSliceMeasure R := by
+    have hsum (t : ℝ) (x : ι → ℝ) : ∑ i ∈ T, (t • x) i = t * ∑ i ∈ T, x i := by
+      simp [Finset.mul_sum]
+    rw [lintegral_orthant_mul_exp_neg hR one_pos (by fun_prop) (by fun_prop)
+      (fun t ht x hx => ?_) (fun t _ x _ => hsum t x), Real.Gamma_one, ENNReal.ofReal_one, one_mul]
+    · refine lintegral_congr_ae
+        ((ae_orthantSliceMeasure_pos_and_sum_eq_one hR).mono fun x hx => ?_)
+      have hu : 0 < ∑ i ∈ T, x i := Finset.sum_pos (fun i _ => hx.1 i) hT
+      dsimp only
+      rw [ENNReal.rpow_neg_one, mul_assoc,
+        ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr hu).ne' ENNReal.ofReal_ne_top, mul_one]
+    · rw [hsum, ENNReal.ofReal_mul ht.le, ← hhom t ht x hx, Real.rpow_one]
+      ring
   rw [← key hS, key hT]
 
 /-- **The slice of the orthant in two coordinates** is the open unit interval, and the slice

@@ -22,12 +22,10 @@ over the slice `∑ i ∈ S, x i = 1` of the positive orthant for any nonempty s
 The integral over the slice is against `orthantSliceMeasure S`.
 
 The formula comes from integrating an exponential along the rays of the orthant, where it gives a
-Gamma integral. This step, `lintegral_orthant_mul_exp_neg`, is stated for a general homogeneous
-weight and exponent, so that it also applies to the parametric representation of a Feynman integral.
+Gamma integral (`lintegral_orthant_mul_exp_neg`).
 
 ## Main results
 
-* `lintegral_orthant_mul_exp_neg`: radial integration of `w * exp (-D)` for homogeneous `w`, `D`.
 * `prod_ofReal_rpow_neg_eq_lintegral` and `prod_rpow_neg_eq_integral`: Feynman's formula, in `ℝ≥0∞`
   and in `ℝ`.
 * `rpow_neg_mul_rpow_neg_eq_integral`: the case of two denominators as an integral over `[0, 1]`.
@@ -47,41 +45,6 @@ open scoped ENNReal
 namespace EpsilonEridani
 
 variable {ι : Type*} [Fintype ι] {S : Finset ι}
-
-/-- **Radial integration of an exponential.** Let `w` be homogeneous of degree `s - n` on the
-positive orthant in `n` coordinates, with `0 < s`, and let `D` be homogeneous of degree one. The
-integral of `w * exp (-D)` over the orthant is `Γ(s)` times the integral of `w * D ^ (-s)` over the
-slice `∑ i ∈ S, x i = 1`, for every nonempty `S`. Where `D ≤ 0`, the power `D ^ (-s)` is `∞`. -/
-theorem lintegral_orthant_mul_exp_neg (hS : S.Nonempty) {s : ℝ} (hs : 0 < s)
-    {w : (ι → ℝ) → ℝ≥0∞} {D : (ι → ℝ) → ℝ} (hw : Measurable w) (hD : Measurable D)
-    (hwhom : ∀ t : ℝ, 0 < t → ∀ x : ι → ℝ, (∀ i, 0 < x i) →
-      ENNReal.ofReal (t ^ Fintype.card ι) * w (t • x) = ENNReal.ofReal (t ^ s) * w x)
-    (hDhom : ∀ t : ℝ, 0 < t → ∀ x : ι → ℝ, (∀ i, 0 < x i) → D (t • x) = t * D x) :
-    ∫⁻ x in univ.pi fun _ => Ioi 0, w x * ENNReal.ofReal (Real.exp (-D x)) =
-      ENNReal.ofReal (Real.Gamma s) *
-        ∫⁻ x, w x * ENNReal.ofReal (D x) ^ (-s) ∂orthantSliceMeasure S := by
-  rw [lintegral_orthant_eq_lintegral_orthantSliceMeasure hS (by fun_prop),
-    ← lintegral_const_mul _ (by fun_prop)]
-  refine lintegral_congr_ae ((ae_orthantSliceMeasure_pos_and_sum_eq_one hS).mono fun x hx => ?_)
-  have hn : Fintype.card ι ≠ 0 := (Fintype.card_pos_iff.mpr ⟨hS.choose⟩).ne'
-  have hray (t : ℝ) (ht : 0 < t) : ENNReal.ofReal (t ^ (Fintype.card ι - 1)) * w (t • x) =
-      ENNReal.ofReal (t ^ (s - 1)) * w x := by
-    have h := hwhom t ht x hx.1
-    have hts : t ^ s = t ^ (s - 1) * t := by rw [← Real.rpow_add_one ht.ne', sub_add_cancel]
-    rw [← pow_sub_one_mul hn t, hts,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      mul_right_comm, mul_right_comm _ (ENNReal.ofReal t)] at h
-    exact (ENNReal.mul_left_inj (ENNReal.ofReal_pos.mpr ht).ne' ENNReal.ofReal_ne_top).mp h
-  calc ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (Fintype.card ι - 1)) *
-        (w (t • x) * ENNReal.ofReal (Real.exp (-D (t • x))))
-      = ∫⁻ t in Ioi (0 : ℝ), w x *
-          ENNReal.ofReal (t ^ (s - 1) * Real.exp (-(D x * t))) := by
-        refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
-        rw [← mul_assoc, hray t ht, hDhom t ht x hx.1, ENNReal.ofReal_mul (by positivity),
-          mul_comm t, mul_comm _ (w x), mul_assoc]
-    _ = _ := by
-        rw [lintegral_const_mul _ (by fun_prop), lintegral_rpow_mul_exp_neg_mul_Ioi hs,
-          mul_left_comm]
 
 /-- On the positive orthant in `n` coordinates, the product of the powers `x i ^ (ν i - 1)` is
 homogeneous of degree `∑ i, ν i - n`. -/
