@@ -260,6 +260,7 @@ theorem gegenbauerCoeff_eq_of_eqOn {N : ℕ} {b : ℕ → ℝ}
   rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc fun u hu =>
       congrArg ((gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * ·) (h hu),
     setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum]
+  simp only [Finset.mem_range]
   split_ifs
   · field_simp
   · simp
@@ -416,21 +417,27 @@ def ofGegenbauerCoeff (N : ℕ) (b : ℕ → ℝ → ℝ) : DistributionAmplitud
     rw [setIntegral_congr_fun measurableSet_Icc fun _ hu => indicator_of_mem hu _]
     -- the zeroth Gegenbauer moment of the expansion
     have h := setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum
-      (N + 1) (fun k => if k = 0 then 1 else b k Q2) 0
+      (Finset.range (N + 1)) (fun k => if k = 0 then 1 else b k Q2) 0
     norm_num at h ⊢
     exact h
 
 variable (N : ℕ) (b : ℕ → ℝ → ℝ)
+
+/-- The finite Gegenbauer expansion as an indicator function: the amplitude is the indicator of
+the unit interval applied to the expansion. -/
+theorem ofGegenbauerCoeff_apply (u Q2 : ℝ) :
+    ofGegenbauerCoeff N b u Q2 = (Icc (0 : ℝ) 1).indicator (fun u => 6 * u * (1 - u) *
+      ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) u :=
+  (rfl)
 
 /-- The finite Gegenbauer expansion on the unit interval, where the amplitude is given by it. -/
 @[simp]
 theorem ofGegenbauerCoeff_apply_of_mem (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) :
     ofGegenbauerCoeff N b u Q2 = 6 * u * (1 - u) *
       ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
-        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) :=
-  indicator_of_mem hu fun u => 6 * u * (1 - u) *
-    ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
-      (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)
+        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := by
+  rw [ofGegenbauerCoeff_apply, indicator_of_mem hu]
 
 /-- The finite Gegenbauer expansion is continuous on the unit interval. -/
 theorem continuousOn_ofGegenbauerCoeff (Q2 : ℝ) :
@@ -481,27 +488,31 @@ theorem isReflectionInvariant_ofGegenbauerCoeff_iff :
 
 /-- **Reflection of a finite Gegenbauer expansion acts coefficient by coefficient**: the reflection
 of the expansion with the coefficients `b_n` is the expansion with the coefficients `(-1)ⁿ b_n`, by
-the parity `C_n^{(3/2)}(-x) = (-1)ⁿ C_n^{(3/2)}(x)` of the polynomials. The zeroth coefficient is
+`gegenbauerCoeff_reflect`. Both amplitudes are continuous on the unit interval and have the same
+Gegenbauer coefficients, so they agree on it; off it both vanish. The zeroth coefficient is
 one in both expansions, so the value of `b` at `0` is not used. -/
 @[simp]
 theorem reflect_ofGegenbauerCoeff :
     (ofGegenbauerCoeff N b).reflect = ofGegenbauerCoeff N fun n Q2 => (-1) ^ n * b n Q2 := by
   ext u Q2
   by_cases hu : u ∈ Icc (0 : ℝ) 1
-  · rw [reflect_apply, ofGegenbauerCoeff_apply_of_mem N b (sub_mem_Icc_zero_iff_right.2 hu),
-      ofGegenbauerCoeff_apply_of_mem N _ hu, sub_sub_cancel]
-    have hsum : ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
-          (gegenbauerThreeHalves ℝ k).eval (2 * (1 - u) - 1) =
-        ∑ k ∈ Finset.range (N + 1),
-          (if k = 0 then 1 else (-1) ^ k * b k Q2) *
-            (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [show 2 * (1 - u) - 1 = -(2 * u - 1) by ring, gegenbauerThreeHalves_eval_neg]
-      split_ifs with hk
-      · simp [hk]
-      · ring
-    rw [hsum]
-    ring
+  · -- the two expansions have the same Gegenbauer coefficients at the scale `Q2`
+    have hcoeff : ∀ n, (ofGegenbauerCoeff N b).reflect.gegenbauerCoeff n Q2 =
+        (ofGegenbauerCoeff N fun n Q2 => (-1) ^ n * b n Q2).gegenbauerCoeff n Q2 := by
+      intro n
+      rw [gegenbauerCoeff_reflect, gegenbauerCoeff_ofGegenbauerCoeff,
+        gegenbauerCoeff_ofGegenbauerCoeff]
+      rcases eq_or_ne n 0 with rfl | hn
+      · simp
+      · by_cases hN : n ≤ N <;> simp [hn, hN]
+    -- both are continuous on the interval, so almost everywhere equality is pointwise there
+    have hae := (forall_gegenbauerCoeff_eq_iff_ae_eq _ _).1 hcoeff
+    have hc : ContinuousOn (fun u => (ofGegenbauerCoeff N b).reflect u Q2) (Icc 0 1) :=
+      (continuousOn_ofGegenbauerCoeff N b Q2).comp (by fun_prop)
+        fun v hv => sub_mem_Icc_zero_iff_right.2 hv
+    have hc' : ContinuousOn (fun u => ofGegenbauerCoeff N (fun n Q2 => (-1) ^ n * b n Q2) u Q2)
+        (Icc 0 1) := continuousOn_ofGegenbauerCoeff N _ Q2
+    exact Measure.eqOn_Icc_of_ae_eq volume zero_ne_one (ae_restrict_of_ae hae) hc hc' hu
   · rw [reflect_apply, eq_zero_of_notMem_Icc _ (sub_mem_Icc_zero_iff_right.not.2 hu),
       eq_zero_of_notMem_Icc _ hu]
 

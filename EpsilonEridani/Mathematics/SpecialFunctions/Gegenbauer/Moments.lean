@@ -314,18 +314,20 @@ theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_on
   simp_rw [mul_comm ((gegenbauerThreeHalves ℝ n).eval _), h]
   split_ifs <;> norm_num
 
-/-- **The Gegenbauer moments of a finite expansion** on the unit interval: the integral of
-`C_n^{(3/2)}(2u - 1)` against `6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` is
-`3 (n + 1) (n + 2) / (2 (2n + 3)) b_n` for `n < N` and zero otherwise, by the orthogonality of the
+/-- **The Gegenbauer moments of a finite expansion** on the unit interval: for a finite set `S`
+of degrees, the integral of `C_n^{(3/2)}(2u - 1)` against
+`6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` is
+`3 (n + 1) (n + 2) / (2 (2n + 3)) b_n` for `n ∈ S` and zero otherwise, by the orthogonality of the
 `C_k^{(3/2)}(2u - 1)` for the weight `u (1 - u)`. -/
+@[simp]
 theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum
-    (N : ℕ) (b : ℕ → ℝ) (n : ℕ) :
+    (S : Finset ℕ) (b : ℕ → ℝ) (n : ℕ) :
     ∫ u in Set.Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u) *
-        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
-      if n < N then 3 * (n + 1) * (n + 2) / (2 * (2 * n + 3)) * b n else 0 := by
+        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
+      if n ∈ S then 3 * (n + 1) * (n + 2) / (2 * (2 * n + 3)) * b n else 0 := by
   have hint (u : ℝ) : (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u) *
-      ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
-      (6 * u * (1 - u)) • ∑ k ∈ Finset.range N, b k * ((gegenbauerThreeHalves ℝ n).eval
+      ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
+      (6 * u * (1 - u)) • ∑ k ∈ S, b k * ((gegenbauerThreeHalves ℝ n).eval
         (2 * u - 1) * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) := by
     simp_rw [smul_eq_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ => by ring
@@ -335,7 +337,7 @@ theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_on
       (ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure (by fun_prop)).const_mul _]
   simp_rw [integral_const_mul,
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_gegenbauerThreeHalves_two_mul_sub_one,
-    mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
+    mul_ite, mul_zero, Finset.sum_ite_eq]
   split_ifs
   · rw [gegenbauerThreeHalvesNormSq_def]
     field_simp

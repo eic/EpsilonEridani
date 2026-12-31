@@ -486,6 +486,7 @@ theorem erblAnomalousDimension_eq (c : ColorFactors) (n : ℕ) :
 /-- **The shifted Gegenbauer polynomials are eigenvectors of the transposed ERBL operator**:
 `C_F erblPolynomial` maps `C_n^{(3/2)}(2X - 1)` to `-γ_n` times itself, with `γ_n` the ERBL
 anomalous dimension. -/
+@[simp]
 theorem cF_smul_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ) :
     c.cF • erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) =
       (-erblAnomalousDimension c n) • (gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1) := by
@@ -495,10 +496,13 @@ theorem cF_smul_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n 
   ring
 
 /-- `cF_smul_erblPolynomial_gegenbauerThreeHalves_comp` evaluated at a fraction `u`. -/
+@[simp]
 theorem cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ) (u : ℝ) :
     c.cF * (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u =
       -erblAnomalousDimension c n * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) := by
-  simpa [eval_comp] using congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
+  have h := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
+  simp only [eval_smul, smul_eq_mul, eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
+  exact h
 
 /-- **Gegenbauer eigenfunctions of the ERBL operator.** On the unit interval, the weighted
 Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order

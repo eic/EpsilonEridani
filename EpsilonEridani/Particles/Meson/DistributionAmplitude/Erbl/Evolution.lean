@@ -11,7 +11,10 @@ public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricIntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.QFT.Factorization.Evolution.PowerLaw
-import TauCeti.Analysis.ODE.ScalarLinear
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # Leading-order evolution of a distribution amplitude with a running coupling
@@ -66,21 +69,21 @@ the one-loop coupling. Beyond leading order the coefficients mix.
 * `DistributionAmplitude.isErblSolutionOn_iff_gegenbauerCoeff`: the equation holds if and only if
   each Gegenbauer coefficient solves its own scalar equation.
 * `DistributionAmplitude.IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul`: evolution of the
-  coefficients between two log scales on which the coupling is continuous.
+  coefficients between two log scales, for a coupling integrable between them.
 * `DistributionAmplitude.IsErblSolutionOn.gegenbauerCoeff_eq_rpow_mul`: the power law in the
   coupling ratio, for a one-loop coupling with `β₀ ≠ 0` and `a(τ₀) ≠ 0`.
-* `DistributionAmplitude.IsErblSolutionOn.ae_eq_of_ae_eq`: two solutions for the same continuous
-  coupling that agree almost everywhere at one scale agree almost everywhere at every other scale
-  connected to it.
+* `DistributionAmplitude.IsErblSolutionOn.ae_eq_of_ae_eq`: two solutions for the same coupling,
+  integrable between the two scales, that agree almost everywhere at one scale agree almost
+  everywhere at every other scale connected to it.
 * `DistributionAmplitude.isErblSolutionOn_asymptotic`: the asymptotic amplitude does not evolve.
 * `DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff`: when `C_F > 0` and the
-  integral of a continuous coupling diverges at large scales, as it does for an asymptotically
-  free one-loop coupling
+  integral of a coupling that is integrable from the initial scale to every later scale diverges
+  at large scales, as it does for an asymptotically free one-loop coupling
   (`DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution`), the
   coefficients tend to those of the asymptotic amplitude.
 * `DistributionAmplitude.IsErblSolutionOn.ae_eq_mul_erblSemigroup`: where the initial reduced
-  amplitude is in `L²(u (1 - u) du)`, `0 ≤ C_F`, and the integral of a continuous coupling is
-  nonnegative, the solution is the orbit of the evolution semigroup.
+  amplitude is in `L²(u (1 - u) du)`, `0 ≤ C_F`, and the integral of the coupling between the two
+  scales is nonnegative, the solution is the orbit of the evolution semigroup.
 * `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_exp`,
   `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_rpow`: the solutions with a finite
   Gegenbauer expansion, for any coupling with a primitive and, as powers of the coupling ratio, for
@@ -341,20 +344,67 @@ theorem IsErblSolutionOn.reflect (h : φ.IsErblSolutionOn c a s) :
   simp only [gegenbauerCoeff_reflect]
   exact ((h n τ hτ).const_mul _).congr_deriv (by ring)
 
-/-- **Leading-order evolution of the Gegenbauer coefficients.** Between two log scales on which the
-coupling is continuous, the `n`-th coefficient of a solution is multiplied by
+/-- **An integrating factor for an interval-integrable coefficient.** If `g` is interval integrable
+between `τ₀` and `τ` and `P` solves the scalar equation `dP/dt = g P` within a set of log scales
+containing the interval between them, then `P τ` is the exponential of the integral of `g` times
+`P τ₀`. The coefficient need not be continuous: `P` is absolutely continuous because it is
+continuous with an interval-integrable derivative, and the product of `P` with the integrating
+factor `exp (-∫_{τ₀}^{·} g)` has derivative zero almost everywhere, so it is constant. -/
+private theorem eq_exp_integral_mul_of_hasDerivWithinAt {g P : ℝ → ℝ} {s : Set ℝ}
+    (hs : uIcc τ₀ τ ⊆ s) (hg : IntervalIntegrable g volume τ₀ τ)
+    (hP : ∀ t ∈ s, HasDerivWithinAt P (g t * P t) s t) :
+    P τ = Real.exp (∫ u in τ₀..τ, g u) * P τ₀ := by
+  -- `P` is continuous on the interval, with an interval-integrable derivative there
+  have hcont : ContinuousOn P (uIcc τ₀ τ) :=
+    fun t ht => (hP t (hs ht)).continuousWithinAt.mono hs
+  have hint : IntervalIntegrable (fun t => g t * P t) volume τ₀ τ :=
+    hg.mul_continuousOn hcont
+  have hder : ∀ t ∈ Ioo (min τ₀ τ) (max τ₀ τ), HasDerivAt P (g t * P t) t := fun t ht =>
+    (hP t (hs (Ioo_subset_Icc_self ht))).hasDerivAt
+      (Filter.mem_of_superset (Icc_mem_nhds ht.1 ht.2) hs)
+  -- the primitive of `g` based at `τ₀`
+  have hGac : AbsolutelyContinuousOnInterval (fun t => ∫ u in τ₀..t, g u) τ₀ τ :=
+    hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
+  have hGder : ∀ᵐ t, t ∈ uIcc τ₀ τ → HasDerivAt (fun t => ∫ u in τ₀..t, g u) (g t) t := by
+    filter_upwards [hg.ae_hasDerivAt_integral] with t ht hmem
+    exact ht hmem τ₀ left_mem_uIcc
+  -- `P` and the integrating factor are absolutely continuous, and so is their product
+  have hPac : AbsolutelyContinuousOnInterval P τ₀ τ :=
+    hcont.absolutelyContinuousOnInterval_of_hasDerivAt_off_countable (s := ∅) (by simp)
+      (fun t ht => hder t ht.1) hint
+  have hEac : AbsolutelyContinuousOnInterval (fun t => Real.exp (-∫ u in τ₀..t, g u)) τ₀ τ :=
+    hGac.neg.comp_of_contDiffAt fun _ _ => Real.contDiff_exp.contDiffAt
+  -- the product of the integrating factor and `P` has derivative zero almost everywhere
+  have hQ : ∀ᵐ t, t ∈ uIcc τ₀ τ →
+      HasDerivAt (fun t => Real.exp (-∫ u in τ₀..t, g u) * P t) 0 t := by
+    filter_upwards [hGder, volume.ae_ne (min τ₀ τ), volume.ae_ne (max τ₀ τ)] with
+      t hG hmin hmax hmem
+    have htioo : t ∈ Ioo (min τ₀ τ) (max τ₀ τ) := by
+      rw [← Icc_min_max, Set.mem_Icc] at hmem
+      exact ⟨lt_of_le_of_ne hmem.1 hmin.symm, lt_of_le_of_ne hmem.2 hmax⟩
+    refine ((hG hmem).neg.exp.mul (hder t htioo)).congr_deriv ?_
+    ring
+  obtain ⟨C, hC⟩ := (hEac.mul hPac).const_of_ae_hasDerivAt_zero hQ
+  have hτ : Real.exp (-∫ u in τ₀..τ, g u) * P τ = C := hC τ right_mem_uIcc
+  have hτ₀ : Real.exp (-∫ u in τ₀..τ₀, g u) * P τ₀ = C := hC τ₀ left_mem_uIcc
+  rw [intervalIntegral.integral_same, neg_zero, Real.exp_zero, one_mul] at hτ₀
+  rw [← hτ₀] at hτ
+  calc P τ = Real.exp (∫ u in τ₀..τ, g u) * (Real.exp (-∫ u in τ₀..τ, g u) * P τ) := by
+        rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
+    _ = Real.exp (∫ u in τ₀..τ, g u) * P τ₀ := by rw [← hτ]
+
+/-- **Leading-order evolution of the Gegenbauer coefficients.** Between two log scales, for a
+coupling interval integrable between them, the `n`-th coefficient of a solution is multiplied by
 `exp (-γ_n ∫_{τ₀}^{τ} a / (2π))`. -/
 theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a s)
-    (hs : uIcc τ₀ τ ⊆ s) (ha : ContinuousOn a (uIcc τ₀ τ)) (n : ℕ) :
+    (hs : uIcc τ₀ τ ⊆ s) (ha : IntervalIntegrable a volume τ₀ τ) (n : ℕ) :
     φ.gegenbauerCoeff n (Real.exp τ) =
       Real.exp (-erblAnomalousDimension c n * integratedCouplingLogScale a τ₀ τ) *
         φ.gegenbauerCoeff n (Real.exp τ₀) := by
   rw [integratedCouplingLogScale_def, ← intervalIntegral.integral_const_mul]
-  have hderiv := isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n
-  simp_rw [← smul_eq_mul (_ * _) (φ.gegenbauerCoeff n _)] at hderiv
-  rw [← smul_eq_mul (Real.exp _)]
-  exact TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_uIcc
-    ((ha.div_const _).const_mul _) hderiv left_mem_uIcc right_mem_uIcc
+  exact eq_exp_integral_mul_of_hasDerivWithinAt hs
+    ((ha.div_const (2 * Real.pi)).const_mul (-erblAnomalousDimension c n))
+    (isErblSolutionOn_iff_gegenbauerCoeff.1 h n)
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL
 equation between the log scales `τ₀` and `τ`, with a coupling `a = α_s` for which `a / (4π)` solves
@@ -367,15 +417,17 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_rpow_mul (h : φ.IsErblSolutionOn c 
     φ.gegenbauerCoeff n (Real.exp τ) =
       (a τ / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀) *
         φ.gegenbauerCoeff n (Real.exp τ₀) := by
-  rw [h.gegenbauerCoeff_eq_exp_mul hs (continuousOn_of_isOneLoopRGSolution ha) n,
+  rw [h.gegenbauerCoeff_eq_exp_mul hs
+    (continuousOn_of_isOneLoopRGSolution ha).intervalIntegrable n,
     exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution hβ ha h₀]
   congr 2
   ring
 
-/-- **Uniqueness of the evolution.** Two solutions for the same continuous coupling which agree
-almost everywhere at one scale agree almost everywhere at every other scale connected to it. -/
+/-- **Uniqueness of the evolution.** Two solutions for the same coupling, interval integrable
+between the two scales, which agree almost everywhere at one scale agree almost everywhere at
+every other scale connected to it. -/
 theorem IsErblSolutionOn.ae_eq_of_ae_eq (hφ : φ.IsErblSolutionOn c a s)
-    (hψ : ψ.IsErblSolutionOn c a s) (hs : uIcc τ₀ τ ⊆ s) (ha : ContinuousOn a (uIcc τ₀ τ))
+    (hψ : ψ.IsErblSolutionOn c a s) (hs : uIcc τ₀ τ ⊆ s) (ha : IntervalIntegrable a volume τ₀ τ)
     (h₀ : (fun u => φ u (Real.exp τ₀)) =ᵐ[volume] fun u => ψ u (Real.exp τ₀)) :
     (fun u => φ u (Real.exp τ)) =ᵐ[volume] fun u => ψ u (Real.exp τ) := by
   rw [← forall_gegenbauerCoeff_eq_iff_ae_eq] at h₀ ⊢
@@ -383,11 +435,11 @@ theorem IsErblSolutionOn.ae_eq_of_ae_eq (hφ : φ.IsErblSolutionOn c a s)
   rw [hφ.gegenbauerCoeff_eq_exp_mul hs ha, hψ.gegenbauerCoeff_eq_exp_mul hs ha, h₀]
 
 /-- **The coefficients tend to those of the asymptotic amplitude.** Let `C_F > 0` and let `φ` solve
-the leading-order ERBL equation at all scales above `e^τ₀`, with a continuous coupling whose
-integral `∫_{τ₀}^{τ} a / (2π)` diverges as `τ → ∞`. Then `aₙ(e^τ) → δ_{n0}`, the coefficients of
-`6 u (1 - u)`. -/
+the leading-order ERBL equation at all scales above `e^τ₀`, with a coupling integrable from `τ₀`
+to every later scale, whose integral `∫_{τ₀}^{τ} a / (2π)` diverges as `τ → ∞`. Then
+`aₙ(e^τ) → δ_{n0}`, the coefficients of `6 u (1 - u)`. -/
 theorem IsErblSolutionOn.tendsto_gegenbauerCoeff (h : φ.IsErblSolutionOn c a (Ici τ₀))
-    (hc : 0 < c.cF) (ha : ContinuousOn a (Ici τ₀))
+    (hc : 0 < c.cF) (ha : ∀ τ, τ₀ ≤ τ → IntervalIntegrable a volume τ₀ τ)
     (hT : Tendsto (integratedCouplingLogScale a τ₀) atTop atTop) (n : ℕ) :
     Tendsto (fun τ => φ.gegenbauerCoeff n (Real.exp τ)) atTop (𝓝 (if n = 0 then 1 else 0)) := by
   rcases n with _ | n
@@ -400,7 +452,7 @@ theorem IsErblSolutionOn.tendsto_gegenbauerCoeff (h : φ.IsErblSolutionOn c a (I
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop τ₀] with τ hτ
   have hsub : uIcc τ₀ τ ⊆ Ici τ₀ := uIcc_of_le hτ ▸ Icc_subset_Ici_self
-  exact (h.gegenbauerCoeff_eq_exp_mul hsub (ha.mono hsub) (n + 1)).symm
+  exact (h.gegenbauerCoeff_eq_exp_mul hsub (ha τ hτ) (n + 1)).symm
 
 /-- **The coefficients tend to those of the asymptotic amplitude, for a one-loop coupling.** Let
 `C_F > 0` and let `φ` solve the leading-order ERBL equation at all scales above `e^τ₀`, with a
@@ -410,18 +462,21 @@ theorem IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution
     (h : φ.IsErblSolutionOn c a (Ici τ₀)) (hc : 0 < c.cF) (hβ : 0 < β₀)
     (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun t => a t / (4 * Real.pi)) (h₀ : a τ₀ ≠ 0) (n : ℕ) :
     Tendsto (fun τ => φ.gegenbauerCoeff n (Real.exp τ)) atTop (𝓝 (if n = 0 then 1 else 0)) :=
-  h.tendsto_gegenbauerCoeff hc (continuousOn_of_isOneLoopRGSolution ha)
+  h.tendsto_gegenbauerCoeff hc
+    (fun τ hτ => ((continuousOn_of_isOneLoopRGSolution ha).mono
+      (uIcc_of_le hτ ▸ Icc_subset_Ici_self : uIcc τ₀ τ ⊆ Ici τ₀)).intervalIntegrable)
     (tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution hβ ha h₀) n
 
 /-! ### The evolution semigroup -/
 
 /-- **Solutions are orbits of the evolution semigroup.** Let `0 ≤ C_F` and let `φ` solve the
-leading-order ERBL equation between `τ₀` and `τ`, with a continuous coupling whose integral
-`T = ∫_{τ₀}^{τ} a / (2π)` is nonnegative, and let the reduced amplitude `φ / (u (1 - u))` at the
-initial scale lie in `L²(u (1 - u) du)`. Then at the final scale `φ` is `u (1 - u)` times the image
-of the initial reduced amplitude under the evolution semigroup at `T`. -/
+leading-order ERBL equation between `τ₀` and `τ`, with a coupling `a = α_s` that is interval
+integrable between them, whose integral `T = ∫_{τ₀}^{τ} a / (2π)` is nonnegative, and let the
+reduced amplitude `φ / (u (1 - u))` at the initial scale lie in `L²(u (1 - u) du)`. Then at the
+final scale `φ` is `u (1 - u)` times the image of the initial reduced amplitude under the
+evolution semigroup at `T`. -/
 theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s) (hc : 0 ≤ c.cF)
-    (hs : uIcc τ₀ τ ⊆ s) (ha : ContinuousOn a (uIcc τ₀ τ))
+    (hs : uIcc τ₀ τ ⊆ s) (ha : IntervalIntegrable a volume τ₀ τ)
     (hT : 0 ≤ integratedCouplingLogScale a τ₀ τ)
     (hφ : MemLp (fun u => (u * (1 - u))⁻¹ • φ u (Real.exp τ₀)) 2
       gegenbauerThreeHalvesUnitIntervalMeasure) :
@@ -482,7 +537,7 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hβ : β₀ ≠ 0)
   have hpow (n : ℕ) : Real.exp (-erblAnomalousDimension c n *
       (-(2 / β₀) * Real.log (a τ / a τ₀))) =
         (a τ / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀) := by
-    rw [exp_mul_neg_two_div_mul_log_eq_rpow (hr τ hτ)]
+    rw [Real.rpow_def_of_pos (hr τ hτ)]
     congr 1
     ring
   simp only [ofGegenbauerCoeff_apply_of_mem _ _ hu, Real.log_exp, hpow]

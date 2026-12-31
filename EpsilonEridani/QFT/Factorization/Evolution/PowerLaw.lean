@@ -53,8 +53,6 @@ the coupling ratio is positive and its complex power is the principal one.
   `exp (T w) = (α_s(τ) / α_s(τ₀)) ^ (-(2/β₀) w)` for every complex `w`;
   `exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution` is the same with real powers, for a
   real exponent.
-* `exp_mul_neg_two_div_mul_log_eq_rpow`: `exp (g (-(2/β₀) log r)) = r ^ (-(2/β₀) g)` for a positive
-  coupling ratio `r`, without a one-loop equation between the two scales.
 * `IsMomentSolution.apply_eq_cpow_mul_of_isOneLoopRGSolution`: a channel that receives no
   contribution from the other channels, such as a non-singlet one, evolves as
   `F(τ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ(N) / β₀) F(τ₀)`.
@@ -232,24 +230,21 @@ theorem exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution (hβ : β₀ �
   push_cast
   ring
 
-/-- The exponential of `g` times the one-loop primitive `-(2/β₀) log r` of `a / (2π)`
-(`hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution`) is the power `r ^ (-(2/β₀) g)`
-of the coupling ratio `r`. Only the positivity of `r` is needed, so it also applies between scales
-that are not joined by an interval on which the one-loop equation holds. -/
-theorem exp_mul_neg_two_div_mul_log_eq_rpow {r : ℝ} (hr : 0 < r) (g : ℝ) :
-    Real.exp (g * (-(2 / β₀) * Real.log r)) = r ^ (-(2 / β₀) * g) := by
-  rw [Real.rpow_def_of_pos hr]
-  ring_nf
-
 /-- **The evolution exponential at one loop is a real power of the coupling ratio** for a real
 exponent: if `a / (4π)` solves the one-loop renormalisation-group equation between `τ₀` and `τ`,
 with `β₀ ≠ 0` and `a(τ₀) ≠ 0`, then `exp (g ∫_{τ₀}^{τ} a / (2π)) = (a(τ) / a(τ₀)) ^ (-(2/β₀) g)`. -/
 theorem exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution (hβ : β₀ ≠ 0)
     (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) (g : ℝ) :
     Real.exp (g * integratedCouplingLogScale a τ₀ τ) = (a τ / a τ₀) ^ (-(2 / β₀) * g) := by
-  rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀]
-  exact exp_mul_neg_two_div_mul_log_eq_rpow (div_pos_of_isOneLoopRGSolution ha
-    isPreconnected_uIcc left_mem_uIcc right_mem_uIcc h₀) g
+  have hpos : 0 < a τ / a τ₀ :=
+    div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc right_mem_uIcc h₀
+  have h := exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution hβ ha h₀ (g : ℂ)
+  refine Complex.ofReal_injective ?_
+  rw [Complex.ofReal_exp, Complex.ofReal_cpow hpos.le]
+  push_cast at h ⊢
+  rw [← h]
+  congr 1
+  ring
 
 /-! ### The evolved moments -/
 
