@@ -34,7 +34,7 @@ genericity theorems, `g` is negative definite on spatial parts.
 
 The hypothesis that the pair distance vanishes at angle zero holds for the generalised-`k_T`
 measure (`Frame.genKtDist_eq_zero_of_angle_eq_zero`) and for the Durham measure
-(`Frame.durhamDist_eq_zero_of_cosAngle_eq_one` with `Frame.angle_eq_zero_iff_cosAngle_eq_one`).
+(`Frame.durhamDist_eq_zero_of_angle_eq_zero`).
 -/
 
 public section

@@ -13,9 +13,11 @@ public import EpsilonEridani.QFT.Jets.Frame.Basic
 In a frame with vector `n`, a mass `m` and a spatial momentum `x` determine one momentum of
 nonnegative energy, `(√(m² + |x|²) / √(g n n)) • n + x_s`. This file defines it as
 `Frame.onShellMomentum m x` and computes its energy, spatial part and invariant mass. Only `m²`
-enters, so `m` and `-m` give the same momentum. Conversely, for a symmetric `g` nonpositive on
-spatial momenta, a momentum is the one determined by `m` and its own spatial part exactly when it
-has invariant mass `m` and nonnegative energy (`Frame.onShellMomentum_eq_self_iff`).
+enters, so `m` and `-m` give the same momentum (`Frame.onShellMomentum_neg_left`), and for `m = 0`
+the energy is the spatial norm (`Frame.onShellMomentum_zero_left`). Conversely, for a symmetric
+`g` nonpositive on spatial momenta, a momentum is the one determined by `m` and its own spatial part
+exactly when it has invariant mass `m` and nonnegative energy
+(`Frame.onShellMomentum_eq_self_iff`).
 -/
 
 public section
@@ -38,6 +40,18 @@ theorem onShellMomentum_def (m : ℝ) (x : V) :
       (Real.sqrt (m ^ 2 + F.spatialNorm x ^ 2) / Real.sqrt (g F.n F.n)) • F.n +
       F.spatialPart x :=
   (rfl)
+
+/-- The momentum of mass zero has the spatial norm as its energy. -/
+theorem onShellMomentum_zero_left (x : V) :
+    F.onShellMomentum 0 x =
+      (F.spatialNorm x / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart x := by
+  rw [onShellMomentum_def, zero_pow two_ne_zero, zero_add, Real.sqrt_sq (F.spatialNorm_nonneg x)]
+
+/-- The momentum `F.onShellMomentum m x` does not depend on the sign of `m`. -/
+@[simp]
+theorem onShellMomentum_neg_left (m : ℝ) (x : V) :
+    F.onShellMomentum (-m) x = F.onShellMomentum m x := by
+  rw [onShellMomentum_def, onShellMomentum_def, neg_sq]
 
 @[simp]
 theorem energy_onShellMomentum (m : ℝ) (x : V) :

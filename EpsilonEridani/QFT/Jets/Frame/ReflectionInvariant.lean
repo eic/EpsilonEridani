@@ -64,22 +64,26 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g)
 /-! ### Reflections in spatial directions -/
 
 /-- A reflection in a spatial direction preserves the energy. -/
+@[simp]
 theorem energy_reflection {v : V} (hv : F.energy v = 0) (p : V) :
     F.energy (g.reflection v p) = F.energy p := by
   simp [LinearMap.BilinForm.reflection_apply, hv]
 
 /-- A reflection in a spatial direction commutes with taking the spatial part. -/
+@[simp]
 theorem spatialPart_reflection {v : V} (hv : F.energy v = 0) (p : V) :
     F.spatialPart (g.reflection v p) = g.reflection v (F.spatialPart p) := by
   simp only [LinearMap.BilinForm.reflection_apply, map_sub, map_smul,
     F.spatialPart_eq_self_of_energy_eq_zero hv, F.apply_spatialPart_of_energy_eq_zero hv]
 
 /-- A reflection in a spatial direction preserves the spatial norm. -/
+@[simp]
 theorem spatialNorm_reflection (hg : g.IsSymm) {v : V} (hv : F.energy v = 0) (p : V) :
     F.spatialNorm (g.reflection v p) = F.spatialNorm p := by
   rw [spatialNorm_def, spatialNorm_def, F.spatialPart_reflection hv, g.isOrthogonal_reflection hg]
 
 /-- A reflection in a spatial direction commutes with `Frame.onShellMomentum m`. -/
+@[simp]
 theorem onShellMomentum_reflection (hg : g.IsSymm) {v : V} (hv : F.energy v = 0) (m : ℝ) (x : V) :
     F.onShellMomentum m (g.reflection v x) = g.reflection v (F.onShellMomentum m x) := by
   rw [onShellMomentum_def, onShellMomentum_def, F.spatialNorm_reflection hg hv,
@@ -87,6 +91,7 @@ theorem onShellMomentum_reflection (hg : g.IsSymm) {v : V} (hv : F.energy v = 0)
     g.reflection_apply_of_orthogonal _ _ (F.energy_eq_zero_iff.1 hv)]
 
 /-- A direction in a spatial plane carries no energy. -/
+@[simp]
 theorem energy_halfAngleDirection {e₁ e₂ : V} (h₁ : F.energy e₁ = 0) (h₂ : F.energy e₂ = 0)
     (φ : ℝ) : F.energy (halfAngleDirection e₁ e₂ φ) = 0 := by
   simp [halfAngleDirection_def, h₁, h₂]

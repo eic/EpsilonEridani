@@ -89,6 +89,9 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one`, `Frame.cos_angle`: for a symmetric
   `g` nonpositive on spatial momenta, the Cauchy–Schwarz inequality for spatial parts, the bound
   `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle.
+* `Frame.spatialNorm_mul_spatialNorm_of_finrank_eq_one`: in one spatial dimension, for `g`
+  nonpositive on spatial momenta, the Cauchy–Schwarz inequality is an equality,
+  `|a_s| |b_s| = |g a_s b_s|`.
 * `Frame.continuousAt_cosAngle`, `Frame.continuousAt_angle`: on a finite-dimensional momentum space
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.exists_forall_angle_eq_arccos_cos_sub`: two orthogonal spatial directions span a circle of
@@ -706,8 +709,9 @@ theorem exists_forall_angle_eq_arccos_cos_sub (hg : g.IsSymm) {e₁ e₂ : V}
   exact ⟨x, hxE, hnorm, fun φ ψ => by
     rw [angle_def, cosAngle_def, hpair, hnorm, hnorm, one_mul, div_one]⟩
 
-/-- In one spatial dimension the Cauchy–Schwarz inequality for spatial parts is an equality. -/
-private theorem spatialNorm_mul_spatialNorm_of_finrank_eq_one
+/-- In one spatial dimension, for `g` nonpositive on spatial momenta, the Cauchy–Schwarz inequality
+for spatial parts (`Frame.abs_apply_spatialPart_le`) is an equality. -/
+theorem spatialNorm_mul_spatialNorm_of_finrank_eq_one
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) (a b : V) :
     F.spatialNorm a * F.spatialNorm b = |g (F.spatialPart a) (F.spatialPart b)| := by

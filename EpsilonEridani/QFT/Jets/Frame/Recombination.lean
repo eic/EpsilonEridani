@@ -125,8 +125,7 @@ theorem pScheme_merge_eq_onShellMomentum (a b : V) :
 theorem pScheme_merge (a b : V) :
     F.pScheme.merge a b =
       (F.spatialNorm (a + b) / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart (a + b) := by
-  rw [pScheme_merge_eq_onShellMomentum, onShellMomentum_def, zero_pow two_ne_zero, zero_add,
-    Real.sqrt_sq (F.spatialNorm_nonneg _)]
+  rw [pScheme_merge_eq_onShellMomentum, onShellMomentum_zero_left]
 
 /-- The `p` scheme gives the merged pseudojet the spatial norm of the sum as its energy. -/
 @[simp]
