@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Comparison
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Shift
 import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
+import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Operator.InvariantSubmodule
 

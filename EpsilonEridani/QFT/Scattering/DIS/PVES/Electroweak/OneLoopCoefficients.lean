@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.QCD.SU2Generators
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.CouplingFlow
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Representation
+import Mathlib.Analysis.Calculus.Deriv.Add
 
 /-!
 # One-loop coefficients of the electroweak gauge couplings

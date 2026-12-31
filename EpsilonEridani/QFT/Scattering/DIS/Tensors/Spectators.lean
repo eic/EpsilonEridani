@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import Mathlib.Algebra.CharP.Invertible
 
 /-!
 # Spectator frames and turns of the spectator plane

@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Jets.Algorithm.Clustering
+import Mathlib.Data.List.TakeWhile
 
 /-!
 # The merge scales of a sequential-recombination clustering

@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.Helicity.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.PowerLaw
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
+import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
 # Leading-order evolution of the first moments of the helicity densities

@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.FragmentationSumRule
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # Leading-order timelike evolution of fragmentation functions

@@ -5,7 +5,9 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Mathlib
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
+import Mathlib.Tactic.LinearCombination
 /-!
 
 # Deep Inelastic Scattering Kinematics

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+public import Mathlib.Analysis.Real.Sqrt
 import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
 
 /-!
