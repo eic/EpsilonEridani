@@ -58,7 +58,8 @@ integrable over virtuality and transverse momentum
   order `μ² / Q²` factorises uniformly in the parton state.
 * `SoftHadronVertex.factorizesToAllOrders_born`: the parton model with such a hard scattering and a
   weight for the propagators and the phase space of the parton that is bounded at each momentum
-  fraction, for which every hypothesis is verified, for jointly measurable vertices.
+  fraction, for which every hypothesis is verified, for vertices, weight and hard scattering that
+  are jointly measurable in virtuality and transverse momentum.
 
 ## Implementation notes
 
@@ -310,12 +311,12 @@ theorem SoftHadronVertex.factorizesToAllOrders (hV : ∀ j, SoftHadronVertex (V 
 omit [MeasurableSpace Flavor] in
 /-- **The parton model of an off-shell parton.** Let the hard scattering on a parton in the state
 `a` be `h a Q δ(1 - z)`, where `h a Q` differs from the squared charge `e j ^ 2` of its flavour by
-at most `r μ² / Q²` for the scale `μ² = |k²| + kT²` of the parton, and let the parton have the
-momentum-fraction density `w a ξ ‖v ξ‖ ^ 2` for a bounded continuous function `v` and a weight `w`
-that is bounded over the parton states at each `ξ ∈ (0, 1)`, such as one with a factor `1 / ξ`. With
-the density `δᵢⱼ δ(1 - z)` of a parton in a parton, the observable factorises with the Born
-coefficients `e i ^ 2 δ(1 - z)` and a remainder of power two in `μ / Q`, uniformly in the parton
-state and in `v` up to the factor `‖v‖ ^ 2`. -/
+at most `r μ² / Q²` for `Q ≥ Q₀`, with `μ² = |k²| + kT²` the scale of the parton, and let the
+parton have the momentum-fraction density `w a ξ ‖v ξ‖ ^ 2` for a bounded continuous function `v`
+and a weight `w` that is bounded over the parton states at each `ξ ∈ (0, 1)`, such as one with a
+factor `1 / ξ`. With the density `δᵢⱼ δ(1 - z)` of a parton in a parton, the observable factorises
+with the Born coefficients `e i ^ 2 δ(1 - z)` and a remainder of power two in `μ / Q`, uniformly in
+the parton state and in `v` up to the factor `‖v‖ ^ 2`. -/
 theorem factorizesUniformly_born [DecidableEq Flavor] {𝓥 : Type*} [SeminormedAddCommGroup 𝓥]
     {e : Flavor → ℝ} {h : PartonState Flavor → ℝ → ℝ} {w : PartonState Flavor → ℝ → ℝ}
     {r Q₀ : ℝ} {B : ℝ → ℝ} (hw : ∀ a, ∀ ξ ∈ Ioo (0 : ℝ) 1, |w a ξ| ≤ B ξ)
@@ -348,12 +349,14 @@ theorem factorizesUniformly_born [DecidableEq Flavor] {𝓥 : Type*} [Seminormed
     positivity
 
 /-- **The parton model of a hadron with off-shell partons.** Let the hard scattering on a parton in
-the state `a` be `h a Q δ(1 - z)`, where `h a Q` differs from the squared charge `e j ^ 2` of its
-flavour by at most `r μ² / Q²` for the scale `μ² = |k²| + kT²` of the parton. Let the hadron couple
-to its partons through vertices of fall-off power at least two, valued in the bounded continuous
-functions of the momentum fraction and jointly measurable in virtuality and transverse momentum,
-and let `w` be a weight for the propagators and the phase space of the parton that is bounded over
-the parton states at each momentum fraction in `(0, 1)`. Then the observable on the hadron is
+the state `a` be `h a Q δ(1 - z)`, where, for `Q ≥ Q₀`, `h a Q` is jointly measurable in virtuality
+and transverse momentum and differs from the squared charge `e j ^ 2` of its flavour by at most
+`r μ² / Q²` for the scale `μ² = |k²| + kT²` of the parton. Let the hadron couple to its partons
+through vertices of fall-off power at least two, valued in the bounded continuous functions of the
+momentum fraction and jointly measurable in virtuality and transverse momentum. Let `w` be a weight
+for the propagators and the phase space of the parton that, at each momentum fraction in `(0, 1)`,
+is bounded over the parton states and jointly measurable in virtuality and transverse momentum.
+Then the observable on the hadron is
 `∑ j, e j ^ 2 * f j x` up to a remainder suppressed by two powers of `Λ / Q`, where the density
 `f j x` is the integral of the weighted squared vertex over virtuality and transverse momentum. -/
 theorem SoftHadronVertex.factorizesToAllOrders_born [MeasurableSingletonClass Flavor]

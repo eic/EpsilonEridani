@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
 public import EpsilonEridani.QFT.Factorization.DIS.LO
 public import EpsilonEridani.QFT.Factorization.Theorems.Framework.Uniform
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Collinear factorisation to all perturbative orders
@@ -52,7 +53,7 @@ Densities that obey, on a convex set of log scales, a homogeneous evolution equa
 start at order one in the coupling do not depend on the scale there at order zero
 (`eq_of_hasDerivWithinAt_orderConvolution_zero_order`). With scale-independent order-zero
 coefficient functionals, the order-zero factorised expression is then bounded for large hard scales
-(`orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt`).
+(`isBigO_orderConvolution_zero_order_one_of_hasDerivWithinAt`).
 
 ## References
 
@@ -331,14 +332,13 @@ theorem eq_of_hasDerivWithinAt_orderConvolution_zero_order
     f 0 i ξ (Real.exp t) = f 0 i ξ (Real.exp t') := by
   have hd : ∀ s ∈ T, HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s)) 0 T s := fun s hs => by
     simpa [hP] using hf s hs
-  have h := hT.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd (by simp) ht' ht
-  rwa [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
+  exact hT.isPreconnected.eq_of_hasDerivWithinAt_zero hd ht ht'
 
 /-- The order-zero factorised expression at `x > 0` is bounded for large hard scales when, for
 scales above `exp t₀`, the order-zero coefficient functionals do not depend on the scale and the
 order-zero densities obey on `(0, 1]` a homogeneous evolution equation whose kernels `P i` start at
 order one in the coupling. -/
-theorem orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt {x t₀ : ℝ} (hx : 0 < x)
+theorem isBigO_orderConvolution_zero_order_one_of_hasDerivWithinAt {x t₀ : ℝ} (hx : 0 < x)
     (hC : ∀ i, ∀ Q > Real.exp t₀, ∀ Q' > Real.exp t₀, C 0 i Q = C 0 i Q')
     {P : Flavor → ℕ → Flavor → ℝ → CoefficientFunctional} (hP : ∀ i, P i 0 = 0)
     (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t ∈ Ioi t₀,

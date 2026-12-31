@@ -412,6 +412,6 @@ theorem not_factorizesToAllOrders_spectatorModel_const_of_hasDerivWithinAt (hm :
         (orderConvolution (P i) f 0 ξ (Real.exp t)) (Ioi t₀) t) :
     ¬ FactorizesToAllOrders (spectatorModel e m fun j _ _ => g j) C f Λ p :=
   not_factorizesToAllOrders_spectatorModel_const_of_isBigO hm hx he hg hΛ hp
-    (orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt hx.1 hC hP hf)
+    (isBigO_orderConvolution_zero_order_one_of_hasDerivWithinAt hx.1 hC hP hf)
 
 end EpsilonEridani.QFT.Factorization
