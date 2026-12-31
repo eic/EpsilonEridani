@@ -586,6 +586,41 @@ theorem quarkLightConeProfile_def (s : ℝ) :
       quarkBilocal W ρ ψ A f (-(s / 2) • K.normalizedLightConeDirection)
         ((s / 2) • K.normalizedLightConeDirection) v.val u.val := (rfl)
 
+/-! Momentum eigenstates at a fixed momentum are a subtype without an addition, so linearity in the
+bra and in the ket is stated for a state `w` whose vector is the given combination. -/
+
+/-- The light-cone profile is additive in the bra. -/
+theorem quarkLightConeProfile_add_bra (v v' : MomentumEigenstate T K.pPrime)
+    (u : MomentumEigenstate T K.p) {w : MomentumEigenstate T K.pPrime}
+    (hw : w.val = v.val + v'.val) :
+    quarkLightConeProfile W ρ ψ A f K w u =
+      quarkLightConeProfile W ρ ψ A f K v u + quarkLightConeProfile W ρ ψ A f K v' u := by
+  ext s
+  simp [quarkLightConeProfile_def, hw]
+
+/-- The light-cone profile is additive in the ket. -/
+theorem quarkLightConeProfile_add_ket (v : MomentumEigenstate T K.pPrime)
+    (u u' : MomentumEigenstate T K.p) {w : MomentumEigenstate T K.p}
+    (hw : w.val = u.val + u'.val) :
+    quarkLightConeProfile W ρ ψ A f K v w =
+      quarkLightConeProfile W ρ ψ A f K v u + quarkLightConeProfile W ρ ψ A f K v u' := by
+  ext s
+  simp [quarkLightConeProfile_def, hw]
+
+/-- Rescaling the bra rescales the light-cone profile by the conjugate factor. -/
+theorem quarkLightConeProfile_smul_bra (c : ℂ) (v : MomentumEigenstate T K.pPrime)
+    (u : MomentumEigenstate T K.p) {w : MomentumEigenstate T K.pPrime} (hw : w.val = c • v.val) :
+    quarkLightConeProfile W ρ ψ A f K w u = conj c • quarkLightConeProfile W ρ ψ A f K v u := by
+  ext s
+  simp [quarkLightConeProfile_def, hw]
+
+/-- Rescaling the ket rescales the light-cone profile. -/
+theorem quarkLightConeProfile_smul_ket (c : ℂ) (v : MomentumEigenstate T K.pPrime)
+    (u : MomentumEigenstate T K.p) {w : MomentumEigenstate T K.p} (hw : w.val = c • u.val) :
+    quarkLightConeProfile W ρ ψ A f K v w = c • quarkLightConeProfile W ρ ψ A f K v u := by
+  ext s
+  simp [quarkLightConeProfile_def, hw]
+
 /-- **Transformation of the light-cone profile under a symmetry that fixes the light cone.**
 Suppose that along the light-cone direction the chiral components of the quark field on the states
 `v'` and `u'` are those of the field on `v` and `u` after the spin action of `S` and a colour map
@@ -834,6 +869,50 @@ theorem regularQuarkCorrelator_add_spin {A' : Module.End ℂ Dirac}
       quarkLightConeProfile W ρ ψ A f K v u + quarkLightConeProfile W ρ ψ A' f K v u :=
     funext (quarkLightConeProfile_add_spin W ρ ψ A f K v u A')
   simp only [regularQuarkCorrelator_def, hP, momentumFractionFourier_add h h']
+
+/-- The momentum-space correlator is additive in the bra. -/
+theorem regularQuarkCorrelator_add_bra {v v' w : MomentumEigenstate T K.pPrime}
+    {u : MomentumEigenstate T K.p} (hw : w.val = v.val + v'.val)
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
+    (h' : Integrable (quarkLightConeProfile W ρ ψ A f K v' u))
+    (hs : Integrable (quarkLightConeProfile W ρ ψ A f K w u)) (x : ℝ) :
+    regularQuarkCorrelator W ρ ψ A f K w u hs x =
+      regularQuarkCorrelator W ρ ψ A f K v u h x +
+        regularQuarkCorrelator W ρ ψ A f K v' u h' x := by
+  simp only [regularQuarkCorrelator_def, quarkLightConeProfile_add_bra W ρ ψ A f K v v' u hw,
+    momentumFractionFourier_add h h']
+
+/-- The momentum-space correlator is additive in the ket. -/
+theorem regularQuarkCorrelator_add_ket {v : MomentumEigenstate T K.pPrime}
+    {u u' w : MomentumEigenstate T K.p} (hw : w.val = u.val + u'.val)
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
+    (h' : Integrable (quarkLightConeProfile W ρ ψ A f K v u'))
+    (hs : Integrable (quarkLightConeProfile W ρ ψ A f K v w)) (x : ℝ) :
+    regularQuarkCorrelator W ρ ψ A f K v w hs x =
+      regularQuarkCorrelator W ρ ψ A f K v u h x +
+        regularQuarkCorrelator W ρ ψ A f K v u' h' x := by
+  simp only [regularQuarkCorrelator_def, quarkLightConeProfile_add_ket W ρ ψ A f K v u u' hw,
+    momentumFractionFourier_add h h']
+
+/-- Rescaling the bra rescales the momentum-space correlator by the conjugate factor. -/
+theorem regularQuarkCorrelator_smul_bra {c : ℂ} {v w : MomentumEigenstate T K.pPrime}
+    {u : MomentumEigenstate T K.p} (hw : w.val = c • v.val)
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
+    (hs : Integrable (quarkLightConeProfile W ρ ψ A f K w u)) (x : ℝ) :
+    regularQuarkCorrelator W ρ ψ A f K w u hs x =
+      conj c * regularQuarkCorrelator W ρ ψ A f K v u h x := by
+  simp only [regularQuarkCorrelator_def, quarkLightConeProfile_smul_bra W ρ ψ A f K c v u hw,
+    momentumFractionFourier_smul]
+
+/-- Rescaling the ket rescales the momentum-space correlator. -/
+theorem regularQuarkCorrelator_smul_ket {c : ℂ} {v : MomentumEigenstate T K.pPrime}
+    {u w : MomentumEigenstate T K.p} (hw : w.val = c • u.val)
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
+    (hs : Integrable (quarkLightConeProfile W ρ ψ A f K v w)) (x : ℝ) :
+    regularQuarkCorrelator W ρ ψ A f K v w hs x =
+      c * regularQuarkCorrelator W ρ ψ A f K v u h x := by
+  simp only [regularQuarkCorrelator_def, quarkLightConeProfile_smul_ket W ρ ψ A f K c v u hw,
+    momentumFractionFourier_smul]
 
 /-- A simultaneous gauge transformation preserves integrability of the profile. -/
 theorem integrable_quarkLightConeProfile_gaugeLink_smul

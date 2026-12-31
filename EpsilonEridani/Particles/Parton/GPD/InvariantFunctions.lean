@@ -80,30 +80,12 @@ def quarkCorrelatorForm
     diracSolutionSpace K.pPrime M →ₗ⋆[ℂ] diracSolutionSpace K.p M →ₗ[ℂ] ℂ :=
   LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
     (fun v u => regularQuarkCorrelator W ρ ψ A f K (Φ'.state v) (Φ.state u) (h v u) x)
-    (fun v v' u => by
-      simp only [regularQuarkCorrelator_def]
-      rw [← momentumFractionFourier_add (h v u) (h v' u)]
-      congr 1
-      ext s
-      simp [quarkLightConeProfile_def])
-    (fun c v u => by
-      simp only [regularQuarkCorrelator_def, smul_eq_mul]
-      rw [← momentumFractionFourier_smul]
-      congr 1
-      ext s
-      simp [quarkLightConeProfile_def])
-    (fun v u u' => by
-      simp only [regularQuarkCorrelator_def]
-      rw [← momentumFractionFourier_add (h v u) (h v u')]
-      congr 1
-      ext s
-      simp [quarkLightConeProfile_def])
-    (fun c v u => by
-      simp only [regularQuarkCorrelator_def, smul_eq_mul]
-      rw [← momentumFractionFourier_smul]
-      congr 1
-      ext s
-      simp [quarkLightConeProfile_def])
+    (fun v v' u =>
+      regularQuarkCorrelator_add_bra W ρ ψ A f K (by simp) (h v u) (h v' u) (h (v + v') u) x)
+    (fun c v u => regularQuarkCorrelator_smul_bra W ρ ψ A f K (by simp) (h v u) (h (c • v) u) x)
+    (fun v u u' =>
+      regularQuarkCorrelator_add_ket W ρ ψ A f K (by simp) (h v u) (h v u') (h v (u + u')) x)
+    (fun c v u => regularQuarkCorrelator_smul_ket W ρ ψ A f K (by simp) (h v u) (h v (c • u)) x)
 
 @[simp]
 theorem quarkCorrelatorForm_apply
@@ -179,11 +161,10 @@ theorem onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd (hξ : K.skew
       (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K Φ' Φ hA x)).2 =
       (1 / 2 : ℂ) • (gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x,
         gpdEtilde W ρ ψ f K Φ' Φ hm ht hA x * (-(K.skewness : ℂ) / (M : ℂ))) := by
-  have hk : -(K.skewness : ℂ) / (M : ℂ) ≠ 0 :=
-    div_ne_zero (neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hξ)) (Complex.ofReal_ne_zero.2 hm)
   ext
   · simp [onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd_fst]
-  · simp only [gpdEtilde, div_mul_cancel₀ _ hk, Prod.smul_snd, smul_eq_mul]
+  · simp only [gpdEtilde, div_mul_cancel₀ _ (neg_skewness_div_mass_ne_zero K hm hξ),
+      Prod.smul_snd, smul_eq_mul]
     ring
 
 /-! ### Uniqueness -/
@@ -240,8 +221,6 @@ theorem gpdHtilde_gpdEtilde_eq_of_forall (hξ : K.skewness ≠ 0) {x : ℝ} {c :
       (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K (Φ'.state v) (Φ.state u)
         (hA v u) x = 1 / 2 * diracBilinear v (axialGpdVertex K c) u) :
     (gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x, gpdEtilde W ρ ψ f K Φ' Φ hm ht hA x) = c := by
-  have hk : -(K.skewness : ℂ) / (M : ℂ) ≠ 0 :=
-    div_ne_zero (neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hξ)) (Complex.ofReal_ne_zero.2 hm)
   simp only [axialGpdVertex_eq_unscaledAxialGpdVertex] at h
   have h1 := gpdHtilde_eq_of_forall W ρ ψ f K Φ' Φ hm ht hA h
   refine Prod.ext h1 ?_
@@ -250,7 +229,7 @@ theorem gpdHtilde_gpdEtilde_eq_of_forall (hξ : K.skewness ≠ 0) {x : ℝ} {c :
   rw [onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_eq_of_forall
     W ρ ψ f K Φ' Φ hm ht hA h] at h2
   have h3 := smul_right_injective _ (one_div_ne_zero (two_ne_zero (α := ℂ))) h2
-  exact (mul_right_cancel₀ hk (congrArg Prod.snd h3)).symm
+  exact (mul_right_cancel₀ (neg_skewness_div_mass_ne_zero K hm hξ) (congrArg Prod.snd h3)).symm
 
 /-! ### Existence in a parity-invariant theory -/
 

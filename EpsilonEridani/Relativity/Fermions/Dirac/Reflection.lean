@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 import TauCeti.Algebra.Ring.Commute
 
 /-!
@@ -141,15 +142,13 @@ theorem reflectionSpin_mul_gammaMatrix_mul_reflectionSpin_eq_add (e v : Lorentz.
 /-! ### Congruence of spin insertions -/
 
 /-- The chiral adjoint of the spin matrix of a reflection moves through `γ⁰` to the spin matrix
-itself: the Dirac bar fixes `/e γ⁵`. -/
+itself: the Dirac bar fixes `/e γ⁵`, because the axial insertion `γ⁰ /e γ⁵` is self-adjoint. -/
 theorem chiralAdjoint_reflectionSpin_mul_gamma_inl_zero (e : Lorentz.Vector) :
     chiralAdjoint (reflectionSpin e) * gamma (Sum.inl 0) =
       gamma (Sum.inl 0) * reflectionSpin e := by
-  have h0 : gamma5 * gamma (Sum.inl 0) = -(gamma (Sum.inl 0) * gamma5) := by
-    simpa [gammaMatrix_basis] using gamma5_mul_gammaMatrix (basis (Sum.inl 0))
-  rw [reflectionSpin_apply, Module.End.chiralAdjoint_mul, chiralAdjoint_gamma5,
-    chiralAdjoint_gammaMatrix, mul_assoc, mul_assoc, gamma_inl_zero_mul_self, mul_one,
-    ← mul_assoc, h0, neg_mul, mul_assoc, gamma5_mul_gammaMatrix, mul_neg, neg_neg]
+  have h := chiralAdjoint_vectorSpinInsertion_mul_gamma5 e
+  rwa [vectorSpinInsertion_apply, mul_assoc, ← reflectionSpin_apply, Module.End.chiralAdjoint_mul,
+    chiralAdjoint_gamma_inl_zero] at h
 
 /-- Congruence of a Dirac insertion `γ⁰ Γ` by the spin matrix of a reflection conjugates `Γ`. -/
 theorem reflectionSpin_congr_gamma_inl_zero_mul (e : Lorentz.Vector) (Γ : Module.End ℂ Dirac) :

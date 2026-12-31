@@ -122,10 +122,14 @@ theorem axialGpdSandwich_eq_unscaledAxialGpdSandwich (c : ℂ × ℂ) :
   rw [axialGpdSandwich_apply, axialGpdVertex_eq_unscaledAxialGpdVertex,
     unscaledAxialGpdSandwich_apply]
 
+/-- The factor `-ξ/M` of the pseudoscalar structure is nonzero at nonzero mass and skewness. -/
+theorem neg_skewness_div_mass_ne_zero (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
+    -(K.skewness : ℂ) / (M : ℂ) ≠ 0 :=
+  div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm)
+
 private def axialGpdCoefficientRescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
     (ℂ × ℂ) ≃ₗ[ℂ] (ℂ × ℂ) :=
-  let k := Units.mk0 (-(K.skewness : ℂ) / (M : ℂ))
-    (div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm))
+  let k := Units.mk0 (-(K.skewness : ℂ) / (M : ℂ)) (neg_skewness_div_mass_ne_zero K hm hξ)
   (LinearEquiv.refl ℂ ℂ).prodCongr (k.mulRightLinearEquiv ℂ)
 
 private theorem axialGpdCoefficientRescale_apply (hm : M ≠ 0) (hξ : K.skewness ≠ 0)

@@ -245,8 +245,9 @@ theorem onShellGpdDecomposition_apply (hm : M ≠ 0) (ht : K.tMom < tZero M K.sk
     onShellGpdDecomposition K hm ht c v u =
       diracBilinear v (vectorGpdVertex K c.1) u +
         diracBilinear v (unscaledAxialGpdVertex K c.2) u := by
-  rw [← diracBilinear_add]
-  exact diracBilinearForm_apply _ v u
+  have h : onShellGpdDecomposition K hm ht c = (diracBilinearForm K.p K.pPrime M).comp
+      ((vectorGpdVertex K).coprod (unscaledAxialGpdVertex K)) c := LinearEquiv.ofBijective_apply _ c
+  rw [h, LinearMap.comp_apply, LinearMap.coprod_apply, diracBilinearForm_apply, diracBilinear_add]
 
 /-- Reflecting both spinors in the hyperplane that contains the kinematics multiplies the vector
 part of a form by `-e²` and its axial part by `e²`. -/
