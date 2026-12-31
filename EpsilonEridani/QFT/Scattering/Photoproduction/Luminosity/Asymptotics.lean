@@ -223,7 +223,8 @@ theorem tendsto_mul_twoPhotonLuminosityMassRapidity_blackDiskSurvival_div_log_sq
       (tendsto_mul_photonFlux_div_neg_log (α := α) ht hR₂
         (div_pos (exp_pos (-y)) two_pos))).congr ?_
     intro W
-    simp only [F, energy₁, energy₂, photonPairEnergies_def]
+    have henergy (x : ℝ) : W / 2 * exp x = exp x / 2 * W := by ring
+    simp only [F, energy₁, energy₂, photonPairEnergies_def, henergy]
     ring
   have hlog : Tendsto (fun W : ℝ ↦ (log W) ^ 2) (𝓝[>] 0) atTop := by
     simpa only [neg_sq] using tendsto_neg_log_nhdsGT_zero.atTop_pow₀ (by decide : (2 : ℕ) ≠ 0)
