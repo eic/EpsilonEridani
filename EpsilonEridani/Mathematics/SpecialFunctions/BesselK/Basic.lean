@@ -422,15 +422,6 @@ theorem besselK_one_le_exp_neg_mul {x : ℝ} (hx : 0 < x) :
   rw [mul_add, mul_one_div]
   linarith
 
-/-- The order-one Bessel factor `x K₁(x)` is bounded above by its limit at the origin. -/
-theorem mul_besselK_one_le_one {x : ℝ} (hx : 0 < x) : x * besselK 1 x ≤ 1 := by
-  calc
-    x * besselK 1 x ≤ x * (exp (-x) * (1 + 1 / x)) :=
-      mul_le_mul_of_nonneg_left (besselK_one_le_exp_neg_mul hx) hx.le
-    _ = exp (-x) * (x + 1) := by field_simp
-    _ ≤ exp (-x) * exp x := by gcongr; exact add_one_le_exp x
-    _ = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-
 /-- The rescaling of `exp_neg_div_lt_besselK_one` to `x = a b`: for `a > 0` and `b > 0`,
 `exp (-a b) / b < a K₁(a b)`. -/
 theorem exp_neg_div_lt_mul_besselK_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
@@ -463,6 +454,17 @@ theorem mul_besselK_one_le_add_inv_mul_exp_neg {a b : ℝ} (ha : 0 ≤ a) (hb : 
         exact besselK_one_le_exp_neg_mul (mul_pos h hb)
     _ = (a + b⁻¹) * exp (-(a * b)) := by
         field_simp
+
+/-- For positive `x`, the order-one Bessel factor `x K₁(x)` is bounded above by `1`,
+its limit as `x → 0⁺`. For nonpositive arguments the factor vanishes. -/
+theorem mul_besselK_one_le_one (x : ℝ) : x * besselK 1 x ≤ 1 := by
+  rcases le_or_gt x 0 with hx | hx
+  · simp [besselK_of_nonpos 1 hx]
+  calc
+    x * besselK 1 x ≤ (x + 1) * exp (-x) := by
+      simpa only [mul_one, inv_one] using mul_besselK_one_le_add_inv_mul_exp_neg hx.le one_pos
+    _ ≤ exp x * exp (-x) := by gcongr; exact add_one_le_exp x
+    _ = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
 
 /-- The squared large-argument bound for orders `|ν| ≤ 1`: for all real `a`, `b` and a coefficient
 `c ≤ a²`, `c K_ν(a b)² ≤ (a + 1/b)² exp (-2 a b)`. Where `a b ≤ 0` the left-hand side is the junk
@@ -504,9 +506,8 @@ theorem tendsto_mul_besselK_one_nhdsGT_zero :
     rw [div_lt_iff₀ hx] at this
     linarith
   · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-    have := mul_le_mul_of_nonneg_left (besselK_one_le_exp_neg_mul hx) hx.le
-    calc x * besselK 1 x ≤ x * (exp (-x) * (1 + 1 / x)) := this
-      _ = exp (-x) * (x + 1) := by field_simp
+    simpa only [mul_one, inv_one, mul_comm (exp (-x)) (x + 1)] using
+      mul_besselK_one_le_add_inv_mul_exp_neg hx.le one_pos
 
 /-- A logarithmic lower bound, `-log x - 1 ≤ K_ν(x)` for `x > 0`, in every order; its coefficient
 of `-log x` is the sharp one for order zero. -/

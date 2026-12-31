@@ -153,6 +153,16 @@ theorem one_sub_survivalFactor_le (bSep : Space 2) :
     1 - survivalFactor σNN ρA ρB bSep ≤ σNN * ρA.overlap ρB bSep := by
   linarith [add_one_le_exp (-(σNN * ρA.overlap ρB bSep)), survivalFactor_def σNN ρA ρB bSep]
 
+/-- The probability of a hadronic interaction is integrable over transverse separations. -/
+theorem integrable_one_sub_survivalFactor (hσ : 0 ≤ σNN) :
+    Integrable (1 - survivalFactor σNN ρA ρB) := by
+  refine ((ρA.integrable_overlap ρB).const_mul σNN).mono'
+    (aestronglyMeasurable_const.sub (aestronglyMeasurable_survivalFactor ρA ρB)) ?_
+  exact Filter.Eventually.of_forall fun b ↦ by
+    rw [Pi.sub_apply, Pi.one_apply, Real.norm_eq_abs,
+      abs_of_nonneg (sub_nonneg.mpr (survivalFactor_le_one ρA ρB hσ b))]
+    exact one_sub_survivalFactor_le ρA ρB b
+
 /-- If the thickness function of `B` is bounded and vanishes at infinity in the transverse
 plane, then the survival factor tends to one at large separation. -/
 theorem tendsto_survivalFactor_cocompact (hbdd : BddAbove (range ρB.thickness))
@@ -217,6 +227,29 @@ theorem abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0 ≤ σNN) {R : ℝ}
 theorem measurable_blackDiskSurvival (R : ℝ) : Measurable (blackDiskSurvival R) := by
   rw [blackDiskSurvival_def]
   exact measurable_one.indicator (measurableSet_lt measurable_const measurable_norm)
+
+/-- The separation deficit of the black-disk survival factor is the excluded-disc indicator. -/
+theorem one_sub_blackDiskSurvival (D : ℝ) :
+    1 - blackDiskSurvival D = (closedBall (0 : Space 2) D).indicator 1 := by
+  ext b
+  simp only [Pi.sub_apply, Pi.one_apply]
+  rcases le_or_gt ‖b‖ D with hb | hb
+  · rw [blackDiskSurvival_of_le hb, sub_zero, indicator_of_mem (by simpa using hb)]
+    rfl
+  · rw [blackDiskSurvival_of_lt hb, sub_self, indicator_of_notMem (by simpa using hb.not_ge)]
+
+/-- The separation deficit of the black-disk survival factor is integrable. -/
+theorem integrable_one_sub_blackDiskSurvival (D : ℝ) :
+    Integrable (1 - blackDiskSurvival D) := by
+  rw [one_sub_blackDiskSurvival]
+  exact (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
+    isClosed_closedBall.measurableSet
+
+/-- The integrated deficit of the black-disk survival factor is the area of the excluded disc. -/
+theorem integral_one_sub_blackDiskSurvival {D : ℝ} (hD : 0 ≤ D) :
+    ∫ b, (1 - blackDiskSurvival D) b = π * D ^ 2 := by
+  rw [one_sub_blackDiskSurvival, integral_indicator_one isClosed_closedBall.measurableSet,
+    Space.volume_real_closedBall_two _ hD]
 
 /-- The pointwise bound on the difference between the survival factor and the black disk whose
 integral over the transverse plane is

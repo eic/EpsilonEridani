@@ -292,19 +292,10 @@ theorem isEquivalent_photonFluxProfile_neg_log :
 `photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺`. -/
 theorem isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
     (fun ξ ↦ photonFluxProfile (c * ξ)) ~[𝓝[>] (0 : ℝ)] photonFluxProfile := by
-  -- Both are equivalent to `-log ξ`: `-log (c ξ) = -log ξ - log c`, and the constant `log c` is
-  -- negligible beside the divergent `-log ξ`.
   have hscale : Tendsto (fun ξ : ℝ ↦ c * ξ) (𝓝[>] 0) (𝓝[>] 0) :=
     tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hc).ge
-  have hlog : (fun ξ : ℝ ↦ -log (c * ξ)) ~[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ := by
-    have hconst : (fun _ : ℝ ↦ -log c) =o[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ :=
-      (isLittleO_const_left.2 (Or.inr (tendsto_abs_atBot_atTop.comp
-        tendsto_log_nhdsGT_zero))).neg_right
-    refine (IsEquivalent.refl.add_isLittleO hconst).congr_left ?_
-    filter_upwards [self_mem_nhdsWithin] with ξ (hξ : 0 < ξ)
-    rw [Pi.add_apply, log_mul hc.ne' hξ.ne']
-    ring
-  exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans hlog).trans
+  exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans
+    (isEquivalent_neg_log_const_mul_nhdsGT_zero hc)).trans
     isEquivalent_photonFluxProfile_neg_log.symm
 
 end Flux
@@ -453,6 +444,32 @@ theorem isEquivalent_photonFlux_mul_log_div (s : ChargedSource) (hγ : 0 < s.gam
   · exact (photonFlux_def s α bMin k).symm
   · simp only [Function.comp_apply]
     rw [← log_inv, inv_div]
+
+/-- As the photon energy `k → 0⁺`, the flux multiplied by `k / (-log k)` tends to
+`2 Z² α / π`. This normalization also applies when the charge or coupling vanishes. -/
+theorem tendsto_mul_photonFlux_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamma)
+    (hb : 0 < bMin) (α : ℝ) :
+    Tendsto (fun k ↦ k * s.photonFlux α bMin k / (-log k)) (𝓝[>] 0)
+      (𝓝 (2 * s.charge ^ 2 * α / π)) := by
+  let C := 2 * s.charge ^ 2 * α / π
+  have hlog : (fun k ↦ log (s.gamma / (k * bMin))) ~[𝓝[>] 0] fun k ↦ -log k := by
+    refine (isEquivalent_neg_log_const_mul_nhdsGT_zero (div_pos hb hγ)).congr_left ?_
+    apply Eventually.of_forall
+    intro k
+    change -log (bMin / s.gamma * k) = log (s.gamma / (k * bMin))
+    rw [← log_inv, show bMin / s.gamma * k = k * bMin / s.gamma by ring, inv_div]
+  have h : (fun k ↦ k * s.photonFlux α bMin k) ~[𝓝[>] 0] fun k ↦ C * (-log k) := by
+    refine ((IsEquivalent.refl (u := id)).mul
+      (s.isEquivalent_photonFlux_mul_log_div hγ hb α)).congr_right ?_ |>.trans
+      ((IsEquivalent.refl (u := fun _ ↦ C)).mul hlog)
+    filter_upwards [self_mem_nhdsWithin] with k (hk : 0 < k)
+    simp only [Pi.mul_apply, id_eq, C]
+    rw [← mul_assoc, mul_div_cancel₀ _ hk.ne']
+  have hq : (fun k ↦ k * s.photonFlux α bMin k / (-log k)) ~[𝓝[>] 0] fun _ ↦ C := by
+    refine (h.div (IsEquivalent.refl (u := fun k : ℝ ↦ -log k))).congr_right ?_
+    filter_upwards [tendsto_neg_log_nhdsGT_zero.eventually_ne_atTop 0] with k hk
+    exact mul_div_cancel_right₀ _ hk
+  exact hq.symm.tendsto_nhds tendsto_const_nhds
 
 end Kinematics.ChargedSource
 

@@ -190,18 +190,25 @@ theorem measurable_photonFluxImpact :
 
 /-- The energy times the impact-parameter flux is bounded by the inverse-square spectrum.
 The bound is uniform in the photon energy. -/
-theorem mul_photonFluxImpact_le_div_sq (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bSep)
-    (hk : 0 < k) : k * s.photonFluxImpact α bSep k ≤ s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
-  have hξ : 0 < k * bSep / s.gamma := by positivity
-  have hK : (k * bSep / s.gamma * besselK 1 (k * bSep / s.gamma)) ^ 2 ≤ 1 := by
-    simpa using pow_le_pow_left₀ (mul_nonneg hξ.le (besselK_nonneg 1 _))
-      (mul_besselK_one_le_one hξ) 2
+theorem mul_photonFluxImpact_le_div_sq (hα : 0 ≤ α) :
+    k * s.photonFluxImpact α bSep k ≤ s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
+  let ξ := k * bSep / s.gamma
+  have hξK : 0 ≤ ξ * besselK 1 ξ := by
+    rcases le_or_gt ξ 0 with hξ | hξ
+    · simp [besselK_of_nonpos 1 hξ]
+    · exact mul_nonneg hξ.le (besselK_nonneg 1 ξ)
+  have hK : (ξ * besselK 1 ξ) ^ 2 ≤ 1 := by
+    simpa using pow_le_pow_left₀ hξK (mul_besselK_one_le_one ξ) 2
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp only [zero_mul]
+    positivity
   calc
     k * s.photonFluxImpact α bSep k =
-        s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 *
-          (k * bSep / s.gamma * besselK 1 (k * bSep / s.gamma)) ^ 2 := by
-      rw [photonFluxImpact_def, mul_pow]
-      field_simp
+        s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 * (ξ * besselK 1 ξ) ^ 2 := by
+      have hcancel : k * (s.charge ^ 2 * α / π ^ 2 / (k * bSep ^ 2)) =
+          s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
+        rw [mul_comm k (bSep ^ 2), div_mul_eq_div_div, mul_div_cancel₀ _ hk]
+      simp only [photonFluxImpact_def, mul_pow, ← mul_assoc, hcancel, ξ]
     _ ≤ _ := mul_le_of_le_one_right (by positivity) hK
 
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded

@@ -5,8 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 
 /-!
 # Logarithmic limits and bounds
@@ -24,7 +26,7 @@ when multiplied by the geometric mean (`sqrt_mul_exp_half_log_div`).
 
 public section
 
-open Real Filter Topology
+open Asymptotics Real Filter Topology
 
 namespace EpsilonEridani
 
@@ -32,6 +34,16 @@ namespace EpsilonEridani
 compares against. -/
 theorem tendsto_neg_log_nhdsGT_zero : Tendsto (fun x : ℝ ↦ -log x) (𝓝[>] 0) atTop :=
   tendsto_neg_atBot_atTop.comp tendsto_log_nhdsGT_zero
+
+/-- A positive rescaling preserves the leading logarithm as `x → 0⁺`. -/
+theorem isEquivalent_neg_log_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
+    (fun x : ℝ ↦ -log (c * x)) ~[𝓝[>] 0] fun x ↦ -log x := by
+  have hratio : Tendsto (fun x : ℝ ↦ (c * x)⁻¹ / x⁻¹) (𝓝[>] 0) (𝓝 c⁻¹) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+    field_simp
+  simpa only [log_inv] using
+    TauCeti.Real.isEquivalent_log_of_tendsto_div (inv_pos.mpr hc) hratio tendsto_inv_nhdsGT_zero
 
 /-- For `a ≠ 0`, `log (x / a) → ∞` as `x → ∞`: for `a < 0` the quotient tends to `-∞`, and
 `log` is even. -/

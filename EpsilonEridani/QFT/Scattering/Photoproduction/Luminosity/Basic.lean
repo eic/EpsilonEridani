@@ -56,6 +56,16 @@ theorem twoPhotonLuminosity_def (s t : ChargedSource) (α R₁ R₂ : ℝ) (P : 
 
 variable {s t : ChargedSource} {α R₁ R₂ k₁ k₂ : ℝ} {P Q : Space 2 → ℝ}
 
+/-- The two-photon luminosity scales with the square of the coupling. -/
+theorem twoPhotonLuminosity_eq_sq_mul :
+    twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ =
+      α ^ 2 * twoPhotonLuminosity s t 1 R₁ R₂ P k₁ k₂ := by
+  simp only [twoPhotonLuminosity_def, ← integral_const_mul]
+  apply integral_congr_ae
+  exact Filter.Eventually.of_forall fun b ↦ by
+    simp only [photonFluxImpact_def]
+    ring
+
 private theorem integrableOn_fluxImpact_mul (hs : 0 < s.gamma) (ht : 0 < t.gamma)
     (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) :
     IntegrableOn (fun b : Space 2 × Space 2 ↦
@@ -243,12 +253,14 @@ theorem twoPhotonLuminosity_mono (hα : 0 ≤ α) (hk₁ : 0 ≤ k₁) (hk₂ : 
 
 /-- A survival probability can only lower the luminosity compared with independent fluxes. -/
 theorem twoPhotonLuminosity_le_photonFlux_mul (hs : 0 < s.gamma) (ht : 0 < t.gamma)
-    (hα : 0 ≤ α) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
+    (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
     (hP₀ : ∀ᵐ b, 0 ≤ P b) (hP₁ : ∀ᵐ b, P b ≤ 1) :
     twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ ≤
       s.photonFlux α R₁ k₁ * t.photonFlux α R₂ k₂ := by
   rw [← twoPhotonLuminosity_one hs ht hR₁ hR₂ hk₁ hk₂]
-  exact twoPhotonLuminosity_mono hα hk₁.le hk₂.le hP₀ hP₁
+  rw [twoPhotonLuminosity_eq_sq_mul, twoPhotonLuminosity_eq_sq_mul (P := 1)]
+  apply mul_le_mul_of_nonneg_left _ (sq_nonneg α)
+  exact twoPhotonLuminosity_mono zero_le_one hk₁.le hk₂.le hP₀ hP₁
     (by simpa using integrableOn_fluxImpact_mul hs ht hR₁ hR₂ hk₁ hk₂)
 
 end EpsilonEridani.QFT.Scattering.Photoproduction
