@@ -295,7 +295,7 @@ would live in Physlib, TauCeti or this project.
 
 | Library | In the Loogle index | Where to search instead |
 |---|---|---|
-| Mathlib, Batteries, core | yes | |
+| Mathlib, Batteries, core | yes | by meaning: the Mathlib search index below (Mathlib only) |
 | Physlib | no | the Physlib search index below |
 | TauCeti | no | the project's search index below (the part the project builds on), `grep` |
 | This project | no | the project's search index below, `grep` |
@@ -364,6 +364,7 @@ several times what a revision's oleans add. Nothing prunes old indices either.
 
 A Physlib search index adds about 100 MB per Physlib bump, and is not pruned either. The
 search index of the project is one object that each build replaces, so it does not add up.
+A Mathlib search index adds an estimated 0.7 GB per Mathlib bump, and is not pruned.
 
 ## The Physlib search index
 
@@ -474,6 +475,38 @@ and those of the part of the pinned TauCeti that the project builds on. `.github
   together, and the one left out may be a copy of the other: before deleting either,
   check that the statements are the same.
 
+### The Mathlib search index
+
+A third index holds Mathlib alone, at the commit `lake-manifest.json` pins. Loogle already
+finds a Mathlib declaration by its name or the shape of its statement; this one finds it
+from a description in words, for the declarations that have a docstring.
+
+- **An index of its own,** not a part of the project's. It is several times the size of
+  the others and changes only with a Mathlib bump, while the project's index is replaced
+  on every push to `main`. A LeanExplore server reads one index, so a client that wants
+  both runs two servers.
+- **Dormant** unless the repository variable `MATHLIB_SEARCH_INDEX` is `true`.
+  `.github/workflows/mathlib-search-index.yml` calls the workflow above with the scope
+  `mathlib` on pushes to `main` that change `lake-manifest.json` or the workflows, or when
+  started by hand. A push that does not move the Mathlib pin finds the index published and
+  builds nothing.
+- **Objects,** under `eic/lean-explore/mathlib-index/`, named as for Physlib:
+  `<Mathlib commit>.tar.gz`, `<Mathlib commit>.json` (`mathlib_ref`, `sha256`, `size`) and
+  `latest.json`.
+- **Size,** at the time of writing: 8,786 modules and 259,927 declarations, read from
+  source in 9 minutes with the clone; 73,694 of them have a docstring and are embedded. The
+  other 72% are found by name only, which Loogle does as well. The archive is an estimated
+  0.7 GB and unpacks to an estimated 1.3 GB, extrapolated from the Physlib index; no
+  Mathlib index had been built when this was written.
+- **The first build takes more than one run on a slow runner.** At the rates measured for
+  the Physlib index, embedding takes about 2.3 hours on a fast runner and about 15 on a
+  slow one. The embedding step stops itself after three hours, the run fails, and its
+  embeddings are saved in the Actions cache (about as large as the index, under a key of
+  its own per run, counted against the repository's 10 GB). Starting the workflow again
+  continues from them; nothing does that by itself. A Mathlib bump embeds only docstrings
+  that are new or changed, from the newest published Mathlib index.
+- **Not covered:** Batteries, Aesop and the other packages Mathlib depends on, and core.
+
 ### Using the search index
 
 `scripts/physlib-search-setup.sh` does the client side in one step:
@@ -506,6 +539,12 @@ bash scripts/physlib-search-setup.sh . > physlib-search-mcp.json   # exit 3: no 
   the newest and removes all but the last two it fetched; a server started from an earlier
   config keeps working until its index is removed. In `search`, the `packages` argument
   (`physlib`, `tauceti`, `epsiloneridani`) restricts a query to some of them.
+- With `--mathlib` before the directory, the script fetches the Mathlib index of the pinned
+  Mathlib commit instead (exit 3 when there is none) and names the server
+  `lean-explore-mathlib` in the config, so that the config can be merged with the one of
+  another index. The install and the model are shared. It keeps the index of this Mathlib
+  commit and the one used before it. Each server loads the embedding model and its index
+  into memory; how much a server over the Mathlib index uses has not been measured.
 - Size and time: the install is 6 GB with the default build of torch (the CPU build, which
   the script tries first, is smaller), the model 1.2 GB, an unpacked index about 250 MB. The first query loads the model (7 to 47 s measured); later
   ones took 0.2 to 0.8 s.

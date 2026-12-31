@@ -2,7 +2,7 @@
 # Set up LeanExplore over the published Physlib search index for a checkout, and print an MCP
 # config for it.
 #
-#   physlib-search-setup.sh [--project] <project-dir>
+#   physlib-search-setup.sh [--project|--mathlib] <project-dir>
 #
 # Four steps, each skipped when its result is already there:
 #   1. install LeanExplore at the commit .github/workflows/physlib-search-index.yml pins
@@ -18,7 +18,7 @@
 #
 # The server so configured makes no network requests (HF_HUB_OFFLINE) and ranks without the
 # cross-encoder (LEAN_EXPLORE_RANKING=fusion), which would need a second model and is slow
-# on a CPU. Without --project the index covers Physlib only. Neither index covers Mathlib.
+# on a CPU. Without an option the index covers Physlib only.
 #
 # With --project, step 2 fetches the other index the workflow publishes instead: Physlib,
 # the project's own declarations, and the part of TauCeti that the project builds on (the
@@ -28,12 +28,18 @@
 # from, or different in, the checkout, and one that a branch adds is not in it. Each run asks
 # the bucket for the newest, keeps it and the one before, and removes older ones.
 #
-# Run this again after a Physlib bump or a change of LEAN_EXPLORE_REV, and with --project
-# whenever a newer index of main is wanted. The fetch is redone for a new commit and the
+# With --mathlib, step 2 fetches the index of the Mathlib commit the manifest pins, and the
+# config names its server "lean-explore-mathlib", so that it can be put beside the config of
+# one of the other two: a server reads one index. The index is several times the size of
+# the others (see docs/cache-infrastructure.md), and a server over it uses correspondingly
+# more memory. The index of this Mathlib commit and the one used before it are kept.
+#
+# Run this again after a Physlib bump (with --mathlib, a Mathlib bump) or a change of
+# LEAN_EXPLORE_REV, and with --project whenever a newer index of main is wanted. The fetch is redone for a new commit and the
 # install for a new LEAN_EXPLORE_REV; the printed config names the new paths.
 #
 # Exit status: 0 with the config on stdout; 3 when no index is published (for the pinned
-# Physlib commit, or with --project at all); 1 on any other failure. Progress goes to stderr.
+# Physlib or Mathlib commit, or with --project at all); 1 on any other failure. Progress goes to stderr.
 #
 #   LEAN_EXPLORE_HOME          installs and the model
 #                              (default ${XDG_CACHE_HOME:-~/.cache}/epsiloneridani/lean-explore)
@@ -43,11 +49,10 @@
 set -euo pipefail
 
 SCOPE=physlib
-if [ "${1:-}" = --project ]; then
-  SCOPE=project
-  shift
-fi
-PROJECT_DIR="$(cd "${1:?usage: physlib-search-setup.sh [--project] <project-dir>}" && pwd)"
+case "${1:-}" in
+  --project | --mathlib) SCOPE="${1#--}"; shift ;;
+esac
+PROJECT_DIR="$(cd "${1:?usage: physlib-search-setup.sh [--project|--mathlib] <project-dir>}" && pwd)"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKFLOW="$HERE/../.github/workflows/physlib-search-index.yml"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/epsiloneridani"
@@ -67,10 +72,15 @@ REPOSITORY="$(pin LEAN_EXPLORE_REPOSITORY)"
 REV="$(pin LEAN_EXPLORE_REV)"
 PREFIX="$(pin BUCKET_PREFIX)"
 [ "$SCOPE" != project ] || PREFIX="$(pin PROJECT_BUCKET_PREFIX)"
+[ "$SCOPE" != mathlib ] || PREFIX="$(pin MATHLIB_BUCKET_PREFIX)"
 [[ "$REPOSITORY" =~ ^https://[A-Za-z0-9._/-]+$ ]] || die "no LEAN_EXPLORE_REPOSITORY in $WORKFLOW"
 [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || die "no full LEAN_EXPLORE_REV in $WORKFLOW"
 [[ "$PREFIX" =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]] || die "no bucket prefix in $WORKFLOW"
-REF="$(python3 "$HERE/physlib_search_index.py" ref "$PROJECT_DIR/lake-manifest.json")"
+if [ "$SCOPE" = mathlib ]; then
+  REF="$(python3 "$HERE/physlib_search_index.py" ref "$PROJECT_DIR/lake-manifest.json" mathlib)"
+else
+  REF="$(python3 "$HERE/physlib_search_index.py" ref "$PROJECT_DIR/lake-manifest.json")"
+fi
 
 # 1. One install per LeanExplore commit. The marker is written last, so a stopped install
 #    is redone.
@@ -113,7 +123,7 @@ describe() {  # <object>: its description to $TMP/description.json; exit 3 when 
   [ "$code" = 200 ] || die "could not read $BASE/$1.json (HTTP $code)"
 }
 download() {  # <object>: its archive to $TMP/index.tar.gz
-  curl -sSf --connect-timeout 15 --retry 3 --speed-limit 1024 --speed-time 60 --max-time 1800 \
+  curl -sSf --connect-timeout 15 --retry 3 --speed-limit 1024 --speed-time 60 --max-time 3600 \
     -o "$TMP/index.tar.gz" "$BASE/$1.tar.gz" || die "could not download $BASE/$1.tar.gz"
 }
 if [ "$SCOPE" = physlib ]; then
@@ -127,6 +137,24 @@ if [ "$SCOPE" = physlib ]; then
     rm -rf "$DATA"
     mv "$TMP/index" "$DATA"
   fi
+elif [ "$SCOPE" = mathlib ]; then
+  DATA="$INDEX_DIR/mathlib-$REF"
+  if [ ! -f "$DATA/lean_explore.db" ]; then
+    describe "$REF"
+    say "fetching the index of Mathlib ${REF:0:12}"
+    download "$REF"
+    python3 "$HERE/physlib_search_index.py" unpack --mathlib "$TMP/description.json" "$REF" \
+      "$TMP/index.tar.gz" "$TMP/index"
+    rm -rf "$DATA"
+    mv "$TMP/index" "$DATA"
+  fi
+  touch "$DATA"
+  # Keep this index and the one used before it, which a running server may still read.
+  kept=0
+  while IFS= read -r old; do
+    kept=$((kept + 1))
+    [ "$kept" -le 2 ] || rm -rf "$old"
+  done < <(ls -dt "$INDEX_DIR"/mathlib-???????????????????????????????????????? 2> /dev/null)
 else
   # The newest index replaces the one before it under one name. Between the upload of an
   # archive and of its description the two do not match, so a mismatch is read once more.
@@ -178,10 +206,12 @@ print(f"physlib-search-setup: embedding model {model} at {revision}")
 snapshot_download(model, revision=revision)
 PY
 
-python3 - "$PYTHON" "$DATA" "$HF_HOME_DIR" <<'PY'
+SERVER=lean-explore
+[ "$SCOPE" != mathlib ] || SERVER=lean-explore-mathlib
+python3 - "$PYTHON" "$DATA" "$HF_HOME_DIR" "$SERVER" <<'PY'
 import json, sys
-python, data, hf_home = sys.argv[1:]
-print(json.dumps({"mcpServers": {"lean-explore": {
+python, data, hf_home, server = sys.argv[1:]
+print(json.dumps({"mcpServers": {server: {
     "command": python,
     "args": ["-m", "lean_explore.mcp.server", "--backend", "local", "--data-dir", data],
     "env": {"HF_HOME": hf_home, "HF_HUB_OFFLINE": "1", "LEAN_EXPLORE_RANKING": "fusion"},
