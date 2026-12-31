@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.DiscreteSymmetry
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import Mathlib.LinearAlgebra.SesquilinearForm.Star
 
 /-!
 # Sesquilinear forms on the solutions of the Dirac equation
@@ -25,7 +25,7 @@ sandwiched matrices.
 
 The spin matrix `/e γ⁵` of a reflection acts on the solutions at every momentum orthogonal to `e`
 (`diracReflectionSolution`). Reflecting both spinors conjugates the matrix of a form by `/e γ⁵`
-(`diracBilinearForm_diracReflectionSolution`).
+(`diracBilinear_diracReflection_mulVec`).
 
 ## References
 
@@ -111,11 +111,10 @@ theorem diracBilinearForm_surjective (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', 
   let C : (Fin 4 → ℂ) →ₗ⋆[ℂ] (Fin 4 → ℂ) →ₗ[ℂ] ℂ :=
     (B.comp (diracMassShellNumeratorToSolutionSpace hp')).compl₂
       (diracMassShellNumeratorToSolutionSpace hp)
-  let A : Matrix (Fin 4) (Fin 4) ℂ := LinearMap.toMatrixₛₗ₂' ℂ C
+  let A : Matrix (Fin 4) (Fin 4) ℂ :=
+    LinearMap.toMatrix₂ (Pi.basisFun ℂ (Fin 4)) (Pi.basisFun ℂ (Fin 4)) C
   have hC (v u : Fin 4 → ℂ) : star v ⬝ᵥ A *ᵥ u = C v u := by
-    rw [← Matrix.toLinearMapₛₗ₂'_toMatrix' (R := ℂ) (starRingEnd ℂ) (RingHom.id ℂ) C,
-      Matrix.toLinearMapₛₗ₂'_apply]
-    simp [A, dotProduct, mulVec, Finset.mul_sum, mul_left_comm, mul_comm]
+    simpa using star_dotProduct_toMatrix₂_mulVec (Pi.basisFun ℂ (Fin 4)) v u
   refine ⟨((2 * (m : ℂ)) * (2 * (m : ℂ)))⁻¹ • (γ0 * A), ?_⟩
   ext v u
   rw [map_smul, LinearMap.smul_apply, LinearMap.smul_apply, diracBilinearForm_apply,
@@ -141,15 +140,6 @@ def diracReflectionSolution (h : ⟪e, p⟫ₘ = 0) (m : ℝ) :
 @[simp]
 theorem coe_diracReflectionSolution_apply (h : ⟪e, p⟫ₘ = 0) (u : diracSolutionSpace p m) :
     (diracReflectionSolution h m u : Fin 4 → ℂ) = diracReflection e *ᵥ u := (rfl)
-
-/-- The form of a matrix on two reflected spinors is the form of the conjugated matrix. -/
-theorem diracBilinearForm_diracReflectionSolution (hp : ⟪e, p⟫ₘ = 0) (hp' : ⟪e, p'⟫ₘ = 0)
-    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (v : diracSolutionSpace p' m) (u : diracSolutionSpace p m) :
-    diracBilinearForm p p' m Γ (diracReflectionSolution hp' m v)
-        (diracReflectionSolution hp m u) =
-      diracBilinearForm p p' m (diracReflection e * Γ * diracReflection e) v u := by
-  simp only [diracBilinearForm_apply, coe_diracReflectionSolution_apply,
-    diracBilinear_diracReflection_mulVec]
 
 end Reflection
 
