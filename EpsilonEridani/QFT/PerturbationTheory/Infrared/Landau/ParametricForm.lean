@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Stationary
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Analysis.Calculus.LineDeriv.QuadraticMap
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 
 /-!
@@ -14,8 +16,9 @@ import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 
 When the first Symanzik polynomial is nonzero, the loop matrix is invertible, so each
 momentum-conserving set of external momenta has a unique routing with vanishing weighted
-cycle sums. At this routing, the completed square identifies the parameter equations with
-the mass-shell equations of the momentum form.
+cycle sums. For a nondegenerate momentum square, this is the unique critical routing
+of the weighted quadratic in the loop momenta. At this routing, the completed square
+identifies the parameter equations with the mass-shell equations of the momentum form.
 
 For the Landau equations in both forms, see R. J. Eden, P. V. Landshoff, D. I. Olive and
 J. C. Polkinghorne, *The Analytic S-Matrix*, Cambridge University Press (1966), §2.2.
@@ -32,18 +35,18 @@ open FeynmanIntegrals
 variable {α β L M : Type*} {G : Graph α β} {T : Set β} {o : G.Orientation}
   [Fintype L] [AddCommGroup M] [Module ℝ M]
 
-/-- The projective parametric Landau equations for the momentum-square convention `Q`
+/-- The projective parametric Landau equations on a finite edge set for the convention `Q`
 (`q² - m²` in the inverse propagator). The second Symanzik polynomial uses `-Q` so that
 its mass term has the same sign as in the Euclidean representation. The zero and
 complementarity equations are stated before simplex normalization. -/
-def IsParametricLandauSolution (Q : QuadraticForm ℝ M) (m : β → ℝ)
+def IsParametricLandauSolution [Finite E(G)] (Q : QuadraticForm ℝ M) (m : β → ℝ)
     (a : L → V(G)) (p : L → M) (x : β → ℝ) : Prop :=
   (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
     ∀ e : E(G), x e * eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0
 
 /-- A nonzero edge-weight family satisfies the parametric equations exactly when
 `F` vanishes and its partial derivatives vanish on every edge of nonzero weight. -/
-theorem isParametricLandauSolution_iff {Q : QuadraticForm ℝ M} {m : β → ℝ}
+theorem isParametricLandauSolution_iff [Finite E(G)] {Q : QuadraticForm ℝ M} {m : β → ℝ}
     {a : L → V(G)} {p : L → M} {x : β → ℝ} :
     IsParametricLandauSolution Q m a p x ↔
       (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
@@ -101,7 +104,48 @@ theorem existsUnique_momentumRouting_cycleSum_eq_zero (hT : G.IsSpanningForest T
       eq_neg_of_add_eq_zero_left ((hb _ j).symm.trans (hcycle j))
     simp only [ℓ, ← hc, hmul, Matrix.nonsing_inv_mul A hA, hone]
 
-variable [Finite V(G)] {Q : QuadraticForm ℝ M} {m : β → ℝ}
+variable {Q : QuadraticForm ℝ M}
+
+omit [Fintype L] in
+/-- The weighted cycle equations are equivalent to stationarity of the weighted momentum
+square along every independent loop, for every variation of that loop's momentum. -/
+theorem forall_deriv_loop_eq_zero_iff_cycleSum_eq_zero (hT : G.IsSpanningForest T)
+    (hQ : (QuadraticMap.associated Q).SeparatingLeft) (q : E(G) → M) :
+    (∀ i : (E(G) \ T : Set β), ∀ v : M,
+      lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+        (fun e => fundamentalCycleMatrix o hT i e • v) = 0) ↔
+      ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 := by
+  have hderiv (i : (E(G) \ T : Set β)) (v : M) :
+      lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+        (fun e => fundamentalCycleMatrix o hT i e • v) =
+        Q.polarBilin (∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e) v := by
+    have hterm (e : E(G)) : HasDerivAt
+        (fun t : ℝ => Q (q e + t • (fundamentalCycleMatrix o hT i e • v)))
+        (Q.polarBilin (q e) (fundamentalCycleMatrix o hT i e • v)) 0 :=
+      Q.hasLineDerivAt _ _
+    have h := HasDerivAt.fun_sum (u := univ) fun e _ => (hterm e).const_mul (x e)
+    simp only [lineDeriv, Pi.add_apply, Pi.smul_apply, h.deriv, map_sum, LinearMap.sum_apply]
+    refine sum_congr rfl fun e _ => ?_
+    simp only [← Int.cast_smul_eq_zsmul ℝ, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    ring
+  simp only [hderiv, ← QuadraticMap.two_nsmul_associated ℝ Q, two_nsmul, LinearMap.add_apply,
+    ← two_mul, mul_eq_zero, two_ne_zero, false_or]
+  exact ⟨fun h i => hQ _ (h i), fun h i v => by rw [h i, map_zero, LinearMap.zero_apply]⟩
+
+/-- For a nondegenerate momentum square and `U ≠ 0`, there is a unique routing at which
+the weighted momentum quadratic has zero derivative in every loop momentum. -/
+theorem existsUnique_momentumRouting_deriv_loop_eq_zero (hT : G.IsSpanningForest T)
+    (hQ : (QuadraticMap.associated Q).SeparatingLeft)
+    (hp : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty)
+    (hU : eval x (symanzikU ℝ G) ≠ 0) :
+    ∃! q : E(G) → M, q ∈ momentumRoutings ℝ o a p ∧
+      ∀ i : (E(G) \ T : Set β), ∀ v : M,
+        lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+          (fun e => fundamentalCycleMatrix o hT i e • v) = 0 := by
+  simpa only [forall_deriv_loop_eq_zero_iff_cycleSum_eq_zero hT hQ] using
+    (existsUnique_momentumRouting_cycleSum_eq_zero (o := o) hT hp hU)
+
+variable [Finite V(G)] {m : β → ℝ}
 
 private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
     (hT : G.IsSpanningForest T) (hU : eval x (symanzikU ℝ G) ≠ 0)
@@ -154,7 +198,9 @@ private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
 
 /-- **First-type Landau equivalence.** A parameter vector with `U ≠ 0` solves the
 parametric equations if and only if it extends to a unique momentum-form solution
-with the same multipliers. This includes the faces of the nonnegative simplex. -/
+with the same multipliers. This includes the faces of the nonnegative simplex.
+For a nondegenerate momentum square, the routing is the unique critical point described by
+`existsUnique_momentumRouting_deriv_loop_eq_zero`. -/
 theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (hG : G.Connected)
     (hT : G.IsSpanningForest T) (hp : ∑ l, p l = 0)
     (hU : eval x (symanzikU ℝ G) ≠ 0) :
