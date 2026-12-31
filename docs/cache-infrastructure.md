@@ -482,10 +482,10 @@ A third index holds Mathlib alone, at the commit `lake-manifest.json` pins. Loog
 finds a Mathlib declaration by its name or the shape of its statement; this one finds it
 from a description in words, for the declarations that have a docstring.
 
-- **An index of its own,** not a part of the project's. It is several times the size of
-  the others and changes only with a Mathlib bump, while the project's index is replaced
-  on every push to `main`. A LeanExplore server reads one index, so a client that wants
-  both runs two servers.
+- **An index of its own,** not a part of the project's. It changes only with a Mathlib
+  bump, while the project's index is replaced on every push to `main`, and it is an
+  estimated five times the Physlib index and two to three times the project's. A
+  LeanExplore server reads one index, so a client that wants both runs two servers.
 - **Dormant** unless the repository variable `MATHLIB_SEARCH_INDEX` is `true`.
   `.github/workflows/mathlib-search-index.yml` calls the workflow above with the scope
   `mathlib` on pushes to `main` that change `lake-manifest.json` or the workflows, or when
@@ -503,15 +503,18 @@ from a description in words, for the declarations that have a docstring.
 - **The first build takes more than one run on a slow runner.** At the rates measured for
   the Physlib index, embedding takes about 2.3 hours on a fast runner and about 15 on a
   slow one. The embedding step stops itself once the job has run three hours, the run fails,
-  and its embeddings are saved in the Actions cache (about as large as the index, under a key of
-  its own per run, counted against the repository's 10 GB). The next run continues from
-  them: as for the Physlib index, it takes earlier embeddings from an unfinished run, if
-  this repository's Actions cache holds one (the newest, even if it was of an earlier
-  Mathlib commit, and it may lack what the last successful run embedded), and otherwise
-  from the newest published index, embedding only the docstrings whose embedding it does
-  not already have; a bump that finds no unfinished run embeds only what is new or
-  changed. There is no automatic retry: the next triggering push or manual start continues
-  the build.
+  and its embeddings are saved in the Actions cache, under a key of its own per run.
+  A save holds all of `data`: the run's own extraction and every one it restored, each
+  about as large as the index, so a save grows by about one index per continued run —
+  the four saves of a slow first build of about five runs hold one, two, three and four
+  extractions, ten in all and an estimated 13 GB, past the repository's 10 GB of Actions
+  cache, and the oldest saves, superseded, are evicted. The next run continues from the newest: as for the Physlib index, it takes
+  earlier embeddings from an unfinished run, if this repository's Actions cache holds one
+  (the newest, even if it was of an earlier Mathlib commit, and it may lack what the last
+  successful run embedded), and otherwise from the newest published index, embedding only
+  the docstrings whose embedding it does not already have; a bump that finds no unfinished
+  run embeds only what is new or changed. There is no automatic retry: the next
+  triggering push or manual start continues the build.
 - **Not covered:** Batteries, Aesop and the other packages Mathlib depends on, and core.
 
 ### Using the search index

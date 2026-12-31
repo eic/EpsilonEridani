@@ -9,8 +9,8 @@ There are three indices, one per scope:
     project   the same, the project itself at a commit of main, and the part of the pinned
               TauCeti that the project builds on; only the newest is kept
     mathlib   Mathlib at the commit lake-manifest.json pins; one per Mathlib commit. An index
-              of its own, as it is several times the size of the others and changes only with
-              a Mathlib bump
+              of its own, as it changes only with a Mathlib bump: an estimated five times
+              the Physlib index and two to three times the project's
 
     ref MANIFEST [mathlib]                the Physlib commit a lake-manifest.json pins, or
                                           the Mathlib one
