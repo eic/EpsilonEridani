@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
 import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
@@ -105,6 +106,11 @@ fraction, which holds both, and relates it to the function-valued kernels of
   integral of their test functions.
 * `Convolution.intervalIntegrable_mellinTestFunction_div`: if the test function of a density at
   `0 < x` is integrable on `[0, 1]`, then so is the test function divided by `z`.
+  `Convolution.intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul` and
+  `Convolution.intervalIntegrable_plusOneMinus_integrand_one_sub_mul`: convergence of the integral
+  of `[1 / (1 - z)]₊` for the densities `(y - x) f y` and `(1 - y) f y`.
+* `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`: a density that vanishes
+  almost everywhere vanishes wherever the integral of `[1 / (1 - z)]₊` in its convolution converges.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
@@ -310,6 +316,70 @@ theorem intervalIntegrable_mellinTestFunction_div {f : ℝ → ℝ} {x : ℝ} (h
   rcases le_or_gt x z with hxz | hzx
   · simp only [max_eq_right hxz, div_eq_inv_mul]
   · simp only [mellinTestFunction_of_lt f hzx, mul_zero, zero_div]
+
+/-- The test function at `x` of the density `(y - x) f y` vanishes at `z = 1` and cancels the
+singularity of `1 / (1 - z)`: their product is integrable on `[0, 1]` when the test function of `f`
+is. -/
+theorem intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul {f : ℝ → ℝ} {x : ℝ}
+    (hx : 0 < x) (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1) :
+    IntervalIntegrable (fun z => (1 - z)⁻¹ * mellinTestFunction (fun y => (y - x) * f y) x z)
+      volume 0 1 := by
+  refine ((intervalIntegrable_mellinTestFunction_div hx hf).const_mul x).congr_ae ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
+  have h1z : 1 - z ≠ 0 := sub_ne_zero.2 hz.symm
+  rcases le_or_gt x z with hxz | hzx
+  · have hz0 : z ≠ 0 := (hx.trans_le hxz).ne'
+    simp only [mellinTestFunction_of_le _ hxz]
+    field_simp
+  · simp [mellinTestFunction_of_lt _ hzx]
+
+/-- If the integral of `[1 / (1 - z)]₊` in the convolution with `f` converges at `0 < x < 1`, then
+so does the one in the convolution with `(1 - y) f y`. -/
+theorem intervalIntegrable_plusOneMinus_integrand_one_sub_mul {f : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
+    IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => (1 - y) * f y) x z - (1 - x) * f x)) volume 0 1 := by
+  have hsub : (fun y => (1 - y) * f y) = fun y => (1 - x) * f y - (y - x) * f y := by
+    funext y
+    ring
+  have hψ := intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1
+    (intervalIntegrable_of_plusOneMinus_integrand (φ := mellinTestFunction f x)
+      (by simpa only [mellinTestFunction_one f hx.2.le] using hf))
+  refine ((hf.const_mul (1 - x)).sub hψ).congr fun z _ => ?_
+  simp only [hsub, mellinTestFunction_sub, mellinTestFunction_const_mul, Pi.sub_apply,
+    Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- A density that vanishes almost everywhere on `(0, 1]` vanishes at every point `0 < x < 1` at
+which the integral of `[1 / (1 - z)]₊` in its convolution converges absolutely: otherwise the
+integrand would be a nonzero multiple of `1 / (1 - z)` near `z = 1`. -/
+theorem eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus {g : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioo (0 : ℝ) 1) (h0 : ∀ᵐ y ∂volume.restrict (Ioc 0 1), g y = 0)
+    (hg : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction g x z - g x)) volume 0 1) :
+    g x = 0 := by
+  -- The involution `z ↦ x / z` of `[x, 1]` preserves null sets, so `g (x / z) = 0` for almost
+  -- every `z`, and the integrand is `-g x / (1 - z)` up to a null set.
+  have hnull : volume ((fun y => x / y) '' {y | y ∈ Icc x 1 ∧ g y ≠ 0}) = 0 := by
+    refine addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
+      (fun y hy => ((differentiableAt_const x).fun_div differentiableAt_id
+        (hx.1.trans_le hy.1.1).ne').differentiableWithinAt) ?_
+    exact measure_mono_null (t := {y | ¬(y ∈ Ioc (0 : ℝ) 1 → g y = 0)})
+      (fun y hy h => hy.2 (h ⟨hx.1.trans_le hy.1.1, hy.1.2⟩))
+      (ae_iff.1 ((ae_restrict_iff' measurableSet_Ioc).1 h0))
+  have hae : (fun z => -g x * (1 - z)⁻¹) =ᵐ[volume.restrict (Ioo x 1)]
+      fun z => (1 - z)⁻¹ * (mellinTestFunction g x z - g x) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo,
+      ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hnull)] with z hz hzn
+    have hz0 : 0 < z := hx.1.trans hz.1
+    have hgz : g (x / z) = 0 := by
+      by_contra hne
+      exact hzn ⟨x / z, ⟨⟨le_div_self hx.1.le hz0 hz.2.le, (div_le_one hz0).2 hz.1.le⟩, hne⟩,
+        div_div_cancel₀ hx.1.ne'⟩
+    rw [mellinTestFunction_of_le g hz.1.le, hgz, zero_div, zero_sub, mul_comm]
+  exact neg_eq_zero.1 (eq_zero_of_integrableOn_of_ae_eq_const_mul_sub_inv hx.2
+    (((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 hg).mono_set
+      (Ioo_subset_Ioo_left hx.1.le)) hae)
 
 /-- On the unit interval, the test function of the collinear convolution at a point `z` of
 `(0, 1]`, as a function of `x`, is the dilation `x ↦ z⁻¹ f (x / z)` of the density truncated to

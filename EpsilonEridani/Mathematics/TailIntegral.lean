@@ -20,6 +20,8 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
   `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`;
   `setLIntegral_Icc_comp_div_div` is the same statement for lower integrals.
+- `setIntegral_Icc_eq_setIntegral_comp_div_sub`, `integrableOn_Icc_iff_comp_div_sub`: the
+  substitution `w = x / z - x` between `[ζ, 1 - x]` and `[x, x / (x + ζ)]`, for `0 < x` and `0 ≤ ζ`.
 - `setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top`: a function integrable on `[x, b]` with `0 < x`
   stays integrable against `dy / y` there, as a finite lower integral.
 - `tendsto_setIntegral_Icc_nhdsLT`: the tail integral `∫ y in Icc x b, h y` tends to `0` as
@@ -79,6 +81,62 @@ theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0
     ← ENNReal.ofReal_mul (by positivity)]
   congr 2
   field_simp
+
+/-- The map `z ↦ x / z - x` carries `[x, x / (x + ζ)]` onto `[ζ, 1 - x]`, for `0 < x`, `0 ≤ ζ`. -/
+private theorem image_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
+    (fun z => x / z - x) '' Icc x (x / (x + ζ)) = Icc ζ (1 - x) := by
+  have hxζ : 0 < x + ζ := by linarith
+  ext w
+  constructor
+  · rintro ⟨z, ⟨hz, hz'⟩, rfl⟩
+    have hz0 : 0 < z := hx.trans_le hz
+    refine ⟨?_, ?_⟩
+    · have := (le_div_iff₀ hz0).2 (by rwa [mul_comm, ← le_div_iff₀ hxζ] : (x + ζ) * z ≤ x)
+      linarith
+    · have := (div_le_one hz0).2 hz
+      linarith
+  · rintro ⟨hw, hw'⟩
+    have hxw : 0 < x + w := by linarith
+    refine ⟨x / (x + w), ⟨?_, ?_⟩, ?_⟩
+    · exact (le_div_iff₀ hxw).2 (by nlinarith)
+    · exact div_le_div_of_nonneg_left hx.le hxζ (by linarith)
+    · simp only [div_div_cancel₀ hx.ne']
+      ring
+
+private theorem hasDerivWithinAt_div_sub {x : ℝ} {s : Set ℝ} (hs : ∀ z ∈ s, 0 < z) :
+    ∀ z ∈ s, HasDerivWithinAt (fun z => x / z - x) (-x / z ^ 2) s z := fun z hz => by
+  simpa using ((hasDerivAt_const z x).fun_div (hasDerivAt_id z) (hs z hz).ne').sub_const x
+    |>.hasDerivWithinAt
+
+private theorem injOn_div_sub {x : ℝ} (hx : 0 < x) (s : Set ℝ) :
+    InjOn (fun z => x / z - x) s := fun u _ v _ huv => by
+  simpa [div_div_cancel₀ hx.ne'] using congrArg (x / ·) (sub_left_inj.1 huv)
+
+/-- The substitution `w = x / z - x`: for `0 < x` and `0 ≤ ζ`,
+`∫_{[ζ, 1 - x]} H w dw = ∫_{[x, x / (x + ζ)]} (x / z²) • H (x / z - x) dz`. -/
+theorem setIntegral_Icc_eq_setIntegral_comp_div_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
+    ∫ w in Icc ζ (1 - x), H w =
+      ∫ z in Icc x (x / (x + ζ)), (x / z ^ 2) • H (x / z - x) := by
+  have hpos : ∀ z ∈ Icc x (x / (x + ζ)), 0 < z := fun z hz => hx.trans_le hz.1
+  rw [← image_div_sub_Icc hx hζ, integral_image_eq_integral_abs_deriv_smul measurableSet_Icc
+    (hasDerivWithinAt_div_sub hpos) (injOn_div_sub hx _)]
+  refine setIntegral_congr_fun measurableSet_Icc fun z hz => ?_
+  have := hpos z hz
+  rw [neg_div, abs_neg, abs_of_pos (by positivity)]
+
+/-- Integrability under the substitution `w = x / z - x` of
+`setIntegral_Icc_eq_setIntegral_comp_div_sub`. -/
+theorem integrableOn_Icc_iff_comp_div_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
+    IntegrableOn H (Icc ζ (1 - x)) ↔
+      IntegrableOn (fun z => (x / z ^ 2) • H (x / z - x)) (Icc x (x / (x + ζ))) := by
+  have hpos : ∀ z ∈ Icc x (x / (x + ζ)), 0 < z := fun z hz => hx.trans_le hz.1
+  rw [← image_div_sub_Icc hx hζ, integrableOn_image_iff_integrableOn_abs_deriv_smul
+    measurableSet_Icc (hasDerivWithinAt_div_sub hpos) (injOn_div_sub hx _)]
+  refine integrableOn_congr_fun (fun z hz => ?_) measurableSet_Icc
+  have := hpos z hz
+  rw [neg_div, abs_neg, abs_of_pos (by positivity)]
 
 /-- A function integrable on `[x, b]` with `0 < x` has finite lower integral against `dy / y`
 there: `∫⁻_{[x,b]} y⁻¹ ‖h y‖ dy < ∞`, since `y⁻¹ ≤ x⁻¹` on `[x, b]`. -/

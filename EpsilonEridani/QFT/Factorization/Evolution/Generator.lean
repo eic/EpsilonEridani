@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
@@ -94,6 +95,11 @@ in `CoefficientFunctional`.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
   `dglapGenerator_loKernelMatrix_gluon`: the rows of the leading-order generator, as convolutions
   with the four kernels.
+* `convolve_loKernelMatrix_dotProduct`, `convolve_loKernelMatrix_congr_of_eqOn_Icc`,
+  `dglapGenerator_loKernelMatrix_apply_one_eq_zero`, `commutesWithIntegral_loKernelMatrix`: the
+  convolution with a leading-order kernel is linear in the density, depends on its values on
+  `[x, 1]` only, vanishes at `x = 1` with the densities, and commutes with integrals of densities,
+  where the integral of the plus distribution converges.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
   linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
@@ -371,6 +377,117 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
       (intervalIntegrable_of_plusOneMinus_integrand hf))
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
+
+section Density
+
+open EpsilonEridani.QFT.Factorization.Convolution
+
+/-- The convolution with an entry of the leading-order kernel matrix commutes with a finite linear
+combination of densities at `0 < x < 1`, provided that the integral of the plus distribution
+`[1 / (1 - z)]₊` in the convolution converges for every density. -/
+theorem convolve_loKernelMatrix_dotProduct {ι : Type*} [Fintype ι] (s t : Species Flavor)
+    (w : ι → ℝ) (f : ι → ℝ → ℝ) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hf : ∀ r, IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (mellinTestFunction (f r) x z - f r x)) volume 0 1) :
+    CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => w ⬝ᵥ fun r => f r y) x =
+      w ⬝ᵥ fun r => CoefficientFunctional.convolve (loKernelMatrix c s t) (f r) x := by
+  have hφ (r : ι) : IntervalIntegrable (mellinTestFunction (f r) x) volume 0 1 :=
+    intervalIntegrable_of_plusOneMinus_integrand
+      (by simpa only [mellinTestFunction_one _ hx.2.le] using hf r)
+  have hφz (r : ι) := intervalIntegrable_mellinTestFunction_div hx.1 (hφ r)
+  have key (P : KernelForm) (hP : ∀ r, IntervalIntegrable
+      (fun z => P.regular z * mellinTestFunction (f r) x z) volume 0 1) :
+      CoefficientFunctional.convolve P.pairing (fun y => w ⬝ᵥ fun r => f r y) x =
+        w ⬝ᵥ fun r => CoefficientFunctional.convolve P.pairing (f r) x :=
+    P.convolve_pairing_dotProduct w f hx.2.le (fun r _ _ => hP r) fun r _ _ => Or.inr (hf r)
+  rw [loKernelMatrix_def]
+  exact flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
+      CoefficientFunctional.convolve C (fun y => w ⬝ᵥ fun r => f r y) x =
+        w ⬝ᵥ fun r => CoefficientFunctional.convolve C (f r) x)
+    (by simp [dotProduct])
+    (key _ fun r => intervalIntegrable_pqq_regular_mul c (hφ r))
+    (key _ fun r => intervalIntegrable_pqg_regular_mul c (hφ r))
+    (key _ fun r => intervalIntegrable_pgq_regular_mul c (hφz r))
+    (key _ fun r => intervalIntegrable_pgg_regular_mul c (hφz r)) s t
+
+/-- The convolution with an entry of the leading-order kernel matrix at `0 < x` depends only on the
+values of the density on `[x, 1]`. -/
+theorem convolve_loKernelMatrix_congr_of_eqOn_Icc (s t : Species Flavor) {f g : ℝ → ℝ} {x : ℝ}
+    (hx : 0 < x) (hfg : EqOn f g (Icc x 1)) :
+    CoefficientFunctional.convolve (loKernelMatrix c s t) f x =
+      CoefficientFunctional.convolve (loKernelMatrix c s t) g x := by
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def]
+  refine dependsOn_loKernelMatrix c s t fun z hz => ?_
+  rcases le_or_gt x z with hxz | hzx
+  · rw [mellinTestFunction_of_le f hxz, mellinTestFunction_of_le g hxz,
+      hfg ⟨le_div_self hx.le hz.1 hz.2, (div_le_one hz.1).2 hxz⟩]
+  · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
+
+/-- At `x = 1` the leading-order generator acts on the values of the densities at `1` alone, so it
+vanishes there on densities that vanish at `1`. -/
+theorem dglapGenerator_loKernelMatrix_apply_one_eq_zero [Fintype Flavor]
+    {g : Species Flavor → ℝ → ℝ} (hg : ∀ j, g j 1 = 0) (i : Species Flavor) :
+    dglapGenerator (loKernelMatrix c) g i 1 = 0 := by
+  rw [dglapGenerator_apply]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [loKernelMatrix_def]
+  exact flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
+    CoefficientFunctional.convolve C (g j) 1 = 0) (by simp)
+    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul])
+    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul])
+    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul])
+    (by rw [KernelForm.convolve_pairing_one, hg, zero_mul]) i j
+
+/-- Every entry of the leading-order kernel matrix commutes with the integral of a family `gₐ` of
+densities at `0 < x < 1`, when `gₐ x` is integrable in `a` and the integrand of `[1 / (1 - z)]₊` is
+integrable in `(a, z)`. The regular parts need no further hypothesis. -/
+theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {ν : Measure κ}
+    [SFinite ν] (s t : Species Flavor) {g : κ → ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioo (0 : ℝ) 1) (h1 : Integrable (fun a => g a x) ν)
+    (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction (g p.1) x p.2 - g p.1 x))
+      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c s t) ν
+      fun a => mellinTestFunction (g a) x := by
+  simp only [← mellinTestFunction_one _ hx.2.le] at h h1
+  have hφ := CoefficientFunctional.integrable_of_integrable_plusOneMinus_integrand h1 h
+  have key (P : KernelForm) (hP : ContinuousOn P.regular (Ioc 0 1)) :
+      CoefficientFunctional.CommutesWithIntegral P.pairing ν
+        fun a => mellinTestFunction (g a) x := by
+    rw [KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
+    refine ((CoefficientFunctional.commutesWithIntegral_ofRegular ?_).add
+      (.smul ?_ _)).add (CoefficientFunctional.commutesWithIntegral_deltaAtOne _ h1)
+    · -- The test functions vanish below `x`, and the regular part is bounded on `[x, 1]`.
+      obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
+        (hP.mono (Icc_subset_Ioc hx.1 le_rfl : Icc x 1 ⊆ Ioc 0 1))
+      have hm : AEStronglyMeasurable (fun z => (Icc x 1).indicator P.regular z)
+          (volume.restrict (Ioc 0 1)) :=
+        ((aestronglyMeasurable_indicator_iff measurableSet_Icc).2
+          ((hP.mono (Icc_subset_Ioc hx.1 le_rfl)).aestronglyMeasurable measurableSet_Icc)).restrict
+      rw [Measure.restrict_congr_set Ioc_ae_eq_Icc.symm]
+      refine (hφ.bdd_mul (c := C) (f := fun p => (Icc x 1).indicator P.regular p.2)
+        hm.comp_snd (.of_forall fun p => ?_)).congr ?_
+      · by_cases hp : p.2 ∈ Icc x 1
+        · simpa only [indicator_of_mem hp] using hC _ hp
+        · simpa only [indicator_of_notMem hp, norm_zero] using
+            (norm_nonneg _).trans (hC x (left_mem_Icc.2 hx.2.le))
+      · filter_upwards [Measure.quasiMeasurePreserving_snd.ae
+          (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
+        rcases le_or_gt x p.2 with hxz | hzx
+        · rw [indicator_of_mem (⟨hxz, hp.2⟩ : p.2 ∈ Icc x 1)]
+        · simp [mellinTestFunction_of_lt _ hzx]
+    · rw [funext plusOneMinus_def]
+      exact CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h
+  have hne : ∀ z ∈ Ioc (0 : ℝ) 1, z ≠ 0 := fun z hz => hz.1.ne'
+  rw [loKernelMatrix_def]
+  refine flavorBlindMatrix_induction (p := fun C : CoefficientFunctional =>
+      CoefficientFunctional.CommutesWithIntegral C ν fun a => mellinTestFunction (g a) x)
+    CoefficientFunctional.commutesWithIntegral_zero
+    (key _ ?_) (key _ (continuous_pqg_regular c).continuousOn) (key _ ?_) (key _ ?_) s t
+  · rw [pqq_regular]; fun_prop
+  · rw [pgq_regular]; fun_prop (disch := assumption)
+  · rw [pgg_regular]; fun_prop (disch := assumption)
+
+end Density
 
 section Rows
 
