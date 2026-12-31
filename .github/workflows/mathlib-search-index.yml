@@ -1,0 +1,40 @@
+name: mathlib-search-index
+
+# Keeps a LeanExplore search index of Mathlib at the commit lake-manifest.json pins. The build
+# is physlib-search-index.yml's, called with the scope `mathlib`: see that workflow and
+# docs/cache-infrastructure.md, "The Mathlib search index".
+#
+# Dormant unless the repository variable MATHLIB_SEARCH_INDEX is 'true'.
+#
+# Once the index of the pinned Mathlib commit is published, a push that does not move the pin
+# builds nothing. The first index embeds every docstring of Mathlib, which takes more than
+# one run on a slow runner: a run that stops unfinished fails, and the next triggering push
+# or manual start continues it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - lake-manifest.json
+      - .github/workflows/mathlib-search-index.yml
+      - .github/workflows/physlib-search-index.yml
+      - scripts/physlib_search_index.py
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if an index of the pinned Mathlib commit exists
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    if: ${{ vars.MATHLIB_SEARCH_INDEX == 'true' }}
+    uses: ./.github/workflows/physlib-search-index.yml
+    with:
+      scope: mathlib
+      force: ${{ inputs.force == true }}
+    secrets:
+      LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}

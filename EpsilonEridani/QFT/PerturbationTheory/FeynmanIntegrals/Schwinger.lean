@@ -9,8 +9,8 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.EuclideanIn
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.LIntegral
+import EpsilonEridani.Mathematics.Logic.Function.ExtendExtensions
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.LoopGaussian
-import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Schwinger parameters for the Euclidean Feynman integral
@@ -35,8 +35,8 @@ the two Symanzik polynomials `U` and `F`.
 ## References
 
 The parametrization follows Itzykson and Zuber, *Quantum Field Theory*, §6-2-3.
-The scalar identity is `EpsilonEridani.lintegral_rpow_mul_exp_neg_mul_Ioi`, and the
-product formula is `TauCeti.lintegral_fintype_prod_eq_prod`.
+The identity for a product of denominators is
+`EpsilonEridani.lintegral_orthant_prod_rpow_mul_exp_neg_sum`.
 -/
 
 public section
@@ -67,42 +67,21 @@ theorem euclideanLIntegral_eq_lintegral_schwinger
     (ENNReal.ofReal_pos.mpr (Real.Gamma_pos_of_pos (hν e))).ne'
   apply (ENNReal.eq_div_iff (Finset.prod_ne_zero_iff.mpr fun e _ => hGamma e)
     (ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top)).mpr
-  let μ := routingMeasure (loopMeasure M) o a p
-  let ρ := volume.restrict (Ioi (0 : ℝ))
-  let kernel (k : E(G) → M) (e : E(G)) (t : ℝ) :=
-    ENNReal.ofReal (t ^ (ν e - 1) * Real.exp (-((‖k e‖ ^ 2 + m e ^ 2) * t)))
-  let f (k : E(G) → M) (t : E(G) → ℝ) := ∏ e, kernel k e (t e)
-  have hmeas : Measurable (Function.uncurry f) := by
-    unfold Function.uncurry f kernel
+  let f (k : E(G) → M) (t : E(G) → ℝ) : ℝ≥0∞ := (∏ e : E(G), ENNReal.ofReal (t e ^ (ν e - 1))) *
+    ENNReal.ofReal (Real.exp (-∑ e : E(G), t e * (‖k e‖ ^ 2 + m e ^ 2)))
+  have hf : Measurable (Function.uncurry f) := by
+    unfold Function.uncurry f
     fun_prop
-  have hprod (k : E(G) → M) :
-      ∫⁻ t, f k t ∂Measure.pi (fun _ : E(G) => ρ) =
-        (∏ e : E(G), ENNReal.ofReal (Real.Gamma (ν e))) * euclideanLIntegrand m ν k := by
-    simp only [f]
-    have hkernel (e : E(G)) : Measurable (kernel k e) := by
-      unfold kernel
-      fun_prop
-    rw [TauCeti.lintegral_fintype_prod_eq_prod _ hkernel,
-      euclideanLIntegrand_def, ← prod_mul_distrib]
-    exact prod_congr rfl fun e _ => lintegral_rpow_mul_exp_neg_mul_Ioi (hν e) _
   rw [euclideanLIntegral_def, ← lintegral_const_mul _ (measurable_euclideanLIntegrand m ν)]
   calc
-    _ = ∫⁻ k, ∫⁻ t, f k t ∂Measure.pi (fun _ : E(G) => ρ) ∂μ :=
-      lintegral_congr fun k => (hprod k).symm
-    _ = ∫⁻ t, ∫⁻ k, f k t ∂μ ∂Measure.pi (fun _ : E(G) => ρ) :=
-      lintegral_lintegral_swap hmeas.aemeasurable
-    _ = _ := by
-      rw [← Measure.restrict_pi_pi (fun _ : E(G) => volume) (fun _ => Ioi (0 : ℝ))]
-      refine setLIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Ioi) ?_
-      intro t ht
-      dsimp only
-      rw [← lintegral_const_mul _ (by fun_prop)]
-      refine lintegral_congr fun k => ?_
-      simp only [f, kernel]
-      rw [← sum_neg_distrib, Real.exp_sum, ENNReal.ofReal_prod_of_nonneg, ← prod_mul_distrib]
-      · refine prod_congr rfl fun e _ => ?_
-        rw [mul_comm (t e) _, ENNReal.ofReal_mul (Real.rpow_nonneg (ht e (Set.mem_univ e)).le _)]
-      · exact fun _ _ => (Real.exp_pos _).le
+    _ = ∫⁻ k, (∫⁻ t in univ.pi (fun _ : E(G) => Ioi (0 : ℝ)), f k t)
+          ∂routingMeasure (loopMeasure M) o a p :=
+      lintegral_congr fun k => by
+        rw [lintegral_orthant_prod_rpow_mul_exp_neg_sum hν, euclideanLIntegrand_def]
+    _ = ∫⁻ t in univ.pi (fun _ : E(G) => Ioi (0 : ℝ)), ∫⁻ k, f k t
+          ∂routingMeasure (loopMeasure M) o a p :=
+      lintegral_lintegral_swap hf.aemeasurable
+    _ = _ := lintegral_congr fun t => lintegral_const_mul _ (by fun_prop)
 
 /-- **The Schwinger representation.** For a connected graph and external momenta that sum to zero,
 the Feynman integral in dimension `d` is the integral of
@@ -129,10 +108,8 @@ theorem euclideanLIntegral_eq_lintegral_symanzik [Finite V(G)] (hG : G.Connected
   refine setLIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Ioi) fun t ht => ?_
   have hext (e : E(G)) : Function.extend Subtype.val t (0 : β → ℝ) e = t e :=
     Subtype.val_injective.extend_apply t 0 e
-  have hpos (e) (he : e ∈ E(G)) : 0 < Function.extend Subtype.val t (0 : β → ℝ) e := by
-    rw [hext ⟨e, he⟩]
-    exact ht ⟨e, he⟩ (Set.mem_univ _)
-  rw [← lintegral_exp_neg_routingMeasure_eq_symanzik hG o a hp m hpos]
+  rw [← lintegral_exp_neg_routingMeasure_eq_symanzik hG o a hp m
+    (Function.extend_subtypeVal_pos fun e => ht e (Set.mem_univ e))]
   simp only [hext]
 
 /-- **Convergence in Schwinger parameters.** The momentum-space integral is finite if and only if

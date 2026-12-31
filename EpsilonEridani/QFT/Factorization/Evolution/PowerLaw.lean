@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
-public import EpsilonEridani.QFT.Factorization.Evolution.SingletSolution
+public import EpsilonEridani.QFT.Factorization.Evolution.Singlet.Solution
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
