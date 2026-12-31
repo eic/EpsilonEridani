@@ -250,12 +250,17 @@ theorem mellinDisL_kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) (hN
     (ContinuousLinearMap.pi fun i => (mellinDisL hN).comp (ContinuousLinearMap.proj i))
     (fun _ _ h => mellinDisL_eq_of_mem_graph_generator_kernelMatrixSemigroup hP h hN) τ f) i
 
-/-- **The moment-space solution between two scales.** Let the coupling `a` be non-negative from the
-log scale `τ₀` to `τ`. The Mellin transforms of the densities evolved from `τ₀` to `τ` are
-`exp (t γ(N))` applied to those of the initial densities, at every index with `σ ≤ Re N`, where `t`
-is the integrated coupling `∫_{τ₀}^{τ} a / (2π)`. -/
+/-- **The moment-space solution between two scales.** Let the coupling `a` be non-negative and
+interval-integrable from the log scale `τ₀` to `τ`. The Mellin transforms of the densities evolved
+from `τ₀` to `τ` are `exp (t γ(N))` applied to those of the initial densities, at every index with
+`σ ≤ Re N`, where `t` is the integrated coupling `∫_{τ₀}^{τ} a / (2π)`. Interval integrability is
+what makes `t` the honest integral of the coupling: at a coupling whose integral diverges, the
+evolution falls back to the identity and `t` is zero, so that the equation degenerates to a
+tautology. The hypothesis is underscored because the equation holds there as well; only under it
+does the equation describe an evolution. -/
 theorem mellinDisL_couplingEvolution_kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ)
-    (hN : σ ≤ N.re) {a : ℝ → ℝ} {τ₀ τ : ℝ} (hτ : τ₀ ≤ τ) (h0 : ∀ s ∈ Icc τ₀ τ, 0 ≤ a s)
+    (hN : σ ≤ N.re) {a : ℝ → ℝ} {τ₀ τ : ℝ} (hτ : τ₀ ≤ τ)
+    (_ha : IntervalIntegrable a volume τ₀ τ) (h0 : ∀ s ∈ Icc τ₀ τ, 0 ≤ a s)
     (f : ι → DensitySpace σ) (i : ι) :
     mellinDisL hN (couplingEvolution (kernelMatrixSemigroup hP) a τ₀ τ f i) =
       (NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • P.map (·.complexMoment N)) *ᵥ

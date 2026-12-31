@@ -151,19 +151,20 @@ theorem mellinDisL_timelikeSemigroup (hN : σ ≤ N.re) (t : ℝ≥0)
   rw [timelikeSemigroup_def, mellinDisL_kernelMatrixSemigroup,
     map_complexMoment_flavorBlindMatrix_timelike c (hσ.trans_le hN)]
 
-/-- **The moment-space solution between two scales.** Let the coupling `a` be non-negative from the
-log scale `τ₀` to `τ`. At every index with `σ ≤ Re N` the Mellin transforms of the fragmentation
-functions evolved from `τ₀` to `τ` are the exponential of the integrated coupling
-`∫_{τ₀}^{τ} a / (2π)` times the transposed matrix of anomalous dimensions, applied to those of the
-initial ones. -/
+/-- **The moment-space solution between two scales.** Let the coupling `a` be non-negative and
+interval-integrable from the log scale `τ₀` to `τ`. At every index with `σ ≤ Re N` the Mellin
+transforms of the fragmentation functions evolved from `τ₀` to `τ` are the exponential of the
+integrated coupling `∫_{τ₀}^{τ} a / (2π)` times the transposed matrix of anomalous dimensions,
+applied to those of the initial ones. -/
 theorem mellinDisL_couplingEvolution_timelikeSemigroup (hN : σ ≤ N.re) {a : ℝ → ℝ} {τ₀ τ : ℝ}
-    (hτ : τ₀ ≤ τ) (h0 : ∀ s ∈ Icc τ₀ τ, 0 ≤ a s) (D : Species Flavor → DensitySpace σ)
+    (hτ : τ₀ ≤ τ) (ha : IntervalIntegrable a volume τ₀ τ) (h0 : ∀ s ∈ Icc τ₀ τ, 0 ≤ a s)
+    (D : Species Flavor → DensitySpace σ)
     (i : Species Flavor) :
     mellinDisL hN (couplingEvolution (timelikeSemigroup c hcF hcA hσ) a τ₀ τ D i) =
       (NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) •
         flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N)) *ᵥ
           fun j => mellinDisL hN (D j)) i := by
-  rw [timelikeSemigroup_def, mellinDisL_couplingEvolution_kernelMatrixSemigroup _ hN hτ h0,
+  rw [timelikeSemigroup_def, mellinDisL_couplingEvolution_kernelMatrixSemigroup _ hN hτ ha h0,
     map_complexMoment_flavorBlindMatrix_timelike c (hσ.trans_le hN)]
 
 /-- **The evolved fragmentation functions are determined by the moment-space solution.** A vector
@@ -254,13 +255,21 @@ theorem mellinDisL_two_timelikeSemigroup_of_forall_eq (hnf : (Fintype.card Flavo
 /-- **The momentum sum rule is conserved by the timelike evolution.** Let `n_f` be the number of
 quark flavours and let the weight satisfy `1 < σ ≤ 2`. Let `D₀ h i` be the
 fragmentation functions of the partons `i` into finitely many hadron species `h` at the log scale
-`τ₀`, with `∑_h ∫₀¹ z D₀ h i z dz = 1` for every parton `i`. Then their evolution with a running
-coupling, as a fragmentation family in the squared scale `Q²`, satisfies the sum rule at every
-`Q²`. -/
+`τ₀`, with `∑_h ∫₀¹ z D₀ h i z dz = 1` for every parton `i`, and let the coupling `a` be
+non-negative and interval-integrable on the log scales from `τ₀` to `log Q²`, for a physical
+squared scale `Q² > 0` with `τ₀ ≤ log Q²`. Then their evolution with the running coupling `a`,
+as a fragmentation family in the squared scale, satisfies the sum rule at `Q²`. These hypotheses
+make the operator the semigroup at the honest integrated coupling rather than the identity
+fallback of `couplingEvolution`, and `Q²` a physical squared scale; the positivity of `Q²` and
+the interval integrability, which the proof can do without, are underscored, because the fallback
+conserves the sum rule as well: the identity returns `D₀` itself. -/
 theorem sum_zMoment_one_couplingEvolution_timelikeSemigroup {Hadron : Type} [Fintype Hadron]
-    (hnf : (Fintype.card Flavor : ℂ) = c.nF) (hσ₂ : σ ≤ 2) (a : ℝ → ℝ) (τ₀ : ℝ)
+    (hnf : (Fintype.card Flavor : ℂ) = c.nF) (hσ₂ : σ ≤ 2) {a : ℝ → ℝ} {τ₀ Q2 : ℝ}
+    (_hQ2 : 0 < Q2) (hτ : τ₀ ≤ Real.log Q2)
+    (_ha : IntervalIntegrable a volume τ₀ (Real.log Q2))
+    (h0 : ∀ s ∈ Icc τ₀ (Real.log Q2), 0 ≤ a s)
     {D₀ : Hadron → Species Flavor → DensitySpace σ}
-    (hD₀ : ∀ i, ∑ h, ∫ z in (0 : ℝ)..1, z * D₀ h i z = 1) (i : Species Flavor) (Q2 : ℝ) :
+    (hD₀ : ∀ i, ∑ h, ∫ z in (0 : ℝ)..1, z * D₀ h i z = 1) (i : Species Flavor) :
     ∑ h, zMoment (fun h i z Q2 =>
       couplingEvolution (timelikeSemigroup c hcF hcA hσ) a τ₀ (Real.log Q2) (D₀ h) i z) 1 h i Q2 =
         1 := by
@@ -269,15 +278,23 @@ theorem sum_zMoment_one_couplingEvolution_timelikeSemigroup {Hadron : Type} [Fin
     rw [mellinDisL_apply, (by norm_num : (2 : ℂ) = ((1 : ℕ) : ℂ) + 1),
       mellinDis_natCast_add_one_eq_ofReal, intervalIntegral.integral_of_le zero_le_one]
     simp only [pow_one]
+  -- The coupling is non-negative between the scales, so the integrated coupling is non-negative
+  -- and the clamp `Real.toNNReal` is inactive: the evolution to `Q2` is the semigroup at the
+  -- honest integrated coupling.
+  have ht : (integratedCouplingLogScale a τ₀ (Real.log Q2)).toNNReal =
+      ⟨integratedCouplingLogScale a τ₀ (Real.log Q2),
+        integratedCouplingLogScale_nonneg hτ h0⟩ :=
+    Real.toNNReal_of_nonneg (integratedCouplingLogScale_nonneg hτ h0)
   have hsum := mellinDisL_two_timelikeSemigroup_of_forall_eq hcF hcA hσ hnf h2 (D := ∑ h, D₀ h)
     (k := 1) (fun j => by
       rw [Finset.sum_apply, map_sum]
       simp only [hmom]
-      exact_mod_cast hD₀ j) (integratedCouplingLogScale a τ₀ (Real.log Q2)).toNNReal i
+      exact_mod_cast hD₀ j)
+    ⟨integratedCouplingLogScale a τ₀ (Real.log Q2), integratedCouplingLogScale_nonneg hτ h0⟩ i
   rw [map_sum, Finset.sum_apply, map_sum] at hsum
   simp only [hmom] at hsum
   simp only [zMoment_eq_intervalIntegral, pow_one, couplingEvolution_def,
-    StronglyContinuousSemigroup.realOperator_def]
+    StronglyContinuousSemigroup.realOperator_def, ht]
   exact_mod_cast hsum
 
 end EpsilonEridani.QFT.Factorization.Evolution

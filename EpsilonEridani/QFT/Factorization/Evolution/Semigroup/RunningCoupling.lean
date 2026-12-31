@@ -29,7 +29,11 @@ scale to a second and then to a third is evolving directly.
 The coupling is only assumed continuous and non-negative on the scales involved, so a coupling with
 a Landau pole below the initial scale is allowed. The evolution runs towards larger scales: a
 semigroup need not have an inverse, and where the integrated coupling is negative the operator is
-the identity.
+the identity. A divergent integral is the same fallback: the integrated coupling is an interval
+integral, which is zero at a coupling that is not interval-integrable between the scales, so the
+operator is the identity there too. The theorems that identify the operator with the solution of
+the evolution equation therefore assume a coupling that is continuous between the scales, and the
+ones that read off its moments after integrating the coupling one that is interval-integrable.
 
 ## Main definitions
 
@@ -59,7 +63,10 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (S : StronglyCon
 /-- The evolution operator from the log scale `τ₀` to the log scale `τ` for the equation
 `∂_τ f = (a τ / (2π)) A f`, where `A` is the generator of `S` and `a` the running coupling as a
 function of the log scale: the semigroup at the integrated coupling `∫_{τ₀}^{τ} a / (2π)`. Where the
-integrated coupling is negative it is the identity. -/
+integrated coupling is negative it is the identity, and it is the identity at a divergent integral
+as well: the integrated coupling is an interval integral, which is zero at a coupling that is not
+interval-integrable between the scales, as a running coupling with a Landau pole between them is
+not. -/
 def couplingEvolution (a : ℝ → ℝ) (τ₀ τ : ℝ) : X →L[ℝ] X :=
   S.realOperator (integratedCouplingLogScale a τ₀ τ)
 
