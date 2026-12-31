@@ -41,7 +41,8 @@ where the quotient is `0 / 0 = 0`, an added momentum is the only one with a dire
 parameter stays `0`.
 
 Each term `sin² θ_ab` is at most `1`, which bounds `C` by `3 / 2` in any number of spatial
-dimensions. The sharper bound `C ≤ 1` needs three spatial dimensions and is not proved here.
+dimensions. The tensor `Θ`, the eigenvalue formula and the sharp bound `C ≤ 1` in three spatial
+dimensions are in `EpsilonEridani.QFT.Jets.EventShape.MomentumTensor`.
 
 ## Main definitions
 

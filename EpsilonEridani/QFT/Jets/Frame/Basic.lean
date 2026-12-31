@@ -69,6 +69,8 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.ker_spatialPart`, `Frame.range_spatialPart`: the spatial projection has kernel `ℝ ∙ n`
   and range the momenta `p` with `g p n = 0`, which by `Frame.ker_energy` are the momenta of zero
   energy.
+* `Frame.finrank_range_spatialPart_add_one`: the spatial parts form a space of one dimension fewer
+  than the momentum space.
 * `Frame.eq_of_energy_eq_of_spatialPart_eq`: a momentum is determined by its energy and its spatial
   part, and by `Frame.exists_energy_eq_spatialPart_eq` every energy and spatial part occur together.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
@@ -233,6 +235,12 @@ complement of `ℝ ∙ n` for `g.flip` in the sense of `LinearMap.BilinForm.orth
 symmetric form this is `g.orthogonal (ℝ ∙ n)`. -/
 theorem range_spatialPart : LinearMap.range F.spatialPart = g.flip.orthogonal (ℝ ∙ F.n) :=
   g.range_orthogonalProjectionCompl F.timelike.ne'
+
+/-- The space of spatial parts has one dimension fewer than the momentum space. -/
+theorem finrank_range_spatialPart_add_one [Module.Finite ℝ V] :
+    Module.finrank ℝ (LinearMap.range F.spatialPart) + 1 = Module.finrank ℝ V := by
+  rw [← F.spatialPart.finrank_range_add_finrank_ker, F.ker_spatialPart,
+    finrank_span_singleton F.n_ne_zero]
 
 /-- The momenta of zero energy are the spatial momenta: the kernel of the energy is the range
 `g.flip.orthogonal (ℝ ∙ n)` of the spatial projection. -/

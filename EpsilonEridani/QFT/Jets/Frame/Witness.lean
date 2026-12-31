@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Jets.Frame.Breit
+public import EpsilonEridani.QFT.Jets.Frame.Coordinates
 public import EpsilonEridani.QFT.Jets.Frame.Recombination
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 import Mathlib.Tactic.NormNum.RealSqrt
@@ -49,6 +50,7 @@ expressions in the components.
   and spatial part `(0, 0, -1)`.
 * `Frame.Witness.cosAngle_restFrameFour_apply`: in the rest frame of `gFour`, `cos θ` is the
   Euclidean cosine of the angle between the spatial components.
+* `Frame.Witness.isSpatialCoordinates_restFrameFour`: those components are spatial coordinates.
 -/
 
 public section
@@ -248,6 +250,14 @@ theorem apply_spatialPart_self_restFrameFour_nonpos (v : Fin 4 → ℝ) :
     gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 := by
   simp only [spatialPart_restFrameFour_apply, gFour_apply, Matrix.cons_val]
   nlinarith [sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
+
+/-- The last three components of a momentum are spatial coordinates for the rest frame of
+`gFour`. -/
+theorem isSpatialCoordinates_restFrameFour :
+    restFrameFour.IsSpatialCoordinates (LinearMap.funLeft ℝ ℝ (Fin.succ : Fin 3 → Fin 4)) := by
+  refine isSpatialCoordinates_iff.2 fun a b => ?_
+  simp [dotProduct, Fin.sum_univ_three, LinearMap.funLeft_apply]
+  ring
 
 end Witness
 end Frame

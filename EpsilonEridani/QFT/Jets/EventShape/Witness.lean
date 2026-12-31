@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.EventShape.CParameter
+public import EpsilonEridani.QFT.Jets.EventShape.MomentumTensor
 public import EpsilonEridani.QFT.Jets.Frame.Witness
 
 /-!
@@ -21,9 +21,8 @@ are the Euclidean ones of the last three components.
   at opening angles `2π / 3`, balanced in spatial momentum, has `C = 3 / 4`
   (`cParameter_restFrameFour_mercedes`).
 * Three momenta of equal energy along the three orthogonal spatial axes have `C = 1`
-  (`cParameter_restFrameFour_orthogonal`). In three spatial dimensions, where `C` is three times
-  the second elementary symmetric function of the eigenvalues of a positive semidefinite tensor of
-  unit trace, `1` is the largest value of `C`; that bound is not proved here.
+  (`cParameter_restFrameFour_orthogonal`). In three spatial dimensions this is the largest value
+  of `C` (`cParameter_restFrameFour_le_one`).
 
 ## References
 
@@ -73,6 +72,12 @@ theorem cParameter_restFrameFour_orthogonal :
     Multiset.sum_cons, Multiset.sum_singleton, cParameterWeight_def,
     spatialNorm_restFrameFour_apply, cosAngle_restFrameFour_apply]
   norm_num
+
+/-- Every final state has `C ≤ 1` in the rest frame of the `+---` Minkowski form, the value attained
+by three momenta of equal energy along orthogonal axes. -/
+theorem cParameter_restFrameFour_le_one (s : Multiset (Fin 4 → ℝ)) :
+    restFrameFour.cParameter s ≤ 1 :=
+  cParameter_le_one gFour_isSymm apply_spatialPart_self_restFrameFour_nonpos (by simp) s
 
 end Witness
 end Frame
