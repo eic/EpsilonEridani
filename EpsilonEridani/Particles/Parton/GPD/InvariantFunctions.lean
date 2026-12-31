@@ -302,7 +302,7 @@ theorem regularQuarkCorrelator_vector_eq (x : ℝ) (v : diracSolutionSpace K.pPr
         (gpdH W ρ ψ f K Φ' Φ hm ht hV x, gpdE W ρ ψ f K Φ' Φ hm ht hV x)) u := by
   have h0 := onShellGpdDecomposition_symm_snd_eq_zero K hm ht he hp hp' hn
     (quarkCorrelatorForm_diracReflectionSolution W ρ ψ _ f K Φ' Φ hp hp' U κ hκ hW hψ hΦ' hΦ hV
-      (reflectionSpin_congr_vectorSpinInsertion hn) x)
+      (reflectionSpin_congr_vectorSpinInsertion_of_orthogonal hn) x)
   rw [← quarkCorrelatorForm_apply W ρ ψ _ f K Φ' Φ hV,
     ← (onShellGpdDecomposition K hm ht).apply_symm_apply (quarkCorrelatorForm _ _ _ _ _ _ _ _ _ _),
     onShellGpdDecomposition_apply, h0, map_zero, diracBilinear_zero, add_zero,
@@ -320,7 +320,7 @@ theorem regularQuarkCorrelator_axial_eq (hξ : K.skewness ≠ 0) (x : ℝ)
         (gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x, gpdEtilde W ρ ψ f K Φ' Φ hm ht hA x)) u := by
   have h0 := onShellGpdDecomposition_symm_fst_eq_zero K hm ht he hp hp' hn
     (quarkCorrelatorForm_diracReflectionSolution W ρ ψ _ f K Φ' Φ hp hp' U κ hκ hW hψ hΦ' hΦ hA
-      (reflectionSpin_congr_vectorSpinInsertion_mul_gamma5 hn) x)
+      (reflectionSpin_congr_vectorSpinInsertion_mul_gamma5_of_orthogonal hn) x)
   rw [← quarkCorrelatorForm_apply W ρ ψ _ f K Φ' Φ hA,
     ← (onShellGpdDecomposition K hm ht).apply_symm_apply (quarkCorrelatorForm _ _ _ _ _ _ _ _ _ _),
     onShellGpdDecomposition_apply, h0, map_zero, diracBilinear_zero, zero_add,
