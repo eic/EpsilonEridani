@@ -27,11 +27,11 @@ nucleon. The dependence of `F` on `v` is an argument of the fold: nothing is ass
 continuation of the nucleon structure function off the mass shell.
 
 The distribution is a measure, not a density, so that a nucleon at rest without binding, the point
-mass at `α = 1` and `v = m²`, is an instance (`lightConeFold_dirac`).
+mass at `α = 1` and `v = m²`, is an instance (`weightedLightConeFold_dirac`).
 
 * If the nucleon structure function vanishes outside `(0, 1]` and the light-cone fractions lie in
-  `(0, A)`, the fold vanishes outside `(0, A)` (`lightConeFold_eq_zero_of_notMem`) and only the
-  nucleons with `α ≥ x` contribute to it (`lightConeFold_eq_setIntegral`).
+  `(0, A)`, the fold vanishes outside `(0, A)` (`weightedLightConeFold_eq_zero_of_notMem`) and only
+  the nucleons with `α ≥ x` contribute to it (`lightConeFold_eq_setIntegral`).
 * For a nonnegative structure function that is positive exactly on `(0, 1)`, and provided the fold
   converges, it is positive at `x > 0` exactly when the distribution charges `α > x`
   (`lightConeFold_pos_iff`), and it is positive somewhere above `a ≥ 0` exactly when the
@@ -39,9 +39,9 @@ mass at `α = 1` and `v = m²`, is an instance (`lightConeFold_dirac`).
   structure function in `x` is that of the momentum distribution in `α`. A sufficient condition for
   convergence is `integrable_lightConeFold_integrand`.
 * Without off-shell dependence, the fold is an integral over the light-cone momentum distribution
-  alone (`lightConeFold_eq_integral_fst`). When that has a density, and `F₂ = z f(z)` for a parton
-  density `f` that vanishes above `z = 1`, the fold at `0 < x ≤ A` is `x` times the per-nucleon
-  parton density of the nucleon convolution
+  alone (`weightedLightConeFold_eq_integral_fst`). When that has a density, and `F₂ = z f(z)` for a
+  parton density `f` that vanishes above `z = 1`, the fold at `0 < x ≤ A` is `x` times the
+  per-nucleon parton density of the nucleon convolution
   `EpsilonEridani.Particles.Parton.PDF.NucleonLightConeDistribution.convolve`
   (`lightConeFold_eq_mul_convolve_perNucleon`).
 
@@ -55,13 +55,16 @@ to the momentum, so that of the nucleus is the average of those of its nucleons 
 components transverse to the momenta this is the only factor, while in `F₂` the momenta that
 multiply it in the hadronic tensor absorb the factor. If the nucleons satisfy the Callan–Gross
 relation `F₂(z) = 2 z F₁(z)`, so does the nucleus, at its own Bjorken variable `x / A`
-(`two_mul_div_mul_lightConeFoldF1`). The fold of a nonnegative structure function is nonnegative
-(`lightConeFoldF1_nonneg`). For a finite distribution carried by light-cone fractions in `(0, B)`
-it converges at `x > 0` under a uniform bound on `z F₁(z, v)`
-(`integrable_lightConeFoldF1_integrand`), and for a structure function without off-shell
-dependence it is an integral over the light-cone momentum distribution alone
-(`lightConeFoldF1_eq_integral_fst`). The integral of the fold over `x > 0` is `A` times the average
-over the distribution of the integral of `F₁` (`setIntegral_Ioi_lightConeFoldF1`).
+(`two_mul_div_mul_lightConeFoldF1`). For a finite distribution carried by light-cone fractions in
+`(0, B)` the fold converges at `x > 0` under a uniform bound on `z F₁(z, v)`
+(`integrable_lightConeFoldF1_integrand`). The integral of the fold over `x > 0` is `A` times the
+average over the distribution of the integral of `F₁` (`setIntegral_Ioi_lightConeFoldF1`).
+
+Both are cases of the fold `∫ w(α) F(x / α, v) dρ(α, v)` with a weight `w`
+(`weightedLightConeFold`), with `w = 1` for `F₂` and `w(α) = A / α` for `F₁`. The properties that do
+not depend on the form of the weight are stated for it: linearity in the distribution and in the
+structure function, the support, the sign (`weightedLightConeFold_nonneg`) and the reduction to the
+light-cone momentum distribution without off-shell dependence.
 
 ## References
 
@@ -80,79 +83,124 @@ namespace EpsilonEridani.Particles.Nuclei
 open MeasureTheory Set
 open scoped ENNReal
 
-variable {ρ ρ' : Measure (ℝ × ℝ)} {F G : ℝ → ℝ → ℝ} {x A : ℝ}
+variable {w : ℝ → ℝ} {ρ ρ' : Measure (ℝ × ℝ)} {F G : ℝ → ℝ → ℝ} {x A : ℝ}
+
+/-! ### The weighted fold -/
+
+/-- The light-cone fold of the nucleon structure function `F z v` with the weight `w`, a function of
+the light-cone fraction: `∫ w α * F (x / α) v dρ(α, v)`, for the joint distribution `ρ` of the
+light-cone fraction `α` and the invariant mass squared `v` of the struck nucleon. The structure
+functions `F₂` (`lightConeFold`) and `F₁` (`lightConeFoldF1`) of a nucleus are the cases `w = 1` and
+`w α = A / α`. The integral is the Bochner integral, which is `0` when the integrand is not
+integrable. -/
+def weightedLightConeFold (w : ℝ → ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  ∫ p, w p.1 * F (x / p.1) p.2 ∂ρ
+
+theorem weightedLightConeFold_def (w : ℝ → ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    weightedLightConeFold w ρ F x = ∫ p, w p.1 * F (x / p.1) p.2 ∂ρ := (rfl)
+
+@[simp]
+theorem weightedLightConeFold_zero_measure (w : ℝ → ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    weightedLightConeFold w 0 F x = 0 := by
+  simp [weightedLightConeFold_def]
+
+/-- The weighted fold is homogeneous in the distribution. -/
+@[simp]
+theorem weightedLightConeFold_smul_measure (w : ℝ → ℝ) (c : ℝ≥0∞) (ρ : Measure (ℝ × ℝ))
+    (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    weightedLightConeFold w (c • ρ) F x = c.toReal * weightedLightConeFold w ρ F x := by
+  simp [weightedLightConeFold_def, integral_smul_measure]
+
+/-- The weighted fold is additive in the distribution. -/
+theorem weightedLightConeFold_add_measure
+    (hρ : Integrable (fun p : ℝ × ℝ ↦ w p.1 * F (x / p.1) p.2) ρ)
+    (hρ' : Integrable (fun p : ℝ × ℝ ↦ w p.1 * F (x / p.1) p.2) ρ') :
+    weightedLightConeFold w (ρ + ρ') F x =
+      weightedLightConeFold w ρ F x + weightedLightConeFold w ρ' F x :=
+  integral_add_measure hρ hρ'
+
+/-- The weighted fold of the zero structure function vanishes. -/
+@[simp]
+theorem weightedLightConeFold_zero_right (w : ℝ → ℝ) (ρ : Measure (ℝ × ℝ)) (x : ℝ) :
+    weightedLightConeFold w ρ 0 x = 0 := by
+  simp [weightedLightConeFold_def]
+
+/-- The weighted fold is homogeneous in the nucleon structure function. -/
+@[simp]
+theorem weightedLightConeFold_smul_right (w : ℝ → ℝ) (ρ : Measure (ℝ × ℝ)) (c : ℝ)
+    (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    weightedLightConeFold w ρ (c • F) x = c * weightedLightConeFold w ρ F x := by
+  simp only [weightedLightConeFold_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c,
+    integral_const_mul]
+
+/-- The weighted fold is additive in the nucleon structure function. -/
+theorem weightedLightConeFold_add_right
+    (hF : Integrable (fun p : ℝ × ℝ ↦ w p.1 * F (x / p.1) p.2) ρ)
+    (hG : Integrable (fun p : ℝ × ℝ ↦ w p.1 * G (x / p.1) p.2) ρ) :
+    weightedLightConeFold w ρ (F + G) x =
+      weightedLightConeFold w ρ F x + weightedLightConeFold w ρ G x := by
+  simp only [weightedLightConeFold_def, Pi.add_apply, mul_add]
+  exact integral_add hF hG
+
+/-- With a point mass the weighted fold evaluates the nucleon structure function. In particular a
+nucleon at rest without binding, `α = 1` and `v = m²`, contributes `w 1` times its free structure
+function. -/
+@[simp]
+theorem weightedLightConeFold_dirac (w : ℝ → ℝ) (α v : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    weightedLightConeFold w (Measure.dirac (α, v)) F x = w α * F (x / α) v := by
+  simp [weightedLightConeFold_def]
+
+/-- **The support of the fold.** If the light-cone fractions lie in `(0, B)` and the nucleon
+structure function vanishes outside `(0, 1]`, the weighted fold vanishes outside `(0, B)`. -/
+theorem weightedLightConeFold_eq_zero_of_notMem {B : ℝ} (hα : ∀ᵐ p ∂ρ, p.1 ∈ Ioo 0 B)
+    (hF : ∀ᵐ p ∂ρ, ∀ z ∉ Ioc (0 : ℝ) 1, F z p.2 = 0) (hx : x ∉ Ioo 0 B) :
+    weightedLightConeFold w ρ F x = 0 := by
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [hα, hF] with p hp hFp
+  refine mul_eq_zero_of_right _ (hFp _ fun hz ↦ hx ⟨(div_pos_iff_of_pos_right hp.1).1 hz.1, ?_⟩)
+  exact ((div_le_one hp.1).1 hz.2).trans_lt hp.2
+
+/-- The fold of a nonnegative nucleon structure function with a nonnegative weight is
+nonnegative. -/
+theorem weightedLightConeFold_nonneg (hw : ∀ᵐ p ∂ρ, 0 ≤ w p.1)
+    (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) : 0 ≤ weightedLightConeFold w ρ F x := by
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [hw, hF] with p hwp hFp using mul_nonneg hwp (hFp _)
+
+/-- For a nucleon structure function that does not depend on the invariant mass, the weighted fold
+is an integral over the light-cone momentum distribution alone. -/
+theorem weightedLightConeFold_eq_integral_fst {f : ℝ → ℝ} (hF : ∀ᵐ p ∂ρ, ∀ z, F z p.2 = f z)
+    (hf : AEStronglyMeasurable (fun α ↦ w α * f (x / α)) ρ.fst) :
+    weightedLightConeFold w ρ F x = ∫ α, w α * f (x / α) ∂ρ.fst := by
+  rw [Measure.fst, integral_map measurable_fst.aemeasurable hf, weightedLightConeFold_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hF] with p hp
+  rw [hp]
+
+/-! ### The fold of the structure function `F₂` -/
 
 /-- The light-cone fold of the structure function `F z v` of a nucleon of invariant mass squared
 `v`, at its Bjorken variable `z`, with the joint distribution `ρ` of the light-cone fraction `α`
 and the invariant mass squared of the struck nucleon: `∫ F (x / α) v dρ(α, v)`. The variable `x` is
 the mass number times the Bjorken variable of the nucleus. The integral is the Bochner integral,
 which is `0` when the integrand is not integrable; see `integrable_lightConeFold_integrand` for a
-sufficient condition. -/
-def lightConeFold (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
-  ∫ p, F (x / p.1) p.2 ∂ρ
+sufficient condition. The linearity, support and sign of the fold are those of
+`weightedLightConeFold`. -/
+abbrev lightConeFold (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  weightedLightConeFold (fun _ ↦ 1) ρ F x
 
 theorem lightConeFold_def (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFold ρ F x = ∫ p, F (x / p.1) p.2 ∂ρ := (rfl)
-
-/-! ### Linearity -/
-
-@[simp]
-theorem lightConeFold_zero_measure (F : ℝ → ℝ → ℝ) (x : ℝ) : lightConeFold 0 F x = 0 := by
-  simp [lightConeFold_def]
-
-/-- The fold is homogeneous in the distribution. -/
-@[simp]
-theorem lightConeFold_smul_measure (c : ℝ≥0∞) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFold (c • ρ) F x = c.toReal * lightConeFold ρ F x := by
-  simp [lightConeFold_def, integral_smul_measure]
-
-/-- The fold is additive in the distribution. -/
-theorem lightConeFold_add_measure (hρ : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ)
-    (hρ' : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ') :
-    lightConeFold (ρ + ρ') F x = lightConeFold ρ F x + lightConeFold ρ' F x :=
-  integral_add_measure hρ hρ'
-
-/-- The fold of the zero structure function vanishes. -/
-@[simp]
-theorem lightConeFold_zero_right (ρ : Measure (ℝ × ℝ)) (x : ℝ) : lightConeFold ρ 0 x = 0 := by
-  simp [lightConeFold_def]
-
-/-- The fold is homogeneous in the nucleon structure function. -/
-@[simp]
-theorem lightConeFold_smul_right (ρ : Measure (ℝ × ℝ)) (c : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFold ρ (c • F) x = c * lightConeFold ρ F x := by
-  simp [lightConeFold_def, integral_const_mul]
-
-/-- The fold is additive in the nucleon structure function. -/
-theorem lightConeFold_add_right (hF : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ)
-    (hG : Integrable (fun p : ℝ × ℝ ↦ G (x / p.1) p.2) ρ) :
-    lightConeFold ρ (F + G) x = lightConeFold ρ F x + lightConeFold ρ G x :=
-  integral_add hF hG
-
-/-- The fold with a point mass evaluates the nucleon structure function. In particular a nucleon
-at rest without binding, `α = 1` and `v = m²`, contributes its free structure function. -/
-@[simp]
-theorem lightConeFold_dirac (α v : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFold (Measure.dirac (α, v)) F x = F (x / α) v := by
-  simp [lightConeFold_def]
+    lightConeFold ρ F x = ∫ p, F (x / p.1) p.2 ∂ρ := by
+  simp only [weightedLightConeFold_def, one_mul]
 
 /-! ### Support and positivity -/
-
-/-- **The support of the fold.** If the light-cone fractions lie in `(0, A)` and the nucleon
-structure function vanishes outside `(0, 1]`, the fold vanishes outside `(0, A)`. -/
-theorem lightConeFold_eq_zero_of_notMem (hα : ∀ᵐ p ∂ρ, p.1 ∈ Ioo 0 A)
-    (hF : ∀ᵐ p ∂ρ, ∀ z ∉ Ioc (0 : ℝ) 1, F z p.2 = 0) (hx : x ∉ Ioo 0 A) :
-    lightConeFold ρ F x = 0 := by
-  refine integral_eq_zero_of_ae ?_
-  filter_upwards [hα, hF] with p hp hFp
-  refine hFp _ fun hz ↦ hx ⟨(div_pos_iff_of_pos_right hp.1).1 hz.1, ?_⟩
-  exact ((div_le_one hp.1).1 hz.2).trans_lt hp.2
 
 /-- If the nucleon structure function vanishes outside `(0, 1]` and the light-cone fractions are
 positive, only the nucleons with a light-cone fraction `α ≥ x` contribute to the fold. -/
 theorem lightConeFold_eq_setIntegral (hα : ∀ᵐ p ∂ρ, 0 < p.1)
     (hF : ∀ᵐ p ∂ρ, ∀ z ∉ Ioc (0 : ℝ) 1, F z p.2 = 0) :
     lightConeFold ρ F x = ∫ p in {p | x ≤ p.1}, F (x / p.1) p.2 ∂ρ := by
+  rw [lightConeFold_def]
   refine (setIntegral_eq_integral_of_ae_compl_eq_zero ?_).symm
   filter_upwards [hα, hF] with p hp hFp hxp
   exact hFp _ fun hz ↦ hxp ((div_le_one hp).1 hz.2)
@@ -170,17 +218,15 @@ theorem integrable_lightConeFold_integrand [IsFiniteMeasure ρ] (hx : 0 < x)
   filter_upwards [hα, hC] with p hp hCp
   exact hCp _ (div_le_div_of_nonneg_left hx.le hp.1 hp.2.le)
 
-/-- The fold of a nonnegative nucleon structure function is nonnegative. -/
-theorem lightConeFold_nonneg (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) : 0 ≤ lightConeFold ρ F x :=
-  integral_nonneg_of_ae (by filter_upwards [hF] with p hp using hp _)
-
 /-- For a nonnegative nucleon structure function that is positive on `(0, 1)`, the fold is positive
 at `x > 0` if it converges there and the distribution charges the light-cone fractions `α > x`. -/
 theorem lightConeFold_pos (hx : 0 < x) (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2)
     (hpos : ∀ᵐ p ∂ρ, ∀ z ∈ Ioo (0 : ℝ) 1, 0 < F z p.2)
     (hint : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ) (h : ρ.fst (Ioi x) ≠ 0) :
     0 < lightConeFold ρ F x := by
-  refine (lightConeFold_nonneg hF).lt_of_ne' fun h0 ↦ h ?_
+  have h0le : 0 ≤ lightConeFold ρ F x :=
+    weightedLightConeFold_nonneg (.of_forall fun _ ↦ zero_le_one) hF
+  refine h0le.lt_of_ne' fun h0 ↦ h ?_
   rw [lightConeFold_def,
     integral_eq_zero_iff_of_nonneg_ae (by filter_upwards [hF] with p hp using hp _) hint] at h0
   rw [Measure.fst_apply measurableSet_Ioi, measure_eq_zero_iff_ae_notMem]
@@ -196,7 +242,7 @@ theorem lightConeFold_pos_iff (hx : 0 < x) (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F 
     (hpos : ∀ᵐ p ∂ρ, ∀ z, 0 < F z p.2 ↔ z ∈ Ioo 0 1)
     (hint : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ) :
     0 < lightConeFold ρ F x ↔ ρ.fst (Ioi x) ≠ 0 := by
-  refine ⟨fun h h0 ↦ h.ne' (integral_eq_zero_of_ae ?_),
+  refine ⟨fun h h0 ↦ h.ne' ((lightConeFold_def ρ F x).trans (integral_eq_zero_of_ae ?_)),
     lightConeFold_pos hx hF (hpos.mono fun _ hp z ↦ (hp z).2) hint⟩
   rw [Measure.fst_apply measurableSet_Ioi, measure_eq_zero_iff_ae_notMem] at h0
   filter_upwards [hF, hpos, h0] with p hFp hposp hxp
@@ -230,16 +276,7 @@ theorem exists_lt_lightConeFold_pos_iff {a : ℝ} (ha : 0 ≤ a)
   exact (lightConeFold_pos_iff (ha.trans_lt hax) hF hpos (hint x hax)).1 hx
     (measure_mono_null (Ioi_subset_Ioi hax.le) h)
 
-/-! ### Folds without off-shell dependence -/
-
-/-- For a nucleon structure function that does not depend on the invariant mass, the fold is an
-integral over the light-cone momentum distribution alone. -/
-theorem lightConeFold_eq_integral_fst {f : ℝ → ℝ} (hF : ∀ᵐ p ∂ρ, ∀ z, F z p.2 = f z)
-    (hf : AEStronglyMeasurable (fun α ↦ f (x / α)) ρ.fst) :
-    lightConeFold ρ F x = ∫ α, f (x / α) ∂ρ.fst := by
-  rw [Measure.fst, integral_map measurable_fst.aemeasurable hf, lightConeFold_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hF] with p hp using hp _
+/-! ### Comparison with the nucleon convolution -/
 
 /-- **The fold is the nucleon convolution.** When the light-cone momentum distribution has the
 density `φ` and the nucleon structure function is `F₂ = z f(z)`, for a parton density `f` that
@@ -253,8 +290,10 @@ theorem lightConeFold_eq_mul_convolve_perNucleon {nuc : Nucleus} {Flavor : Type}
     lightConeFold ρ (fun z _ ↦ z * fN i z Q2) x = x * (φ.convolve fN).perNucleon i x Q2 := by
   have hm : Measurable fun α ↦ x / α * fN i (x / α) Q2 :=
     (measurable_const.div measurable_id).mul (hf.comp (measurable_const.div measurable_id))
-  rw [lightConeFold_eq_integral_fst (f := fun z ↦ z * fN i z Q2) (.of_forall fun _ _ ↦ rfl)
-    hm.aestronglyMeasurable, hρ, integral_withDensity_eq_integral_toReal_smul₀
+  rw [lightConeFold, weightedLightConeFold_eq_integral_fst (f := fun z ↦ z * fN i z Q2)
+    (.of_forall fun _ _ ↦ rfl) (by simpa only [one_mul] using hm.aestronglyMeasurable)]
+  simp only [one_mul]
+  rw [hρ, integral_withDensity_eq_integral_toReal_smul₀
       φ.integrable_density.aestronglyMeasurable.aemeasurable.ennreal_ofReal
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
     φ.convolve_perNucleon_eq_integral fN i Q2 hx, ← intervalIntegral.integral_const_mul,
@@ -277,74 +316,17 @@ invariant mass squared `v`, at its Bjorken variable `z`. The weight `A / α` is 
 light-cone momenta of the nucleus and of the struck nucleon, in proportion to which their states are
 normalised. The integral is the Bochner integral, which is `0` when the integrand is not
 integrable; `integrable_lightConeFoldF1_integrand` is a sufficient condition for convergence at
-`x > 0`. -/
-def lightConeFoldF1 (A : ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
-  ∫ p, A / p.1 * F (x / p.1) p.2 ∂ρ
-
-theorem lightConeFoldF1_def (A : ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFoldF1 A ρ F x = ∫ p, A / p.1 * F (x / p.1) p.2 ∂ρ := (rfl)
-
-@[simp]
-theorem lightConeFoldF1_zero_measure (A : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFoldF1 A 0 F x = 0 := by
-  simp [lightConeFoldF1_def]
-
-/-- The fold of `F₁` is homogeneous in the distribution. -/
-@[simp]
-theorem lightConeFoldF1_smul_measure (A : ℝ) (c : ℝ≥0∞) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ)
-    (x : ℝ) : lightConeFoldF1 A (c • ρ) F x = c.toReal * lightConeFoldF1 A ρ F x := by
-  simp [lightConeFoldF1_def, integral_smul_measure]
-
-/-- The fold of `F₁` is additive in the distribution. -/
-theorem lightConeFoldF1_add_measure (hρ : Integrable (fun p : ℝ × ℝ ↦ A / p.1 * F (x / p.1) p.2) ρ)
-    (hρ' : Integrable (fun p : ℝ × ℝ ↦ A / p.1 * F (x / p.1) p.2) ρ') :
-    lightConeFoldF1 A (ρ + ρ') F x = lightConeFoldF1 A ρ F x + lightConeFoldF1 A ρ' F x :=
-  integral_add_measure hρ hρ'
-
-/-- The fold of the zero structure function vanishes. -/
-@[simp]
-theorem lightConeFoldF1_zero_right (A : ℝ) (ρ : Measure (ℝ × ℝ)) (x : ℝ) :
-    lightConeFoldF1 A ρ 0 x = 0 := by
-  simp [lightConeFoldF1_def]
-
-/-- The fold of `F₁` is homogeneous in the nucleon structure function. -/
-@[simp]
-theorem lightConeFoldF1_smul_right (A : ℝ) (ρ : Measure (ℝ × ℝ)) (c : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFoldF1 A ρ (c • F) x = c * lightConeFoldF1 A ρ F x := by
-  simp only [lightConeFoldF1_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
-
-/-- The fold of `F₁` is additive in the nucleon structure function. -/
-theorem lightConeFoldF1_add_right (hF : Integrable (fun p : ℝ × ℝ ↦ A / p.1 * F (x / p.1) p.2) ρ)
-    (hG : Integrable (fun p : ℝ × ℝ ↦ A / p.1 * G (x / p.1) p.2) ρ) :
-    lightConeFoldF1 A ρ (F + G) x = lightConeFoldF1 A ρ F x + lightConeFoldF1 A ρ G x := by
-  simp only [lightConeFoldF1_def, Pi.add_apply, mul_add]
-  exact integral_add hF hG
-
-/-- With a point mass the fold of `F₁` evaluates the nucleon structure function. In particular a
-nucleon at rest without binding, `α = 1` and `v = m²`, contributes `A` times its free structure
-function. -/
-@[simp]
-theorem lightConeFoldF1_dirac (A α v : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
-    lightConeFoldF1 A (Measure.dirac (α, v)) F x = A / α * F (x / α) v := by
-  simp [lightConeFoldF1_def]
+`x > 0`. The linearity, support and sign of the fold are those of `weightedLightConeFold`. -/
+abbrev lightConeFoldF1 (A : ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  weightedLightConeFold (fun α ↦ A / α) ρ F x
 
 /-- **The fold preserves the Callan–Gross relation.** If the nucleon structure functions are related
 by `F₂ = 2 z F₁`, so are those of the nucleus at its Bjorken variable `x / A`. -/
 theorem two_mul_div_mul_lightConeFoldF1 (hA : A ≠ 0) :
     2 * (x / A) * lightConeFoldF1 A ρ F x = lightConeFold ρ (fun z v ↦ 2 * z * F z v) x := by
-  rw [lightConeFoldF1_def, lightConeFold_def, ← integral_const_mul]
+  rw [lightConeFoldF1, weightedLightConeFold_def, lightConeFold_def, ← integral_const_mul]
   congr with p
   field_simp
-
-/-- If the light-cone fractions lie in `(0, B)` and the nucleon structure function vanishes outside
-`(0, 1]`, the fold of `F₁` vanishes outside `(0, B)`. -/
-theorem lightConeFoldF1_eq_zero_of_notMem {B : ℝ} (hα : ∀ᵐ p ∂ρ, p.1 ∈ Ioo 0 B)
-    (hF : ∀ᵐ p ∂ρ, ∀ z ∉ Ioc (0 : ℝ) 1, F z p.2 = 0) (hx : x ∉ Ioo 0 B) :
-    lightConeFoldF1 A ρ F x = 0 := by
-  refine integral_eq_zero_of_ae ?_
-  filter_upwards [hα, hF] with p hp hFp
-  refine mul_eq_zero_of_right _ (hFp _ fun hz ↦ hx ⟨(div_pos_iff_of_pos_right hp.1).1 hz.1, ?_⟩)
-  exact ((div_le_one hp.1).1 hz.2).trans_lt hp.2
 
 /-- For a finite distribution carried by light-cone fractions in `(0, B)`, the fold of `F₁`
 converges at `x > 0` if the nucleon structure function is measurable and `z * F z v` is bounded on
@@ -363,33 +345,14 @@ theorem integrable_lightConeFoldF1_integrand {B : ℝ} [IsFiniteMeasure ρ] (hx 
   filter_upwards with p
   rw [← mul_assoc, ← mul_div_assoc, div_mul_cancel₀ _ hx.ne']
 
-/-- The fold of `F₁` of a nonnegative nucleon structure function is nonnegative. -/
-theorem lightConeFoldF1_nonneg (hA : 0 ≤ A) (hα : ∀ᵐ p ∂ρ, 0 < p.1)
-    (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) : 0 ≤ lightConeFoldF1 A ρ F x := by
-  refine integral_nonneg_of_ae ?_
-  filter_upwards [hα, hF] with p hp hFp
-  exact mul_nonneg (div_nonneg hA hp.le) (hFp _)
-
 /-- For a finite distribution, the integral of the absolute value of the nucleon structure function
 over `z > 0` is integrable over the distribution if it is bounded uniformly in the invariant masses
 that occur. -/
 theorem integrable_setIntegral_Ioi_abs [IsFiniteMeasure ρ] (hF : Measurable (Function.uncurry F))
     {C : ℝ} (hC : ∀ᵐ p ∂ρ, ∫ z in Ioi 0, |F z p.2| ≤ C) :
     Integrable (fun p : ℝ × ℝ ↦ ∫ z in Ioi 0, |F z p.2|) ρ :=
-  integrable_integral_abs (g := fun q : (ℝ × ℝ) × ℝ ↦ F q.2 q.1.2)
-    (hF.comp (f := fun q : (ℝ × ℝ) × ℝ ↦ (q.2, q.1.2)) (by fun_prop)) hC
-
-/-! ### Folds without off-shell dependence -/
-
-/-- For a nucleon structure function that does not depend on the invariant mass, the fold of `F₁`
-is an integral over the light-cone momentum distribution alone. -/
-theorem lightConeFoldF1_eq_integral_fst {f : ℝ → ℝ} (hF : ∀ᵐ p ∂ρ, ∀ z, F z p.2 = f z)
-    (hf : AEStronglyMeasurable (fun α ↦ A / α * f (x / α)) ρ.fst) :
-    lightConeFoldF1 A ρ F x = ∫ α, A / α * f (x / α) ∂ρ.fst := by
-  rw [Measure.fst, integral_map measurable_fst.aemeasurable hf, lightConeFoldF1_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hF] with p hp
-  rw [hp]
+  integrable_integral_norm (g := fun q : (ℝ × ℝ) × ℝ ↦ F q.2 q.1.2)
+    (hF.comp (f := fun q : (ℝ × ℝ) × ℝ ↦ (q.2, q.1.2)) (by fun_prop)).aestronglyMeasurable hC
 
 section Moment
 
@@ -427,7 +390,7 @@ theorem integrableOn_lightConeFoldF1 (A : ℝ) : IntegrableOn (lightConeFoldF1 A
 average over the distribution of the integral of the nucleon structure function. -/
 theorem setIntegral_Ioi_lightConeFoldF1 (A : ℝ) :
     ∫ x in Ioi 0, lightConeFoldF1 A ρ F x = A * ∫ p, (∫ z in Ioi 0, F z p.2) ∂ρ := by
-  simp only [lightConeFoldF1_def]
+  simp only [weightedLightConeFold_def]
   rw [integral_integral_swap (integrable_prod_lightConeFoldF1_integrand hα hF hint hnorm A),
     ← integral_const_mul]
   refine integral_congr_ae ?_

@@ -93,6 +93,7 @@ theorem fourier_apply_neg_ae_eq_of_even {f : Lp F 2 (volume : Measure V)}
   exact (hcoe (𝓕 f)).symm.trans (by rw [← h])
 
 /-- The Fourier transform on `L²` commutes with a continuous linear map applied to the values. -/
+@[simp]
 theorem fourier_compLpL {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
     [CompleteSpace G] (L : F →L[ℂ] G) (f : Lp F 2 (volume : Measure V)) :
     𝓕 (L.compLpL 2 volume f) = L.compLpL 2 volume (𝓕 f) := by
