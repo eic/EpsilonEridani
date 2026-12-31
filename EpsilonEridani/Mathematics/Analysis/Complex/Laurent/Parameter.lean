@@ -156,7 +156,7 @@ theorem ContDiffOn.parametric_coeff_principalPart {m : ℕ∞}
     (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) (eball a r \ {a}))
     (hmer : ∀ q ∈ U, MeromorphicAt (F q) a) (hU : IsOpen U) (hr : 0 < r) (i : ℕ) :
     ContDiffOn ℝ m (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).coeff i) U := by
-  simpa only [meromorphicGerms.coeff_neg_polePart_laurentSeries] using
+  simpa only [meromorphicGerms.coeff_polePart_laurentSeries_neg] using
     hF.parametric_coeff_polePart hol hmer hU hr (-i)
 
 /-- Under the hypotheses of `ContDiffOn.hasFDerivAt_coeff_laurentSeries` (`U` a neighbourhood of `p`
@@ -187,5 +187,5 @@ theorem ContDiffOn.fderiv_coeff_principalPart_apply
     (hv : MeromorphicAt (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a) (i : ℕ) :
     fderiv ℝ (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).coeff i) p v =
       (principalPart (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).coeff i := by
-  simpa only [meromorphicGerms.coeff_neg_polePart_laurentSeries] using
+  simpa only [meromorphicGerms.coeff_polePart_laurentSeries_neg] using
     hF.fderiv_coeff_polePart_apply hol hmer hU hr hv (-i)

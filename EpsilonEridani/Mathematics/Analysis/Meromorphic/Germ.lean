@@ -34,7 +34,7 @@ is a family of germs defined for all `p`.
   `EpsilonEridani.meromorphicGermOf_div`, `EpsilonEridani.meromorphicGermOf_pow`,
   `EpsilonEridani.meromorphicGermOf_zpow`, `EpsilonEridani.meromorphicGermOf_sum` and
   `EpsilonEridani.meromorphicGermOf_prod`: for functions meromorphic at `a`, the germ is compatible
-  with the algebraic operations.
+  with the algebraic operations; for negatives and inverses this holds for every function.
 * `EpsilonEridani.meromorphicGermOf_sub_const_self`: the germ of `z - a` is Tau Ceti's local
   coordinate `TauCeti.meromorphicGerms.coordinate`.
 -/
@@ -107,31 +107,39 @@ theorem meromorphicGermOf_mul (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) 
     meromorphicGermOf_eq_mk (hf.fun_mul hg)]
   exact meromorphicGerms.mk_mul hf hg
 
-/-- The germ of the negative of a function meromorphic at `a` is the negative of the germ. -/
+/-- The germ of the negative of a function is the negative of the germ. No hypothesis is needed: if
+`f` is not meromorphic at `a`, then neither is its negative, and both sides are `0`. -/
 @[simp]
-theorem meromorphicGermOf_neg (hf : MeromorphicAt f a) :
+theorem meromorphicGermOf_neg (f : 𝕜 → 𝕜) (a : 𝕜) :
     meromorphicGermOf (fun z ↦ -f z) a = -meromorphicGermOf f a := by
-  simpa only [neg_one_mul, meromorphicGermOf_const, map_neg, map_one] using
-    meromorphicGermOf_mul (.const (-1) a) hf
+  by_cases hf : MeromorphicAt f a
+  · simpa only [neg_one_mul, meromorphicGermOf_const, map_neg, map_one] using
+      meromorphicGermOf_mul (.const (-1) a) hf
+  · rw [meromorphicGermOf_of_not_meromorphicAt hf, neg_zero]
+    exact meromorphicGermOf_of_not_meromorphicAt (mt MeromorphicAt.neg_iff.1 hf)
 
 /-- The germ of a difference of functions meromorphic at `a` is the difference of the germs. -/
 @[simp]
 theorem meromorphicGermOf_sub (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
     meromorphicGermOf (fun z ↦ f z - g z) a = meromorphicGermOf f a - meromorphicGermOf g a := by
-  simp only [sub_eq_add_neg, meromorphicGermOf_add hf hg.fun_neg, meromorphicGermOf_neg hg]
+  simp only [sub_eq_add_neg, meromorphicGermOf_add hf hg.fun_neg, meromorphicGermOf_neg]
 
-/-- The germ of the inverse of a function meromorphic at `a` is the inverse of the germ. -/
+/-- The germ of the inverse of a function is the inverse of the germ. No hypothesis is needed: if
+`f` is not meromorphic at `a`, then neither is its inverse, and both sides are `0`. -/
 @[simp]
-theorem meromorphicGermOf_inv (hf : MeromorphicAt f a) :
+theorem meromorphicGermOf_inv (f : 𝕜 → 𝕜) (a : 𝕜) :
     meromorphicGermOf (fun z ↦ (f z)⁻¹) a = (meromorphicGermOf f a)⁻¹ := by
-  rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk hf.fun_inv]
-  exact meromorphicGerms.mk_inv hf
+  by_cases hf : MeromorphicAt f a
+  · rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk hf.fun_inv]
+    exact meromorphicGerms.mk_inv hf
+  · rw [meromorphicGermOf_of_not_meromorphicAt hf, inv_zero]
+    exact meromorphicGermOf_of_not_meromorphicAt (mt MeromorphicAt.inv_iff.1 hf)
 
 /-- The germ of a quotient of functions meromorphic at `a` is the quotient of the germs. -/
 @[simp]
 theorem meromorphicGermOf_div (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
     meromorphicGermOf (fun z ↦ f z / g z) a = meromorphicGermOf f a / meromorphicGermOf g a := by
-  simp only [div_eq_mul_inv, meromorphicGermOf_mul hf hg.fun_inv, meromorphicGermOf_inv hg]
+  simp only [div_eq_mul_inv, meromorphicGermOf_mul hf hg.fun_inv, meromorphicGermOf_inv]
 
 /-- The germ of an integral power of a function meromorphic at `a` is the power of the germ. -/
 @[simp]
