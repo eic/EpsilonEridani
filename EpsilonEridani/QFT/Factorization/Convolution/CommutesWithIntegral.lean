@@ -220,7 +220,7 @@ theorem intervalIntegrable_plusOneMinus_integrand_integral [SFinite ν] {g : κ 
 
 /-- If the test functions at `x ≤ 1` of a family of densities are jointly integrable, then so are
 their products with a kernel that is continuous on `[x, 1]`: the test functions vanish below `x`. -/
-theorem integrable_mul_mellinTestFunction_of_continuousOn [SFinite ν] {K : ℝ → ℝ}
+theorem integrable_mul_mellinTestFunction_of_continuousOn {K : ℝ → ℝ}
     {g : κ → ℝ → ℝ} {x : ℝ} (hx : x ≤ 1) (hK : ContinuousOn K (Icc x 1))
     (hφ : Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1) x p.2)
       (ν.prod (volume.restrict (Ioc 0 1)))) :

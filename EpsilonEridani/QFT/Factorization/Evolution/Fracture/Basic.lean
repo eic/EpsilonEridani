@@ -20,8 +20,8 @@ on `x, ζ > 0`, `x + ζ < 1`. The first term is the spacelike evolution of the p
 hadron, with the generator `dglapGenerator`. The source `S` contains the hadrons from the partons
 emitted in the evolution. This file states the equation for any matrix of coefficient functionals
 and any source. A functional given by an integral is zero where the integral diverges, and the
-general equation does not exclude this: the leading-order equation `IsLOFractureEvolution`, in
-`Evolution/Fracture/Source.lean`, adds the convergence of its integrals.
+general equation does not exclude this: `IsLOFractureEvolutionLogScaleEquation`, the leading-order
+equation in `Evolution/Fracture/Source.lean`, adds the convergence of its integrals.
 
 ## Main definitions
 

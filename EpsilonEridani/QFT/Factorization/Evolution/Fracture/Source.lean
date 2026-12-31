@@ -29,8 +29,8 @@ evaluated at `ζ`:
 
 `S_h^i(x, ζ) = ∑_k ∫_ζ^{1-x} (dw / w) G_ik(x, w) D_h^k(ζ / w)`.
 
-The convolution extends over `ζ ≤ w ≤ 1`. The upper limit `1 - x` comes from the support of the
-densities: the parent carries at most the momentum of the target, `f_j(y) = 0` for `y > 1`.
+The convolution extends over `ζ ≤ w ≤ 1`. The limit `1 - x` comes from the support of the densities,
+`f_j(y) = 0` for `y > 1`.
 
 In the variable `z = x / (x + w)` the emitted parton carries `w = x (1 - z) / z`, and this is the
 form in the literature, with `x ≤ z ≤ x / (x + ζ)`
@@ -47,8 +47,8 @@ the evolution kernels alone (`splittingMomentum_eq_sub`):
 * `splittingPairDensity c f i k x w`: the density `G_ik(x, w)` of the pair of partons.
 * `splittingMomentum c f i x`: the momentum of the partons emitted together with `i` at `x`.
 * `fractureSource c f D`: the source term `S_h^i(x, ζ, Q²)`.
-* `IsLOFractureEvolution c αs T f D M`: `M` solves the leading-order evolution equation with this
-  source, all integrals of which converge.
+* `IsLOFractureEvolutionLogScaleEquation c αs T f D M`: `M` solves the leading-order evolution
+  equation with this source, all integrals of which converge.
 
 ## Main results
 
@@ -223,11 +223,11 @@ theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
   rw [loSplittingFunction_of_isCollinearSplitting c hsplit]
   exact hi w hw
 
-/-- For non-negative colour factors and densities that are non-negative above `x`, the partons
-emitted together with `i` carry positive momentum if the kernel `P_ii` is positive and the density
-of `i` is positive above `x`. The kernel is positive by
-`loUnregularizedKernelMatrix_self_pos_of_ne_gluon` for a quark or an antiquark, if `C_F > 0`, and by
-`loUnregularizedKernelMatrix_gluon_gluon_pos` for the gluon, if `C_A > 0`. -/
+/-- Let the colour factors be non-negative, the densities non-negative above `x`, and the test
+function of each density at `x` integrable. If the kernel `P_ii` is positive, for instance by
+`loUnregularizedKernelMatrix_self_pos_of_ne_gluon` or `loUnregularizedKernelMatrix_gluon_gluon_pos`,
+and the density of `i` is positive above `x`, then the partons emitted together with `i` carry
+positive momentum. -/
 theorem splittingMomentum_pos_of_nonneg (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
     (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
@@ -423,8 +423,9 @@ the parton densities `f` and the fragmentation functions `D`, at the log scales 
 densities vanish above `1`, and at every interior point of the unit triangle the integrals on the
 right-hand side converge, so that none of them is zero by default. For the regular parts of the
 kernels, which are bounded by a multiple of `1 / z`, this follows from `intervalIntegrable_plus`. -/
-structure IsLOFractureEvolution (αs : RunningCoupling) (T : Set ℝ) (f : PDF.Pdf (Species Flavor))
-    (D : Frag Hadron (Species Flavor)) (M : Fracture Hadron (Species Flavor)) : Prop extends
+structure IsLOFractureEvolutionLogScaleEquation (αs : RunningCoupling) (T : Set ℝ)
+    (f : PDF.Pdf (Species Flavor)) (D : Frag Hadron (Species Flavor))
+    (M : Fracture Hadron (Species Flavor)) : Prop extends
     IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T (fractureSource c f D) M where
   /-- No parent parton carries more than the momentum of the target. -/
   pdf_support : ∀ τ ∈ T, ∀ j y, 1 < y → f j y (Real.exp τ) = 0
@@ -439,10 +440,11 @@ structure IsLOFractureEvolution (αs : RunningCoupling) (T : Set ℝ) (f : PDF.P
 
 variable {c} in
 /-- A leading-order solution on `T` is one on every subset of `T`. -/
-theorem IsLOFractureEvolution.mono {αs : RunningCoupling} {T T' : Set ℝ}
+theorem IsLOFractureEvolutionLogScaleEquation.mono {αs : RunningCoupling} {T T' : Set ℝ}
     {f : PDF.Pdf (Species Flavor)} {D : Frag Hadron (Species Flavor)}
-    {M : Fracture Hadron (Species Flavor)} (hM : IsLOFractureEvolution c αs T f D M)
-    (h : T' ⊆ T) : IsLOFractureEvolution c αs T' f D M :=
+    {M : Fracture Hadron (Species Flavor)}
+    (hM : IsLOFractureEvolutionLogScaleEquation c αs T f D M) (h : T' ⊆ T) :
+    IsLOFractureEvolutionLogScaleEquation c αs T' f D M :=
   ⟨hM.toIsFractureEvolutionLogScaleEquation.mono h, fun τ hτ => hM.pdf_support τ (h hτ),
     fun a j x ζ hx hζ hxζ τ hτ => hM.intervalIntegrable_plus a j x ζ hx hζ hxζ τ (h hτ),
     fun a i k x ζ hx hζ hxζ τ hτ => hM.integrableOn_source a i k x ζ hx hζ hxζ τ (h hτ)⟩

@@ -12,6 +12,7 @@ import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 import TauCeti.Analysis.MellinTransform
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Order.Group.Lattice
@@ -240,22 +241,18 @@ theorem mellinTestFunction_congr_of_eqOn {f g : ℝ → ℝ} (hfg : EqOn f g (Io
 theorem mellinTestFunction_congr_ae {f g : ℝ → ℝ} (hfg : f =ᵐ[volume.restrict (Ioc 0 1)] g) {x : ℝ}
     (hx : 0 < x) :
     mellinTestFunction f x =ᵐ[volume.restrict (Ioc 0 1)] mellinTestFunction g x := by
-  -- `y ↦ x / y` is differentiable on `[x, 1]`, so it carries null sets to null sets.
-  have hnull : volume ((fun y => x / y) '' {y | y ∈ Icc x 1 ∧ f y ≠ g y}) = 0 := by
-    refine addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
-      (fun y hy => ((differentiableAt_const x).fun_div differentiableAt_id
-        (hx.trans_le hy.1.1).ne').differentiableWithinAt) ?_
-    exact measure_mono_null (t := {y | ¬(y ∈ Ioc (0 : ℝ) 1 → f y = g y)})
-      (fun y hy h => hy.2 (h ⟨hx.trans_le hy.1.1, hy.1.2⟩))
-      (ae_iff.1 ((ae_restrict_iff' measurableSet_Ioc).1 hfg))
+  -- `y ↦ x / y` preserves `dy / y`, which has the null sets of Lebesgue measure on `(0, ∞)`.
+  have h : ∀ᵐ z ∂volume.restrict (Ioi 0), x / z ∈ Ioc (0 : ℝ) 1 → f (x / z) = g (x / z) := by
+    rw [← TauCeti.ae_multHaar_eq_ae_volume_Ioi]
+    refine (TauCeti.measurePreserving_div_left_multHaar hx).quasiMeasurePreserving.ae
+      (p := fun y => y ∈ Ioc (0 : ℝ) 1 → f y = g y) ?_
+    rw [TauCeti.ae_multHaar_eq_ae_volume_Ioi]
+    exact ae_restrict_of_ae ((ae_restrict_iff' measurableSet_Ioc).1 hfg)
   filter_upwards [ae_restrict_mem measurableSet_Ioc,
-    ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hnull)] with z hz hzn
+    ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self h] with z hz hfgz
   rcases le_or_gt x z with hxz | hzx
-  · have h : f (x / z) = g (x / z) := by
-      by_contra hne
-      exact hzn ⟨x / z, ⟨⟨le_div_self hx.le hz.1 hz.2, (div_le_one hz.1).2 hxz⟩, hne⟩,
-        div_div_cancel₀ hx.ne'⟩
-    rw [mellinTestFunction_of_le f hxz, mellinTestFunction_of_le g hxz, h]
+  · rw [mellinTestFunction_of_le f hxz, mellinTestFunction_of_le g hxz,
+      hfgz ⟨div_pos hx hz.1, (div_le_one hz.1).2 hxz⟩]
   · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
 
 /-- **Dilation of the test function.** For `0 < z`, the test function of the collinear

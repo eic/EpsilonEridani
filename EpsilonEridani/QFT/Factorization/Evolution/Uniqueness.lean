@@ -31,10 +31,10 @@ at every `x` at which the integral of the plus distribution in the convolution c
 
 ## Main results
 
-* `IsMomentRegular.hasDerivAt_momentVector`: the moments `n ≥ 1` of a regular solution follow the
-  moment equation.
-* `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero`: a regular solution that vanishes for almost every
-  `x` at one scale does so at every scale; `ae_eq_zero_of_loKernelMatrix` is the leading-order case.
+* `IsMomentRegular.hasDerivAt_momentVector`: the moment equation of a regular solution at `n ≥ 1`.
+* `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero`: a regular solution that vanishes for
+  almost every `x` at one scale does so at every scale;
+  `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMatrix`: the leading order.
 
 ## References
 
@@ -109,7 +109,7 @@ every `x`. The set `T` of log scales is an open interval, stated as an open prec
 which the coupling is continuous, the solution satisfies the regularity hypotheses
 `IsMomentRegular`, and at every `n ≥ 1` the Mellin transform at `n + 1` intertwines the generator
 with a matrix `γ n` that does not depend on the scale. -/
-theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero
+theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) (hTo : IsOpen T) (hTc : IsPreconnected T)
     (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T) (hreg : IsMomentRegular C αs T f)
     {γ : ℕ → Matrix ι ι ℂ}
@@ -151,10 +151,10 @@ end General
 every `x`, on an open interval `T` of log scales on which the coupling is continuous. The solution
 satisfies the regularity hypotheses `IsMomentRegular`, and the Mellin integrand of
 `[1 / (1 - z)]₊ ⊗ f_j` at index two is integrable on the unit square at every scale in `T`. -/
-theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_loKernelMatrix {c : ColorFactors}
-    {Flavor : Type} [DecidableEq Flavor] [Fintype Flavor] {f : PDF.Pdf (Species Flavor)}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f) (hTo : IsOpen T)
-    (hTc : IsPreconnected T) (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T)
+theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMatrix
+    {c : ColorFactors} {Flavor : Type} [DecidableEq Flavor] [Fintype Flavor]
+    {f : PDF.Pdf (Species Flavor)} (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
+    (hTo : IsOpen T) (hTc : IsPreconnected T) (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T)
     (hreg : IsMomentRegular (loKernelMatrix c) αs T f)
     (hplus : ∀ j, ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
       (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
@@ -165,7 +165,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_loKernelMatrix {c : Color
     have hn' : (1 : ℝ) ≤ n := Nat.one_le_cast.2 hn
     simp only [Complex.add_re, Complex.natCast_re, Complex.one_re, Complex.re_ofNat]
     constructor <;> linarith
-  exact hf.ae_eq_zero hTo hTc hα hreg (fun n hn s hs =>
+  exact hf.ae_eq_zero_of_ae_eq_zero hTo hTc hα hreg (fun n hn s hs =>
     mellinDis_dglapGenerator_loKernelMatrix c (hre hn).1
       (fun j => mellinDisConvergent_natCast_add_one_iff.2 (hreg.integrableOn_pow_mul hn j hs))
       fun _ j => Or.inr (CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re
