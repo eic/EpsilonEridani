@@ -154,6 +154,19 @@ theorem onShellGpdDecomposition_symm_quarkCorrelatorForm_vector_fst (x : ℝ) :
       (1 / 2 : ℂ) • (gpdH W ρ ψ f K Φ' Φ hm ht hV x, gpdE W ρ ψ f K Φ' Φ hm ht hV x) := by
   ext <;> simp [gpdH, gpdE]
 
+/-- At zero skewness the pseudoscalar structure vanishes, and `Etilde` is zero by convention. -/
+@[simp]
+theorem gpdEtilde_of_skewness_eq_zero (hξ : K.skewness = 0) (x : ℝ) :
+    gpdEtilde W ρ ψ f K Φ' Φ hm ht hA x = 0 := by
+  simp [gpdEtilde, hξ]
+
+/-- The coefficient of `/n̂ γ⁵` in the axial correlator is half of `Htilde`, at every skewness. -/
+theorem onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd_fst (x : ℝ) :
+    ((onShellGpdDecomposition K hm ht).symm (quarkCorrelatorForm W ρ ψ
+      (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K Φ' Φ hA x)).2.1 =
+      1 / 2 * gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x := by
+  simp [gpdHtilde]
+
 /-- At nonzero skewness the axial coefficients of the axial correlator are half the pair
 `(Htilde, -(ξ / M) Etilde)`. -/
 theorem onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd (hξ : K.skewness ≠ 0) (x : ℝ) :
@@ -164,7 +177,7 @@ theorem onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd (hξ : K.skew
   have hk : -(K.skewness : ℂ) / (M : ℂ) ≠ 0 :=
     div_ne_zero (neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hξ)) (Complex.ofReal_ne_zero.2 hm)
   ext
-  · simp [gpdHtilde]
+  · simp [onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd_fst]
   · simp only [gpdEtilde, div_mul_cancel₀ _ hk, Prod.smul_snd, smul_eq_mul]
     ring
 
@@ -186,6 +199,34 @@ theorem gpdH_gpdE_eq_of_forall {x : ℝ} {c : ℂ × ℂ}
   rw [← onShellGpdDecomposition_symm_quarkCorrelatorForm_vector_fst, hB,
     LinearEquiv.symm_apply_apply]
 
+/-- An axial correlator that is represented by the axial and unscaled pseudoscalar structures for
+all target spinors has half their coefficients. -/
+private theorem onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_eq_of_forall {x : ℝ}
+    {c : ℂ × ℂ} (h : ∀ v u, regularQuarkCorrelator W ρ ψ
+      (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K (Φ'.state v) (Φ.state u)
+        (hA v u) x = 1 / 2 * diracBilinear v (unscaledAxialGpdVertex K c) u) :
+    (onShellGpdDecomposition K hm ht).symm (quarkCorrelatorForm W ρ ψ
+      (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K Φ' Φ hA x) =
+        (0, (1 / 2 : ℂ) • c) := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext v u
+  rw [quarkCorrelatorForm_apply, h, onShellGpdDecomposition_apply, map_zero, map_smul,
+    diracBilinear_zero, diracBilinear_smul, zero_add]
+
+/-- **Uniqueness of `Htilde`.** At every skewness, if coefficients represent the axial correlator by
+the axial and unscaled pseudoscalar structures for all target spinors, then the coefficient of
+`/n̂ γ⁵` is the GPD `Htilde`. -/
+theorem gpdHtilde_eq_of_forall {x : ℝ} {c : ℂ × ℂ}
+    (h : ∀ v u, regularQuarkCorrelator W ρ ψ
+      (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K (Φ'.state v) (Φ.state u)
+        (hA v u) x = 1 / 2 * diracBilinear v (unscaledAxialGpdVertex K c) u) :
+    gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x = c.1 := by
+  have h1 := onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd_fst
+    W ρ ψ f K Φ' Φ hm ht hA x
+  rw [onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_eq_of_forall
+    W ρ ψ f K Φ' Φ hm ht hA h] at h1
+  exact (mul_left_cancel₀ (one_div_ne_zero two_ne_zero) h1).symm
+
 /-- **Uniqueness of `Htilde` and `Etilde`.** At nonzero skewness, coefficients that represent the
 axial correlator by the axial and pseudoscalar structures for all target spinors are the GPDs
 `Htilde` and `Etilde`. -/
@@ -196,19 +237,15 @@ theorem gpdHtilde_gpdEtilde_eq_of_forall (hξ : K.skewness ≠ 0) {x : ℝ} {c :
     (gpdHtilde W ρ ψ f K Φ' Φ hm ht hA x, gpdEtilde W ρ ψ f K Φ' Φ hm ht hA x) = c := by
   have hk : -(K.skewness : ℂ) / (M : ℂ) ≠ 0 :=
     div_ne_zero (neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hξ)) (Complex.ofReal_ne_zero.2 hm)
-  have hB : quarkCorrelatorForm W ρ ψ
-      (vectorSpinInsertion K.normalizedLightConeDirection * gamma5) f K Φ' Φ hA x =
-        onShellGpdDecomposition K hm ht
-          (0, (1 / 2 : ℂ) • (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ)))) := by
-    ext v u
-    rw [quarkCorrelatorForm_apply, h, axialGpdVertex_eq_unscaledAxialGpdVertex,
-      onShellGpdDecomposition_apply, map_zero, map_smul, diracBilinear_zero, diracBilinear_smul,
-      zero_add]
+  simp only [axialGpdVertex_eq_unscaledAxialGpdVertex] at h
+  have h1 := gpdHtilde_eq_of_forall W ρ ψ f K Φ' Φ hm ht hA h
+  refine Prod.ext h1 ?_
   have h2 := onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_snd
     W ρ ψ f K Φ' Φ hm ht hA hξ x
-  rw [hB, LinearEquiv.symm_apply_apply] at h2
+  rw [onShellGpdDecomposition_symm_quarkCorrelatorForm_axial_eq_of_forall
+    W ρ ψ f K Φ' Φ hm ht hA h] at h2
   have h3 := smul_right_injective _ (one_div_ne_zero (two_ne_zero (α := ℂ))) h2
-  exact Prod.ext (congrArg Prod.fst h3).symm (mul_right_cancel₀ hk (congrArg Prod.snd h3)).symm
+  exact (mul_right_cancel₀ hk (congrArg Prod.snd h3)).symm
 
 /-! ### Existence in a parity-invariant theory -/
 
