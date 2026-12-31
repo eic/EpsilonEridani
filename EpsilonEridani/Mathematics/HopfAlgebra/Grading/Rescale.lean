@@ -163,8 +163,7 @@ theorem rescaleBialgEquiv_apply (χ : (AddChar ι R)ˣ) (x : H) :
 @[simp]
 theorem rescaleBialgEquiv_symm (χ : (AddChar ι R)ˣ) :
     (rescaleBialgEquiv hΔ χ).symm = rescaleBialgEquiv hΔ χ⁻¹ := by
-  ext x
-  rfl
+  simp only [rescaleBialgEquiv, BialgEquiv.ofBialgHom_symm, inv_inv]
 
 end Rescale
 
@@ -175,28 +174,29 @@ variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemi
   (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) 𝒜
     ((InternalGrading.ofDecomposition 𝒜).tensorProduct (InternalGrading.ofDecomposition 𝒜)).piece 0)
 
+/-- The twist of characters by a fixed scale `a`, as an endomorphism of the convolution monoid. -/
+private noncomputable def twistByDegreeEnd (a : A) : Monoid.End (WithConv (H →ₐ[R] A)) where
+  toFun φ := toConv (φ.ofConv.twistByDegree 𝒜 a)
+  map_one' := AlgHom.toConv_twistByDegree_convOne hΔ a
+  map_mul' φ ψ := AlgHom.toConv_twistByDegree_convMul hΔ φ ψ a
+
+private theorem twistByDegreeEnd_apply (a : A) (φ : WithConv (H →ₐ[R] A)) :
+    twistByDegreeEnd hΔ a φ = toConv (φ.ofConv.twistByDegree 𝒜 a) :=
+  (rfl)
+
 /-- The action of the multiplicative monoid of `A` on the `A`-valued characters of an `ℕ`-graded
 bialgebra whose comultiplication preserves degree: `a` multiplies the value of a character in
 degree `n` by `a ^ n`. It acts by endomorphisms for the convolution product, so that the units of
 `A` act by automorphisms. -/
 noncomputable def twistByDegreeHom : A →* Monoid.End (WithConv (H →ₐ[R] A)) where
-  toFun a :=
-    { toFun := fun φ => toConv (φ.ofConv.twistByDegree 𝒜 a)
-      map_one' := AlgHom.toConv_twistByDegree_convOne hΔ a
-      map_mul' := fun φ ψ => AlgHom.toConv_twistByDegree_convMul hΔ φ ψ a }
-  -- Both laws are stated by `change` for the values of the endomorphisms at a character `φ`.
-  map_one' := MonoidHom.ext fun φ => by
-    change toConv (φ.ofConv.twistByDegree 𝒜 1) = φ
-    rw [AlgHom.twistByDegree_one, toConv_ofConv]
-  map_mul' a b := MonoidHom.ext fun φ => by
-    change toConv (φ.ofConv.twistByDegree 𝒜 (a * b)) =
-      toConv ((toConv (φ.ofConv.twistByDegree 𝒜 b)).ofConv.twistByDegree 𝒜 a)
-    rw [ofConv_toConv, AlgHom.twistByDegree_twistByDegree, mul_comm]
+  toFun := twistByDegreeEnd hΔ
+  map_one' := Monoid.End.ext _ fun φ => by simp [twistByDegreeEnd_apply]
+  map_mul' a b := Monoid.End.ext _ fun φ => by simp [twistByDegreeEnd_apply, mul_comm]
 
 @[simp]
 theorem twistByDegreeHom_apply (a : A) (φ : WithConv (H →ₐ[R] A)) :
     twistByDegreeHom hΔ a φ = toConv (φ.ofConv.twistByDegree 𝒜 a) :=
-  (rfl)
+  twistByDegreeEnd_apply hΔ a φ
 
 end Character
 

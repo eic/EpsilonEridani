@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.ExpAddChar
+public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.AddChar
 public import EpsilonEridani.Mathematics.HopfAlgebra.Grading.Rescale
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import TauCeti.LinearAlgebra.End.DiagonalAction
@@ -45,7 +45,7 @@ series of `ε`, the scale lies in their target algebra, and the action is
 
 * `EpsilonEridani.hasSum_gradingFlow`: `θ_t = ∑ k, (t Y) ^ k / k!`.
 * `EpsilonEridani.hasDerivAt_gradingFlow`: the derivative of `θ_t` is `θ_t ∘ Y`.
-* `EpsilonEridani.comp_gradingFlow_natCast`: the action of `θ_t` on characters.
+* `EpsilonEridani.comp_gradingFlow`: the action of `θ_t` on characters.
 
 ## References
 
@@ -75,8 +75,8 @@ noncomputable def gradingFlow : AddChar 𝕜 (H →ₐc[𝕜] H) :=
 /-- The flow `θ_t` is Tau Ceti's rescaling of the graded algebra by the character
 `i ↦ exp (t * w i)`. -/
 theorem gradingFlow_apply (t : 𝕜) (x : H) :
-    gradingFlow w hΔ t x = GradedAlgebra.rescale 𝒜 (w.expAddChar t) x :=
-  rescaleUnitsBialgHom_apply hΔ (w.expAddChar.toMonoidHom.toHomUnits (.ofAdd t)) x
+    gradingFlow w hΔ t x = GradedAlgebra.rescale 𝒜 (w.expAddChar t) x := by
+  simp [gradingFlow]
 
 /-- On an element of degree `i`, `θ_t` is multiplication by `exp (t * w i)`. -/
 theorem gradingFlow_of_mem (t : 𝕜) {i : ι} {x : H} (hx : x ∈ 𝒜 i) :
@@ -101,8 +101,8 @@ noncomputable def gradingFlowEquiv (t : 𝕜) : H ≃ₐc[𝕜] H :=
 
 @[simp]
 theorem gradingFlowEquiv_apply (t : 𝕜) (x : H) :
-    gradingFlowEquiv w hΔ t x = gradingFlow w hΔ t x :=
-  (rescaleBialgEquiv_apply hΔ _ x).trans (gradingFlow_apply w hΔ t x).symm
+    gradingFlowEquiv w hΔ t x = gradingFlow w hΔ t x := by
+  simp [gradingFlowEquiv, gradingFlow_apply]
 
 @[simp]
 theorem gradingFlowEquiv_symm (t : 𝕜) :
@@ -110,18 +110,19 @@ theorem gradingFlowEquiv_symm (t : 𝕜) :
   rw [gradingFlowEquiv, rescaleBialgEquiv_symm, ← map_inv, ← ofAdd_neg, gradingFlowEquiv]
 
 /-- **The action of `θ_t` on characters**: composing a character of an `ℕ`-graded bialgebra with
-`θ_t`, for `Y` the operator multiplying degree `n` by `n`, twists it by `exp t`. -/
-theorem comp_gradingFlow_natCast {𝕜 H A : Type*} [RCLike 𝕜] [Semiring H] [Bialgebra 𝕜 H]
-    [CommSemiring A] [Algebra 𝕜 A] {𝒜 : ℕ → Submodule 𝕜 H} [GradedAlgebra 𝒜]
+`θ_t` twists it by `exp (t * w 1)`. If `Y` multiplies an element of degree `n` by `n`, that is, if
+`w` is the cast `ℕ → 𝕜`, this is the twist by `exp t`. -/
+theorem comp_gradingFlow {𝕜 H A : Type*} [RCLike 𝕜] [Semiring H] [Bialgebra 𝕜 H]
+    [CommSemiring A] [Algebra 𝕜 A] {𝒜 : ℕ → Submodule 𝕜 H} [GradedAlgebra 𝒜] (w : ℕ →+ 𝕜)
     (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := 𝕜) (A := H)) 𝒜
       ((InternalGrading.ofDecomposition 𝒜).tensorProduct
         (InternalGrading.ofDecomposition 𝒜)).piece 0)
     (φ : H →ₐ[𝕜] A) (t : 𝕜) :
-    φ.comp (gradingFlow (Nat.castAddMonoidHom 𝕜) hΔ t : H →ₐ[𝕜] H) =
-      φ.twistByDegree 𝒜 (algebraMap 𝕜 A (NormedSpace.exp t)) :=
-  decompose_algHom_ext 𝒜 fun n x hx => by
-    simp [gradingFlow_of_mem _ hΔ t hx, φ.twistByDegree_of_mem _ hx, Algebra.smul_def, mul_comm,
-      ← map_pow, ← NormedSpace.exp_nsmul]
+    φ.comp (gradingFlow w hΔ t : H →ₐ[𝕜] H) =
+      φ.twistByDegree 𝒜 (algebraMap 𝕜 A (NormedSpace.exp (t * w 1))) := by
+  rw [← w.expAddChar_apply, ← φ.comp_rescale]
+  ext x
+  simp [gradingFlow_apply]
 
 /-- **`θ_t` is the exponential of `t Y`.** For every linear map `f` from `H` to a topological vector
 space, `f (θ_t x) = ∑ k, t ^ k / k! • f (Y ^ k x)`. -/

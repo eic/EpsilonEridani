@@ -61,13 +61,11 @@ noncomputable def ofGrading : BimoduleDerivation R A A where
           (SetLike.GradedMul.mul_mem a.property b.property), add_smul, add_comm]
 
 /-- The linear map underlying `ofGrading 𝒜 w` is the diagonal endomorphism with weights `w`. -/
-@[simp]
 theorem toLinearMap_ofGrading :
     (ofGrading 𝒜 w).toLinearMap = (Decomposition.isInternal 𝒜).diagonalAlgHom w :=
   (rfl)
 
 /-- The derivation `ofGrading 𝒜 w` is the diagonal endomorphism with weights `w`. -/
-@[simp]
 theorem ofGrading_apply (a : A) :
     ofGrading 𝒜 w a = (Decomposition.isInternal 𝒜).diagonalAlgHom w a :=
   (rfl)
@@ -76,6 +74,17 @@ variable {𝒜} in
 /-- On an element of degree `i`, the derivation `ofGrading 𝒜 w` is multiplication by `w i`. -/
 theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a :=
   IsInternal.diagonalAlgHom_apply_of_mem _ w ha
+
+/-- Subtype-coercion form of `ofGrading_of_mem`. -/
+@[simp]
+theorem ofGrading_coe {i : ι} (a : 𝒜 i) : ofGrading 𝒜 w (a : A) = w i • (a : A) :=
+  ofGrading_of_mem w a.property
+
+/-- The derivation `ofGrading 𝒜 w` multiplies the component of degree `i` by `w i`. -/
+@[simp]
+theorem decompose_ofGrading (a : A) (i : ι) :
+    decompose 𝒜 (ofGrading 𝒜 w a) i = w i • decompose 𝒜 a i := by
+  rw [ofGrading_apply, IsInternal.decompose_diagonalAlgHom]
 
 end TauCeti.BimoduleDerivation
 
@@ -90,16 +99,15 @@ noncomputable def ofGrading : Derivation R A A where
   toLinearMap := (Decomposition.isInternal 𝒜).diagonalAlgHom w
   map_one_eq_zero' := (TauCeti.BimoduleDerivation.ofGrading 𝒜 w).map_one_eq_zero
   leibniz' a b :=
-    ((TauCeti.BimoduleDerivation.ofGrading 𝒜 w).leibniz a b).trans (by simp [mul_comm b])
+    ((TauCeti.BimoduleDerivation.ofGrading 𝒜 w).leibniz a b).trans (by
+      simp [TauCeti.BimoduleDerivation.ofGrading_apply, mul_comm b])
 
 /-- The linear map underlying `ofGrading 𝒜 w` is the diagonal endomorphism with weights `w`. -/
-@[simp]
 theorem toLinearMap_ofGrading :
     (ofGrading 𝒜 w).toLinearMap = (Decomposition.isInternal 𝒜).diagonalAlgHom w :=
   (rfl)
 
 /-- The derivation `ofGrading 𝒜 w` is the diagonal endomorphism with weights `w`. -/
-@[simp]
 theorem ofGrading_apply (a : A) :
     ofGrading 𝒜 w a = (Decomposition.isInternal 𝒜).diagonalAlgHom w a :=
   (rfl)
@@ -108,5 +116,16 @@ variable {𝒜} in
 /-- On an element of degree `i`, the derivation `ofGrading 𝒜 w` is multiplication by `w i`. -/
 theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a :=
   IsInternal.diagonalAlgHom_apply_of_mem _ w ha
+
+/-- Subtype-coercion form of `ofGrading_of_mem`. -/
+@[simp]
+theorem ofGrading_coe {i : ι} (a : 𝒜 i) : ofGrading 𝒜 w (a : A) = w i • (a : A) :=
+  ofGrading_of_mem w a.property
+
+/-- The derivation `ofGrading 𝒜 w` multiplies the component of degree `i` by `w i`. -/
+@[simp]
+theorem decompose_ofGrading (a : A) (i : ι) :
+    decompose 𝒜 (ofGrading 𝒜 w a) i = w i • decompose 𝒜 a i := by
+  rw [ofGrading_apply, IsInternal.decompose_diagonalAlgHom]
 
 end Derivation
