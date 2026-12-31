@@ -422,6 +422,15 @@ theorem besselK_one_le_exp_neg_mul {x : ℝ} (hx : 0 < x) :
   rw [mul_add, mul_one_div]
   linarith
 
+/-- The order-one Bessel factor `x K₁(x)` is bounded above by its limit at the origin. -/
+theorem mul_besselK_one_le_one {x : ℝ} (hx : 0 < x) : x * besselK 1 x ≤ 1 := by
+  calc
+    x * besselK 1 x ≤ x * (exp (-x) * (1 + 1 / x)) :=
+      mul_le_mul_of_nonneg_left (besselK_one_le_exp_neg_mul hx) hx.le
+    _ = exp (-x) * (x + 1) := by field_simp
+    _ ≤ exp (-x) * exp x := by gcongr; exact add_one_le_exp x
+    _ = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+
 /-- The rescaling of `exp_neg_div_lt_besselK_one` to `x = a b`: for `a > 0` and `b > 0`,
 `exp (-a b) / b < a K₁(a b)`. -/
 theorem exp_neg_div_lt_mul_besselK_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :

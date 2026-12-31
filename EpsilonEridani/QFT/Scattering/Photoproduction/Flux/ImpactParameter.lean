@@ -188,6 +188,22 @@ theorem measurable_photonFluxImpact :
   have := measurable_besselK 1
   fun_prop
 
+/-- The energy times the impact-parameter flux is bounded by the inverse-square spectrum.
+The bound is uniform in the photon energy. -/
+theorem mul_photonFluxImpact_le_div_sq (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bSep)
+    (hk : 0 < k) : k * s.photonFluxImpact α bSep k ≤ s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
+  have hξ : 0 < k * bSep / s.gamma := by positivity
+  have hK : (k * bSep / s.gamma * besselK 1 (k * bSep / s.gamma)) ^ 2 ≤ 1 := by
+    simpa using pow_le_pow_left₀ (mul_nonneg hξ.le (besselK_nonneg 1 _))
+      (mul_besselK_one_le_one hξ) 2
+  calc
+    k * s.photonFluxImpact α bSep k =
+        s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 *
+          (k * bSep / s.gamma * besselK 1 (k * bSep / s.gamma)) ^ 2 := by
+      rw [photonFluxImpact_def, mul_pow]
+      field_simp
+    _ ≤ _ := mul_le_of_le_one_right (by positivity) hK
+
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded
 by `exp (-(2 k bSep / γ))`, up to the algebraic prefactor `(1 + γ / (k bSep))²`, at the rate set by
 the decay bound of `K₁`. -/
