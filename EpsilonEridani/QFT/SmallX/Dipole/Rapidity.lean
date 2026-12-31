@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Rapidity measured from a reference momentum fraction

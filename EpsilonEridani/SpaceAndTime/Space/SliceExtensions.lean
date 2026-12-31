@@ -24,6 +24,7 @@ the closed ball of radius `R` about the origin in the chord `|z| ≤ √(R² - �
   `z ∈ [-√(R² - ‖b‖²), √(R² - ‖b‖²)]`, for `‖b‖ ≤ R`.
 * `Space.indicator_closedBall_slice_symm`: along that line, the indicator of the ball is the
   indicator of the chord.
+* `Space.slice_symm_notMem_closedBall`: the line misses the ball if `R < ‖b‖`.
 -/
 
 public section
@@ -66,5 +67,13 @@ lemma indicator_closedBall_slice_symm {M : Type*} [Zero M] {d : ℕ} (i : Fin d.
   ext z
   rw [← h]
   exact (indicator_comp_right _).symm
+
+/-- The coordinate line through `b` misses the closed ball of radius `R` about the origin
+when `R < ‖b‖`. -/
+@[simp↓]
+lemma slice_symm_notMem_closedBall {d : ℕ} (i : Fin d.succ) {R : ℝ} {b : Space d}
+    (hb : R < ‖b‖) (z : ℝ) : (slice i).symm (z, b) ∉ Metric.closedBall 0 R :=
+  fun hz => (hb.trans_le (norm_left_le_norm_slice_symm i z b)).not_ge
+    (mem_closedBall_zero_iff.mp hz)
 
 end Space

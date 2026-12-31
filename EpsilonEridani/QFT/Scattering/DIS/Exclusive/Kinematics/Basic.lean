@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+import Mathlib.Tactic.LinearCombination
 /-!
 
 # Exclusive DIS Kinematics Interfaces

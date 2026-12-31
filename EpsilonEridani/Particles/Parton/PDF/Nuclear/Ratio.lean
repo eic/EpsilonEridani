@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Isospin
 public import EpsilonEridani.QFT.Scattering.DIS.Isospin
+import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
 
 /-!
 # The nuclear modification ratio and the structure-function ratio

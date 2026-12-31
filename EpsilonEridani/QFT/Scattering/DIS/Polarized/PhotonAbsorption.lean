@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.StructureFunctions
+import Mathlib.Tactic.NormNum.RealSqrt
 
 /-!
 # Photon absorption in polarised deep-inelastic scattering

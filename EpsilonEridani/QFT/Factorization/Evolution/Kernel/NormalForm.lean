@@ -12,10 +12,10 @@ public import EpsilonEridani.Mathematics.Topology.Algebra.Support
 public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Analysis.Distribution.Distribution
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import TauCeti.Logic.Function.DependsOn
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Distribution.Distribution
 
 /-!
 # Splitting kernels in distributional normal form

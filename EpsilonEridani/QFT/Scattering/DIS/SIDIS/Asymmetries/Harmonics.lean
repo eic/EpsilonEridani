@@ -5,7 +5,7 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Mathlib
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
 /-!
 
 # SIDIS Harmonic Interfaces

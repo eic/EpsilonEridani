@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
-import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
+import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
 import EpsilonEridani.Relativity.LightConeBasis
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Sqrt

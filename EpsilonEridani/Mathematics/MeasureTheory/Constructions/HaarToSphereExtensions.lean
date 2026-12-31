@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+import EpsilonEridani.Mathematics.Analysis.Normed.Group.Indicator
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
@@ -64,12 +65,6 @@ theorem Measure.quasiMeasurePreserving_smul_toSphere_prod_volumeIoiPow {E : Type
   rw [Measure.map_apply (by fun_prop) hs, measure_eq_zero_iff_ae_notMem]
   exact μ.ae_toSphere_prod_volumeIoiPow_of_ae (measure_eq_zero_iff_ae_notMem.mp hnull)
 
-/-- Restricting a radial function to the points whose norm lies in `s` is restricting its profile
-to `s`. -/
-private theorem indicator_preimage_norm {E F : Type*} [Norm E] [Zero F] (s : Set ℝ) (f : ℝ → F) :
-    ((‖·‖) ⁻¹' s : Set E).indicator (fun x ↦ f ‖x‖) = fun x ↦ s.indicator f ‖x‖ :=
-  funext fun _ ↦ indicator_comp_right (s := s) (g := f) (‖·‖)
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -81,7 +76,7 @@ theorem setIntegral_preimage_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHaa
     (f : ℝ → F) {s : Set ℝ} (hs : MeasurableSet s) :
     ∫ x in (‖·‖) ⁻¹' s, f ‖x‖ ∂μ = Module.finrank ℝ E • μ.real (ball 0 1) •
       ∫ y in Ioi 0 ∩ s, y ^ (Module.finrank ℝ E - 1) • f y := by
-  rw [← integral_indicator (measurable_norm hs), indicator_preimage_norm,
+  rw [← integral_indicator (measurable_norm hs), EpsilonEridani.indicator_preimage_norm,
     integral_fun_norm_addHaar μ, ← indicator_smul, setIntegral_indicator hs]
 
 /-- **Integrability in polar coordinates over a set of radii.** A radial function `f ‖x‖` is
@@ -91,7 +86,7 @@ theorem integrableOn_preimage_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHa
     {f : ℝ → F} {s : Set ℝ} (hs : MeasurableSet s) :
     IntegrableOn (fun x ↦ f ‖x‖) ((‖·‖) ⁻¹' s) μ ↔
       IntegrableOn (fun y ↦ y ^ (Module.finrank ℝ E - 1) • f y) (Ioi 0 ∩ s) := by
-  rw [← integrable_indicator_iff (measurable_norm hs), indicator_preimage_norm,
+  rw [← integrable_indicator_iff (measurable_norm hs), EpsilonEridani.indicator_preimage_norm,
     integrable_fun_norm_addHaar μ, ← indicator_smul,
     integrableOn_indicator_iff hs.nullMeasurableSet, inter_comm]
 

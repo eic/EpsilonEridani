@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.GPD.Gluon.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
@@ -132,27 +133,25 @@ field at `a`, and `j` to the incoming field at `b`. The colour trace is
 `Tr[(F a i v)† ρ(𝒲₁(a,b)) (F b j u) ρ(𝒲₂(b,a))]`, with the staple paths determined by `L`. -/
 def gluonBilocal (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector)
     (i j : Fin 2) (v u : H) : ℂ :=
-  trace ((F a i v)ᴴ * (ρ (W.pathLink (L.firstPath.cutoffPath n Λ a b)) : Matrix c c ℂ) *
-    F b j u * (ρ (W.pathLink (L.secondPath.cutoffPath n Λ b a)) : Matrix c c ℂ))
+  GPD.gluonBilocalOfLinks ρ F (W.pathLink (L.firstPath.cutoffPath n Λ a b))
+    (W.pathLink (L.secondPath.cutoffPath n Λ b a)) a b i j v u
 
 lemma gluonBilocal_def (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector)
     (i j : Fin 2) (v u : H) :
     gluonBilocal W ρ F L n Λ a b i j v u =
       trace ((F a i v)ᴴ * (ρ (W.pathLink (L.firstPath.cutoffPath n Λ a b)) : Matrix c c ℂ) *
-        F b j u * (ρ (W.pathLink (L.secondPath.cutoffPath n Λ b a)) : Matrix c c ℂ)) := (rfl)
+        F b j u * (ρ (W.pathLink (L.secondPath.cutoffPath n Λ b a)) : Matrix c c ℂ)) :=
+  GPD.gluonBilocalOfLinks_def ρ F _ _ a b i j v u
 
 /-- Exchanging the insertions and external states conjugates the bilocal while preserving
 both staple paths. -/
 theorem gluonBilocal_swap (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector)
     (i j : Fin 2) (v u : H) :
     gluonBilocal W ρ F L n Λ b a j i u v = conj (gluonBilocal W ρ F L n Λ a b i j v u) := by
-  rw [gluonBilocal_def, gluonBilocal_def, ← Complex.star_def, ← trace_conjTranspose,
+  rw [gluonBilocal, gluonBilocal,
     TMD.LinkPath.pathLink_cutoffPath_swap_eq_inv W L.firstPath n Λ a b,
     TMD.LinkPath.pathLink_cutoffPath_swap_eq_inv W L.secondPath n Λ b a]
-  simp only [map_inv, UnitaryGroup.inv_val, star_eq_conjTranspose, conjTranspose_mul,
-    conjTranspose_conjTranspose]
-  conv_rhs => rw [trace_mul_comm]
-  simp only [Matrix.mul_assoc]
+  exact GPD.gluonBilocalOfLinks_swap ρ F _ _ a b i j v u
 
 /-- Simultaneous gauge transformation of the field strengths by local colour conjugation
 and of both links by their endpoint transformations preserves the bilocal. -/
@@ -163,29 +162,8 @@ theorem gluonBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G)
       (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
       L n Λ a b i j v u =
       gluonBilocal W ρ F L n Λ a b i j v u := by
-  simp only [gluonBilocal_def, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    StarAlgEquiv.coe_toAlgEquiv, Unitary.conjStarAlgAut_apply,
-    TMD.LinkPath.pathLink_cutoffPath_smul, map_mul, map_inv,
-    UnitaryGroup.mul_val, UnitaryGroup.inv_val, star_eq_conjTranspose, conjTranspose_mul,
-    conjTranspose_conjTranspose]
-  let A : Matrix c c ℂ := ρ (Ω a)
-  let B : Matrix c c ℂ := ρ (Ω b)
-  let U : Matrix c c ℂ := ρ (W.pathLink (L.firstPath.cutoffPath n Λ a b))
-  let V : Matrix c c ℂ := ρ (W.pathLink (L.secondPath.cutoffPath n Λ b a))
-  have ha : Aᴴ * A = 1 := UnitaryGroup.star_mul_self (ρ (Ω a))
-  have hb : Bᴴ * B = 1 := UnitaryGroup.star_mul_self (ρ (Ω b))
-  -- Regroup the products so each pair of endpoint matrices cancels.
-  calc
-    _ = trace (A * ((F a i v)ᴴ * (Aᴴ * A) * U * (Bᴴ * B) * F b j u *
-        (Bᴴ * B) * V) * Aᴴ) := by
-      congr 1
-      dsimp only [A, B, U, V]
-      noncomm_ring
-    _ = trace ((F a i v)ᴴ * U * F b j u * V) := by
-      rw [ha, hb]
-      simp only [mul_one]
-      rw [trace_mul_cycle, ha, one_mul]
-    _ = _ := rfl
+  simp only [gluonBilocal, TMD.LinkPath.pathLink_cutoffPath_smul,
+    GPD.gluonBilocalOfLinks_mul_mul_inv]
 
 /-- At separation along the staple direction, both links collapse onto the straight
 segments, giving the same bilocal independently of the link topology. -/
@@ -214,6 +192,18 @@ lemma gluonLightFrontProfile_def (i j : Fin 2) (z : ℝ × Transverse) :
       gluonBilocal W ρ F L (ofLightFront 0 1 0) Λ
         (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
         (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) i j v.val u.val := (rfl)
+
+/-- At zero transverse separation, the gluon GTMD profile restricts to the straight-link profile
+for either staple topology and any cutoff. -/
+@[simp]
+theorem gluonLightFrontProfile_mk_zero
+    (i j : Fin 2) (s : ℝ) :
+    gluonLightFrontProfile W ρ F L Λ v u i j (s, 0) =
+      GPD.gluonLightConeProfile W ρ F v u i j s := by
+  simpa only [gluonLightFrontProfile_def, _root_.smul_zero, neg_zero,
+    GPD.gluonLightConeProfile_def] using
+    gluonBilocal_of_sub_mem_span_singleton W ρ F L
+      (ofLightFront_sub_mem_span_singleton 0 (-(s / 2)) (s / 2) 0) Λ i j v.val u.val
 
 /-- The light-front profile is invariant under the simultaneous gauge transformation of
 the field strengths and the two links. -/
