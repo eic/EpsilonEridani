@@ -20,9 +20,9 @@ evaluates one parton model for two kinds of vertex. For a soft vertex the hadron
 factorises. A nonzero constant vertex, as of a point-like hadron, is not soft
 (`not_softHadronVertex_const`). The observable is then finite at each hard scale `Q` but grows with
 the logarithm of `Q`. It does not factorise with order-zero coefficient functionals that do not
-depend on the scale and densities that obey an evolution equation whose kernels start at order one
-in the coupling. The hard scattering, the propagators and the phase space are the same in both
-cases, so the difference is due to the vertex alone.
+depend on the scale and densities that obey a homogeneous evolution equation whose kernels start at
+order one in the coupling. The hard scattering, the propagators and the phase space are the same in
+both cases, so the difference is due to the vertex alone.
 
 In the model a hadron of light-like momentum `P` emits a scalar parton of momentum fraction `ξ`,
 virtuality `k²` and transverse momentum `kT`. The two propagators of the parton, in the amplitude
@@ -53,8 +53,9 @@ disc, and `∫ d|k²| |k²| / (|k²| + m²)²` diverges logarithmically unless t
 * `not_factorizesToAllOrders_spectatorModel_const`: in particular the conclusion of
   `SoftHadronVertex.factorizesToAllOrders_spectatorModel` fails.
 * `not_factorizesToAllOrders_spectatorModel_const_of_hasDerivWithinAt`: nor does the observable
-  factorise with densities that evolve, above some scale, with kernels starting at order one in the
-  coupling, when the order-zero coefficient functionals do not depend on the scale there.
+  factorise with densities that obey, above some scale, a homogeneous evolution equation with
+  kernels starting at order one in the coupling, when the order-zero coefficient functionals do not
+  depend on the scale there.
 
 ## Implementation notes
 
@@ -393,11 +394,13 @@ theorem not_factorizesToAllOrders_spectatorModel_const (hm : 0 < m) {g : Flavor 
   rw [orderConvolution_deltaAtOne _ _ _ _ _ hx.2.le]
   simp
 
-/-- **No perturbative evolution equation reproduces the logarithm.** Under the conditions of
-`not_factorizesToAllOrders_spectatorModel_const_of_isBigO`, the observable does not factorise with
-densities that obey, for the logarithm `t` of the hard scale above some `t₀`, an evolution equation
-whose kernels `P i` start at order one in the coupling, when the order-zero coefficient functionals
-do not depend on the scale there. Only the order-zero equation is used. -/
+/-- **No homogeneous evolution equation with kernels starting at order one reproduces the
+logarithm.** Let the hadron couple to its partons through constant vertices `g j`, and let a charged
+flavour have a nonzero vertex at `x ∈ (0, 1)`. Then the observable of the spectator model does not
+factorise, at any positive power of `Λ / Q`, with densities that obey, for the logarithm `t` of the
+hard scale above some `t₀`, a homogeneous evolution equation whose kernels `P i` start at order one
+in the coupling, when the order-zero coefficient functionals do not depend on the scale there. Only
+the order-zero equation is used. -/
 theorem not_factorizesToAllOrders_spectatorModel_const_of_hasDerivWithinAt (hm : 0 < m)
     {g : Flavor → ℝ →ᵇ 𝓥} (hx : x ∈ Ioo (0 : ℝ) 1) {j : Flavor} (he : e j ≠ 0)
     (hg : ‖g j x‖ ≠ 0) (hΛ : 0 < Λ) (hp : 0 < p) {C : ℕ → Flavor → ℝ → CoefficientFunctional}

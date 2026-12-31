@@ -48,8 +48,8 @@ factorises with the integrated densities, when the weight has logarithmic moment
 are integrable over the targets for large `Q`, and the coefficient functionals commute with the
 integral of the densities.
 
-Densities that obey, on a convex set of log scales, an evolution equation whose kernels start at
-order one in the coupling do not depend on the scale there at order zero
+Densities that obey, on a convex set of log scales, a homogeneous evolution equation whose kernels
+start at order one in the coupling do not depend on the scale there at order zero
 (`eq_of_hasDerivWithinAt_orderConvolution_zero_order`). With scale-independent order-zero
 coefficient functionals, the order-zero factorised expression is then bounded for large hard scales
 (`orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt`).
@@ -318,11 +318,12 @@ theorem not_factorizesToAllOrders_const_zero (a : ℝ) (ha : a ≠ 0) (hΛ : 0 <
   exact ha (tendsto_nhds_unique tendsto_const_nhds ht)
 
 /-- **Order-zero densities do not evolve.** Let the order-zero density of flavour `i` at the
-momentum fraction `ξ` obey, for the logarithm `t` of the hard scale in a convex set `T`, an
-evolution equation whose kernels `P` start at order one in the coupling, as every perturbative
-kernel does. Then it takes the same value at any two scales with logarithms in `T`. The set `T`
-allows for a coupling that runs only above some scale. The terms that a running coupling adds to the
-equation are also of order one and higher, so they do not change the order-zero equation. -/
+momentum fraction `ξ` obey, for the logarithm `t` of the hard scale in a convex set `T`, a
+homogeneous evolution equation whose kernels `P` start at order one in the coupling. Then it takes
+the same value at any two scales with logarithms in `T`. The set `T` allows for a coupling that runs
+only above some scale. The terms that a running coupling adds to the equation are also of order one
+and higher, so they do not change the order-zero equation. An inhomogeneous term of order zero, as
+in the evolution equation of the quark density in a photon, is excluded. -/
 theorem eq_of_hasDerivWithinAt_orderConvolution_zero_order
     {P : ℕ → Flavor → ℝ → CoefficientFunctional} (hP : P 0 = 0) {T : Set ℝ} (hT : Convex ℝ T)
     {i : Flavor} {ξ : ℝ} (hf : ∀ t ∈ T, HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s))
@@ -335,8 +336,8 @@ theorem eq_of_hasDerivWithinAt_orderConvolution_zero_order
 
 /-- The order-zero factorised expression at `x > 0` is bounded for large hard scales when, for
 scales above `exp t₀`, the order-zero coefficient functionals do not depend on the scale and the
-order-zero densities obey on `(0, 1]` an evolution equation whose kernels `P i` start at order one
-in the coupling. -/
+order-zero densities obey on `(0, 1]` a homogeneous evolution equation whose kernels `P i` start at
+order one in the coupling. -/
 theorem orderConvolution_zero_order_isBigO_one_of_hasDerivWithinAt {x t₀ : ℝ} (hx : 0 < x)
     (hC : ∀ i, ∀ Q > Real.exp t₀, ∀ Q' > Real.exp t₀, C 0 i Q = C 0 i Q')
     {P : Flavor → ℕ → Flavor → ℝ → CoefficientFunctional} (hP : ∀ i, P i 0 = 0)
