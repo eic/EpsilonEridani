@@ -80,6 +80,8 @@ the derivative at `p` are for `U` a neighbourhood of `p`.
   is a family, and the family minus its pole part is one of order at least `0`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_uncurry_eval_principalPart`: the value at `w` of
   the principal part is jointly `C^m` in the parameter and `w`.
+* `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_coeff_polePart`: the coefficients of the pole
+  part of the Laurent expansion are `C^m` in the parameter.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_coeff_polePart_apply` and
   `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_eval_principalPart_apply`: the pole part commutes
   with differentiation in the parameter, for the formal Laurent series and for the polynomial in
@@ -335,6 +337,15 @@ theorem contDiffOn_uncurry_eval_principalPart {m : ℕ∞} (h : IsMeromorphicFam
     ((h.contDiffOn.parametric_coeff_principalPart h.differentiableOn hU hr
       (fun q hq ↦ coe_meromorphicGermOf (h.meromorphicAt q hq)) i).comp contDiffOn_fst
         mapsTo_fst_prod)).congr fun x hx ↦ h.eval_principalPart_eq_sum hx.1 x.2
+
+/-- Let `U` be open and `r > 0`. The coefficients of the pole part of a `C^m` family, as a formal
+Laurent series, are `C^m` functions of the parameter `q ∈ U`. -/
+theorem contDiffOn_coeff_polePart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U) (hU : IsOpen U)
+    (hr : 0 < r) (n : ℤ) :
+    ContDiffOn ℝ m (fun q ↦
+      (LaurentSeries.polePart ℂ (laurentSeries a (meromorphicGermOf (F q) a))).coeff n) U :=
+  h.contDiffOn.parametric_coeff_polePart h.differentiableOn hU hr
+    (fun q hq ↦ coe_meromorphicGermOf (h.meromorphicAt q hq)) n
 
 /-- **Minimal subtraction commutes with differentiation in a parameter**, for formal Laurent series.
 Let `U` be a neighbourhood of `p` and `r > 0`. The coefficients of the pole part of a `C¹` family

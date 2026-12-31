@@ -30,9 +30,12 @@ is a family of germs defined for all `p`.
 * `EpsilonEridani.meromorphicGermOf_congr`: the germ depends only on the values of `f` near `a`, off
   `a`.
 * `EpsilonEridani.meromorphicGermOf_add`, `EpsilonEridani.meromorphicGermOf_mul`,
-  `EpsilonEridani.meromorphicGermOf_smul`, `EpsilonEridani.meromorphicGermOf_sum` and
+  `EpsilonEridani.meromorphicGermOf_smul`, `EpsilonEridani.meromorphicGermOf_inv`,
+  `EpsilonEridani.meromorphicGermOf_zpow`, `EpsilonEridani.meromorphicGermOf_sum` and
   `EpsilonEridani.meromorphicGermOf_prod`: for functions meromorphic at `a`, the germ is compatible
   with the algebraic operations.
+* `EpsilonEridani.meromorphicGermOf_eval_inv_sub`: the germ of a polynomial in `(z - a)⁻¹` is Tau
+  Ceti's `TauCeti.meromorphicGerms.evalInvSub`.
 * `MeromorphicAt.exists_analyticAt_sub_eval_principalPart_inv_sub`: a function meromorphic at `a`
   minus its principal part agrees near `a`, off `a`, with a function analytic at `a`.
 -/
@@ -123,6 +126,27 @@ theorem meromorphicGermOf_neg (hf : MeromorphicAt f a) :
 theorem meromorphicGermOf_sub (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
     meromorphicGermOf (fun z ↦ f z - g z) a = meromorphicGermOf f a - meromorphicGermOf g a := by
   simp only [sub_eq_add_neg, meromorphicGermOf_add hf hg.fun_neg, meromorphicGermOf_neg hg]
+
+/-- The germ of the inverse of a function meromorphic at `a` is the inverse of the germ. -/
+@[simp]
+theorem meromorphicGermOf_inv (hf : MeromorphicAt f a) :
+    meromorphicGermOf (fun z ↦ (f z)⁻¹) a = (meromorphicGermOf f a)⁻¹ := by
+  rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk hf.fun_inv]
+  exact meromorphicGerms.mk_inv hf
+
+/-- The germ of an integral power of a function meromorphic at `a` is the power of the germ. -/
+@[simp]
+theorem meromorphicGermOf_zpow (hf : MeromorphicAt f a) (n : ℤ) :
+    meromorphicGermOf (fun z ↦ f z ^ n) a = meromorphicGermOf f a ^ n := by
+  rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk (hf.fun_zpow n)]
+  exact meromorphicGerms.mk_zpow hf n
+
+/-- The germ at `a` of a polynomial in `(z - a)⁻¹`, such as the principal part of a function, is the
+germ `TauCeti.meromorphicGerms.evalInvSub` of the polynomial. -/
+@[simp]
+theorem meromorphicGermOf_eval_inv_sub (P : 𝕜[X]) :
+    meromorphicGermOf (fun z ↦ P.eval (z - a)⁻¹) a = meromorphicGerms.evalInvSub a P :=
+  (meromorphicGermOf_eq_iff (meromorphicAt_eval_inv_sub P a)).2 (coe_evalInvSub P)
 
 /-- The germ of a finite sum of functions meromorphic at `a` is the sum of the germs. -/
 @[simp]
