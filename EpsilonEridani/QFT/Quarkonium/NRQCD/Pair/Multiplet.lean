@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairKernel
+public import EpsilonEridani.QFT.Quarkonium.NRQCD.Pair.Kernel
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.NormalizedBasisExtensions
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -39,11 +39,12 @@ noncomputable def PairKernel.angularMomentum (i : Fin 3) : Module.End ℂ PairKe
         Finsupp.lsingle (w.set a k)
 
 /-- The angular momentum generator on a single momentum word and spin matrix. -/
+@[simp]
 theorem PairKernel.angularMomentum_single (i : Fin 3) (w : List (Fin 3))
     (M : Matrix (Fin 2) (Fin 2) ℂ) :
     PairKernel.angularMomentum i (Finsupp.single w M) =
-      let S := (2 : ℂ)⁻¹ • SpinChannel.triplet.bilinearMatrix i
-      Finsupp.single w (S * M - M * S) +
+      Finsupp.single w (((2 : ℂ)⁻¹ • SpinChannel.triplet.bilinearMatrix i) * M -
+        M * ((2 : ℂ)⁻¹ • SpinChannel.triplet.bilinearMatrix i)) +
         ∑ a : Fin w.length, ∑ k : Fin 3,
           (Complex.I * (leviCivitaSymbol ![i, w.get a, k] : ℂ)) • Finsupp.single (w.set a k) M := by
   simp [PairKernel.angularMomentum, LinearMap.sub_apply]
@@ -92,6 +93,33 @@ theorem PairMultiplet.length_eq_of_mem_support_kernel {J : ℕ} (K : PairMultipl
     w.length = K.momentumOrder :=
   K.length_eq_of_mem_support a w hw
 
+/-- The embedding determines the momentum order and charge sign of the multiplet. -/
+@[ext]
+theorem PairMultiplet.ext {J : ℕ} {K K' : PairMultiplet J}
+    (h : K.toLinearMap = K'.toLinearMap) : K = K' := by
+  let m : Fin (2 * J + 1) := 0
+  have hk : K.kernel m ≠ 0 := by
+    intro hm
+    exact (magneticBasis (2 * J)).ne_zero m (K.injective (hm.trans (map_zero _).symm))
+  have he : K.kernel m = K'.kernel m := by simp only [kernel_apply, h]
+  obtain ⟨w, hw⟩ := Finsupp.support_nonempty_iff.mpr hk
+  have hOrder : K.momentumOrder = K'.momentumOrder :=
+    (K.length_eq_of_mem_support_kernel m hw).symm.trans
+      (K'.length_eq_of_mem_support_kernel m (he ▸ hw))
+  have hSign := (K.kernel_smul_adjugate_eq m w).symm.trans
+    ((congrArg (fun S : PairKernel ↦ (-1 : ℂ) ^ w.length • (S w).adjugate) he).trans
+      (K'.kernel_smul_adjugate_eq m w))
+  rw [← he] at hSign
+  have hScalar := smul_left_injective ℂ (Finsupp.mem_support_iff.mp hw) hSign
+  have hCharge : K.chargeOdd = K'.chargeOdd := by
+    cases h₁ : K.chargeOdd <;> cases h₂ : K'.chargeOdd <;> norm_num [h₁, h₂] at hScalar <;> rfl
+  cases K
+  cases K'
+  cases h
+  cases hOrder
+  cases hCharge
+  rfl
+
 section ChargeConjugation
 
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A]
@@ -125,7 +153,7 @@ variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A]
 include hθ in
 /-- A homogeneous multiplet bilinear transforms by its intrinsic parity sign when parity
 acts with that sign on each momentum word. -/
-theorem PairMultiplet.map_kernelBilinear_parity {J : ℕ} (K : PairMultiplet J)
+theorem PairMultiplet.map_kernelBilinear_of_parity {J : ℕ} (K : PairMultiplet J)
     (a : c.BilinearIndex N) (m : Fin (2 * J + 1)) :
     θ (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K.kernel m)) =
       (-1 : ℂ) ^ (K.momentumOrder + 1) •
