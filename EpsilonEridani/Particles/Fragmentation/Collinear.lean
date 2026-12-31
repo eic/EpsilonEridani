@@ -194,8 +194,9 @@ theorem collinearDensity_ae_eq_mul_charFunDensity
   have hrn := rnDeriv_ae_eq_charFunDensity hchar
   have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
     ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le hrn)
-  have hD := K.collinearDensity_ae_eq_mul μ r A hω
-    (absolutelyContinuous_of_integrable_charFun hchar)
+  have hD := K.collinearDensity_ae_eq_mul μ r A hω (by
+    rw [Measure.eq_withDensity_charFunDensity hchar]
+    exact withDensity_absolutelyContinuous _ _)
   filter_upwards [hD, ae_restrict_of_ae hrnInv] with z hDz hrnz
   rw [hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]
 

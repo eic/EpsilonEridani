@@ -17,10 +17,8 @@ Reflecting the integration variable in TauCeti's inversion formula gives the den
 the opposite Fourier phase convention (`EpsilonEridani.charFunDensity_eq_integral_charFun_neg`).
 The continuous inversion density vanishes on open sets of measure zero
 (`EpsilonEridani.charFunDensity_eqOn_zero_of_measure_zero`). A finite measure with
-integrable characteristic function is absolutely continuous, with Radon–Nikodym derivative
-given almost everywhere by this density
-(`EpsilonEridani.absolutelyContinuous_of_integrable_charFun`,
-`EpsilonEridani.rnDeriv_ae_eq_charFunDensity`).
+integrable characteristic function has Radon–Nikodym derivative given almost everywhere
+by this density (`EpsilonEridani.rnDeriv_ae_eq_charFunDensity`).
 -/
 
 public section
@@ -53,13 +51,6 @@ theorem charFunDensity_eqOn_zero_of_measure_zero {ν : Measure ℝ}
       exact le_antisymm (ENNReal.ofReal_eq_zero.mp hω) (Measure.charFunDensity_nonneg ω)
     · exact fun ω _ => Measure.charFunDensity_of_not_integrable h ω
   · exact fun ω _ => congrFun (Measure.charFunDensity_of_not_isFiniteMeasure hfinite) ω
-
-/-- A finite real measure with integrable characteristic function is absolutely continuous
-with respect to Lebesgue measure. -/
-theorem absolutelyContinuous_of_integrable_charFun {ν : Measure ℝ} [IsFiniteMeasure ν]
-    (h : Integrable (charFun ν)) : ν ≪ volume := by
-  rw [Measure.eq_withDensity_charFunDensity h]
-  exact withDensity_absolutelyContinuous _ _
 
 /-- For a finite real measure with integrable characteristic function, its Lebesgue
 Radon–Nikodym derivative equals the continuous inversion density almost everywhere. -/

@@ -926,8 +926,8 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector 3) (hn : ⟪n, n�
   have hpos : B.toQuadraticMap.PosDef := by
     intro w hw
     simp only [LinearMap.BilinMap.toQuadraticMap_apply, B, LinearMap.BilinForm.neg_apply,
-      LinearMap.BilinForm.restrict_apply]
-    change 0 < -⟪(w : Lorentz.Vector 3), (w : Lorentz.Vector 3)⟫ₘ
+      LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+      ContinuousLinearMap.toBilinForm_apply]
     exact neg_pos.mpr (L.minkowskiProduct_self_neg_of_mem_transverse w.property
       (fun hw0 => hw (Subtype.ext hw0)))
   have hsymm : B.IsSymm := (isSymm_toBilinForm_minkowskiProduct.restrict L.transverse).neg
@@ -941,8 +941,8 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector 3) (hn : ⟪n, n�
     LinearEquiv.coe_ofEq_apply]
   have h := hφ (φ.symm x) (φ.symm y)
   rw [φ.apply_symm_apply, φ.apply_symm_apply] at h
-  simp only [B, LinearMap.BilinForm.neg_apply, LinearMap.BilinForm.restrict_apply] at h
-  change ⟪x, y⟫_ℝ = -⟪(φ.symm x : Lorentz.Vector 3), (φ.symm y : Lorentz.Vector 3)⟫ₘ at h
+  simp only [B, LinearMap.BilinForm.neg_apply, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, ContinuousLinearMap.toBilinForm_apply] at h
   exact neg_eq_iff_eq_neg.mp h.symm
 
 end EpsilonEridani
