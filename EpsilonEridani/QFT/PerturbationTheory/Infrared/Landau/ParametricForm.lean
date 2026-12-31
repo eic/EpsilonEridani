@@ -40,17 +40,17 @@ its mass term has the same sign as in the Euclidean representation. The zero and
 complementarity equations are stated before simplex normalization. -/
 def IsParametricLandauSolution (Q : QuadraticForm ℝ M) (m : β → ℝ)
     (a : L → V(G)) (p : L → M) (x : β → ℝ) : Prop :=
-  (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
+  Finite E(G) ∧ (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
     ∀ e : E(G), x e * eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0
 
-/-- A nonzero edge-weight family satisfies the parametric equations exactly when
+/-- On a finite edge set, a nonzero edge-weight family satisfies the parametric equations when
 `F` vanishes and its partial derivatives vanish on every edge of nonzero weight. -/
-theorem isParametricLandauSolution_iff {Q : QuadraticForm ℝ M} {m : β → ℝ}
+theorem isParametricLandauSolution_iff [Finite E(G)] {Q : QuadraticForm ℝ M} {m : β → ℝ}
     {a : L → V(G)} {p : L → M} {x : β → ℝ} :
     IsParametricLandauSolution Q m a p x ↔
       (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
         ∀ e : E(G), x e ≠ 0 → eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 := by
-  simp only [IsParametricLandauSolution, mul_eq_zero, or_iff_not_imp_left]
+  simp only [IsParametricLandauSolution, ‹Finite E(G)›, true_and, mul_eq_zero, or_iff_not_imp_left]
 
 variable {Q : QuadraticForm ℝ M} {m : β → ℝ} {a : L → V(G)} {p : L → M} {x : β → ℝ}
 
@@ -129,7 +129,7 @@ private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
     simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hP, hPd, zero_mul, add_zero]
   have hPu : eval x U ≠ 0 := hU
   constructor
-  · rintro ⟨hne, hz, hd⟩
+  · rintro ⟨_, hne, hz, hd⟩
     have hP : eval x P = 0 := (mul_eq_zero.mp (hval.symm.trans hz)).resolve_left hPu
     refine ⟨hne, fun e => ?_⟩
     have he := hd e
@@ -146,7 +146,7 @@ private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
           simp only [neg_apply]
           ring
         _ = 0 := by simp [hd e]
-    refine ⟨hne, by rw [hval, hP, mul_zero], fun e => ?_⟩
+    refine ⟨inferInstance, hne, by rw [hval, hP, mul_zero], fun e => ?_⟩
     rw [hderiv hP]
     linear_combination -(eval x U) * hd e
 
