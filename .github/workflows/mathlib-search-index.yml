@@ -6,9 +6,10 @@ name: mathlib-search-index
 #
 # Dormant unless the repository variable MATHLIB_SEARCH_INDEX is 'true'.
 #
-# A push that does not move the Mathlib pin finds the index published and builds nothing. The
-# first index embeds every docstring of Mathlib, which takes more than one run on a slow
-# runner: a run that stops unfinished fails, and starting the workflow again continues it.
+# Once the index of the pinned Mathlib commit is published, a push that does not move the pin
+# builds nothing. The first index embeds every docstring of Mathlib, which takes more than
+# one run on a slow runner: a run that stops unfinished fails, and the next triggering push
+# or manual start continues it.
 
 on:
   push:

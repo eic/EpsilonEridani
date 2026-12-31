@@ -32,8 +32,8 @@
 # With --mathlib, step 2 fetches the index of the Mathlib commit the manifest pins, and the
 # config names its server "lean-explore-mathlib", so that it can be put beside the config of
 # one of the other two: a server reads one index. The index is several times the size of
-# the others (see docs/cache-infrastructure.md), and a server over it uses correspondingly
-# more memory. The index of this Mathlib commit and the one used before it are kept.
+# the others (see docs/cache-infrastructure.md); how much memory a server over it uses has
+# not been measured. The index of this Mathlib commit and the one used before it are kept.
 #
 # Run this again after a Physlib bump (with --mathlib, a Mathlib bump) or a change of
 # LEAN_EXPLORE_REV, and with --project whenever a newer index of main is wanted. The fetch is redone for a new commit and the

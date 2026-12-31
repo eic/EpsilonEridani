@@ -6,11 +6,11 @@ that publishes them and for scripts/physlib-search-setup.sh, which reads them
 There are three indices, one per scope:
 
     physlib   Physlib at the commit lake-manifest.json pins; one per Physlib commit
+    project   the same, the project itself at a commit of main, and the part of the pinned
+              TauCeti that the project builds on; only the newest is kept
     mathlib   Mathlib at the commit lake-manifest.json pins; one per Mathlib commit. An index
               of its own, as it is several times the size of the others and changes only with
               a Mathlib bump
-    project   the same, the project itself at a commit of main, and the part of the pinned
-              TauCeti that the project builds on; only the newest is kept
 
     ref MANIFEST [mathlib]                the Physlib commit a lake-manifest.json pins, or
                                           the Mathlib one
@@ -49,7 +49,7 @@ MAX_UNPACKED = 8 * 1024**3
 
 
 # Each scope: the name of its newest index's objects, and the field of a description that the
-# reader checks. A physlib index is named by its commit, so its name is not fixed.
+# reader checks. A physlib or mathlib index is named by its commit, so its name is not fixed.
 PROJECT_OBJECT = "main"
 IDENTITY = {"physlib": "physlib_ref", "project": "commit", "mathlib": "mathlib_ref"}
 REPOSITORY = re.compile(r"\Ahttps://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\Z")

@@ -451,9 +451,10 @@ and those of the part of the pinned TauCeti that the project builds on. `.github
 - **Embeddings are reused** from the index it replaces, or for the first build from the
   newest Physlib index, so a build embeds only docstrings that are new or changed. The first
   build embeds every documented declaration of the project and of the TauCeti part, about
-  68,000 at the time of writing: two hours on a fast runner, and more than the four-hour
-  limit of one run on a slow one. A run that is stopped saves its embeddings, and the next
-  run continues from them. A TauCeti bump embeds what changed in the selected modules.
+  68,000 at the time of writing: two hours on a fast runner, and on a slow one more than
+  one run. The embedding step stops itself three hours after the job starts, the run
+  fails, and its embeddings are saved; the next run continues from them. A TauCeti bump
+  embeds what changed in the selected modules.
 - **Not the index of a checkout.** It is `main` as it was when the index was built. A
   declaration that a branch adds is not in it; one that was merged since the checkout was
   made is. For reviewing a pull request that is already merged it is therefore the wrong
@@ -488,8 +489,9 @@ from a description in words, for the declarations that have a docstring.
 - **Dormant** unless the repository variable `MATHLIB_SEARCH_INDEX` is `true`.
   `.github/workflows/mathlib-search-index.yml` calls the workflow above with the scope
   `mathlib` on pushes to `main` that change `lake-manifest.json` or the workflows, or when
-  started by hand. A push that does not move the Mathlib pin finds the index published and
-  builds nothing.
+  started by hand. Once the index of the pinned Mathlib commit is published, a push that
+  does not move the pin builds nothing; until then, every triggering push and every manual
+  start builds, continuing an unfinished one.
 - **Objects,** under `eic/lean-explore/mathlib-index/`, named as for Physlib:
   `<Mathlib commit>.tar.gz`, `<Mathlib commit>.json` (`mathlib_ref`, `sha256`, `size`) and
   `latest.json`.
@@ -502,9 +504,14 @@ from a description in words, for the declarations that have a docstring.
   the Physlib index, embedding takes about 2.3 hours on a fast runner and about 15 on a
   slow one. The embedding step stops itself once the job has run three hours, the run fails,
   and its embeddings are saved in the Actions cache (about as large as the index, under a key of
-  its own per run, counted against the repository's 10 GB). Starting the workflow again
-  continues from them; nothing does that by itself. A Mathlib bump embeds only docstrings
-  that are new or changed, from the newest published Mathlib index.
+  its own per run, counted against the repository's 10 GB). The next run continues from
+  them: as for the Physlib index, it takes earlier embeddings from an unfinished run, if
+  this repository's Actions cache holds one (the newest, even if it was of an earlier
+  Mathlib commit, and it may lack what the last successful run embedded), and otherwise
+  from the newest published index, embedding only the docstrings whose embedding it does
+  not already have; a bump that finds no unfinished run embeds only what is new or
+  changed. There is no automatic retry: the next triggering push or manual start continues
+  the build.
 - **Not covered:** Batteries, Aesop and the other packages Mathlib depends on, and core.
 
 ### Using the search index
