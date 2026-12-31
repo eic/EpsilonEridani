@@ -9,9 +9,10 @@ public import EpsilonEridani.QFT.Scattering.Amplitude.KMatrix
 public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.Analysis.RCLike.Sqrt
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
-import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.SqrtExtensions
 import EpsilonEridani.Mathematics.Analysis.Matrix.Analytic
+import EpsilonEridani.Mathematics.Analysis.Matrix.DetOneSub
+import EpsilonEridani.QFT.Scattering.Amplitude.Analyticity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Meromorphic.Conj
@@ -46,9 +47,17 @@ cases:
 For unequal masses `m₁` and `m₂` the relativistic momentum has the further factor
 `√((s - (m₁ - m₂)²) / (4 s))`, which depends on `s` and has branch points of its own. The
 normalisation `2 p / √s` of the phase-space factor by the energy also depends on `s`, even for equal
-masses. Neither is covered by the results of this file. In particular the absence of poles on the
-physical sheet off the real axis (`analyticAt_sheetAmplitude_one_apply`) is proved for the
-phase-space factors `kᵢ`; its proof uses that their real part has the sign of `Im s`.
+masses.
+
+A weight `h(s)` that depends on `s`, with phase-space factors `hᵢ(s) kᵢ`, is absorbed into the
+K-matrix: for the amplitude `T` of `K` with the weight, `h T` is the amplitude of this file for the
+K-matrix `h K` (`mul_kMatrixAmplitude_mul`). The results on regularity and continuation, which allow
+any K-matrix as a function of `s`, then apply to `h T` wherever `h` is analytic. The results on
+unitarity, complex conjugation and the physical sheet put conditions on the K-matrix that `h K` need
+not satisfy when `K` does. In particular the absence of poles on the physical sheet off the real
+axis (`analyticAt_sheetAmplitude_one_apply`) is proved for the phase-space factors `kᵢ` only, and
+does not cover the relativistic momenta of unequal masses or `2 p / √s`; its proof uses that the
+real part of `kᵢ` has the sign of `Im s`.
 
 ## Main definitions
 
@@ -62,9 +71,9 @@ phase-space factors `kᵢ`; its proof uses that their real part has the sign of 
 
 ## Main results
 
-* `card_sheetLabel`: there are `2ⁿ` sheets, and `injOn_sheetAmplitude`: for an invertible K-matrix
-  and away from the thresholds, the amplitudes on different sheets are different, among the sheets
-  without a pole there.
+* `card_sheetLabel`: there are `2ⁿ` sheet labels, and `injOn_sheetAmplitude`: for an invertible
+  K-matrix and away from the thresholds, the amplitudes on different sheets are different, among the
+  sheets without a pole there.
 * `sheetAmplitude_eq_mul_nonsing_inv`: the amplitude on the sheet `τ` in terms of the amplitude on
   the sheet `σ`, without the K-matrix, wherever `1 - i k_σ K` is invertible.
 * `meromorphicAt_sheetAmplitude_apply`: off the cuts the amplitude on each sheet is meromorphic
@@ -221,7 +230,8 @@ abbrev SheetLabel (n : Type*) := n → ℤˣ
 
 variable {n : Type*}
 
-/-- An amplitude with `n` two-body channels has `2ⁿ` sheets. -/
+/-- There are `2ⁿ` sheet labels for `n` two-body channels. `injOn_sheetAmplitude` gives conditions
+under which the amplitudes on the labelled sheets differ. -/
 theorem card_sheetLabel [Fintype n] [DecidableEq n] :
     Fintype.card (SheetLabel n) = 2 ^ Fintype.card n := by
   simp
@@ -272,6 +282,21 @@ noncomputable def sheetMomentumMatrix (s₀ : n → ℝ) (σ : SheetLabel n) (s 
 theorem sheetMomentumMatrix_def (s₀ : n → ℝ) (σ : SheetLabel n) (s : ℂ) :
     sheetMomentumMatrix s₀ σ s = diagonal fun i ↦ ((σ i : ℤ) : ℂ) * channelMomentum (s₀ i) s :=
   (rfl)
+
+theorem sheetMomentumMatrix_apply (s₀ : n → ℝ) (σ : SheetLabel n) (s : ℂ) (i j : n) :
+    sheetMomentumMatrix s₀ σ s i j =
+      if i = j then ((σ i : ℤ) : ℂ) * channelMomentum (s₀ i) s else 0 := by
+  rw [sheetMomentumMatrix_def, diagonal_apply]
+
+@[simp]
+theorem sheetMomentumMatrix_apply_self (s₀ : n → ℝ) (σ : SheetLabel n) (s : ℂ) (i : n) :
+    sheetMomentumMatrix s₀ σ s i i = ((σ i : ℤ) : ℂ) * channelMomentum (s₀ i) s := by
+  rw [sheetMomentumMatrix_apply, ite_eq_left rfl]
+
+@[simp]
+theorem sheetMomentumMatrix_apply_of_ne (s₀ : n → ℝ) (σ : SheetLabel n) (s : ℂ) {i j : n}
+    (h : i ≠ j) : sheetMomentumMatrix s₀ σ s i j = 0 := by
+  rw [sheetMomentumMatrix_apply, ite_eq_right h]
 
 /-- On the physical sheet, at a real point where every channel is open, the momentum matrix is the
 phase-space matrix of the real momenta `√(x - s₀ i)`. -/
@@ -542,7 +567,8 @@ theorem analyticAt_sheetAmplitude_one_apply (hs : s.im ≠ 0)
     (hK : ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) s)
     (him : ∀ v : n → ℂ, 0 ≤ s.im * (star v ⬝ᵥ K s *ᵥ v).im) (i j : n) :
     AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ K 1 z i j) s :=
-  analyticAt_sheetAmplitude_apply (fun i ↦ ofReal_sub_mem_slitPlane_of_im_ne_zero (s₀ i) hs) hK
+  analyticAt_sheetAmplitude_apply
+    (fun i ↦ ofReal_sub_mem_slitPlane (sL := s₀ i) (mem_cutPlane.2 (.inl hs))) hK
     (isUnit_det_one_sub_I_smul_sheetMomentumMatrix_one_mul hs him) i j
 
 /-- For a K-matrix with a Hermitian background and finitely many bare poles, and the phase-space

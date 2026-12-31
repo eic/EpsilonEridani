@@ -40,7 +40,8 @@ theorem AnalyticAt.matrix_diagonal_apply {E F : Type*} [NormedAddCommGroup E] [N
 
 namespace MeromorphicAt
 
-variable [Fintype ι] {M : 𝕜 → Matrix ι ι 𝕜} {x : 𝕜}
+variable {𝕝 : Type*} [NontriviallyNormedField 𝕝] [NormedAlgebra 𝕜 𝕝] [Fintype ι]
+  {M : 𝕜 → Matrix ι ι 𝕝} {x : 𝕜}
 
 /-- A matrix-valued map whose entries are meromorphic at a point has a determinant that is
 meromorphic there. -/
