@@ -9,7 +9,8 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanz
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-import Mathlib.Algebra.MvPolynomial.Division
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
+import Mathlib.Algebra.BigOperators.Finsupp.Basic
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -99,12 +100,7 @@ theorem weightedHomogeneousComponent_symanzikU_eq_finsum [Finite E(G)] (S : Set 
       ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ ((E(G) \ T) ∩ S).ncard = k},
         ∏ᶠ e ∈ E(G) \ T, (X e : MvPolynomial β R) := by
   classical
-  have hsum := finsum_mem_coe_finset (fun T => ∏ᶠ e ∈ E(G) \ T, (X e : MvPolynomial β R))
-    ((finite_setOf_isSpanningForest (G := G)).toFinset.filter
-      fun T => ((E(G) \ T) ∩ S).ncard = k)
-  simp only [Finset.coe_filter, Set.mem_ofPred_eq, Set.Finite.mem_toFinset] at hsum
-  rw [symanzikU_eq_sum_prod, map_sum]
-  simp only [Set.mem_ofPred_eq, hsum, Finset.sum_filter]
+  rw [symanzikU_eq_sum_prod, map_sum, finsum_isSpanningForest_and_eq_sum_filter, Finset.sum_filter]
   refine Finset.sum_congr rfl fun T _ => ?_
   -- The monomial of `T` has weight the number of edges of `S` outside `T`.
   have hhom := isWeightedHomogeneous_prod_X_indicator (R := R) (E(G) \ T).toFinite.toFinset S
@@ -262,12 +258,6 @@ theorem aeval_pow_indicator_compl_mul_symanzikU {A : Type*} [CommSemiring A] [Al
   rw [Finset.sum_range_succ, weightedHomogeneousComponent_compl_loopNumber_contract_symanzikU F,
     map_mul]
 
-private theorem eval₂_monomial_equivFunOnFinite {ι A : Type*} [Fintype ι] [CommSemiring A]
-    (f : R →+* A) (t : ι → A) (d : ι → ℕ) (c : R) :
-    eval₂ f t (monomial (Finsupp.equivFunOnFinite.symm d) c) = f c * ∏ j, t j ^ d j := by
-  rw [eval₂_monomial, Finsupp.prod_fintype _ _ (fun j => pow_zero (t j))]
-  simp only [Finsupp.coe_equivFunOnFinite_symm]
-
 /-- For a graph with finitely many vertices and edges, rescaling along a family of edge sets
 extracts the loop-number monomial. The constant term of the quotient in the rescaling variables
 is the sum of the omitted-edge monomials of the forests that span every restriction in the
@@ -290,63 +280,37 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
   let loops : ι →₀ ℕ := Finsupp.equivFunOnFinite.symm fun j => loopNumber (G.restrict (F j))
   let degree (T : Set β) : ι →₀ ℕ :=
     Finsupp.equivFunOnFinite.symm fun j => ((E(G) \ T) ∩ F j).ncard
-  let term (T : Set β) := monomial (degree T) (original T)
-  let remaining := ∑ T ∈ forests.filter (fun T => ¬ adapted T), term T
   have hmem {T : Set β} : T ∈ forests ↔ G.IsSpanningForest T := by simp [forests]
-  have hdegree {T : Set β} (hT : G.IsSpanningForest T) : loops = degree T ↔ adapted T := by
+  have hbound (T : Set β) (hT : T ∈ forests) : loops ≤ degree T := by
+    exact fun j => by
+      simpa only [loops, degree, Finsupp.coe_equivFunOnFinite_symm] using
+        (hmem.mp hT).loopNumber_restrict_le_ncard (F j)
+  have hfilter : forests.filter (fun T => degree T = loops) = forests.filter adapted := by
+    refine Finset.filter_congr fun T hT => ?_
     rw [Finsupp.ext_iff]
-    simpa only [loops, degree, Finsupp.coe_equivFunOnFinite_symm, eq_comm] using
-      forall_congr' (fun j => hT.ncard_sdiff_inter_eq_loopNumber_restrict_iff (F j))
-  -- The loop monomial divides the sum over forests missing at least one minimum.
-  have hdvd : monomial loops (1 : R) ∣ remaining := by
-    refine Finset.dvd_sum fun T hT => monomial_dvd_monomial.mpr ⟨Or.inr ?_, one_dvd _⟩
-    have hforest := hmem.mp (Finset.mem_filter.mp hT).1
-    rw [Finsupp.le_def]
-    intro j
-    simpa only [loops, degree, Finsupp.coe_equivFunOnFinite_symm] using
-      hforest.loopNumber_restrict_le_ncard (F j)
-  have hfactor : monomial loops (1 : R) * remaining.divMonomial loops = remaining := by
-    simpa only [monomial_one_dvd_iff_modMonomial_eq_zero.mp hdvd, add_zero] using
-      divMonomial_add_modMonomial remaining loops
-  refine ⟨remaining.divMonomial loops, ?_, ?_⟩
-  -- Its quotient's constant coefficient is the coefficient at the loop exponent vector.
-  · simp only [constantCoeff_eq, coeff_divMonomial, add_zero, remaining, coeff_sum]
-    refine Finset.sum_eq_zero fun T hT => ?_
-    obtain ⟨hforest, hnot⟩ := Finset.mem_filter.mp hT
-    have hne : loops ≠ degree T := fun h => hnot ((hdegree (hmem.mp hforest)).mp h)
-    simp only [term, coeff_monomial, hne, ite_false]
-  · intro A _ f t
-    have hsum := finsum_mem_coe_finset (fun T => ∏ᶠ e ∈ E(G) \ T, x e) (forests.filter adapted)
-    simp only [Finset.coe_filter, Set.mem_ofPred_eq, hmem, adapted] at hsum
-    have horiginal (T : Set β) : (∏ᶠ e ∈ E(G) \ T, x e) = original T :=
-      finprod_mem_eq_finite_toFinset_prod _ (E(G) \ T).toFinite
-    let scale (e : β) := f (x e) * rescalingFactor F t e
-    let factor := ∏ j, t j ^ loopNumber (G.restrict (F j))
-    have hvalue (T : Set β) : eval scale (∏ e ∈ edges T, X e) = eval₂ f t (term T) := by
-      simp only [term, degree, eval₂_monomial_equivFunOnFinite,
-        map_prod, eval_X, scale, Finset.prod_mul_distrib, original, prod_rescalingFactor, edges,
-        Set.Finite.coe_toFinset]
-    have hloop (c : R) : eval₂ f t (monomial loops c) = factor * f c := by
-      simp only [loops, factor, eval₂_monomial_equivFunOnFinite, mul_comm]
-    have hadapted {T : Set β} (hT : T ∈ forests.filter adapted) :
-        eval₂ f t (term T) = factor * f (original T) := by
-      obtain ⟨hforest, hTa⟩ := Finset.mem_filter.mp hT
-      simp only [term, ← (hdegree (hmem.mp hforest)).mpr hTa, hloop]
-    have hremaining : eval₂ f t remaining = factor * eval₂ f t (remaining.divMonomial loops) := by
-      conv_lhs => rw [← hfactor]
-      rw [eval₂_mul, hloop, map_one, mul_one]
-    -- Adapted forests contribute their original monomials. Divide the other sum in one step.
-    calc
-      eval scale (symanzikU A G) = ∑ T ∈ forests, eval₂ f t (term T) := by
-        rw [symanzikU_eq_sum_prod, map_sum]
-        exact Finset.sum_congr rfl fun T _ => hvalue T
-      _ = (∑ T ∈ forests.filter adapted, eval₂ f t (term T)) + eval₂ f t remaining := by
-        simp only [remaining, eval₂_sum, Finset.sum_filter_add_sum_filter_not]
-      _ = _ := by
-        rw [hremaining]
-        simp only [Set.mem_ofPred_eq, hsum, mul_add, map_sum, Finset.mul_sum]
-        simpa only [horiginal] using
-          congrArg (· + factor * eval₂ f t (remaining.divMonomial loops))
-            (Finset.sum_congr rfl fun _ hT => hadapted hT)
+    simpa only [loops, degree, adapted, Finsupp.coe_equivFunOnFinite_symm] using
+      forall_congr' (fun j => (hmem.mp hT).ncard_sdiff_inter_eq_loopNumber_restrict_iff (F j))
+  obtain ⟨P, hP, hfactor⟩ :=
+    EpsilonEridani.MvPolynomial.exists_sum_monomial_eq_monomial_mul forests degree original loops
+      hbound
+  refine ⟨P, hP, ?_⟩
+  intro A _ f t
+  let scale (e : β) := f (x e) * rescalingFactor F t e
+  have hvalue (T : Set β) :
+      eval scale (∏ e ∈ edges T, X e) = eval₂ f t (monomial (degree T) (original T)) := by
+    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, prod_rescalingFactor,
+      eval₂_monomial, Finsupp.prod_pow, degree, Finsupp.coe_equivFunOnFinite_symm, original,
+      edges, Set.Finite.coe_toFinset]
+  have horiginal (T : Set β) : (∏ᶠ e ∈ E(G) \ T, x e) = original T :=
+    finprod_mem_eq_finite_toFinset_prod _ (E(G) \ T).toFinite
+  calc
+    eval scale (symanzikU A G) = ∑ T ∈ forests, eval₂ f t (monomial (degree T) (original T)) := by
+      rw [symanzikU_eq_sum_prod, map_sum]
+      exact Finset.sum_congr rfl fun T _ => hvalue T
+    _ = _ := by
+      rw [← eval₂_sum, hfactor, hfilter, eval₂_mul, eval₂_add, eval₂_C,
+        finsum_isSpanningForest_and_eq_sum_filter]
+      simp only [eval₂_monomial, Finsupp.prod_pow, loops, Finsupp.coe_equivFunOnFinite_symm,
+        map_one, one_mul, horiginal, forests, adapted]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
