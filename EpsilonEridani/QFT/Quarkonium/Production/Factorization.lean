@@ -17,13 +17,14 @@ import Mathlib.Data.Finset.Preimage
 
 `ProductionFactorization` bounds the difference between a cross section and a finite channel
 pairing jointly in the relative velocity and hard coupling at a fixed process, kinematic point,
-hadron and scale. The matrix
-elements depend on the reaction but are shared by all its kinematic points. The pairing is
-preserved by dual evolution on the retained channels.
+hadron and scale. The matrix elements depend on the reaction but are shared by all its
+kinematic points. Dual evolution on the retained channels preserves the pairing up to the
+contribution of the evolution remainders.
 
 `LocalNRQCDProductionFactorization` specializes the hypothesis to the spin-summed local
 long-distance matrix elements of a graded Hermitian production basis. The channel degree is the
-sum of the two bilinear degrees. The cutoff on this degree is independent of the two error orders.
+sum of the two bilinear degrees. The cutoff must lie within the basis's certified range
+and is independent of the two error orders.
 Each retained short-distance coefficient depends on the hard coupling independently of the
 relative velocity. The pairing uses the specified hard-coupling polynomials. The insertion
 projects onto the closed span of the supplied tagged out states. The matrix elements have no
@@ -110,7 +111,44 @@ theorem ProductionFactorization.iff_isBigO_sum_sdiff [DecidableEq ι] {retained 
     simp only [← Finset.sum_sdiff hsub (f := fun i ↦ C p q L x i * M p H L x i), map_add]
     ring
 
-/-- Dual evolution preserves the finite pairing. The evolution matrices may depend on the
+/-- Dual evolution transfers factorization when the paired contributions of the two evolution
+remainders obey the joint error bound. The coefficient remainder pairs with the actual
+matrix elements at `L`, and the matrix-element remainder pairs with the evolved coefficients
+from `L₀`. Thus the bound includes the product of the two remainders. -/
+theorem productionFactorization_iff_of_dual_evolution_with_remainders [DecidableEq ι]
+    (U V : ℝ × ℝ → Matrix channels channels 𝕜)
+    (δC δM : ℝ × ℝ → channels → 𝕜)
+    (hRun : ∀ᶠ x in 𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ),
+      (U x)ᵀ * V x = 1 ∧
+      (fun i : channels ↦ C p q L x i) = U x *ᵥ (fun i : channels ↦ C p q L₀ x i) + δC x ∧
+      (fun i : channels ↦ M p H L x i) = V x *ᵥ (fun i : channels ↦ M p H L₀ x i) + δM x)
+    (hError : (fun x ↦ RCLike.re
+        (δC x ⬝ᵥ (fun i : channels ↦ M p H L x i) +
+          (U x *ᵥ (fun i : channels ↦ C p q L₀ x i)) ⬝ᵥ δM x))
+        =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1))) :
+    ProductionFactorization σ C M channels p q H L n k ↔
+      ProductionFactorization σ C M channels p q H L₀ n k := by
+  classical
+  unfold ProductionFactorization
+  refine (Asymptotics.isBigO_congr ?_ .rfl).trans hError.sub_iff_left
+  filter_upwards [hRun] with x ⟨hDual, hC, hM⟩
+  simp only [← Finset.sum_coe_sort channels]
+  have hPair :
+      (fun i : channels ↦ C p q L x i) ⬝ᵥ (fun i : channels ↦ M p H L x i) =
+        (fun i : channels ↦ C p q L₀ x i) ⬝ᵥ (fun i : channels ↦ M p H L₀ x i) +
+        δC x ⬝ᵥ (fun i : channels ↦ M p H L x i) +
+        (U x *ᵥ (fun i : channels ↦ C p q L₀ x i)) ⬝ᵥ δM x := by
+    rw [hC, add_dotProduct, hM, dotProduct_add,
+      ← Matrix.vecMul_transpose (U x) (fun i : channels ↦ C p q L₀ x i),
+      ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hDual, Matrix.one_mulVec]
+    abel
+  change σ p q H x -
+    RCLike.re ((fun i : channels ↦ C p q L x i) ⬝ᵥ (fun i : channels ↦ M p H L x i)) = _
+  rw [hPair]
+  simp only [map_add, dotProduct]
+  ring
+
+/-- Exact dual evolution preserves factorization. The evolution matrices may depend on the
 expansion parameters and need only satisfy the duality and evolution identities near the limit. -/
 theorem productionFactorization_iff_of_dual_evolution [DecidableEq ι]
     (U V : ℝ × ℝ → Matrix channels channels 𝕜)
@@ -120,18 +158,10 @@ theorem productionFactorization_iff_of_dual_evolution [DecidableEq ι]
       (fun i : channels ↦ M p H L x i) = V x *ᵥ (fun i : channels ↦ M p H L₀ x i)) :
     ProductionFactorization σ C M channels p q H L n k ↔
       ProductionFactorization σ C M channels p q H L₀ n k := by
-  classical
-  unfold ProductionFactorization
-  refine Asymptotics.isBigO_congr ?_ .rfl
-  filter_upwards [hRun] with x ⟨hDual, hC, hM⟩
-  apply congrArg (fun z : 𝕜 ↦ σ p q H x - RCLike.re z)
-  simp only [← Finset.sum_coe_sort channels]
-  -- The subtype-indexed sums are the dot products of the retained vectors.
-  change (fun i : channels ↦ C p q L x i) ⬝ᵥ (fun i : channels ↦ M p H L x i) =
-    (fun i : channels ↦ C p q L₀ x i) ⬝ᵥ (fun i : channels ↦ M p H L₀ x i)
-  rw [hC, hM]
-  rw [← Matrix.vecMul_transpose (U x) (fun i : channels ↦ C p q L₀ x i),
-    ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hDual, Matrix.one_mulVec]
+  refine productionFactorization_iff_of_dual_evolution_with_remainders U V 0 0 ?_ ?_
+  · simpa only [Pi.zero_apply, add_zero] using hRun
+  · simpa only [Pi.zero_apply, zero_dotProduct, dotProduct_zero, add_zero, map_zero] using
+      Asymptotics.isBigO_zero (E' := ℝ) (fun x : ℝ × ℝ ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) _
 
 end Factorization
 
@@ -308,23 +338,25 @@ noncomputable def gradedProductionOperators (deg : ProductionBilinear → ℕ ×
       totalDegree (deg c.channel.left.val + deg c.channel.right.val) ≤ d})
 
 /-- A real basis of formal Hermitian scalar production kernels for a power counting on their
-bilinears. It spans the ambient graded operator space at each cutoff. Independence excludes
-zero kernels and redundant formal orderings. Using these channels as independent represented
-coordinates additionally requires linear independence of their represented operators. -/
-structure ProductionBasis (P : ProductionPowerCounting bilinears) where
+bilinears. It spans the ambient graded operator space at every cutoff through `maxDegree`.
+Independence excludes zero kernels and redundant formal orderings. Using these channels as
+independent represented coordinates additionally requires linear independence of their represented
+operators. -/
+structure ProductionBasis (P : ProductionPowerCounting bilinears) (maxDegree : ℕ) where
   /-- The scalar production channels representing the basis operators. -/
   channels : Set (ScalarProductionChannel bilinears)
   /-- The Hermitian kernel coefficients form an independent family over the reals. -/
   independent : LinearIndependent ℝ (fun c : channels ↦ c.val.hermitianCoefficients)
   /-- The retained basis spans the ambient space, including sectors outside the chosen family. -/
-  spanning (d : ℕ) :
+  spanning (d : ℕ) (hd : d ≤ maxDegree) :
     Submodule.span ℝ (ScalarProductionChannel.hermitianCoefficients ''
       {b ∈ channels | b.channel ∈ ProductionChannel.truncation P.toPowerCounting d}) =
         gradedProductionOperators P.ambientDeg d
 
 namespace ProductionBasis
 
-variable {P : ProductionPowerCounting bilinears} (basis : ProductionBasis P)
+variable {P : ProductionPowerCounting bilinears} {maxDegree : ℕ}
+  (basis : ProductionBasis P maxDegree)
 
 /-- The scalar basis operators through total degree `d`. -/
 noncomputable def truncation (d : ℕ) : Finset basis.channels :=
@@ -343,10 +375,10 @@ theorem mem_truncation {d : ℕ} {c : basis.channels} :
   simp [truncation]
 
 /-- The finite truncation spans all ambient operators through its cutoff. -/
-theorem span_truncation (d : ℕ) :
+theorem span_truncation {d : ℕ} (hd : d ≤ maxDegree) :
     Submodule.span ℝ (Set.range fun c : basis.truncation d ↦ c.val.val.hermitianCoefficients) =
       gradedProductionOperators P.ambientDeg d := by
-  rw [← basis.spanning d]
+  rw [← basis.spanning d hd]
   congr 1
   ext f
   constructor
@@ -557,7 +589,8 @@ theorem ScalarProductionChannel.matrixElement_eq_zero_of_not_isParityChargeEven
       (out.vacuumExpectation p) (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
       θP color (hParity color) K K' id id _ hP hVP hp
 
-variable (basis : ProductionBasis P) (σ : Process → Kinematics → Hadron → ℝ × ℝ → ℝ)
+variable {maxDegree : ℕ} (basis : ProductionBasis P maxDegree)
+  (σ : Process → Kinematics → Hadron → ℝ × ℝ → ℝ)
   (C : Process → Kinematics → ℝ → ℝ → basis.channels → ℝ)
   (a : Process → Kinematics → ℝ → basis.channels → ℕ → ℝ)
 
@@ -567,38 +600,44 @@ takes the Hermitian scalar basis kernels through total degree `d`.
 The error orders `n` and `k` are independent of this cutoff. Each retained coefficient must
 have the specified expansion through order `k` in the hard coupling. The pairing uses
 those polynomials so its error bound applies to the actual order-`k` prediction. The
-formal basis spans the ambient operator space through the cutoff. -/
+cutoff must be within the certified range of the formal basis. -/
 def LocalNRQCDProductionFactorization
     (p : Process) (q : Kinematics) (H : Hadron) (L : ℝ) (d n k : ℕ) : Prop :=
+  d ≤ maxDegree ∧
   (∀ c ∈ basis.truncation d, IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ∧
   ProductionFactorization σ (fun p q L x c ↦ hardCouplingPolynomial (a p q L c) k x.2)
     (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
     (basis.truncation d) p q H L n k
 
-/-- The local hypothesis combines coefficient expansions with finite-channel factorization in
-the truncated Hermitian basis. -/
+/-- The local hypothesis combines a certified cutoff, coefficient expansions, and finite-channel
+factorization in the truncated Hermitian basis. -/
 theorem localNRQCDProductionFactorization_iff
     (p : Process) (q : Kinematics) (H : Hadron) (L : ℝ) (d n k : ℕ) :
     LocalNRQCDProductionFactorization out basis σ C a p q H L d n k ↔
-      (∀ c ∈ basis.truncation d,
+      d ≤ maxDegree ∧ (∀ c ∈ basis.truncation d,
         IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ∧
       ProductionFactorization σ (fun p q L x c ↦ hardCouplingPolynomial (a p q L c) k x.2)
         (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
         (basis.truncation d) p q H L n k := Iff.rfl
 
-/-- At fixed cutoff, dual evolution of the truncated polynomials and matrix elements transfers
-local factorization when the retained coefficient expansion conditions are equivalent at both
-scales. -/
+/-- At fixed cutoff, dual evolution transfers local factorization when the retained coefficient
+expansion conditions are equivalent at both scales and the combined contribution of the
+polynomial and matrix-element evolution remainders obeys the joint error bound. -/
 theorem LocalNRQCDProductionFactorization.iff_of_dual_evolution
     [DecidableEq basis.channels] {p : Process} {q : Kinematics} {H : Hadron}
     {L L₀ : ℝ} {d n k : ℕ}
     (U V : ℝ × ℝ → Matrix (basis.truncation d) (basis.truncation d) ℝ)
+    (δC δM : ℝ × ℝ → basis.truncation d → ℝ)
     (hRun : ∀ᶠ x in 𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ),
       (U x)ᵀ * V x = 1 ∧
       (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L i) k x.2) =
-        U x *ᵥ (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L₀ i) k x.2) ∧
+        U x *ᵥ (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L₀ i) k x.2) + δC x ∧
       (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L x) =
-        V x *ᵥ (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L₀ x))
+        V x *ᵥ (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L₀ x) + δM x)
+    (hError : (fun x ↦
+        δC x ⬝ᵥ (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L x) +
+          (U x *ᵥ (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L₀ i) k x.2)) ⬝ᵥ δM x)
+        =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)))
     (hExpansion :
       (∀ c ∈ basis.truncation d,
         IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ↔
@@ -606,7 +645,9 @@ theorem LocalNRQCDProductionFactorization.iff_of_dual_evolution
         IsHardCouplingExpansion (fun α ↦ C p q L₀ α c) (a p q L₀ c) k)) :
     LocalNRQCDProductionFactorization out basis σ C a p q H L d n k ↔
       LocalNRQCDProductionFactorization out basis σ C a p q H L₀ d n k :=
-  and_congr hExpansion (productionFactorization_iff_of_dual_evolution U V hRun)
+  and_congr Iff.rfl (and_congr hExpansion
+    (productionFactorization_iff_of_dual_evolution_with_remainders U V δC δM hRun
+      (by simpa only [RCLike.re_to_real] using hError)))
 
 /-- If parity and charge conjugation preserve the tagged insertion and the vacuum and the
 monomial bilinears obey the stated transformation laws, the finite sum may be restricted to
@@ -630,13 +671,13 @@ theorem LocalNRQCDProductionFactorization.iff_filter_isParityChargeEven
     (hVP : ∀ a, out.vacuumExpectation p (θP a) = out.vacuumExpectation p a)
     (hVC : ∀ a, out.vacuumExpectation p (θC a) = out.vacuumExpectation p a) :
     LocalNRQCDProductionFactorization out basis σ C a p q H L d n k ↔
-      (∀ c ∈ basis.truncation d,
+      d ≤ maxDegree ∧ (∀ c ∈ basis.truncation d,
         IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ∧
       ProductionFactorization σ (fun p q L x c ↦ hardCouplingPolynomial (a p q L c) k x.2)
         (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
         ((basis.truncation d).filter fun c ↦ c.val.channel.IsParityChargeEven) p q H L n k := by
   rw [localNRQCDProductionFactorization_iff]
-  refine and_congr Iff.rfl ?_
+  refine and_congr Iff.rfl (and_congr Iff.rfl ?_)
   unfold ProductionFactorization
   refine Asymptotics.isBigO_congr ?_ .rfl
   filter_upwards [hParity, hCharge] with x hParity hCharge
@@ -662,9 +703,9 @@ theorem LocalNRQCDProductionFactorization.iff_isBigO_sum_sdiff
         =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) := by
   rw [localNRQCDProductionFactorization_iff] at h ⊢
   have hsub := basis.truncation_mono hd
-  rw [and_iff_right (fun c hc ↦ h.1 c (hsub hc))]
+  rw [and_iff_right (hd.trans h.1), and_iff_right (fun c hc ↦ h.2.1 c (hsub hc))]
   simpa only [RCLike.re_to_real] using
-    ProductionFactorization.iff_isBigO_sum_sdiff h.2 hsub
+    ProductionFactorization.iff_isBigO_sum_sdiff h.2.2 hsub
 
 end NRQCD
 
