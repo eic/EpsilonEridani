@@ -913,14 +913,9 @@ theorem exists_nMinus_eq_and_forall_mem_transverse [NeZero (2 : K)] (hB : B.IsSy
         (by simp), div_mul_cancel₀ _ (he0 j)]
     simp [y, h]
   have hny : B n y = 1 := by rw [hB.eq, hyn]
-  let L : LightConeBasis B :=
-    { nPlus := y - (B y y / 2) • n
-      nMinus := n
-      nPlus_nPlus_eq_zero := by simp [hn, hyn, hny, sub_sub]
-      nMinus_nMinus_eq_zero := hn
-      nPlus_nMinus_eq_one := by simp [hn, hyn]
-      nMinus_nPlus_eq_one := by simp [hn, hny] }
-  refine ⟨L, rfl, fun i => ?_⟩
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  let L := (EpsilonEridani.lightConeBasisOfNull n y hn hny hyn).swap
+  refine ⟨L, by simp [L], fun i => ?_⟩
   have hni : B n (e i) = 0 := by rw [hB.eq, hne]
   rw [L.mem_transverse_iff, plus_apply, minus_apply]
   simp [L, hye, hni]

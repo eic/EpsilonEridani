@@ -64,6 +64,9 @@ momentum in a frame where it has no transverse part.
 * `EpsilonEridani.LightFront.transverseForm`: the linear form `p ↦ q · p_T`.
 * `EpsilonEridani.LightFront.lightFrontEquiv`: the light-front components `(p⁺, p⁻, p_T)` as a
   linear equivalence `Lorentz.Vector 3 ≃ₗ[ℝ] ℝ × ℝ × EuclideanSpace ℝ (Fin 2)`.
+* `EpsilonEridani.LightFront.lightFrontTransverseEquiv`: the linear equivalence from the transverse
+  plane onto the common Minkowski orthogonal complement of `ofLightFront 0 1 0` and
+  `ofLightFront a b 0`, for `a ≠ 0`.
 * `EpsilonEridani.LightFront.transverseBoost v`: the light-front transverse boost with parameter
   `v`, as a linear equivalence.
 * `EpsilonEridani.LightFront.transverseIsometry R`: an isometry `R` of the transverse plane acting

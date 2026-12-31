@@ -5,11 +5,11 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Bochner.CharFun.Inversion
 public import EpsilonEridani.Particles.Fragmentation.Basic
 public import EpsilonEridani.Particles.Fragmentation.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
@@ -28,12 +28,16 @@ The pushforward to `z` already includes the Jacobian `1 / z²`. Thus the colline
 Absolute continuity and σ-finiteness of the frequency spectrum are analytic hypotheses.
 The Fourier formula `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation`
 uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
+For a finite spectrum with integrable characteristic function,
+`FragCorrelator.collinearDensity_ae_eq_mul_charFunDensity` expresses this density by Fourier
+inversion.
 Any density on `(0, 1]` of the `z ^ 3`-weighted final-state sums is almost everywhere the collinear
 density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
 The bare transverse reduction is proved in `TransverseReduction` by
-`FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity` under the Fourier inversion,
-light-cone translation and causal spectrum hypotheses and a finite spectral measure (finite
-total squared origin amplitude over the final states). Renormalization and matching to a
+`FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity` under the transverse
+Fourier inversion, light-cone translation and causal spectrum hypotheses, with integrable
+squared origin amplitude and integrable profile along the line of zero transverse separation.
+Renormalization and matching to a
 subtracted TMD remain inputs to the quark application.
 
 The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
@@ -177,6 +181,23 @@ theorem collinearDensity_ae_eq_mul
   rw [K.collinearDensity_of_mem μ r A hmem, hz, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
   field_simp [hmem.1.ne']
+
+/-- On `(0, 1]`, the collinear density is `z` times the inversion density at `1 / z` when the
+frequency spectrum is finite, is concentrated on `[1, ∞)`, and has integrable characteristic
+function. -/
+theorem collinearDensity_ae_eq_mul_charFunDensity
+    (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
+    [IsFiniteMeasure (K.spectralMeasure μ r A)]
+    (hchar : Integrable (charFun (K.spectralMeasure μ r A))) :
+    K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
+      fun z => z * (K.spectralMeasure μ r A).charFunDensity z⁻¹ := by
+  have hrn := rnDeriv_ae_eq_charFunDensity hchar
+  have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
+    ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le hrn)
+  have hD := K.collinearDensity_ae_eq_mul μ r A hω
+    (absolutelyContinuous_of_integrable_charFun hchar)
+  filter_upwards [hD, ae_restrict_of_ae hrnInv] with z hDz hrnz
+  rw [hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]
 
 /-- The number density of the observed hadron as a measure in its momentum fraction: the fraction
 spectrum with the collinear quark weight `z ^ 3`. If the fraction spectrum is σ-finite and
