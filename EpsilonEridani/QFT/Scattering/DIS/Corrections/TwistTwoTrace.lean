@@ -7,8 +7,11 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Analysis.Asymptotics.Theta
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Target-mass terms of a spin-two twist-two operator

@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 import Mathlib.Tactic.Positivity.Finset
 /-!
 

@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.AccessMethods
-import Mathlib.LinearAlgebra.BilinearForm.Isometry
+public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 import Mathlib.Tactic.LinearCombination
 
 /-!

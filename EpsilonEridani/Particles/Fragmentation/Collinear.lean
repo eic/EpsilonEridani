@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Fragmentation.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Collinear densities from fragmentation spectra

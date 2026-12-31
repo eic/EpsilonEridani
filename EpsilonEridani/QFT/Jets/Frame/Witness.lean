@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Jets.Frame.Breit
 public import EpsilonEridani.QFT.Jets.Frame.Recombination
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
+import Mathlib.Tactic.NormNum.RealSqrt
 
 /-!
 # A witness for reference frames
