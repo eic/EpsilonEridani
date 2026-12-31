@@ -10,7 +10,7 @@ public import EpsilonEridani.Mathematics.Algebra.Star.PositiveLinearMap
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import Physlib.Mathematics.Groups.SO3.Basic
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Rotation
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
@@ -120,11 +120,9 @@ theorem TaggedHadronProjection.fixes_tagged {Hadron OutState V A : Type*}
   rw [out.range_eq]
   exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨s, hs, rfl⟩)
 
-open PhyslibAlpha.Sl2 PhyslibAlpha.Sl2.AngularMomentumRepresentation
-
 /-- An NRQCD field representation with a normalized vacuum for each process, the inclusive
-hadron insertions, and the spatial rotations of the theory. Magnetic rotations use the normalized
-weight basis and rotate the Cartesian generators of the standard spin representation. -/
+hadron insertions, and the spatial rotations of the theory. The field covariance uses
+the integer-spin action in the normalized magnetic basis. -/
 structure NRQCDProductionRepresentation (Process : Type*) {Hadron OutState V A : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [Ring A] [Algebra ℂ A] [StarRing A] {N : ℕ}
@@ -144,27 +142,17 @@ structure NRQCDProductionRepresentation (Process : Type*) {Hadron OutState V A :
   /-- The quark field at log scale and expansion parameters. -/
   ψ : ℝ → ℝ × ℝ → PauliField N A
   /-- Spatial rotations acting unitarily on the Hilbert space. -/
-  rotation : GroupTheory.SO3 →* unitary (V →L[ℂ] V)
+  rotation : Matrix.specialOrthogonalGroup (Fin 3) ℝ →* unitary (V →L[ℂ] V)
   /-- The vacuum is invariant under spatial rotations. -/
-  rotation_vacuum (g : GroupTheory.SO3) (p : Process) :
+  rotation_vacuum (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (p : Process) :
     (rotation g : V →L[ℂ] V) (vacuum p) = vacuum p
-  /-- The magnetic matrices of spatial rotations in each integer-spin representation. -/
-  magneticRotation (J : ℕ) : GroupTheory.SO3 →* Matrix.unitaryGroup (Fin (2 * J + 1)) ℂ
-  /-- Conjugation by the magnetic rotation sends the spin generator along `b` to the
-  generator along the rotated axis. -/
-  magneticRotation_Jalong (J : ℕ) (g : GroupTheory.SO3) (b : Fin 3 → ℝ) :
-    Unitary.conjStarAlgAut ℂ _ (magneticRotation J g)
-        (LinearMap.toMatrix (magneticBasis (2 * J)) (magneticBasis (2 * J))
-          ((standard (2 * J)).Jalong b)) =
-      LinearMap.toMatrix (magneticBasis (2 * J)) (magneticBasis (2 * J))
-        ((standard (2 * J)).Jalong (g.val *ᵥ b))
   /-- The full inclusive hadron insertion is invariant under spatial rotations. -/
-  rotation_insertion (g : GroupTheory.SO3) (H : Hadron) :
+  rotation_insertion (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (H : Hadron) :
     Unitary.conjStarAlgAut ℂ _ (rotation g) (representation (insertion H).val) =
       representation (insertion H).val
   /-- The evaluated pair bilinears transform by the spin matrices, with a rotation acting
   on the magnetic index and leaving the colour index fixed. -/
-  rotation_kernelBilinear (g : GroupTheory.SO3) (L : ℝ) (x : ℝ × ℝ)
+  rotation_kernelBilinear (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (L : ℝ) (x : ℝ × ℝ)
       (c : ColorChannel) (a : c.BilinearIndex N)
       {J : ℕ} (K : PairMultiplet J) (m : Fin (2 * J + 1)) :
     Unitary.conjStarAlgAut ℂ _ (rotation g)
@@ -185,8 +173,8 @@ variable {Process Hadron OutState V A : Type*} {N : ℕ}
 hadron insertion yields a rotation-invariant represented operator. -/
 theorem NRQCDProductionRepresentation.rotation_kernelProduction
     (out : NRQCDProductionRepresentation Process (A := A) (N := N) outState contains)
-    (g : GroupTheory.SO3) (H : Hadron) (L : ℝ) (x : ℝ × ℝ) (c : ColorChannel)
-    {J : ℕ} (K K' : PairMultiplet J) :
+    (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (H : Hadron) (L : ℝ) (x : ℝ × ℝ)
+    (c : ColorChannel) {J : ℕ} (K K' : PairMultiplet J) :
     Unitary.conjStarAlgAut ℂ _ (out.rotation g)
         (out.representation (kernelProduction (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
           c (out.insertion H).val K.kernel K'.kernel)) =
@@ -195,7 +183,7 @@ theorem NRQCDProductionRepresentation.rotation_kernelProduction
   let rot := (Unitary.conjStarAlgAut ℂ _ (out.rotation g)).toStarAlgHom.comp out.representation
   exact map_kernelProduction_eq_of_unitary (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
     rot out.representation c _ _ _
-    (out.magneticRotation J g) (fun a m ↦ out.rotation_kernelBilinear g L x c a K m)
+    (magneticRotation J g) (fun a m ↦ out.rotation_kernelBilinear g L x c a K m)
     (fun a m ↦ out.rotation_kernelBilinear g L x c a K' m) (out.rotation_insertion g H)
 
 end Rotations
@@ -235,7 +223,7 @@ theorem NRQCDProductionRepresentation.vacuumExpectation_one (p : Process) :
 
 /-- Spatial rotations leave the expectation of a represented operator in the vacuum invariant. -/
 theorem NRQCDProductionRepresentation.rotation_vacuumExpectation
-    (g : GroupTheory.SO3) (p : Process) (a : A) :
+    (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (p : Process) (a : A) :
     ⟪out.vacuum p, Unitary.conjStarAlgAut ℂ _ (out.rotation g)
       (out.representation a) (out.vacuum p)⟫_ℂ = out.vacuumExpectation p a := by
   have hstar : (star (out.rotation g : V →L[ℂ] V)) (out.vacuum p) = out.vacuum p := by

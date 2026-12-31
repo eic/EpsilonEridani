@@ -25,8 +25,9 @@ preserved by dual evolution on the retained channels.
 long-distance matrix elements of a graded Hermitian production basis. The channel degree is the
 sum of the two bilinear degrees. The cutoff on this degree is independent of the two error orders.
 Each retained short-distance coefficient depends on the hard coupling independently of the
-relative velocity and has a hard-coupling expansion. The insertion projects onto the closed
-span of the supplied tagged out states. The matrix elements have no spin or colour average.
+relative velocity. The pairing uses the specified hard-coupling polynomials. The insertion
+projects onto the closed span of the supplied tagged out states. The matrix elements have no
+spin or colour average.
 The represented theory supplies a normalized rotation-invariant vacuum for each process,
 and the contracted operators are invariant under rotations. Parity and singlet charge symmetry
 allow the corresponding odd interference terms to be dropped. The octet matrix elements use
@@ -176,13 +177,17 @@ structure ProductionBilinear where
   /-- The spin-orbital multiplet in the bilinear. -/
   multiplet : PairMultiplet J
 
-/-- Power counting for production bilinears, with velocity degrees that include the relative
-momentum order of every bilinear. -/
+/-- A power counting on a selected family of bilinears, with an ambient grading on all
+colour-labelled multiplets against which the family can be checked for completeness. -/
 @[ext]
 structure ProductionPowerCounting (bilinears : Set ProductionBilinear)
     extends PowerCounting bilinears where
+  /-- The physical grading, including for multiplets outside the selected family. -/
+  ambientDeg : ProductionBilinear → ℕ × ℕ
+  /-- The chosen family inherits the ambient grading. -/
+  deg_eq (b : bilinears) : deg b = ambientDeg b.val
   /-- The momentum insertions count toward the velocity degree. -/
-  momentumOrder_le (b : bilinears) : b.val.multiplet.momentumOrder ≤ (deg b).1
+  momentumOrder_le (b : ProductionBilinear) : b.multiplet.momentumOrder ≤ (ambientDeg b).1
 
 variable {bilinears : Set ProductionBilinear}
 
@@ -293,8 +298,17 @@ theorem ScalarProductionChannel.hermitianCoefficients_apply (c : ScalarProductio
         star c.phase * K'.kernel m a.1 a.2.1 a.2.2 * star (K.kernel m b.1 b.2.1 b.2.2)) / 2
     else 0 := (rfl)
 
+/-- The formal Hermitian scalar production operators through degree `d`. The two bilinears
+may be any colour-labelled multiplets with matching colour and spin. -/
+noncomputable def gradedProductionOperators (deg : ProductionBilinear → ℕ × ℕ) (d : ℕ) :
+    Submodule ℝ (ColorChannel → (List (Fin 3) × Fin 2 × Fin 2) →
+      (List (Fin 3) × Fin 2 × Fin 2) → ℂ) :=
+  Submodule.span ℝ (ScalarProductionChannel.hermitianCoefficients ''
+    {c : ScalarProductionChannel (Set.univ : Set ProductionBilinear) |
+      totalDegree (deg c.channel.left.val + deg c.channel.right.val) ≤ d})
+
 /-- A real basis of formal Hermitian scalar production kernels for a power counting on their
-bilinears. It spans both interference components at each degree cutoff. Independence excludes
+bilinears. It spans the ambient graded operator space at each cutoff. Independence excludes
 zero kernels and redundant formal orderings. Using these channels as independent represented
 coordinates additionally requires linear independence of their represented operators. -/
 structure ProductionBasis (P : ProductionPowerCounting bilinears) where
@@ -302,11 +316,11 @@ structure ProductionBasis (P : ProductionPowerCounting bilinears) where
   channels : Set (ScalarProductionChannel bilinears)
   /-- The Hermitian kernel coefficients form an independent family over the reals. -/
   independent : LinearIndependent ℝ (fun c : channels ↦ c.val.hermitianCoefficients)
-  /-- Each scalar kernel through a cutoff is in the span of basis kernels through that cutoff. -/
-  spanning : ∀ d (c : ScalarProductionChannel bilinears),
-    c.channel ∈ ProductionChannel.truncation P.toPowerCounting d →
-    c.hermitianCoefficients ∈ Submodule.span ℝ (ScalarProductionChannel.hermitianCoefficients ''
-      {b ∈ channels | b.channel ∈ ProductionChannel.truncation P.toPowerCounting d})
+  /-- The retained basis spans the ambient space, including sectors outside the chosen family. -/
+  spanning (d : ℕ) :
+    Submodule.span ℝ (ScalarProductionChannel.hermitianCoefficients ''
+      {b ∈ channels | b.channel ∈ ProductionChannel.truncation P.toPowerCounting d}) =
+        gradedProductionOperators P.ambientDeg d
 
 namespace ProductionBasis
 
@@ -328,18 +342,40 @@ theorem mem_truncation {d : ℕ} {c : basis.channels} :
       totalDegree (P.deg c.val.channel.left + P.deg c.val.channel.right) ≤ d := by
   simp [truncation]
 
+/-- The finite truncation spans all ambient operators through its cutoff. -/
+theorem span_truncation (d : ℕ) :
+    Submodule.span ℝ (Set.range fun c : basis.truncation d ↦ c.val.val.hermitianCoefficients) =
+      gradedProductionOperators P.ambientDeg d := by
+  rw [← basis.spanning d]
+  congr 1
+  ext f
+  constructor
+  · rintro ⟨⟨⟨c, hc⟩, hd⟩, rfl⟩
+    exact ⟨c, ⟨hc, ProductionChannel.mem_truncation.mpr (basis.mem_truncation.mp hd)⟩, rfl⟩
+  · rintro ⟨c, ⟨hc, hd⟩, rfl⟩
+    have hm := (basis.mem_truncation (c := ⟨c, hc⟩)).mpr
+      (ProductionChannel.mem_truncation.mp hd)
+    exact ⟨⟨⟨c, hc⟩, hm⟩, rfl⟩
+
 /-- Raising the degree cutoff retains every previously retained scalar basis operator. -/
 theorem truncation_mono : Monotone basis.truncation :=
   fun _ _ hd _ hc ↦ basis.mem_truncation.mpr ((basis.mem_truncation.mp hc).trans hd)
 
 end ProductionBasis
 
+/-- Evaluate the power sum with coefficients `a` through degree `k` in the hard coupling. -/
+def hardCouplingPolynomial (a : ℕ → ℝ) (k : ℕ) (α : ℝ) : ℝ :=
+  ∑ j ∈ Finset.range (k + 1), a j * α ^ j
+
+/-- The coefficient function differs from its specified power sum by order `k + 1`. -/
+def IsHardCouplingExpansion (f : ℝ → ℝ) (a : ℕ → ℝ) (k : ℕ) : Prop :=
+  (fun α ↦ f α - hardCouplingPolynomial a k α)
+    =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun α ↦ α ^ (k + 1))
+
 /-- A real short-distance coefficient has a polynomial expansion through degree `k` in the
 hard coupling, with a remainder of order `k + 1` as the coupling tends to zero from above. -/
 def HasHardCouplingExpansion (f : ℝ → ℝ) (k : ℕ) : Prop :=
-  ∃ a : ℕ → ℝ,
-    (fun α ↦ f α - ∑ j ∈ Finset.range (k + 1), a j * α ^ j)
-      =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun α ↦ α ^ (k + 1))
+  ∃ a : ℕ → ℝ, IsHardCouplingExpansion f a k
 
 /-- The hard-coupling expansion is a finite power sum with a coupling-only remainder bound. -/
 theorem hasHardCouplingExpansion_iff (f : ℝ → ℝ) (k : ℕ) :
@@ -355,7 +391,7 @@ variable {f g : ℝ → ℝ} {k : ℕ}
 /-- A constant coefficient has an exact expansion at every order. -/
 theorem const (r : ℝ) : HasHardCouplingExpansion (fun _ ↦ r) k := by
   refine ⟨fun j ↦ if j = 0 then r else 0, ?_⟩
-  simpa [ite_mul, Finset.sum_ite_eq'] using
+  simpa [IsHardCouplingExpansion, hardCouplingPolynomial, ite_mul, Finset.sum_ite_eq'] using
     (Asymptotics.isBigO_zero _ _ :
       (fun _ : ℝ ↦ (0 : ℝ)) =O[𝓝[Set.Ioi 0] (0 : ℝ)] (fun α ↦ α ^ (k + 1)))
 
@@ -369,6 +405,7 @@ theorem add (hf : HasHardCouplingExpansion f k) (hg : HasHardCouplingExpansion g
   obtain ⟨a, ha⟩ := hf
   obtain ⟨b, hb⟩ := hg
   refine ⟨fun j ↦ a j + b j, ?_⟩
+  unfold IsHardCouplingExpansion hardCouplingPolynomial at ha hb ⊢
   convert ha.add hb using 1
   ext α
   simp only [add_mul, Finset.sum_add_distrib]
@@ -379,6 +416,7 @@ theorem const_mul (hf : HasHardCouplingExpansion f k) (r : ℝ) :
     HasHardCouplingExpansion (fun α ↦ r * f α) k := by
   obtain ⟨a, ha⟩ := hf
   refine ⟨fun j ↦ r * a j, ?_⟩
+  unfold IsHardCouplingExpansion hardCouplingPolynomial at ha ⊢
   convert ha.const_mul_left r using 1
   ext α
   simp only [mul_sub, Finset.mul_sum, mul_assoc]
@@ -521,18 +559,19 @@ theorem ScalarProductionChannel.matrixElement_eq_zero_of_not_isParityChargeEven
 
 variable (basis : ProductionBasis P) (σ : Process → Kinematics → Hadron → ℝ × ℝ → ℝ)
   (C : Process → Kinematics → ℝ → ℝ → basis.channels → ℝ)
+  (a : Process → Kinematics → ℝ → basis.channels → ℕ → ℝ)
 
 /-- The spin-summed NRQCD production hypothesis for local operators, with real short-distance
 coefficients depending on the hard coupling independently of the relative velocity. The sum
 takes the Hermitian scalar basis kernels through total degree `d`.
 The error orders `n` and `k` are independent of this cutoff. Each retained coefficient must
-admit a hard-coupling expansion through order `k`. The formal basis spans interference between
-all scalar pairs sharing a colour, including pairs of opposite parity and singlet pairs of
-opposite charge sign. -/
+have the specified expansion through order `k` in the hard coupling. The pairing uses
+those polynomials so its error bound applies to the actual order-`k` prediction. The
+formal basis spans the ambient operator space through the cutoff. -/
 def LocalNRQCDProductionFactorization
     (p : Process) (q : Kinematics) (H : Hadron) (L : ℝ) (d n k : ℕ) : Prop :=
-  (∀ c ∈ basis.truncation d, HasHardCouplingExpansion (fun α ↦ C p q L α c) k) ∧
-  ProductionFactorization σ (fun p q L ↦ C p q L ∘ Prod.snd)
+  (∀ c ∈ basis.truncation d, IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ∧
+  ProductionFactorization σ (fun p q L x c ↦ hardCouplingPolynomial (a p q L c) k x.2)
     (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
     (basis.truncation d) p q H L n k
 
@@ -540,29 +579,33 @@ def LocalNRQCDProductionFactorization
 the truncated Hermitian basis. -/
 theorem localNRQCDProductionFactorization_iff
     (p : Process) (q : Kinematics) (H : Hadron) (L : ℝ) (d n k : ℕ) :
-    LocalNRQCDProductionFactorization out basis σ C p q H L d n k ↔
-      (∀ c ∈ basis.truncation d, HasHardCouplingExpansion (fun α ↦ C p q L α c) k) ∧
-      ProductionFactorization σ (fun p q L ↦ C p q L ∘ Prod.snd)
+    LocalNRQCDProductionFactorization out basis σ C a p q H L d n k ↔
+      (∀ c ∈ basis.truncation d,
+        IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ∧
+      ProductionFactorization σ (fun p q L x c ↦ hardCouplingPolynomial (a p q L c) k x.2)
         (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
         (basis.truncation d) p q H L n k := Iff.rfl
 
-/-- At fixed cutoff, dual evolution transfers the local factorization hypothesis between
-scales when the retained coefficient expansion conditions are equivalent at those scales. -/
+/-- At fixed cutoff, dual evolution of the truncated polynomials and matrix elements transfers
+local factorization when the retained coefficient expansion conditions are equivalent at both
+scales. -/
 theorem LocalNRQCDProductionFactorization.iff_of_dual_evolution
     [DecidableEq basis.channels] {p : Process} {q : Kinematics} {H : Hadron}
     {L L₀ : ℝ} {d n k : ℕ}
     (U V : ℝ × ℝ → Matrix (basis.truncation d) (basis.truncation d) ℝ)
     (hRun : ∀ᶠ x in 𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ),
       (U x)ᵀ * V x = 1 ∧
-      (fun i : basis.truncation d ↦ C p q L x.2 i) =
-        U x *ᵥ (fun i : basis.truncation d ↦ C p q L₀ x.2 i) ∧
+      (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L i) k x.2) =
+        U x *ᵥ (fun i : basis.truncation d ↦ hardCouplingPolynomial (a p q L₀ i) k x.2) ∧
       (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L x) =
         V x *ᵥ (fun i : basis.truncation d ↦ i.val.val.hermitianMatrixElement out p H L₀ x))
     (hExpansion :
-      (∀ c ∈ basis.truncation d, HasHardCouplingExpansion (fun α ↦ C p q L α c) k) ↔
-      (∀ c ∈ basis.truncation d, HasHardCouplingExpansion (fun α ↦ C p q L₀ α c) k)) :
-    LocalNRQCDProductionFactorization out basis σ C p q H L d n k ↔
-      LocalNRQCDProductionFactorization out basis σ C p q H L₀ d n k :=
+      (∀ c ∈ basis.truncation d,
+        IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ↔
+      (∀ c ∈ basis.truncation d,
+        IsHardCouplingExpansion (fun α ↦ C p q L₀ α c) (a p q L₀ c) k)) :
+    LocalNRQCDProductionFactorization out basis σ C a p q H L d n k ↔
+      LocalNRQCDProductionFactorization out basis σ C a p q H L₀ d n k :=
   and_congr hExpansion (productionFactorization_iff_of_dual_evolution U V hRun)
 
 /-- If parity and charge conjugation preserve the tagged insertion and the vacuum and the
@@ -586,9 +629,10 @@ theorem LocalNRQCDProductionFactorization.iff_filter_isParityChargeEven
     (hC : θC (out.insertion H).val = (out.insertion H).val)
     (hVP : ∀ a, out.vacuumExpectation p (θP a) = out.vacuumExpectation p a)
     (hVC : ∀ a, out.vacuumExpectation p (θC a) = out.vacuumExpectation p a) :
-    LocalNRQCDProductionFactorization out basis σ C p q H L d n k ↔
-      (∀ c ∈ basis.truncation d, HasHardCouplingExpansion (fun α ↦ C p q L α c) k) ∧
-      ProductionFactorization σ (fun p q L ↦ C p q L ∘ Prod.snd)
+    LocalNRQCDProductionFactorization out basis σ C a p q H L d n k ↔
+      (∀ c ∈ basis.truncation d,
+        IsHardCouplingExpansion (fun α ↦ C p q L α c) (a p q L c) k) ∧
+      ProductionFactorization σ (fun p q L x c ↦ hardCouplingPolynomial (a p q L c) k x.2)
         (fun p H L x c ↦ c.val.hermitianMatrixElement out p H L x)
         ((basis.truncation d).filter fun c ↦ c.val.channel.IsParityChargeEven) p q H L n k := by
   rw [localNRQCDProductionFactorization_iff]
@@ -610,16 +654,16 @@ theorem LocalNRQCDProductionFactorization.iff_filter_isParityChargeEven
 when the sum of omitted matrix elements, weighted by their coefficients, obeys the same bound. -/
 theorem LocalNRQCDProductionFactorization.iff_isBigO_sum_sdiff
     [DecidableEq basis.channels] {p : Process} {q : Kinematics} {H : Hadron} {L : ℝ} {d₁ d₂ n k : ℕ}
-    (h : LocalNRQCDProductionFactorization out basis σ C p q H L d₂ n k)
+    (h : LocalNRQCDProductionFactorization out basis σ C a p q H L d₂ n k)
     (hd : d₁ ≤ d₂) :
-    LocalNRQCDProductionFactorization out basis σ C p q H L d₁ n k ↔
+    LocalNRQCDProductionFactorization out basis σ C a p q H L d₁ n k ↔
       (fun x ↦ ∑ c ∈ basis.truncation d₂ \ basis.truncation d₁,
-        C p q L x.2 c * c.val.hermitianMatrixElement out p H L x)
+        hardCouplingPolynomial (a p q L c) k x.2 * c.val.hermitianMatrixElement out p H L x)
         =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) := by
   rw [localNRQCDProductionFactorization_iff] at h ⊢
   have hsub := basis.truncation_mono hd
   rw [and_iff_right (fun c hc ↦ h.1 c (hsub hc))]
-  simpa only [RCLike.re_to_real, Function.comp_apply] using
+  simpa only [RCLike.re_to_real] using
     ProductionFactorization.iff_isBigO_sum_sdiff h.2 hsub
 
 end NRQCD
