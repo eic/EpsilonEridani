@@ -261,16 +261,6 @@ theorem mem_graph_generator_kernelMatrixSemigroup_iff (hP : IsEvolutionKernelMat
 
 /-! ### The moment-space solution -/
 
-/-- The vector of the Mellin transforms at `N` of a vector of densities, as a bounded map. -/
-private def mellinVecL (hN : σ ≤ N.re) : (ι → DensitySpace σ) →L[ℝ] (ι → ℂ) :=
-  ContinuousLinearMap.pi fun i => (mellinDisL hN).comp (ContinuousLinearMap.proj i)
-
-omit [Fintype ι] in
-private theorem mellinVecL_apply (hN : σ ≤ N.re) (f : ι → DensitySpace σ) :
-    mellinVecL hN f = fun i => mellinDisL hN (f i) := by
-  ext i
-  simp [mellinVecL]
-
 variable [DecidableEq ι]
 
 /-- **The moment-space solution is the transform of the semigroup orbit.** The Mellin transforms of
@@ -282,11 +272,16 @@ theorem mellinDisL_kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) (hN
     mellinDisL hN (kernelMatrixSemigroup hP τ f i) =
       (NormedSpace.exp ((τ : ℂ) • P.map (·.complexMoment N)) *ᵥ
         fun j => mellinDisL hN (f j)) i := by
-  have h := (kernelMatrixSemigroup hP).map_apply_eq_exp_smul_mulVec (mellinVecL hN)
+  have hmap (g : ι → DensitySpace σ) :
+      ContinuousLinearMap.piMap (fun _ => mellinDisL hN) g = fun j => mellinDisL hN (g j) := by
+    ext j
+    simp
+  have h := (kernelMatrixSemigroup hP).map_apply_eq_exp_smul_mulVec
+    (ContinuousLinearMap.piMap fun _ => mellinDisL hN)
     (M := P.map (·.complexMoment N)) (fun f g hfg => by
-      simpa only [mellinVecL_apply] using
+      simpa only [hmap] using
         mellinDisL_eq_of_mem_graph_generator_kernelMatrixSemigroup hP hfg hN) τ f
-  simp only [mellinVecL_apply] at h
+  simp only [hmap] at h
   exact congrFun h i
 
 omit [DecidableEq ι] in
