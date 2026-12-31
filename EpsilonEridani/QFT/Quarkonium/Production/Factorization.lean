@@ -281,16 +281,15 @@ variable {Process Hadron Polarization A : Type*} {N : ℕ}
 
 /-- The real part of the local production matrix element for a channel and the selected hadron
 polarizations, with the normalization of `longDistanceMatrixElement`. -/
-noncomputable def ProductionChannel.matrixElementRe [StarOrderedRing A]
+noncomputable def ProductionChannel.matrixElementRe
     (c : ProductionChannel bilinears) (p : Process) (H : Hadron × Finset Polarization)
     (L : ℝ) (x : ℝ × ℝ) : ℝ :=
   (longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.color (out.insertion H.1 H.2).val
     c.left.kernel c.right.kernel).re
 
-variable [StarOrderedRing A]
-
 /-- For a diagonal channel the real matrix element of the hadron projection is nonnegative. -/
-theorem ProductionChannel.matrixElementRe_nonneg (c : ProductionChannel bilinears)
+theorem ProductionChannel.matrixElementRe_nonneg [StarOrderedRing A]
+    (c : ProductionChannel bilinears)
     (hc : c.left = c.right) (p : Process) (H : Hadron × Finset Polarization) (L : ℝ) (x : ℝ × ℝ) :
     0 ≤ c.matrixElementRe vev DL DR χdag ψ out p H L x := by
   unfold ProductionChannel.matrixElementRe
