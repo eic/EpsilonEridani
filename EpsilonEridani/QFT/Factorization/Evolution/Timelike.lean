@@ -82,8 +82,6 @@ at `z ≤ 0` its value is not that of a convolution.
 
 * `loTimelikeKernelMatrix_eq_flavorBlindMatrix`: the channels of the leading-order timelike
   kernel matrix.
-* `map_pairing_loTimelikeKernelFormMatrix`: the same matrix as the pairings of the kernels in normal
-  form.
 * `mellinDis_dglapGenerator_loTimelikeKernelMatrix`: at a complex index with `1 < Re N` and
   the required convergence, the Mellin transform of the timelike generator is
   `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` applied to the transforms of the family.
@@ -154,15 +152,6 @@ theorem loTimelikeKernelMatrix_eq_flavorBlindMatrix :
     loTimelikeKernelMatrix (Flavor := Flavor) c =
       flavorBlindMatrix (pqq c).pairing (pgq c).pairing (pqg c).pairing (pgg c).pairing := by
   rw [loTimelikeKernelMatrix_eq_transpose, loKernelMatrix_def, transpose_flavorBlindMatrix]
-
-/-- The leading-order timelike kernel matrix is the matrix of the pairings of the timelike kernels
-in normal form. -/
-@[simp]
-theorem map_pairing_loTimelikeKernelFormMatrix :
-    (loTimelikeKernelFormMatrix c).map KernelForm.pairing =
-      loTimelikeKernelMatrix (Flavor := Flavor) c := by
-  rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix, loTimelikeKernelFormMatrix_def,
-    map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero]
 
 /-- Entrywise form of `loTimelikeKernelMatrix_eq_transpose`. -/
 @[simp]
@@ -345,7 +334,8 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
     rwa [h2] at hmoment
   -- The constant vector one is in the kernel of `γ`, whose rows sum to zero.
   have hone : γ *ᵥ (1 : Species Flavor → ℂ) = 0 := by
-    rw [hγ, flavorBlindMatrix_two_mulVec_one_eq_zero c hnf]
+    rw [hγ, ← transpose_flavorBlindMatrix, mulVec_transpose,
+      one_vecMul_flavorBlindMatrix_two_eq_zero c hnf]
   have key := sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero hTo hTc (hα.div_const _) hd hone
     hT₀ hT (funext fun j => by
       simpa [Real.exp_log hQ2₀, zMoment_eq_mellinMoment] using congrArg Complex.ofReal (h₀ j))

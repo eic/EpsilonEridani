@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
-public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
@@ -45,8 +44,6 @@ what makes the second momentum identity hold.
 
 * `pqq`, `pgq`, `pqg`, `pgg`: the four leading-order kernels, for given colour factors.
 * `pqgSinglet`: the singlet-normalised quark-in-gluon kernel `2 n_f P_qg`.
-* `loSingletKernelMatrix`: the matrix of the kernels in the basis `(Σ, g)`.
-* `loTimelikeKernelFormMatrix`: the matrix of the timelike kernels on the parton species.
 
 ## Main results
 
@@ -158,23 +155,6 @@ noncomputable def loSingletKernelMatrix : Matrix (Fin 2) (Fin 2) KernelForm :=
 @[simp]
 theorem loSingletKernelMatrix_def :
     loSingletKernelMatrix c = !![pqq c, pqgSinglet c; pgq c, pgg c] :=
-  (rfl)
-
-open Particles.Parton in
-/-- The leading-order timelike splitting kernels on the parton species, in normal form. The entry in
-row `i` and column `j` is the kernel for the parton `i` to produce the parton `j`: `P_qq` between a
-quark (or antiquark) and itself, `P_gq` from each quark and antiquark to the gluon, the per-flavour
-`P_qg` from the gluon to each quark and antiquark, `P_gg` from the gluon to itself, and zero between
-different quark species. Relative to the spacelike order the two off-diagonal channels are
-exchanged. -/
-noncomputable def loTimelikeKernelFormMatrix {Flavor : Type} [DecidableEq Flavor] :
-    Matrix (Species Flavor) (Species Flavor) KernelForm :=
-  Species.flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c)
-
-/-- The channels of the matrix of timelike kernels, whose body is not exposed. -/
-theorem loTimelikeKernelFormMatrix_def {Flavor : Type} [DecidableEq Flavor] :
-    loTimelikeKernelFormMatrix (Flavor := Flavor) c =
-      Particles.Parton.Species.flavorBlindMatrix (pqq c) (pgq c) (pqg c) (pgg c) :=
   (rfl)
 
 @[simp]

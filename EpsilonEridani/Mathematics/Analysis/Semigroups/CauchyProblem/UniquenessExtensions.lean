@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
-import EpsilonEridani.Mathematics.Analysis.Semigroups.BoundedGenerator.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
 
 /-!
@@ -82,7 +81,8 @@ theorem map_apply_eq_exp_smul_apply (L : X →L[ℝ] Y) {B : Y →L[ℝ] Y}
     L (S t x) = exp ((t : ℝ) • B) (L x) := by
   rw [← ofBounded_apply_apply]
   refine S.map_apply_of_forall_mem_graph_generator _ L (fun x y hxy => ?_) t x
-  exact mem_graph_generator_ofBounded_iff.2 (h x y hxy)
+  rw [ofBounded_generator, LinearPMap.mem_graph_iff]
+  exact ⟨⟨L x, Submodule.mem_top⟩, rfl, (h x y hxy).symm⟩
 
 /-- **A bounded map that intertwines the generator with a matrix.** If `L y = M *ᵥ L x` whenever
 `y = A x` for the generator `A` of `S`, then `L (S t x) = exp (t M) *ᵥ L x`. -/

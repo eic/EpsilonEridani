@@ -78,8 +78,8 @@ entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalu
 * `gammaS_zero_zero`, `gammaS_zero_one`, `gammaS_one_zero`, `gammaS_one_one`: the entries of
   `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
-* `map_complexMoment_loSingletKernelMatrix`, `map_complexMoment_loTimelikeKernelFormMatrix`: the
-  matrices of the complex moments of the singlet and of the timelike kernels, on `1 < Re N`.
+* `map_complexMoment_loSingletKernelMatrix`: the matrix of the complex moments of the singlet
+  kernels is `γ^S(N)` on `1 < Re N`.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
 * `norm_gammaQQ_sub_le`, `lipschitzOnWith_gammaQQ`: on the closed half-plane `a ≤ Re N`, `a > 0`,
   `γ_qq` is Lipschitz with constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
@@ -105,8 +105,6 @@ entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalu
   rule.
 * `one_vecMul_flavorBlindMatrix_two_eq_zero`: the same on the parton species, every column of
   the flavour-blind matrix of the four anomalous dimensions at `N = 2` sums to zero.
-* `flavorBlindMatrix_two_mulVec_one_eq_zero`: the same for the timelike matrix, whose rows sum to
-  zero at `N = 2`.
 * `gammaS_two`: the explicit matrix `γ^S(2)`.
 * `gammaQQ_add_gammaGQ_eq_gammaQGSinglet_add_gammaGG_of_isSupersymmetric`: the supersymmetric
   relation at complex `N`, and `one_vecMul_gammaS_of_isSupersymmetric`: its matrix form, `(1, 1)`
@@ -631,19 +629,6 @@ theorem map_complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) :
   Matrix.ext (complexMoment_loSingletKernelMatrix c hN)
 
 open Particles.Parton.Species in
-/-- At an index with `1 < Re N` the moments of the leading-order timelike kernels are the anomalous
-dimensions, with the two off-diagonal channels exchanged relative to the spacelike matrix. -/
-theorem map_complexMoment_loTimelikeKernelFormMatrix {Flavor : Type} [DecidableEq Flavor] {N : ℂ}
-    (hN : 1 < N.re) :
-    (loTimelikeKernelFormMatrix (Flavor := Flavor) c).map (·.complexMoment N) =
-      flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N) := by
-  have hN0 := zero_lt_one.trans hN
-  rw [loTimelikeKernelFormMatrix_def,
-    map_flavorBlindMatrix _ _ _ _ (KernelForm.complexMoment_zero N),
-    gammaQQ_eq_complexMoment c hN0, gammaGQ_eq_complexMoment c hN, gammaQG_eq_complexMoment c hN0,
-    gammaGG_eq_complexMoment c hN]
-
-open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the
 flavour-blind matrix of the four anomalous dimensions acts on the pair `(Σ, g)`. -/
 theorem singletGluon_flavorBlindMatrix_mulVec_eq_gammaS_mulVec {Flavor : Type} [Fintype Flavor]
@@ -709,17 +694,6 @@ theorem one_vecMul_flavorBlindMatrix_two_eq_zero {Flavor : Type} [Fintype Flavor
   rw [one_vecMul_flavorBlindMatrix, h, ← gammaQGSinglet_apply, gammaQQ_two_add_gammaGQ_two_eq_zero,
     gammaQGSinglet_two_add_gammaGG_two_eq_zero]
   simp
-
-open Particles.Parton.Species in
-/-- The rows of the timelike matrix of anomalous dimensions, in which the two off-diagonal channels
-are exchanged, sum to zero at the momentum index `N = 2`, when `n_f` is the number of quark
-flavours. This is `one_vecMul_flavorBlindMatrix_two_eq_zero` for the transposed matrix: a momentum
-fraction common to all partons is conserved by the timelike evolution. -/
-theorem flavorBlindMatrix_two_mulVec_one_eq_zero {Flavor : Type} [Fintype Flavor]
-    [DecidableEq Flavor] (h : (Fintype.card Flavor : ℂ) = c.nF) :
-    flavorBlindMatrix (gammaQQ c 2) (gammaGQ c 2) (gammaQG c 2) (gammaGG c 2) *ᵥ
-      (1 : Particles.Parton.Species Flavor → ℂ) = 0 := by
-  rw [← transpose_flavorBlindMatrix, mulVec_transpose, one_vecMul_flavorBlindMatrix_two_eq_zero c h]
 
 /-- The singlet matrix at the momentum index,
 `γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/

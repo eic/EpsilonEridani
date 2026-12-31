@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 /-!
@@ -290,15 +289,15 @@ lemma integratedCouplingLogScale_self (a : ℝ → ℝ) (τ : ℝ) :
     integratedCouplingLogScale a τ τ = 0 := by
   rw [integratedCouplingLogScale_def, intervalIntegral.integral_same]
 
-/-- The integrated coupling is additive over adjacent scale intervals on which the log-scale
-coupling is integrable. -/
-lemma integratedCouplingLogScale_add_adjacent {a : ℝ → ℝ} {τ₀ τ₁ τ₂ : ℝ}
-    (h₁ : IntervalIntegrable a MeasureTheory.volume τ₀ τ₁)
-    (h₂ : IntervalIntegrable a MeasureTheory.volume τ₁ τ₂) :
+/-- The integrated coupling of a continuous log-scale coupling is additive over adjacent scale
+intervals. -/
+lemma integratedCouplingLogScale_add_adjacent {a : ℝ → ℝ} (ha : Continuous a) (τ₀ τ₁ τ₂ : ℝ) :
     integratedCouplingLogScale a τ₀ τ₁ + integratedCouplingLogScale a τ₁ τ₂ =
       integratedCouplingLogScale a τ₀ τ₂ := by
+  have h := ha.div_const (2 * Real.pi)
   simp only [integratedCouplingLogScale_def]
-  exact intervalIntegral.integral_add_adjacent_intervals (h₁.div_const _) (h₂.div_const _)
+  exact intervalIntegral.integral_add_adjacent_intervals (h.intervalIntegrable _ _)
+    (h.intervalIntegrable _ _)
 
 /-- Reversing the scale interval reverses the sign of the integrated coupling. -/
 lemma integratedCouplingLogScale_swap (a : ℝ → ℝ) (τ₀ τ : ℝ) :
@@ -325,31 +324,6 @@ lemma hasDerivAt_integratedCouplingLogScale {a : ℝ → ℝ} (ha : Continuous a
     HasDerivAt (fun τ => integratedCouplingLogScale a τ₀ τ) (a τ / (2 * Real.pi)) τ := by
   simpa only [integratedCouplingLogScale_def] using
     ((ha.div_const (2 * Real.pi)).integral_hasStrictDerivAt τ₀ τ).hasDerivAt
-
-/-- For a log-scale coupling continuous on a range `[τ₀, τ₁]` of scales, such as a coupling with a
-Landau pole below `τ₀`, the integrated coupling from `τ₀` has derivative `a τ / (2π)` in its upper
-limit within that range. -/
-lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ₁ τ : ℝ}
-    (ha : ContinuousOn a (Set.Icc τ₀ τ₁)) (hτ : τ ∈ Set.Icc τ₀ τ₁) :
-    HasDerivWithinAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) (Set.Icc τ₀ τ₁) τ := by
-  rw [funext (integratedCouplingLogScale_def a τ₀)]
-  exact TauCeti.intervalIntegral.hasDerivWithinAt_integral (ha.div_const _)
-    (Set.left_mem_Icc.2 (hτ.1.trans hτ.2)) hτ
-
-/-- For a log-scale coupling integrable between the scales `τ₀` and `τ₁`, the integrated coupling
-from `τ₀` is continuous in its upper limit there. -/
-lemma continuousOn_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ₁ : ℝ}
-    (ha : IntervalIntegrable a MeasureTheory.volume τ₀ τ₁) :
-    ContinuousOn (integratedCouplingLogScale a τ₀) (Set.uIcc τ₀ τ₁) := by
-  rw [funext (integratedCouplingLogScale_def a τ₀)]
-  exact intervalIntegral.continuousOn_primitive_interval' (ha.div_const _) Set.left_mem_uIcc
-
-/-- The integrated coupling from `τ₁` to a scale `τ₂ ≥ τ₁` is non-negative if the log-scale coupling
-is non-negative between them. -/
-lemma integratedCouplingLogScale_nonneg {a : ℝ → ℝ} {τ₁ τ₂ : ℝ} (h : τ₁ ≤ τ₂)
-    (h0 : ∀ τ ∈ Set.Icc τ₁ τ₂, 0 ≤ a τ) : 0 ≤ integratedCouplingLogScale a τ₁ τ₂ := by
-  rw [integratedCouplingLogScale_def]
-  exact intervalIntegral.integral_nonneg h fun τ hτ => div_nonneg (h0 τ hτ) (by positivity)
 
 /-- For a continuous, everywhere positive log-scale coupling, the integrated coupling is
 strictly increasing in its upper limit, hence injective, so it can serve as an evolution
