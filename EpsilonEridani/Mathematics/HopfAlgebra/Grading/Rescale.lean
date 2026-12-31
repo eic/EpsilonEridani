@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.TwistByDegree
 public import TauCeti.RingTheory.GradedAlgebra.Rescale
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
+import EpsilonEridani.Mathematics.RingTheory.Coalgebra.HomExtensions
 
 /-!
 # Rescaling a graded bialgebra and its characters by the degree
@@ -15,7 +16,13 @@ import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
 Let `H` be a bialgebra over `R` graded by `𝒜 : ι → Submodule R H`, whose comultiplication preserves
 degree. Tau Ceti's `TauCeti.GradedAlgebra.rescale` multiplies the elements of degree `i` by `χ i`,
 for an additive character `χ` of the degrees. It is an algebra map because `χ` turns sums into
-products. For the same reason it is a coalgebra map.
+products. For the same reason it preserves the comultiplication.
+
+Preservation of the counit needs a further hypothesis. It holds if addition of degrees is right
+cancellative, because the counit then vanishes in every degree `i ≠ 0`, and it holds for every `ι`
+if `χ` is invertible, because the counit is determined by the comultiplication. It fails for the
+monoid algebra of `{1, g}` with `g * g = g`, graded by the monoid itself, and the character with
+`χ g = 0`: the counit of the group-like element `g` is `1`, and `g` is rescaled to `0`.
 
 For a grading by `ℕ` and a commutative `R`-algebra `A`, Tau Ceti's `AlgHom.twistByDegree` multiplies
 the value of a character `H → A` in degree `n` by `a ^ n`. The scale `a` lies in `A` and not only in
@@ -28,8 +35,15 @@ ratio of the scales that depends on the dimensional regulator (Connes–Kreimer)
 
 ## Main definitions
 
-* `EpsilonEridani.rescaleBialgHom`: the rescaling of a graded bialgebra as a bialgebra map.
+* `EpsilonEridani.rescaleBialgHom`: the rescaling of a graded bialgebra as a bialgebra map, for
+  right cancellative degrees.
 * `EpsilonEridani.twistByDegreeHom`: the action of `A` on the `A`-valued characters.
+
+## Main statements
+
+* `EpsilonEridani.map_rescale_comp_comulAlgHom`: rescaling preserves the comultiplication.
+* `EpsilonEridani.counitAlgHom_comp_rescale_of_isUnit`: rescaling by an invertible character
+  preserves the counit.
 
 ## References
 
@@ -46,13 +60,46 @@ namespace EpsilonEridani
 section Rescale
 
 variable {R H ι : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [DecidableEq ι]
-  [AddMonoid ι] [IsRightCancelAdd ι] {𝒜 : ι → Submodule R H} [GradedAlgebra 𝒜]
+  [AddMonoid ι] {𝒜 : ι → Submodule R H} [GradedAlgebra 𝒜]
   (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) 𝒜
     ((InternalGrading.ofDecomposition 𝒜).tensorProduct (InternalGrading.ofDecomposition 𝒜)).piece 0)
 
+include hΔ in
+/-- Rescaling by an additive character of the degrees preserves the comultiplication of a graded
+bialgebra whose comultiplication preserves degree. -/
+theorem map_rescale_comp_comulAlgHom (χ : AddChar ι R) :
+    (Algebra.TensorProduct.map (GradedAlgebra.rescale 𝒜 χ).toAlgHom
+        (GradedAlgebra.rescale 𝒜 χ).toAlgHom).comp (Bialgebra.comulAlgHom R H) =
+      (Bialgebra.comulAlgHom R H).comp (GradedAlgebra.rescale 𝒜 χ).toAlgHom := by
+  refine AlgHom.toLinearMap_injective
+    ((InternalGrading.ofDecomposition 𝒜).linearMap_ext fun n x hx => ?_)
+  rw [InternalGrading.ofDecomposition_piece] at hx
+  -- In total degree `n` the tensor square of the rescaling is multiplication by `χ n`.
+  have h := LinearMap.apply_comul_congr_of_mem hΔ
+    (f := (Algebra.TensorProduct.map (GradedAlgebra.rescale 𝒜 χ).toAlgHom
+      (GradedAlgebra.rescale 𝒜 χ).toAlgHom).toLinearMap) (g := χ n • LinearMap.id) hx
+    fun i j hij x hx y hy => by
+      simp [GradedAlgebra.rescale_of_mem 𝒜 χ hx, GradedAlgebra.rescale_of_mem 𝒜 χ hy, ← hij,
+        AddChar.map_add_eq_mul, TensorProduct.smul_tmul', smul_smul, mul_comm]
+  simpa [GradedAlgebra.rescale_of_mem 𝒜 χ hx] using h
+
+include hΔ in
+/-- Rescaling by an invertible additive character of the degrees preserves the counit of a graded
+bialgebra whose comultiplication preserves degree. -/
+theorem counitAlgHom_comp_rescale_of_isUnit {χ : AddChar ι R} (hχ : IsUnit χ) :
+    (Bialgebra.counitAlgHom R H).comp (GradedAlgebra.rescale 𝒜 χ).toAlgHom =
+      Bialgebra.counitAlgHom R H := by
+  obtain ⟨ψ, hψ⟩ := hχ.exists_left_inv
+  refine AlgHom.toLinearMap_injective (LinearMap.counit_comp_eq_of_leftInverse
+    (g := (GradedAlgebra.rescale 𝒜 ψ).toAlgHom.toLinearMap) ?_
+    congr(($(map_rescale_comp_comulAlgHom hΔ χ)).toLinearMap))
+  ext x
+  simpa [hψ] using (GradedAlgebra.rescale_mul_apply 𝒜 ψ χ x).symm
+
 /-- Rescaling the elements of degree `i` by `χ i`, for an additive character `χ` of the degrees, as
-an endomorphism of a graded bialgebra whose comultiplication preserves degree. -/
-noncomputable def rescaleBialgHom : AddChar ι R →* (H →ₐc[R] H) where
+an endomorphism of a graded bialgebra whose comultiplication preserves degree. The degrees are
+assumed right cancellative, so that the counit vanishes in every degree `i ≠ 0`. -/
+noncomputable def rescaleBialgHom [IsRightCancelAdd ι] : AddChar ι R →* (H →ₐc[R] H) where
   toFun χ := .ofAlgHom (GradedAlgebra.rescale 𝒜 χ).toAlgHom
     (by
       ext x
@@ -63,25 +110,14 @@ noncomputable def rescaleBialgHom : AddChar ι R →* (H →ₐc[R] H) where
         rcases eq_or_ne i 0 with rfl | hi
         · simp
         · simp [Coalgebra.counit_eq_zero_of_mem_of_ne_zero hΔ hi x.property])
-    (by
-      refine AlgHom.toLinearMap_injective
-        ((InternalGrading.ofDecomposition 𝒜).linearMap_ext fun n x hx => ?_)
-      rw [InternalGrading.ofDecomposition_piece] at hx
-      -- In total degree `n` the tensor square of the rescaling is multiplication by `χ n`.
-      have h := LinearMap.apply_comul_congr_of_mem hΔ
-        (f := (Algebra.TensorProduct.map (GradedAlgebra.rescale 𝒜 χ).toAlgHom
-          (GradedAlgebra.rescale 𝒜 χ).toAlgHom).toLinearMap) (g := χ n • LinearMap.id) hx
-        fun i j hij x hx y hy => by
-          simp [GradedAlgebra.rescale_of_mem 𝒜 χ hx, GradedAlgebra.rescale_of_mem 𝒜 χ hy, ← hij,
-            AddChar.map_add_eq_mul, TensorProduct.smul_tmul', smul_smul, mul_comm]
-      simpa [GradedAlgebra.rescale_of_mem 𝒜 χ hx] using h)
+    (map_rescale_comp_comulAlgHom hΔ χ)
   map_one' := by ext; simp
   map_mul' χ ψ := by ext; simp
 
 /-- The bialgebra endomorphism `rescaleBialgHom hΔ χ` is Tau Ceti's rescaling of the graded
 algebra. -/
 @[simp]
-theorem rescaleBialgHom_apply (χ : AddChar ι R) (x : H) :
+theorem rescaleBialgHom_apply [IsRightCancelAdd ι] (χ : AddChar ι R) (x : H) :
     rescaleBialgHom hΔ χ x = GradedAlgebra.rescale 𝒜 χ x :=
   (rfl)
 
