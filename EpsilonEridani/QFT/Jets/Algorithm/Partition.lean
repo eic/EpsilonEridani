@@ -16,7 +16,9 @@ Every completed jet is the result of a binary tree of recombinations. The leaves
 output trees together are exactly the input multiset, including repeated momenta. Labelling
 particles before clustering makes it possible to distinguish occurrences of equal momenta.
 In the `E` scheme each output momentum is the sum of its constituents, and for a finite set of
-labels the constituents form a `Finpartition` of that set.
+labels the constituents form a `Finpartition` of that set. At an intermediate state the pseudojets
+are the sums over the blocks of a `Finpartition` of the labels not yet in a completed jet
+(`exists_finpartition_pseudojets_of_reflTransGen_clusterStep_eScheme`).
 
 The trees use Mathlib's `FreeAddMagma` to retain the order of recombinations even for schemes
 whose merge operation is not associative. The construction follows the merge and beam steps
@@ -111,6 +113,24 @@ theorem exists_recombinationTrees_of_reflTransGen_clusterStep {I : Multiset α} 
     obtain ⟨P, J, hP, hJ, hI⟩ := ih
     obtain ⟨P', J', hP', hJ', heq⟩ := ht.exists_evalTree p P J hP hJ
     exact ⟨P', J', hP', hJ', heq.trans hI⟩
+
+open Classical in
+/-- In the `E` scheme the pseudojets of every reachable state are the sums over the blocks of a
+partition of a subset of the input labels, those of the particles not yet in a completed jet. -/
+theorem exists_finpartition_pseudojets_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V]
+    {I : Finset α} (p : α → V)
+    (h : ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (I.val.map p)) t) :
+    ∃ I' ⊆ I, ∃ P : Finpartition I', P.parts.val.map (fun B => ∑ i ∈ B, p i) = t.pseudojets := by
+  obtain ⟨T, J, hT, -, hI⟩ := exists_recombinationTrees_of_reflTransGen_clusterStep p h
+  have hle : T.bind treeConstituents ≤ I.val := hI ▸ Multiset.le_add_right _ _
+  obtain ⟨P, hP, hN⟩ := Multiset.exists_finpartition_of_bind
+    (I := ⟨T.bind treeConstituents, Multiset.nodup_of_le hle I.nodup⟩) rfl
+    (fun T _ => T.treeConstituents_ne_zero)
+  refine ⟨_, Finset.val_le_iff.1 hle, P, ?_⟩
+  rw [hP, Multiset.map_map, ← hT]
+  refine Multiset.map_congr rfl fun A hA => ?_
+  simp only [Function.comp_apply, Finset.sum_eq_multiset_sum, Multiset.toFinset_val,
+    Multiset.dedup_eq_self.2 (hN A hA), RecombinationScheme.evalTree_eScheme]
 
 /-- The partition property for an arbitrary recombination scheme: the completed output jets
 are evaluations of recombination trees whose leaves, counted with multiplicity, are exactly

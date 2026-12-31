@@ -301,6 +301,12 @@ structure IsPairTieFree (m : ClusteringMeasure V) (yCut : WithTop ℝ) (P : Mult
   pairDist_ne_beamDist : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P →
     (m.pairDist a b : WithTop ℝ) < yCut → ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c
 
+/-- Pseudojets without ties below a cut have none below a lower cut. -/
+theorem IsPairTieFree.anti {y : WithTop ℝ} {P : Multiset V} (h : IsPairTieFree m yCut P)
+    (hy : y ≤ yCut) : IsPairTieFree m y P :=
+  ⟨fun a b c d r r' hr hr' hc => h.eq_of_pairDist_eq a b c d r r' hr hr' (hc.trans_le hy),
+    fun a b r hr hc => h.pairDist_ne_beamDist a b r hr (hc.trans_le hy)⟩
+
 /-- At most two pseudojets form at most one unordered pair, so no two pair distances can be tied
 and only a tie of a pair distance below the cut with a beam distance remains to be excluded. -/
 theorem isPairTieFree_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2)
