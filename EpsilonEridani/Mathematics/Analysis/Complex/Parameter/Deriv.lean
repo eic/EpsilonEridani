@@ -5,9 +5,11 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricCircleIntegralExtensions
 import Mathlib.Analysis.Complex.CauchyIntegral
 
@@ -26,11 +28,12 @@ that is jointly `C^k` on the product of an open set `U` of parameters and an ope
 holomorphic in `z ∈ D` for every `p ∈ U`, one can therefore take `k` parameter derivatives on
 `U × D` without losing holomorphy.
 
-## Main statement
+## Main statements
 
 * `EpsilonEridani.differentiableOn_fderiv_slice_of_continuousOn_fderiv`: the parameter derivative
   of a family of holomorphic functions with values in a Banach space is holomorphic in the complex
   variable, if the family and its parameter derivative are jointly continuous.
+* `EpsilonEridani.differentiableOn_fderiv_slice_of_contDiffOn`: the same for a jointly `C¹` family.
 -/
 
 public section
@@ -80,5 +83,20 @@ theorem differentiableOn_fderiv_slice_of_continuousOn_fderiv {𝕜 E G : Type*} 
   have hps := hasFPowerSeriesOn_cauchy_integral (hcont.circleIntegrable s.coe_nonneg) hs
   refine (hps.analyticAt.differentiableAt.congr_of_eventuallyEq ?_).differentiableWithinAt
   filter_upwards [ball_mem_nhds z₀ hs] with z hz using hcauchy z hz
+
+/-- **Holomorphy of the parameter derivative, for a `C¹` family.** Let `F` be a family of functions
+with values in a complex Banach space, `U` a neighbourhood of `p` and `D` an open set. If
+`(q, z) ↦ F q z` is `C¹` on `U × D` and `F q` is holomorphic on `D` for every `q ∈ U`, then the
+derivative of `F` in the parameter at `p` is holomorphic in `z` on `D`. -/
+theorem differentiableOn_fderiv_slice_of_contDiffOn {E G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G] {F : E → ℂ → G}
+    {U : Set E} {D : Set ℂ} {p : E} (hU : U ∈ 𝓝 p) (hD : IsOpen D)
+    (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ D)) (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) D) :
+    DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) D := by
+  have hF' := hF.mono (prod_mono_left interior_subset)
+  exact differentiableOn_fderiv_slice_of_continuousOn_fderiv (interior_mem_nhds.2 hU) hD
+    hF'.continuousOn (fun _ hz ↦ (hF'.uncurry_right hz).differentiableOn_one)
+    (ContDiffOn.fderiv_left (n := 0) isOpen_interior
+      (by simpa only [zero_add] using hF')).continuousOn fun q hq ↦ hol q (interior_subset hq)
 
 end EpsilonEridani

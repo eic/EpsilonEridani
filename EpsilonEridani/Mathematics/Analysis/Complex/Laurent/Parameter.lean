@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Meromorphic.Germ
 public import EpsilonEridani.Mathematics.RingTheory.LaurentSeries.PolePart
 public import TauCeti.Analysis.Complex.Laurent.MeromorphicGerm
-import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.CircleParameter
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
@@ -86,11 +85,8 @@ theorem ContDiffOn.hasFDerivAt_coeff_laurentSeries {ρ : ℝ}
   have hsphere : sphere a |ρ| ⊆ eball a r \ {a} := by
     simpa only [closedBall_zero, abs_of_pos hρ] using
       sphere_subset_eball_sdiff_closedBall (c := a) hρ hρr
-  have hF1 := hF.mono (prod_mono interior_subset hsphere)
-  refine (hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (interior_mem_nhds.2 hU)
-    hF1.continuousOn (fun z hz ↦ (hF1.uncurry_right hz).differentiableOn_one)
-    (ContDiffOn.fderiv_left (n := 0) isOpen_interior
-      (by simpa only [zero_add] using hF1)).continuousOn n).congr_of_eventuallyEq ?_
+  refine (hasFDerivAt_circleLaurentCoeff_of_contDiffOn hU
+    (hF.mono (prod_mono_right hsphere)) n).congr_of_eventuallyEq ?_
   filter_upwards [hU] with q hq
   exact coeff_laurentSeries_eq_circleLaurentCoeff (coe_meromorphicGermOf (hmer q hq)) (hol q hq) hρ
     hρr n
@@ -109,12 +105,8 @@ theorem ContDiffOn.fderiv_coeff_laurentSeries_apply
     fderiv ℝ (fun q ↦ (laurentSeries a (meromorphicGermOf (F q) a)).coeff n) p v =
       (laurentSeries a (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).coeff n := by
   obtain ⟨ρ, hρ, hρr, hsphere⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
-  have hF1 := hF.mono (prod_mono_left interior_subset)
-  have hderiv := differentiableOn_fderiv_slice_of_continuousOn_fderiv (interior_mem_nhds.2 hU)
-    (isOpen_eball.sdiff isClosed_singleton) hF1.continuousOn
-    (fun z hz ↦ (hF1.uncurry_right hz).differentiableOn_one)
-    (ContDiffOn.fderiv_left (n := 0) isOpen_interior
-      (by simpa only [zero_add] using hF1)).continuousOn fun q hq ↦ hol q (interior_subset hq)
+  have hderiv := differentiableOn_fderiv_slice_of_contDiffOn hU
+    (isOpen_eball.sdiff isClosed_singleton) hF hol
   rw [(hF.hasFDerivAt_coeff_laurentSeries hol hmer hU hρ hρr n).fderiv,
     ContinuousLinearMap.circleLaurentCoeff_apply
       ((hderiv.continuousOn.mono hsphere).circleIntegrable hρ.le),

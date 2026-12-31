@@ -31,9 +31,12 @@ is a family of germs defined for all `p`.
   `a`.
 * `EpsilonEridani.meromorphicGermOf_add`, `EpsilonEridani.meromorphicGermOf_mul`,
   `EpsilonEridani.meromorphicGermOf_smul`, `EpsilonEridani.meromorphicGermOf_inv`,
+  `EpsilonEridani.meromorphicGermOf_div`, `EpsilonEridani.meromorphicGermOf_pow`,
   `EpsilonEridani.meromorphicGermOf_zpow`, `EpsilonEridani.meromorphicGermOf_sum` and
   `EpsilonEridani.meromorphicGermOf_prod`: for functions meromorphic at `a`, the germ is compatible
   with the algebraic operations.
+* `EpsilonEridani.meromorphicGermOf_sub_const_self`: the germ of `z - a` is Tau Ceti's local
+  coordinate `TauCeti.meromorphicGerms.coordinate`.
 * `EpsilonEridani.meromorphicGermOf_eval_inv_sub`: the germ of a polynomial in `(z - a)⁻¹` is Tau
   Ceti's `TauCeti.meromorphicGerms.evalInvSub`.
 * `MeromorphicAt.exists_analyticAt_sub_eval_principalPart_inv_sub`: a function meromorphic at `a`
@@ -136,12 +139,32 @@ theorem meromorphicGermOf_inv (hf : MeromorphicAt f a) :
   rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk hf.fun_inv]
   exact meromorphicGerms.mk_inv hf
 
+/-- The germ of a quotient of functions meromorphic at `a` is the quotient of the germs. -/
+@[simp]
+theorem meromorphicGermOf_div (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
+    meromorphicGermOf (fun z ↦ f z / g z) a = meromorphicGermOf f a / meromorphicGermOf g a := by
+  simp only [div_eq_mul_inv, meromorphicGermOf_mul hf hg.fun_inv, meromorphicGermOf_inv hg]
+
 /-- The germ of an integral power of a function meromorphic at `a` is the power of the germ. -/
 @[simp]
 theorem meromorphicGermOf_zpow (hf : MeromorphicAt f a) (n : ℤ) :
     meromorphicGermOf (fun z ↦ f z ^ n) a = meromorphicGermOf f a ^ n := by
   rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk (hf.fun_zpow n)]
   exact meromorphicGerms.mk_zpow hf n
+
+/-- The germ of a natural power of a function meromorphic at `a` is the power of the germ. -/
+@[simp]
+theorem meromorphicGermOf_pow (hf : MeromorphicAt f a) (n : ℕ) :
+    meromorphicGermOf (fun z ↦ f z ^ n) a = meromorphicGermOf f a ^ n := by
+  simpa only [zpow_natCast] using meromorphicGermOf_zpow hf n
+
+/-- The germ at `a` of `z - a` is the local coordinate `TauCeti.meromorphicGerms.coordinate a`. The
+priority is above that of `meromorphicGermOf_sub`, which would split the difference. -/
+@[simp high]
+theorem meromorphicGermOf_sub_const_self (a : 𝕜) :
+    meromorphicGermOf (fun z ↦ z - a) a = meromorphicGerms.coordinate a := by
+  rw [meromorphicGerms.coordinate_eq_mk]
+  exact meromorphicGermOf_eq_mk _
 
 /-- The germ at `a` of a polynomial in `(z - a)⁻¹`, such as the principal part of a function, is the
 germ `TauCeti.meromorphicGerms.evalInvSub` of the polynomial. -/

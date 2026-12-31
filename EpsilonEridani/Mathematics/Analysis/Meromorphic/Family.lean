@@ -76,6 +76,8 @@ the derivatives of single coefficients, which need no common bound `k`, are in
 * `EpsilonEridani.IsMeromorphicFamilyOn.add`, `EpsilonEridani.IsMeromorphicFamilyOn.smul` and
   `EpsilonEridani.IsMeromorphicFamilyOn.continuousLinearMap_comp`: sums, products and images under a
   continuous linear map.
+* `EpsilonEridani.IsMeromorphicFamilyOn.natDegree_principalPart_le`: the principal parts of the
+  members, as polynomials in `(z - a)⁻¹`, have degree at most `(-k).toNat`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv`: for `U` open, `r > 0` and values in a Banach space,
   the parameter derivative of a `C^(m+1)` family is a `C^m` family.
 
@@ -270,12 +272,8 @@ theorem fderiv [CompleteSpace G] {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn
     (hU : IsOpen U) (hr : 0 < r) :
     IsMeromorphicFamilyOn m (fun p z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p) a r k U := by
   have h1 : ContDiffOn ℝ 1 F.uncurry (U ×ˢ (eball a r \ {a})) := h.contDiffOn.of_le le_add_self
-  have hd (z : ℂ) (hz : z ∈ eball a r \ {a}) := (h1.uncurry_right hz).differentiableOn_one
-  have h' := (ContDiffOn.fderiv_left (n := 0) hU
-    (by simpa only [zero_add] using h1)).continuousOn
-  have hol (p : E) (hp : p ∈ U) := differentiableOn_fderiv_slice_of_continuousOn_fderiv
-    (hU.mem_nhds hp) (isOpen_eball.sdiff isClosed_singleton) h1.continuousOn hd h'
-      h.differentiableOn
+  have hol (p : E) (hp : p ∈ U) := differentiableOn_fderiv_slice_of_contDiffOn (hU.mem_nhds hp)
+    (isOpen_eball.sdiff isClosed_singleton) h1 h.differentiableOn
   obtain ⟨ρ, hρ, hρr, hsphere⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   rw [← abs_of_pos hρ] at hsphere
   have hmer (p : E) (hp : p ∈ U) :=
@@ -286,9 +284,8 @@ theorem fderiv [CompleteSpace G] {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn
         exact ((h.differentiableOn q hq
           ).meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero hρ hρr k).1
             ⟨h.meromorphicAt q hq, h.le_meromorphicOrderAt q hq⟩ n hn
-      rw [← (hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (hU.mem_nhds hp)
-        (h1.continuousOn.mono (prod_mono_right hsphere)) (fun z hz ↦ hd z (hsphere hz))
-        (h'.mono (prod_mono_right hsphere)) n).fderiv, hzero.fderiv_eq, fderiv_const_apply]
+      rw [← (hasFDerivAt_circleLaurentCoeff_of_contDiffOn (hU.mem_nhds hp)
+        (h1.mono (prod_mono_right hsphere)) n).fderiv, hzero.fderiv_eq, fderiv_const_apply]
   exact ⟨h.contDiffOn.fderiv_left hU, hol, fun p hp ↦ (hmer p hp).1, fun p hp ↦ (hmer p hp).2⟩
 
 /-- Let `U` be open and `r > 0`. The derivative in the direction `v` of a `C^(m+1)` family of
@@ -311,7 +308,7 @@ section Germ
 variable {F : E → ℂ → ℂ}
 
 /-- The degree of the principal part of a member of the family is bounded uniformly on `U`. -/
-private theorem natDegree_principalPart_le {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U)
+theorem natDegree_principalPart_le {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U)
     (hp : p ∈ U) : (principalPart (meromorphicGermOf (F p) a)).natDegree ≤ (-k).toNat := by
   rw [meromorphicGermOf_eq_mk (h.meromorphicAt p hp)]
   exact meromorphicGerms.natDegree_principalPart_mk_le _

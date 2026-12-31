@@ -5,7 +5,6 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Basic
 public import TauCeti.Topology.MetricSpace.EBall
 
 /-!
@@ -26,11 +25,12 @@ namespace EpsilonEridani
 
 /-- If `r > 0`, then the punctured ball of radius `r` about `a` contains the sphere about `a` of
 some radius `0 < ρ < r`. -/
-theorem exists_sphere_subset_eball_sdiff_singleton {X : Type*} [MetricSpace X] (a : X) {r : ℝ≥0∞}
-    (hr : 0 < r) : ∃ ρ : ℝ, 0 < ρ ∧ ENNReal.ofReal ρ < r ∧ sphere a ρ ⊆ eball a r \ {a} := by
+theorem exists_sphere_subset_eball_sdiff_singleton {X : Type*} [PseudoMetricSpace X] (a : X)
+    {r : ℝ≥0∞} (hr : 0 < r) :
+    ∃ ρ : ℝ, 0 < ρ ∧ ENNReal.ofReal ρ < r ∧ sphere a ρ ⊆ eball a r \ {a} := by
   obtain ⟨ρ, -, hρ, hρr⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
   have hρ0 : 0 < ρ := ENNReal.ofReal_pos.1 hρ
-  exact ⟨ρ, hρ0, hρr, by
-    simpa only [closedBall_zero] using sphere_subset_eball_sdiff_closedBall (c := a) hρ0 hρr⟩
+  exact ⟨ρ, hρ0, hρr, (sphere_subset_eball_sdiff_closedBall hρ0 hρr).trans
+    (Set.sdiff_subset_sdiff_right (Set.singleton_subset_iff.2 (mem_closedBall_self le_rfl)))⟩
 
 end EpsilonEridani
