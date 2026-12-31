@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Add
 public import EpsilonEridani.Mathematics.HopfAlgebra.Grading.Rescale
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import TauCeti.LinearAlgebra.End.DiagonalAction
-import EpsilonEridani.Mathematics.Algebra.DirectSum.DecompositionExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.End.DiagonalActionExtensions
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -108,6 +107,16 @@ theorem gradingFlowEquiv_apply (t : 𝕜) (x : H) :
 theorem gradingFlowEquiv_symm (t : 𝕜) :
     (gradingFlowEquiv w hΔ t).symm = gradingFlowEquiv w hΔ (-t) := by
   rw [gradingFlowEquiv, rescaleBialgEquiv_symm, ← map_inv, ← ofAdd_neg, gradingFlowEquiv]
+
+/-- The automorphism `θ_0` is the identity. -/
+@[simp]
+theorem gradingFlowEquiv_zero : gradingFlowEquiv w hΔ 0 = BialgEquiv.refl 𝕜 H := by
+  rw [gradingFlowEquiv, ofAdd_zero, map_one, rescaleBialgEquiv_one]
+
+/-- The group law of the automorphisms: `θ_(s + t)` is `θ_t` followed by `θ_s`. -/
+theorem gradingFlowEquiv_add (s t : 𝕜) :
+    gradingFlowEquiv w hΔ (s + t) = (gradingFlowEquiv w hΔ t).trans (gradingFlowEquiv w hΔ s) := by
+  simp only [gradingFlowEquiv, ofAdd_add, map_mul, rescaleBialgEquiv_mul]
 
 /-- **The action of `θ_t` on characters**: composing a character of an `ℕ`-graded bialgebra with
 `θ_t` twists it by `exp (t * w 1)`. If `Y` multiplies an element of degree `n` by `n`, that is, if

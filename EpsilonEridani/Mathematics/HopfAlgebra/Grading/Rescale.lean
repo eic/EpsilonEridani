@@ -165,6 +165,18 @@ theorem rescaleBialgEquiv_symm (χ : (AddChar ι R)ˣ) :
     (rescaleBialgEquiv hΔ χ).symm = rescaleBialgEquiv hΔ χ⁻¹ := by
   simp only [rescaleBialgEquiv, BialgEquiv.ofBialgHom_symm, inv_inv]
 
+/-- Rescaling by the trivial character is the identity. -/
+@[simp]
+theorem rescaleBialgEquiv_one : rescaleBialgEquiv hΔ 1 = BialgEquiv.refl R H := by
+  ext x
+  simp
+
+/-- Rescaling by `χ * ψ` is rescaling by `ψ` followed by rescaling by `χ`. -/
+theorem rescaleBialgEquiv_mul (χ ψ : (AddChar ι R)ˣ) :
+    rescaleBialgEquiv hΔ (χ * ψ) = (rescaleBialgEquiv hΔ ψ).trans (rescaleBialgEquiv hΔ χ) := by
+  ext x
+  simp
+
 end Rescale
 
 section Character
