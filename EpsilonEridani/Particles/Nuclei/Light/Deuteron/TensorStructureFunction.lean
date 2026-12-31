@@ -97,7 +97,7 @@ theorem convolutionB1_zero : d.convolutionB1 0 0 x = 0 := by
 @[simp]
 theorem convolutionB1_smul (c : ℝ) :
     d.convolutionB1 (c • Fp) (c • Fn) x = c * d.convolutionB1 Fp Fn x := by
-  simp only [convolutionB1_def, convolutionF1_smul]
+  simp only [convolutionB1_def, weightedConvolution_smul]
   ring
 
 /-- The tensor structure function is additive in the pair of nucleon structure functions, provided
@@ -114,9 +114,9 @@ theorem convolutionB1_add {Gp Gn : ℝ → ℝ → ℝ}
     d.convolutionB1 (Fp + Gp) (Fn + Gn) x =
       d.convolutionB1 Fp Fn x + d.convolutionB1 Gp Gn x := by
   simp only [convolutionB1_def,
-    d.convolutionF1_add quantizationAxis (tripletState 1) (hFp 1) (hGp 1) (hFn 1) (hGn 1),
-    d.convolutionF1_add quantizationAxis (tripletState 0) (hFp 0) (hGp 0) (hFn 0) (hGn 0),
-    d.convolutionF1_add quantizationAxis (tripletState 2) (hFp 2) (hGp 2) (hFn 2) (hGn 2)]
+    d.weightedConvolution_add quantizationAxis (tripletState 1) (hFp 1) (hGp 1) (hFn 1) (hGn 1),
+    d.weightedConvolution_add quantizationAxis (tripletState 0) (hFp 0) (hGp 0) (hFn 0) (hGn 0),
+    d.weightedConvolution_add quantizationAxis (tripletState 2) (hFp 2) (hGp 2) (hFn 2) (hGn 2)]
   ring
 
 /-- For nucleon structure functions that do not depend on the invariant mass, the tensor structure
@@ -133,10 +133,9 @@ theorem convolutionB1_eq_integral_lightConeDistribution {fp fn : ℝ → ℝ}
         ∫ α, 2 / α * fp (x / α) ∂d.protonLightConeDistribution quantizationAxis (tripletState 2) +
         ∫ α, 2 / α * fn (x / α) ∂d.neutronLightConeDistribution quantizationAxis (tripletState 2)) /
         2 := by
-  rw [convolutionB1_def,
-    d.convolutionF1_eq_integral_lightConeDistribution quantizationAxis (tripletState 1) hfp hfn,
-    d.convolutionF1_eq_integral_lightConeDistribution quantizationAxis (tripletState 0) hfp hfn,
-    d.convolutionF1_eq_integral_lightConeDistribution quantizationAxis (tripletState 2) hfp hfn]
+  have hw : Measurable fun α : ℝ ↦ 2 / α := measurable_const.div measurable_id
+  simp only [convolutionB1_def,
+    d.weightedConvolution_eq_integral_lightConeDistribution quantizationAxis _ hw hfp hfn]
   ring
 
 /-- **The Callan–Gross relation of the tensor structure functions.** If the structure functions of
@@ -158,15 +157,17 @@ theorem convolutionB1_eq_zero_of_notMem
     (hFp : ∀ v < d.protonMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fp z v = 0)
     (hFn : ∀ v < d.neutronMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fn z v = 0) (hx : x ∉ Ioo (0 : ℝ) 2) :
     d.convolutionB1 Fp Fn x = 0 := by
-  simp [convolutionB1_def, d.convolutionF1_eq_zero_of_notMem _ _ hFp hFn hx]
+  simp [convolutionB1_def, d.weightedConvolution_eq_zero_of_notMem _ _ hFp hFn hx]
 
 /-- **The leading tensor structure function vanishes without a d-wave.** If the d-state probability
 of the deuteron vanishes, then `b₁ = 0`, for all nucleon structure functions. -/
 theorem convolutionB1_eq_zero_of_dStateProbability_eq_zero (h : d.wave.dStateProbability = 0)
     (Fp Fn : ℝ → ℝ → ℝ) : d.convolutionB1 Fp Fn = 0 := by
   ext x
-  have hF (i : Fin 3) := d.convolutionF1_eq_of_dStateProbability_eq_zero quantizationAxis h
-    ((norm_tripletState i).trans (norm_tripletState 1).symm) Fp Fn x
+  have hF (i : Fin 3) : d.convolutionF1 quantizationAxis (tripletState i) Fp Fn x =
+      d.convolutionF1 quantizationAxis (tripletState 1) Fp Fn x :=
+    d.weightedConvolution_eq_of_dStateProbability_eq_zero quantizationAxis h
+      ((norm_tripletState i).trans (norm_tripletState 1).symm) _ Fp Fn x
   rw [convolutionB1_def, hF 0, hF 2, Pi.zero_apply]
   ring
 

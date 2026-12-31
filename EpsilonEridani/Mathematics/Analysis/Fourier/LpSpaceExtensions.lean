@@ -34,7 +34,11 @@ applied to the values of the function.
 `Physlib.Mathematics.ForMathlib.HasTemperateGrowth`, because its dependency
 `TauCeti.Analysis.Distribution.TemperateGrowth` declares `Function.HasTemperateGrowth.prod` too.
 The Schwartz-level step of its proof is `ContinuousLinearMap.fourier_comp`, imported from
-`TauCeti.Analysis.Fourier.Continuous`, which has no such dependency. -/
+`TauCeti.Analysis.Fourier.Continuous`, which has no such dependency.
+
+`MeasureTheory.Lp.fourier_compLpL` is not a `simp` lemma: its left-hand side is not in
+`simp`-normal form, because `ContinuousLinearMap.compLpL_apply`, a `simp` lemma of TauCeti, rewrites
+`L.compLpL p μ f` to `L.compLp f`. -/
 
 public section
 
@@ -93,7 +97,6 @@ theorem fourier_apply_neg_ae_eq_of_even {f : Lp F 2 (volume : Measure V)}
   exact (hcoe (𝓕 f)).symm.trans (by rw [← h])
 
 /-- The Fourier transform on `L²` commutes with a continuous linear map applied to the values. -/
-@[simp]
 theorem fourier_compLpL {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
     [CompleteSpace G] (L : F →L[ℂ] G) (f : Lp F 2 (volume : Measure V)) :
     𝓕 (L.compLpL 2 volume f) = L.compLpL 2 volume (𝓕 f) := by
