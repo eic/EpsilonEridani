@@ -45,7 +45,7 @@ theorem decompose_diagonalAlgHom [Decomposition V] (x : M) (i : ι) :
       diagonalAlgHom_coe, Submodule.coe_smul]
 
 /-- The endomorphism `hV.diagonalAlgHom t` preserves the degree. -/
-theorem isHomogeneous_diagonalAlgHom [AddMonoid ι] :
+theorem isHomogeneous_diagonalAlgHom [AddZeroClass ι] :
     LinearMap.IsHomogeneous (hV.diagonalAlgHom t) V V 0 :=
   LinearMap.isHomogeneous_def.mpr fun i x hx => by
     simpa [hV.diagonalAlgHom_apply_of_mem t hx] using (V i).smul_mem (t i) hx

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.RingTheory.Coalgebra.Hom
+import Mathlib.RingTheory.Coalgebra.Convolution
 
 /-!
 # Maps preserving the comultiplication and the counit
@@ -20,7 +21,7 @@ comultiplication therefore also preserves the counit as soon as it has a linear 
 
 public section
 
-open Coalgebra
+open Coalgebra WithConv
 
 /-- A linear map between coalgebras that preserves the comultiplication and has a linear left
 inverse preserves the counit. -/
@@ -29,19 +30,15 @@ theorem LinearMap.counit_comp_eq_of_leftInverse {R C D : Type*} [CommSemiring R]
     {g : D →ₗ[R] C} (hgf : g ∘ₗ f = LinearMap.id)
     (hf : TensorProduct.map f f ∘ₗ comul = comul ∘ₗ f) :
     counit ∘ₗ f = counit (R := R) (A := C) := by
-  -- `ε ∘ f` is a left counit of `C`, and a left counit agrees with the right counit `ε`.
-  have h : (counit ∘ₗ f).rTensor C ∘ₗ comul = TensorProduct.mk R R C 1 := by
-    calc (counit ∘ₗ f).rTensor C ∘ₗ comul
-        = TensorProduct.map counit g ∘ₗ TensorProduct.map f f ∘ₗ comul := by
-          rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, hgf, LinearMap.rTensor]
-      _ = g.lTensor R ∘ₗ counit.rTensor D ∘ₗ comul ∘ₗ f := by
-          rw [hf, ← LinearMap.comp_assoc (comul ∘ₗ f), LinearMap.lTensor_comp_rTensor]
-      _ = TensorProduct.mk R R C 1 := by
-          ext x
-          simpa using congr((1 : R) ⊗ₜ[R] $hgf x)
-  ext x
-  have hx := congr(TensorProduct.lid R R (counit.lTensor R ($h x)))
-  rw [LinearMap.comp_apply, ← LinearMap.comp_apply (LinearMap.lTensor _ _),
-    LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply,
-    lTensor_counit_comul] at hx
-  simpa using hx
+  -- In the convolution semiring of linear forms on `C`, `ε ∘ f` is a left unit for the linear form
+  -- `ε ∘ g ∘ f = ε`, which is the unit.
+  have hC : toConv (counit (R := R) (A := C)) = 1 := by ext; simp
+  have hD : toConv (counit (R := R) (A := D)) = 1 := by ext; simp
+  have h : toConv ((toConv counit * toConv (counit ∘ₗ g)).ofConv ∘ₗ f) =
+      toConv (counit ∘ₗ f) * toConv ((counit ∘ₗ g) ∘ₗ f) := by
+    simp only [LinearMap.convMul_def, ofConv_toConv]
+    rw [TensorProduct.map_comp counit _ f f, LinearMap.comp_assoc, LinearMap.comp_assoc,
+      LinearMap.comp_assoc, hf]
+  rw [hD, one_mul, ofConv_toConv, LinearMap.comp_assoc, hgf, LinearMap.comp_id, hC, mul_one,
+    ← hC] at h
+  exact (toConv_injective h).symm

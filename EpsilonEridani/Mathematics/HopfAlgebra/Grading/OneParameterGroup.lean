@@ -68,23 +68,20 @@ variable {𝕜 H ι : Type*} [RCLike 𝕜] [Semiring H] [Bialgebra 𝕜 H] [Deci
 the operator `Y` that multiplies an element of degree `i` by `w i`: on such an element it is
 multiplication by `exp (t * w i)`. As an additive character it satisfies `θ_0 = 1` and
 `θ_(s + t) = θ_s * θ_t`. -/
-noncomputable def gradingFlow : AddChar 𝕜 (H →ₐc[𝕜] H) where
-  toFun t := .ofAlgHom (GradedAlgebra.rescale 𝒜 (w.expAddChar t)).toAlgHom
-    (counitAlgHom_comp_rescale_of_isUnit hΔ (w.expAddChar.val_isUnit t))
-    (map_rescale_comp_comulAlgHom hΔ _)
-  map_zero_eq_one' := by ext; simp
-  map_add_eq_mul' s t := by ext; simp [AddChar.map_add_eq_mul]
+noncomputable def gradingFlow : AddChar 𝕜 (H →ₐc[𝕜] H) :=
+  (rescaleUnitsBialgHom hΔ).compAddChar
+    (AddChar.toMonoidHomEquiv.symm w.expAddChar.toMonoidHom.toHomUnits)
 
 /-- The flow `θ_t` is Tau Ceti's rescaling of the graded algebra by the character
 `i ↦ exp (t * w i)`. -/
 theorem gradingFlow_apply (t : 𝕜) (x : H) :
     gradingFlow w hΔ t x = GradedAlgebra.rescale 𝒜 (w.expAddChar t) x :=
-  (rfl)
+  rescaleUnitsBialgHom_apply hΔ (w.expAddChar.toMonoidHom.toHomUnits (.ofAdd t)) x
 
 /-- On an element of degree `i`, `θ_t` is multiplication by `exp (t * w i)`. -/
 theorem gradingFlow_of_mem (t : 𝕜) {i : ι} {x : H} (hx : x ∈ 𝒜 i) :
-    gradingFlow w hΔ t x = NormedSpace.exp (t * w i) • x :=
-  (GradedAlgebra.rescale_of_mem 𝒜 (w.expAddChar t) hx).trans (by rw [w.expAddChar_apply])
+    gradingFlow w hΔ t x = NormedSpace.exp (t * w i) • x := by
+  rw [gradingFlow_apply, GradedAlgebra.rescale_of_mem 𝒜 _ hx, w.expAddChar_apply]
 
 /-- Subtype-coercion form of `gradingFlow_of_mem`. -/
 @[simp]
@@ -100,20 +97,17 @@ theorem decompose_gradingFlow (t : 𝕜) (x : H) (i : ι) :
 
 /-- The one-parameter group `θ_t` consists of bialgebra automorphisms, with inverse `θ_(-t)`. -/
 noncomputable def gradingFlowEquiv (t : 𝕜) : H ≃ₐc[𝕜] H :=
-  .ofBialgHom (gradingFlow w hΔ t) (gradingFlow w hΔ (-t))
-    (by ext x; simp [← BialgHom.mul_apply, ← AddChar.map_add_eq_mul])
-    (by ext x; simp [← BialgHom.mul_apply, ← AddChar.map_add_eq_mul])
+  rescaleBialgEquiv hΔ (w.expAddChar.toMonoidHom.toHomUnits (.ofAdd t))
 
 @[simp]
 theorem gradingFlowEquiv_apply (t : 𝕜) (x : H) :
     gradingFlowEquiv w hΔ t x = gradingFlow w hΔ t x :=
-  (rfl)
+  (rescaleBialgEquiv_apply hΔ _ x).trans (gradingFlow_apply w hΔ t x).symm
 
 @[simp]
 theorem gradingFlowEquiv_symm (t : 𝕜) :
     (gradingFlowEquiv w hΔ t).symm = gradingFlowEquiv w hΔ (-t) := by
-  ext x
-  rfl
+  rw [gradingFlowEquiv, rescaleBialgEquiv_symm, ← map_inv, ← ofAdd_neg, gradingFlowEquiv]
 
 /-- **The action of `θ_t` on characters**: composing a character of an `ℕ`-graded bialgebra with
 `θ_t`, for `Y` the operator multiplying degree `n` by `n`, twists it by `exp t`. -/

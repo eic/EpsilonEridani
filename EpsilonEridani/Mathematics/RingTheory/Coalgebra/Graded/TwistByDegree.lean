@@ -62,6 +62,7 @@ theorem toConv_twistByDegree_convMul (φ ψ : WithConv (H →ₐ[R] A)) (a : A) 
     fun i j hij y hy z hz => by
       simp [twistByDegree_of_mem _ _ hy, twistByDegree_of_mem _ _ hz, ← hij, pow_add]
       ring
-  rwa [smul_mul_assoc] at h
+  rw [smul_mul_assoc, ← AlgHom.toLinearMap_convMul, ← AlgHom.toLinearMap_convMul] at h
+  simpa only [ofConv_smul, LinearMap.smul_apply, ofConv_toConv, AlgHom.toLinearMap_apply] using h
 
 end AlgHom

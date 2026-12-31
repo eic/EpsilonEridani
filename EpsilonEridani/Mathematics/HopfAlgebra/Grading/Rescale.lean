@@ -39,6 +39,8 @@ ratio of the scales whose exponent is proportional to the dimensional regulator 
 
 * `EpsilonEridani.rescaleBialgHom`: the rescaling of a graded bialgebra as a bialgebra map, for
   right cancellative degrees.
+* `EpsilonEridani.rescaleUnitsBialgHom`, `EpsilonEridani.rescaleBialgEquiv`: the rescaling by an
+  invertible character as a bialgebra map and as a bialgebra automorphism, for arbitrary degrees.
 * `EpsilonEridani.twistByDegreeHom`: the action of `A` on the `A`-valued characters.
 
 ## Main statements
@@ -128,6 +130,42 @@ theorem rescaleBialgHom_apply [IsRightCancelAdd ι] (χ : AddChar ι R) (x : H) 
     rescaleBialgHom hΔ χ x = GradedAlgebra.rescale 𝒜 χ x :=
   (rfl)
 
+/-- Rescaling by the invertible additive characters of the degrees, as endomorphisms of a graded
+bialgebra whose comultiplication preserves degree. In contrast to `rescaleBialgHom`, addition of
+degrees need not be cancellative. -/
+noncomputable def rescaleUnitsBialgHom : (AddChar ι R)ˣ →* (H →ₐc[R] H) where
+  toFun χ := .ofAlgHom (GradedAlgebra.rescale 𝒜 (χ : AddChar ι R)).toAlgHom
+    (counitAlgHom_comp_rescale_of_isUnit hΔ χ.isUnit) (map_rescale_comp_comulAlgHom hΔ χ)
+  map_one' := by ext; simp
+  map_mul' χ ψ := by ext; simp
+
+/-- The bialgebra endomorphism `rescaleUnitsBialgHom hΔ χ` is Tau Ceti's rescaling of the graded
+algebra. -/
+@[simp]
+theorem rescaleUnitsBialgHom_apply (χ : (AddChar ι R)ˣ) (x : H) :
+    rescaleUnitsBialgHom hΔ χ x = GradedAlgebra.rescale 𝒜 (χ : AddChar ι R) x :=
+  (rfl)
+
+/-- Rescaling by an invertible additive character `χ` of the degrees, as an automorphism of a graded
+bialgebra whose comultiplication preserves degree. Its inverse is the rescaling by `χ⁻¹`. -/
+noncomputable def rescaleBialgEquiv (χ : (AddChar ι R)ˣ) : H ≃ₐc[R] H :=
+  .ofBialgHom (rescaleUnitsBialgHom hΔ χ) (rescaleUnitsBialgHom hΔ χ⁻¹)
+    (by ext x; simp [← GradedAlgebra.rescale_mul_apply])
+    (by ext x; simp [← GradedAlgebra.rescale_mul_apply])
+
+/-- The bialgebra automorphism `rescaleBialgEquiv hΔ χ` is Tau Ceti's rescaling of the graded
+algebra. -/
+@[simp]
+theorem rescaleBialgEquiv_apply (χ : (AddChar ι R)ˣ) (x : H) :
+    rescaleBialgEquiv hΔ χ x = GradedAlgebra.rescale 𝒜 (χ : AddChar ι R) x :=
+  (rfl)
+
+@[simp]
+theorem rescaleBialgEquiv_symm (χ : (AddChar ι R)ˣ) :
+    (rescaleBialgEquiv hΔ χ).symm = rescaleBialgEquiv hΔ χ⁻¹ := by
+  ext x
+  rfl
+
 end Rescale
 
 section Character
@@ -146,10 +184,14 @@ noncomputable def twistByDegreeHom : A →* Monoid.End (WithConv (H →ₐ[R] A)
     { toFun := fun φ => toConv (φ.ofConv.twistByDegree 𝒜 a)
       map_one' := AlgHom.toConv_twistByDegree_convOne hΔ a
       map_mul' := fun φ ψ => AlgHom.toConv_twistByDegree_convMul hΔ φ ψ a }
-  map_one' := MonoidHom.ext fun φ => congrArg toConv (φ.ofConv.twistByDegree_one 𝒜)
-  map_mul' a b := MonoidHom.ext fun φ => congrArg toConv <| by
-    rw [mul_comm a b]
-    exact (φ.ofConv.twistByDegree_twistByDegree b a).symm
+  -- Both laws are stated by `change` for the values of the endomorphisms at a character `φ`.
+  map_one' := MonoidHom.ext fun φ => by
+    change toConv (φ.ofConv.twistByDegree 𝒜 1) = φ
+    rw [AlgHom.twistByDegree_one, toConv_ofConv]
+  map_mul' a b := MonoidHom.ext fun φ => by
+    change toConv (φ.ofConv.twistByDegree 𝒜 (a * b)) =
+      toConv ((toConv (φ.ofConv.twistByDegree 𝒜 b)).ofConv.twistByDegree 𝒜 a)
+    rw [ofConv_toConv, AlgHom.twistByDegree_twistByDegree, mul_comm]
 
 @[simp]
 theorem twistByDegreeHom_apply (a : A) (φ : WithConv (H →ₐ[R] A)) :

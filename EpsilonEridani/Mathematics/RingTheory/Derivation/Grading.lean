@@ -5,11 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.End.DiagonalActionExtensions
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
-public import TauCeti.LinearAlgebra.End.DiagonalAction
 public import TauCeti.RingTheory.Derivation.Bimodule
-import EpsilonEridani.Mathematics.LinearAlgebra.End.DiagonalActionExtensions
 
 /-!
 # The derivation of a graded algebra given by the degree
@@ -73,6 +72,11 @@ theorem ofGrading_apply (a : A) :
     ofGrading 𝒜 w a = (Decomposition.isInternal 𝒜).diagonalAlgHom w a :=
   (rfl)
 
+variable {𝒜} in
+/-- On an element of degree `i`, the derivation `ofGrading 𝒜 w` is multiplication by `w i`. -/
+theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a :=
+  IsInternal.diagonalAlgHom_apply_of_mem _ w ha
+
 end TauCeti.BimoduleDerivation
 
 namespace Derivation
@@ -99,5 +103,10 @@ theorem toLinearMap_ofGrading :
 theorem ofGrading_apply (a : A) :
     ofGrading 𝒜 w a = (Decomposition.isInternal 𝒜).diagonalAlgHom w a :=
   (rfl)
+
+variable {𝒜} in
+/-- On an element of degree `i`, the derivation `ofGrading 𝒜 w` is multiplication by `w i`. -/
+theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a :=
+  IsInternal.diagonalAlgHom_apply_of_mem _ w ha
 
 end Derivation
