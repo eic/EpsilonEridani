@@ -27,6 +27,17 @@ namespace EpsilonEridani
 
 open MeasureTheory
 
+/-- The two coefficients `a b - c d` and `a d + c b` have square sum `(a² + c²) (b² + d²)`, so they
+do not both vanish for nonzero `a` and `b`. -/
+theorem mul_sub_mul_ne_zero_or_mul_add_mul_ne_zero {a b c d : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    a * b - c * d ≠ 0 ∨ a * d + c * b ≠ 0 := by
+  by_contra! h
+  have : a ^ 2 * b ^ 2 + (a * d) ^ 2 + (c * b) ^ 2 + (c * d) ^ 2 = 0 := by
+    linear_combination (a * b - c * d) * h.1 + (a * d + c * b) * h.2
+  have := mul_pos (pow_pos (abs_pos.2 ha) 2) (pow_pos (abs_pos.2 hb) 2)
+  rw [sq_abs, sq_abs] at this
+  nlinarith [sq_nonneg (a * d), sq_nonneg (c * b), sq_nonneg (c * d)]
+
 /-- For `p` and `q` not both zero, `(k + p cos φ + q sin φ)² ≠ k' + p' cos φ + q' sin φ` for almost
 every `φ`. -/
 theorem ae_sq_add_mul_cos_add_mul_sin_ne {p q : ℝ} (hpq : p ≠ 0 ∨ q ≠ 0) (k k' p' q' : ℝ) :

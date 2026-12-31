@@ -71,6 +71,8 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   energy.
 * `Frame.eq_of_energy_eq_of_spatialPart_eq`: a momentum is determined by its energy and its spatial
   part, and by `Frame.exists_energy_eq_spatialPart_eq` every energy and spatial part occur together.
+* `Frame.exists_orthonormal_pair`: two orthonormal spatial directions exist in at least two spatial
+  dimensions, for `g` negative definite on spatial parts.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
 * `Frame.spatialNorm_eq_sqrt_energy_sq_sub`: `|p_s| = √(E(p)² - g p p)`, and
   `Frame.spatialNorm_eq_abs_energy_of_massless`: a massless momentum has `|p_s| = |E(p)|`, and
@@ -212,6 +214,18 @@ theorem spatialPart_n : F.spatialPart F.n = 0 :=
 theorem spatialPart_eq_self_iff {p : V} : F.spatialPart p = p ↔ g p F.n = 0 :=
   g.orthogonalProjectionCompl_eq_self_iff F.timelike.ne'
 
+/-- A momentum of zero energy is its own spatial part. -/
+theorem spatialPart_eq_self_of_energy_eq_zero {p : V} (h : F.energy p = 0) :
+    F.spatialPart p = p :=
+  F.spatialPart_eq_self_iff.2 (F.energy_eq_zero_iff.1 h)
+
+/-- The pairing with a spatial direction `v` of square `-1` does not vanish on all spatial
+momenta. -/
+theorem domRestrict_ker_energy_ne_zero {v : V} (hv : F.energy v = 0) (hvv : g v v = -1) :
+    (g v).domRestrict (LinearMap.ker F.energy) ≠ 0 := fun h => by
+  have := LinearMap.congr_fun h ⟨v, hv⟩
+  simp [hvv] at this
+
 /-- The spatial projection is idempotent. -/
 @[simp]
 theorem spatialPart_spatialPart (p : V) : F.spatialPart (F.spatialPart p) = F.spatialPart p :=
@@ -268,6 +282,44 @@ theorem spatialNorm_def (p : V) :
 theorem spatialNorm_sq {p : V} (hp : g (F.spatialPart p) (F.spatialPart p) ≤ 0) :
     F.spatialNorm p ^ 2 = -g (F.spatialPart p) (F.spatialPart p) := by
   rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 hp)]
+
+/-- A form that is negative definite on the spatial parts is nonpositive on them. -/
+theorem apply_spatialPart_self_nonpos
+    (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0) (v : V) :
+    g (F.spatialPart v) (F.spatialPart v) ≤ 0 := by
+  by_cases h : F.spatialPart v = 0
+  · simp [h]
+  · exact (hneg v h).le
+
+/-- Two orthonormal spatial directions exist when the space of spatial momenta has dimension at
+least two and `g` is negative definite on it. -/
+theorem exists_orthonormal_pair [Module.Finite ℝ V]
+    (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
+    (hdim : 2 ≤ Module.finrank ℝ (LinearMap.ker F.energy)) :
+    ∃ e₁ e₂, F.energy e₁ = 0 ∧ F.energy e₂ = 0 ∧ g e₁ e₁ = -1 ∧ g e₂ e₂ = -1 ∧ g e₁ e₂ = 0 := by
+  have hunit {x : V} (hx : F.energy x = 0) (hx0 : x ≠ 0) : ∃ c : ℝ, g (c • x) (c • x) = -1 := by
+    have hxs : F.spatialPart x = x := F.spatialPart_eq_self_of_energy_eq_zero hx
+    have hlt := hneg x (by rwa [hxs])
+    rw [hxs] at hlt
+    refine ⟨(Real.sqrt (-g x x))⁻¹, ?_⟩
+    have hsq := Real.mul_self_sqrt (neg_pos.2 hlt).le
+    have h0 := (Real.sqrt_pos.2 (neg_pos.2 hlt)).ne'
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+    field_simp
+    linarith
+  obtain ⟨x, hx⟩ := Module.finrank_pos_iff_exists_ne_zero.1 (zero_lt_two.trans_le hdim)
+  obtain ⟨c, hc⟩ := hunit x.property (by simpa using hx)
+  let f := (g (c • (x : V))).domRestrict (LinearMap.ker F.energy)
+  have hf : 0 < Module.finrank ℝ (LinearMap.ker f) := by
+    have h := f.finrank_range_add_finrank_ker
+    have h' := (Submodule.finrank_le (LinearMap.range f)).trans_eq (Module.finrank_self ℝ)
+    omega
+  obtain ⟨y, hy⟩ := Module.finrank_pos_iff_exists_ne_zero.1 hf
+  obtain ⟨d, hd⟩ := hunit (y : LinearMap.ker F.energy).property (by simpa using hy)
+  have hxy : g (c • (x : V)) ((y : LinearMap.ker F.energy) : V) = 0 := y.property
+  exact ⟨_, _, by simp [LinearMap.mem_ker.1 x.property], by
+    simp [LinearMap.mem_ker.1 (y : LinearMap.ker F.energy).property], hc, hd, by
+    rw [map_smul, hxy, smul_zero]⟩
 
 @[simp]
 theorem spatialNorm_nonneg (p : V) : 0 ≤ F.spatialNorm p := by

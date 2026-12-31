@@ -17,7 +17,7 @@ output trees together are exactly the input multiset, including repeated momenta
 particles before clustering makes it possible to distinguish occurrences of equal momenta.
 In the `E` scheme each output momentum is the sum of its constituents, and for a finite set of
 labels the constituents form a `Finpartition` of that set. At an intermediate state the pseudojets
-are the sums over the blocks of a `Finpartition` of the labels not yet in a completed jet
+are the sums over the blocks of a `Finpartition` of a subset of the labels
 (`exists_finpartition_pseudojets_of_reflTransGen_clusterStep_eScheme`).
 
 The trees use Mathlib's `FreeAddMagma` to retain the order of recombinations even for schemes
@@ -116,7 +116,7 @@ theorem exists_recombinationTrees_of_reflTransGen_clusterStep {I : Multiset α} 
 
 open Classical in
 /-- In the `E` scheme the pseudojets of every reachable state are the sums over the blocks of a
-partition of a subset of the input labels, those of the particles not yet in a completed jet. -/
+partition of a subset of the input labels. -/
 theorem exists_finpartition_pseudojets_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V]
     {I : Finset α} (p : α → V)
     (h : ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (I.val.map p)) t) :

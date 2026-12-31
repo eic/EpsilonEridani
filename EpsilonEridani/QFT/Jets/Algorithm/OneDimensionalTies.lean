@@ -6,10 +6,11 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Jets.Algorithm.Clustering
-public import EpsilonEridani.QFT.Jets.Frame.Isotropic
+public import EpsilonEridani.QFT.Jets.Frame.MassShell
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import EpsilonEridani.Mathematics.Topology.Algebra.Module.ModuleTopologyExtensions
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Ties of pair distances in one spatial dimension
@@ -29,8 +30,8 @@ already at the start of the clustering.
   zero to two different others is not free of ties, for a measure whose pair distance vanishes at
   angle zero.
 * `Frame.not_ae_isPairTieFree_of_finrank_eq_one` and
-  `Frame.not_ae_isPairTieFree_onShell_of_finrank_eq_one`: in one spatial dimension it is false that
-  almost every triple of momenta, or of spatial momenta at fixed masses, is free of ties.
+  `Frame.not_ae_isPairTieFree_onShellMomentum_of_finrank_eq_one`: in one spatial dimension it is
+  false that almost every triple of momenta, or of spatial momenta at fixed masses, is free of ties.
 
 The hypothesis that the pair distance vanishes at angle zero holds for the generalised-`k_T`
 measure (`Frame.genKtDist_eq_zero_of_angle_eq_zero`) and for the Durham measure
@@ -94,7 +95,8 @@ theorem not_isPairTieFree_of_angle_eq_zero {m : ClusteringMeasure V}
     {p : Fin 3 → V} (h₁ : F.angle (p 0) (p 1) = 0) (h₂ : F.angle (p 0) (p 2) = 0)
     (hne : p 1 ≠ p 2) : ¬ IsPairTieFree m yCut (Finset.univ.val.map p) := by
   intro h
-  have hp : Finset.univ.val.map p = p 0 ::ₘ p 1 ::ₘ p 2 ::ₘ 0 := rfl
+  have hp : Finset.univ.val.map p = p 0 ::ₘ p 1 ::ₘ p 2 ::ₘ 0 := by
+    simp [Fin.univ_val_map, List.ofFn_succ, ← Multiset.coe_singleton]
   have h' := h.eq_of_pairDist_eq (p 0) (p 1) (p 0) (p 2) (p 2 ::ₘ 0) (p 1 ::ₘ 0) hp.symm
     (by rw [hp, Multiset.cons_swap (p 1)]) (by rw [hm _ _ h₁]; exact hy)
     ((hm _ _ h₁).trans (hm _ _ h₂).symm)
@@ -106,10 +108,27 @@ private theorem exists_apply_self_neg_of_finrank_eq_one
     (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) :
     ∃ w : LinearMap.ker F.energy, F.spatialPart w = w ∧ g (w : V) w < 0 := by
   obtain ⟨w, hw, -⟩ := finrank_eq_one_iff'.1 hdim
-  have hws : F.spatialPart w = w := F.spatialPart_eq_self_iff.2 (F.energy_eq_zero_iff.1 w.property)
+  have hws : F.spatialPart w = w := F.spatialPart_eq_self_of_energy_eq_zero w.property
   exact ⟨w, hws, by simpa [hws, hw] using hneg w⟩
 
 variable [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
+
+/-! The canonical topology is that of a finite power of `ℝ`. -/
+
+private local instance : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup ℝ V
+
+private local instance : ContinuousSMul ℝ V := IsModuleTopology.toContinuousSMul ℝ V
+
+private local instance : T2Space V := TauCeti.ModuleTopology.t2Space (Module.finBasis ℝ V)
+
+private local instance : SigmaCompactSpace V :=
+  TauCeti.ModuleTopology.sigmaCompactSpace (Module.finBasis ℝ V)
+
+private local instance : IsModuleTopology ℝ (LinearMap.ker F.energy) :=
+  isModuleTopologyOfFiniteDimensional
+
+private local instance : SigmaCompactSpace (LinearMap.ker F.energy) :=
+  TauCeti.ModuleTopology.sigmaCompactSpace (Module.finBasis ℝ (LinearMap.ker F.energy))
 
 /-- A continuous family of triples of momenta that contains one triple in the same direction, with
 its last two momenta different, is tied on a set of positive measure. -/
@@ -122,7 +141,6 @@ private theorem not_ae_isPairTieFree_comp (hs : ∀ v, g (F.spatialPart v) (F.sp
     (h₂ : g (F.spatialPart (f x₀ 0)) (F.spatialPart (f x₀ 2)) < 0) (hne : f x₀ 1 ≠ f x₀ 2) :
     ¬ ∀ᵐ x ∂ν, IsPairTieFree m yCut (Finset.univ.val.map (f x)) := by
   intro h
-  have := IsModuleTopology.t2Space_of_finite_real V
   have hc (i : Fin 3) : Continuous fun x => f x i := (continuous_apply i).comp hf
   have hg (i : Fin 3) :
       Continuous fun x => g (F.spatialPart (f x 0)) (F.spatialPart (f x i)) :=
@@ -143,7 +161,6 @@ theorem not_ae_isPairTieFree_of_finrank_eq_one
     (hm : ∀ a b, F.angle a b = 0 → m.pairDist a b = 0) {yCut : WithTop ℝ} (hy : 0 < yCut)
     (μ : Measure V) [μ.IsAddHaarMeasure] :
     ¬ ∀ᵐ p ∂Measure.pi fun _ : Fin 3 => μ, IsPairTieFree m yCut (Finset.univ.val.map p) := by
-  have := IsModuleTopology.sigmaCompactSpace_of_finite_real V
   obtain ⟨w, hws, hw⟩ := F.exists_apply_self_neg_of_finrank_eq_one hneg hdim
   have hw0 : (w : V) ≠ 0 := fun h => by simp [h] at hw
   refine F.not_ae_isPairTieFree_comp (F.apply_spatialPart_self_nonpos hneg) hdim hm hy _
@@ -155,23 +172,18 @@ theorem not_ae_isPairTieFree_of_finrank_eq_one
 
 /-- In one spatial dimension and for any fixed masses it is false that almost every triple of
 spatial momenta is free of ties. -/
-theorem not_ae_isPairTieFree_onShell_of_finrank_eq_one
+theorem not_ae_isPairTieFree_onShellMomentum_of_finrank_eq_one
     (hneg : ∀ v, F.spatialPart v ≠ 0 → g (F.spatialPart v) (F.spatialPart v) < 0)
     (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) {m : ClusteringMeasure V}
     (hm : ∀ a b, F.angle a b = 0 → m.pairDist a b = 0) {yCut : WithTop ℝ} (hy : 0 < yCut)
-    (mass : Fin 3 → ℝ) (μ : Measure (LinearMap.ker F.energy)) [μ.IsAddHaarMeasure]
-    :
+    (mass : Fin 3 → ℝ) (μ : Measure (LinearMap.ker F.energy)) [μ.IsAddHaarMeasure] :
     ¬ ∀ᵐ x ∂Measure.pi fun _ : Fin 3 => μ,
-      IsPairTieFree m yCut (Finset.univ.val.map fun i => F.onShell (mass i) (x i)) := by
-  have := IsModuleTopology.isTopologicalAddGroup ℝ V
-  have := IsModuleTopology.toContinuousSMul ℝ V
-  have := IsModuleTopology.t2Space_of_finite_real V
-  have : IsModuleTopology ℝ (LinearMap.ker F.energy) := isModuleTopologyOfFiniteDimensional
-  have := IsModuleTopology.sigmaCompactSpace_of_finite_real (LinearMap.ker F.energy)
+      IsPairTieFree m yCut (Finset.univ.val.map fun i => F.onShellMomentum (mass i) (x i)) := by
   obtain ⟨w, hws, hw⟩ := F.exists_apply_self_neg_of_finrank_eq_one hneg hdim
   have hw0 : (w : V) ≠ 0 := fun h => by simp [h] at hw
   refine F.not_ae_isPairTieFree_comp (F.apply_spatialPart_self_nonpos hneg) hdim hm hy _
-    (f := fun x i => F.onShell (mass i) (x i)) (by fun_prop) (x₀ := ![w, w, (2 : ℝ) • w]) ?_ ?_ ?_
+    (f := fun x i => F.onShellMomentum (mass i) (x i)) (by fun_prop)
+    (x₀ := ![w, w, (2 : ℝ) • w]) ?_ ?_ ?_
   · simpa [hws] using hw
   · suffices 2 * g (w : V) w < 0 by simpa [hws] using this
     linarith
