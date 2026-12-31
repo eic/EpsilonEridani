@@ -125,6 +125,12 @@ theorem kernelBilinear_single (C : Matrix (Fin N) (Fin N) ℂ) (w : List (Fin 3)
       pairAnnihilationBilinear DL DR χdag ψ w C S := by
   simp [kernelBilinear]
 
+/-- Expand the bilinear as a sum over the momentum words supported by its kernel. -/
+theorem kernelBilinear_apply (C : Matrix (Fin N) (Fin N) ℂ) (K : PairKernel) :
+    kernelBilinear DL DR χdag ψ C K =
+      K.sum (fun w S ↦ pairAnnihilationBilinear DL DR χdag ψ w C S) :=
+  Finsupp.lsum_apply ℂ _ _
+
 variable [StarRing A] [StarModule ℂ A] {κ : Type*} [Fintype κ]
 
 /-- The production operator `∑ (χ† C K_k ψ) P (χ† C K'_k ψ)†` of two kernel families with the same

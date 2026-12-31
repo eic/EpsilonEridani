@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairKernel
+public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairMultiplet
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
@@ -106,6 +106,77 @@ theorem sum_longDistanceMatrixElement_tripletP (c : ColorChannel) (P : A) :
       ∑ i, vev (fourFermionProduction DL DR χdag ψ c .triplet [i] [i] P) := by
   simp only [longDistanceMatrixElement_apply, ← map_add, ← map_sum,
     sum_kernelProduction_tripletP]
+
+section SelectionRules
+
+variable (θ : A →⋆ₐ[ℂ] A)
+
+/-- A matrix element with an invariant insertion and vacuum vanishes if its two bilinears
+transform by scalars whose product, conjugating the second scalar, is different from one. -/
+theorem longDistanceMatrixElement_eq_zero_of_map_kernelBilinear (c : ColorChannel)
+    (Q : A) (K K' : κ → PairKernel) (ε ε' : ℂ)
+    (hK : ∀ a i, θ (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K i)) =
+      ε • kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K i))
+    (hK' : ∀ a i, θ (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' i)) =
+      ε' • kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' i))
+    (hQ : θ Q = Q) (hV : ∀ a, vev (θ a) = vev a) (hε : ε * star ε' ≠ 1) :
+    longDistanceMatrixElement vev DL DR χdag ψ c Q K K' = 0 := by
+  rw [longDistanceMatrixElement_apply]
+  set X := kernelProduction DL DR χdag ψ c Q K K'
+  have hX : θ X = (ε * star ε') • X := by
+    simp only [X, kernelProduction_apply, map_sum, map_mul, map_star, hK, hK', hQ,
+      star_smul, smul_mul_assoc, mul_smul_comm, smul_smul, Finset.smul_sum, mul_comm (star ε') ε]
+  have h := hV X
+  rw [hX, map_smul, smul_eq_mul] at h
+  have hzero : (ε * star ε' - 1) * vev X = 0 := by rw [sub_mul, one_mul, h, sub_self]
+  exact (mul_eq_zero.mp hzero).resolve_left (sub_ne_zero.mpr hε)
+
+/-- The singlet interference of opposite charge signs vanishes when charge conjugation
+preserves the insertion and the vacuum expectation. Singleton index families give the open
+spin entries, while the full magnetic family gives the spin-summed matrix element. -/
+theorem longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne
+    {J J' : ℕ} (K : PairMultiplet J) (K' : PairMultiplet J')
+    (m : κ → Fin (2 * J + 1)) (n : κ → Fin (2 * J' + 1)) (P : A)
+    (hθ : ∀ w S, θ (pairAnnihilationBilinear DL DR χdag ψ w 1 S) =
+      pairAnnihilationBilinear DL DR χdag ψ w 1 ((-1 : ℂ) ^ w.length • S.adjugate))
+    (hP : θ P = P) (hV : ∀ a, vev (θ a) = vev a) (hC : K.chargeOdd ≠ K'.chargeOdd) :
+    longDistanceMatrixElement vev DL DR χdag ψ .singlet P
+      (fun i ↦ K.kernel (m i)) (fun i ↦ K'.kernel (n i)) = 0 := by
+  refine longDistanceMatrixElement_eq_zero_of_map_kernelBilinear vev DL DR χdag ψ θ .singlet P
+    _ _ (if K.chargeOdd then -1 else 1) (if K'.chargeOdd then -1 else 1)
+    (fun a i ↦ ?_) (fun a i ↦ ?_) hP hV ?_
+  · simpa only [ColorChannel.bilinearMatrix_singlet] using
+      K.map_kernelBilinear_one DL DR χdag ψ θ hθ (m i)
+  · simpa only [ColorChannel.bilinearMatrix_singlet] using
+      K'.map_kernelBilinear_one DL DR χdag ψ θ hθ (n i)
+  · cases h₁ : K.chargeOdd <;> cases h₂ : K'.chargeOdd <;> simp_all <;> norm_num
+
+/-- In either colour channel, opposite-parity interference vanishes if parity acts on the
+monomial bilinears with their momentum-dependent intrinsic sign and preserves the insertion
+and vacuum expectation. This applies to both open spin entries and spin contractions. -/
+theorem longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne
+    (c : ColorChannel)
+    (hθ : ∀ (a : c.BilinearIndex N) w S,
+      θ (pairAnnihilationBilinear DL DR χdag ψ w (c.bilinearMatrix N a) S) =
+        (-1 : ℂ) ^ (w.length + 1) •
+          pairAnnihilationBilinear DL DR χdag ψ w (c.bilinearMatrix N a) S)
+    {J J' : ℕ} (K : PairMultiplet J) (K' : PairMultiplet J')
+    (m : κ → Fin (2 * J + 1)) (n : κ → Fin (2 * J' + 1)) (Q : A)
+    (hQ : θ Q = Q) (hV : ∀ a, vev (θ a) = vev a)
+    (hParity : K.momentumOrder % 2 ≠ K'.momentumOrder % 2) :
+    longDistanceMatrixElement vev DL DR χdag ψ c Q
+      (fun i ↦ K.kernel (m i)) (fun i ↦ K'.kernel (n i)) = 0 := by
+  refine longDistanceMatrixElement_eq_zero_of_map_kernelBilinear vev DL DR χdag ψ θ c Q
+    _ _ ((-1) ^ (K.momentumOrder + 1)) ((-1) ^ (K'.momentumOrder + 1))
+    (fun a i ↦ K.map_kernelBilinear_parity DL DR χdag ψ θ c hθ a (m i))
+    (fun a i ↦ K'.map_kernelBilinear_parity DL DR χdag ψ θ c hθ a (n i)) hQ hV ?_
+  have hOrders : ((K.momentumOrder + 1) % 2 = 0 ∧ (K'.momentumOrder + 1) % 2 = 1) ∨
+      ((K.momentumOrder + 1) % 2 = 1 ∧ (K'.momentumOrder + 1) % 2 = 0) := by omega
+  rw [neg_one_pow_eq_pow_mod_two (K.momentumOrder + 1),
+    neg_one_pow_eq_pow_mod_two (K'.momentumOrder + 1)]
+  rcases hOrders with ⟨hl, hr⟩ | ⟨hl, hr⟩ <;> norm_num [hl, hr]
+
+end SelectionRules
 
 /-- The matrix of long-distance matrix elements in the channel basis `K`, whose channels share
 the colour channel `c` and the kernel index type. It is linear in the insertion. -/
