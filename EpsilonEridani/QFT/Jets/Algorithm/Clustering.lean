@@ -220,12 +220,12 @@ theorem exists_clusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V)
   push Not at hp
   obtain ⟨c, d, r, hcd, hcb, hcc⟩ := hp
   -- some pair calls for a merge, so a pair of smallest pair distance does
-  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := ((a ::ₘ rest).toFinset ×ˢ (a ::ₘ rest).toFinset |>.filter
-      fun x : V × V => x.1 ::ₘ {x.2} ≤ a ::ₘ rest).exists_min_image
-    (fun x : V × V => m.pairDist x.1 x.2) ⟨(c, d), by simp [← hcd]⟩
+  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := (a ::ₘ rest).pairs.exists_min_image
+    (fun p => m.pairDist p.1 p.2) ⟨(c, d), Multiset.mem_pairs.2 ⟨r, hcd⟩⟩
   have hmem : ∀ (e f : V) (r'' : Multiset V), e ::ₘ f ::ₘ r'' = a ::ₘ rest →
-      m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he => hmin (e, f) (by simp [← he])
-  obtain ⟨r', hx⟩ := Multiset.exists_cons_cons_eq_iff.2 (Finset.mem_filter.1 hx).2
+      m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he =>
+    hmin (e, f) (Multiset.mem_pairs.2 ⟨r'', he⟩)
+  obtain ⟨r', hx⟩ := Multiset.mem_pairs.1 hx
   have hle : m.pairDist a' b' ≤ m.pairDist c d := hmem c d r hcd
   rw [← hx]
   refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmem e f r'' (he.trans hx))
@@ -385,6 +385,29 @@ theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : Recombinati
   · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
     rw [hs, R.merge_comm]
 
+/-- Pairs attaining the minimum distance are equal as unordered pairs. Distances above the
+minimum may tie. -/
+def IsMinPairUnique (d : V → V → ℝ) (P : Multiset V) : Prop :=
+  ∀ a b r, a ::ₘ b ::ₘ r = P →
+    (∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) →
+    ∀ c e r', c ::ₘ e ::ₘ r' = P → d a b = d c e → s(a, b) = s(c, e)
+
+/-- A minimizing pair agrees as an unordered pair with every pair at the same distance. -/
+theorem isMinPairUnique_def {d : V → V → ℝ} {P : Multiset V} :
+    IsMinPairUnique d P ↔
+      ∀ a b r, a ::ₘ b ::ₘ r = P →
+        (∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) →
+        ∀ c e r', c ::ₘ e ::ₘ r' = P → d a b = d c e → s(a, b) = s(c, e) :=
+  Iff.rfl
+
+/-- A unique minimizing pair is strictly closer than every other unordered pair. -/
+theorem IsMinPairUnique.lt_of_ne {d : V → V → ℝ} {P : Multiset V} (h : IsMinPairUnique d P)
+    {a b c e : V} {r r' : Multiset V} (hr : a ::ₘ b ::ₘ r = P) (hr' : c ::ₘ e ::ₘ r' = P)
+    (hmin : ∀ f j t, f ::ₘ j ::ₘ t = P → d a b ≤ d f j) (hne : s(a, b) ≠ s(c, e)) :
+    d a b < d c e :=
+  lt_of_le_of_ne (hmin c e r' hr') fun heq =>
+    hne (isMinPairUnique_def.1 h a b r hr hmin c e r' hr' heq)
+
 /-- All pairs attaining the minimum pair distance below the cut produce the same multiset
 after recombination. Ties at larger distances do not affect the choice of merge. -/
 def IsMinPairMergeUnique (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
@@ -401,6 +424,13 @@ theorem isMinPairMergeUnique_def {P : Multiset V} :
       ∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist c d = m.pairDist a b →
         R.merge c d ::ₘ r' = R.merge a b ::ₘ r :=
   Iff.rfl
+
+/-- A unique minimizing pair gives a unique recombined state below the cut. -/
+theorem IsMinPairUnique.isMinPairMergeUnique {P : Multiset V} (h : IsMinPairUnique m.pairDist P) :
+    IsMinPairMergeUnique m R yCut P :=
+  isMinPairMergeUnique_def.2 fun a b r hr _ hmin c d r' hr' heq =>
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (isMinPairUnique_def.1 h a b r hr hmin c d r' hr' heq.symm).symm
 
 /-- With at most two pseudojets, any minimizing pair is the same unordered pair, so its
 recombination is unique. -/

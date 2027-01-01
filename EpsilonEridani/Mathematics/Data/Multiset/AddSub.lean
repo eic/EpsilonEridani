@@ -6,7 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Data.Multiset.AddSub
+public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Multiset.MapFold
+public import Mathlib.Order.Filter.Finite
 
 /-!
 # Nonempty differences of multisets, and pairs at distinct positions
@@ -66,6 +68,35 @@ theorem forall_cons_cons_eq_map {f : α → β} {s : Multiset α} {P : β → β
   intro c d r hr
   obtain ⟨a, b, t, hs, rfl, rfl, -⟩ := exists_cons_cons_eq_of_cons_cons_eq_map hr
   exact h a b t hs
+
+/-- The ordered pairs at two distinct positions of a multiset, with each pair listed once. -/
+noncomputable def pairs (s : Multiset α) : Finset (α × α) := by
+  classical
+  exact (s.toFinset ×ˢ s.toFinset).filter fun p => p.1 ::ₘ {p.2} ≤ s
+
+/-- Membership in the pair finset is equivalent to being able to remove the two entries. -/
+@[simp]
+theorem mem_pairs {s : Multiset α} {a b : α} :
+    (a, b) ∈ s.pairs ↔ ∃ r, a ::ₘ b ::ₘ r = s := by
+  classical
+  refine ⟨fun h => exists_cons_cons_eq_iff.2 (Finset.mem_filter.1 h).2, ?_⟩
+  rintro ⟨r, rfl⟩
+  simp [pairs]
+
+open Filter in
+/-- Eventual statements about each pair of a finite multiset hold eventually for all its pairs
+at once. -/
+@[simp]
+theorem eventually_forall_pairs {X : Type*} {l : Filter X} {s : Multiset α}
+    {q : X → α → α → Prop} :
+    (∀ᶠ x in l, ∀ a b r, a ::ₘ b ::ₘ r = s → q x a b) ↔
+      ∀ a b r, a ::ₘ b ::ₘ r = s → ∀ᶠ x in l, q x a b := by
+  classical
+  refine ⟨fun h a b r hr => h.mono fun x hx => hx a b r hr, fun h => ?_⟩
+  have hp := (Filter.eventually_all_finset s.pairs
+    (p := fun p x => q x p.1 p.2)).2 fun (a, b) hp =>
+      (mem_pairs.1 hp).elim (h a b)
+  exact hp.mono fun x hx a b r hr => hx (a, b) (mem_pairs.2 ⟨r, hr⟩)
 
 variable [DecidableEq α]
 
