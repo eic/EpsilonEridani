@@ -98,6 +98,13 @@ theorem setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt {k n : ℕ} (h : k < n) :
     setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt (q := X ^ k)
       (by rw [degree_X_pow]; exact_mod_cast h)
 
+/-- The moments of `Pₙ(2x - 1)` on `(0, 1]` vanish below degree `n`. -/
+theorem setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt {k n : ℕ} (h : k < n) :
+    ∫ x in Ioc (0 : ℝ) 1, x ^ k * (legendre n).eval (2 * x - 1) = 0 := by
+  simp_rw [legendre_eval_two_mul_sub_one_eq_neg_one_pow_mul_shiftedLegendre,
+    mul_left_comm (_ ^ k) ((-1 : ℝ) ^ n)]
+  rw [integral_const_mul, setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt h, mul_zero]
+
 /-- **The shifted Legendre polynomial is not almost everywhere zero** on any nondegenerate
 interval `[a, b]`: `Pₙ (2x - 1)` is a nonzero polynomial in `x`, taking the value `1` at `x = 1`. -/
 theorem not_eval_legendre_two_mul_sub_one_ae_eq_zero (n : ℕ) {a b : ℝ} (hab : a < b) :

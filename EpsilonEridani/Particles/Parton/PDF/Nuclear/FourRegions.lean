@@ -8,23 +8,24 @@ module
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.MomentumSumRule
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Regions
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-import EpsilonEridani.Particles.Parton.PDF.Model
+import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Bound
 import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Moments
-import TauCeti.Topology.Algebra.Order.Field
+import EpsilonEridani.Particles.Parton.PDF.Model
 
 /-!
 # Four nuclear modification regions with exact sum rules
 
-A carbon-12 model and an isoscalar reference have a common positive species weighting. Their
-shapes on the unit interval are a normalized quadratic and the same quadratic plus a small
-shifted Legendre polynomial of degree three. Its three roots delimit shadowing, antishadowing,
-and EMC depletion. Its positive value at the right endpoint gives a Fermi rise as the quadratic
-reference tends to zero.
+The nuclear model and the free isoscalar reference have a common positive species weighting.
+The reference shape on the unit interval is a normalized quadratic. The nuclear shape adds a
+small multiple of `P₃(2x - 1)` to that quadratic. The three roots of the perturbation delimit
+shadowing, antishadowing, and EMC depletion. Its positive value at the right endpoint gives a
+Fermi rise as the quadratic reference tends to zero.
 
 The vanishing moments of the shifted Legendre polynomial preserve both the valence numbers and
-the momentum sum. The reference moments use `PDF.integral_betaShape`, and the vanishing moments
-use `Polynomial.setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt`. The construction gives a
-scale-independent model with all species present.
+the momentum sum. The reference moments use `PDF.integral_betaShape`, and the perturbation uses
+`Polynomial.abs_eval_legendre_two_mul_sub_one_le_one` and
+`Polynomial.setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt`. The construction gives a
+scale-independent model with all species present for any isoscalar nucleus, including carbon-12.
 -/
 
 public section
@@ -36,8 +37,9 @@ namespace EpsilonEridani.Particles.Parton.PDF.NuclearPdf
 open Nuclei MeasureTheory Set Filter
 open scoped ContDiff Nat Topology
 open EpsilonEridani.Polynomial (legendre legendre_three
-  legendre_eval_two_mul_sub_one_eq_neg_one_pow_mul_shiftedLegendre
-  setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt)
+  abs_eval_legendre_two_mul_sub_one_le_one setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt)
+
+variable {nuc : Nucleus}
 
 private def speciesWeight : Species LightFlavor → ℝ
   | .quark .u | .quark .d => 13 / 8
@@ -69,18 +71,8 @@ private lemma shape_pos {t x : ℝ} (ht : t ∈ Ioc (0 : ℝ) (1 / 1000))
     (hx : x ∈ Ioc (0 : ℝ) 1) : 0 < shape t x := by
   by_cases h : x ≤ 9 / 10
   · -- The quadratic dominates the bounded perturbation away from the endpoint.
-    have hu : |2 * x - 1| ≤ 1 := abs_le.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩
-    have hc : |2 * x - 1| ^ 3 ≤ 1 := pow_le_one₀ (abs_nonneg _) hu
-    have hb : |perturbation x| ≤ 4 := by
-      rw [perturbation_eq, abs_div]
-      calc
-        _ ≤ (|5 * (2 * x - 1) ^ 3| + |3 * (2 * x - 1)|) / |(2 : ℝ)| :=
-          div_le_div_of_nonneg_right (abs_sub _ _) (abs_nonneg _)
-        _ ≤ _ := by
-          simp only [abs_mul, abs_pow, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 5),
-            abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3),
-            abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-          linarith
+    have hb : |perturbation x| ≤ 1 :=
+      abs_eval_legendre_two_mul_sub_one_le_one 3 (Ioc_subset_Icc_self hx)
     have hq : (1 / 10 : ℝ) ^ 2 ≤ (1 - x) ^ 2 := by
       gcongr
       linarith
@@ -100,31 +92,35 @@ private lemma shape_pos {t x : ℝ} (ht : t ∈ Ioc (0 : ℝ) (1 / 1000))
 private def regionDensity (t : ℝ) : Pdf (Species LightFlavor) :=
   fun i x _ => (Ioc (0 : ℝ) 1).indicator (fun y => speciesWeight i * shape t y) x
 
-private def carbonModel : NuclearPdf Nucleus.carbon12 (Species LightFlavor) :=
-  ofFreeNucleon _ (regionDensity (1 / 1000)) (fun _ _ _ hx => indicator_of_notMem hx _)
+private lemma regionDensity_apply (t : ℝ) (i : Species LightFlavor) (x Q2 : ℝ) :
+    regionDensity t i x Q2 = (Ioc (0 : ℝ) 1).indicator (fun y => speciesWeight i * shape t y) x :=
+  rfl
 
-private lemma carbonModel_perNucleon :
-    carbonModel.perNucleon = regionDensity (1 / 1000) := by
-  unfold carbonModel
+private lemma regionDensity_of_mem (t : ℝ) (i : Species LightFlavor) (Q2 : ℝ) {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) : regionDensity t i x Q2 = speciesWeight i * shape t x := by
+  rw [regionDensity_apply, indicator_of_mem hx]
+
+private lemma regionDensity_of_notMem (t : ℝ) (i : Species LightFlavor) (Q2 : ℝ) {x : ℝ}
+    (hx : x ∉ Ioc (0 : ℝ) 1) : regionDensity t i x Q2 = 0 := by
+  rw [regionDensity_apply, indicator_of_notMem hx]
+
+private def fourRegionModel (nuc : Nucleus) : NuclearPdf nuc (Species LightFlavor) :=
+  ofFreeNucleon nuc (regionDensity (1 / 1000)) (fun i _ Q2 hx => regionDensity_of_notMem _ i Q2 hx)
+
+private lemma fourRegionModel_perNucleon :
+    (fourRegionModel nuc).perNucleon = regionDensity (1 / 1000) := by
+  unfold fourRegionModel
   exact ofFreeNucleon_perNucleon _ _
 
 private lemma integral_pow_mul_shape (t : ℝ) {k : ℕ} (hk : k < 3) :
     (∫ x in Ioc (0 : ℝ) 1, x ^ k * shape t x) =
       3 * ((k ! * 2 ! : ℝ) / (k + 2 + 1) !) := by
   have hp : (∫ x in Ioc (0 : ℝ) 1, x ^ k * perturbation x) = 0 := by
-    calc
-      _ = ∫ x in Ioc (0 : ℝ) 1, (-1 : ℝ) ^ 3 *
-          (x ^ k * ((Polynomial.shiftedLegendre 3).map (Int.castRingHom ℝ)).eval x) := by
-        congr 1
-        funext x
-        rw [perturbation, legendre_eval_two_mul_sub_one_eq_neg_one_pow_mul_shiftedLegendre]
-        ring
-      _ = 0 := by
-        rw [integral_const_mul, setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt hk, mul_zero]
+    simpa only [perturbation] using setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt hk
   have hb : (∫ x in Ioc (0 : ℝ) 1, x ^ k * (1 - x) ^ 2) =
       (k ! * 2 ! : ℝ) / (k + 2 + 1) ! := by
     rw [← integral_Icc_eq_integral_Ioc]
-    exact integral_betaShape k 2
+    simpa only [betaShape] using integral_betaShape k 2
   calc
     _ = ∫ x in Ioc (0 : ℝ) 1, 3 * (x ^ k * (1 - x) ^ 2) + t * (x ^ k * perturbation x) := by
       congr 1
@@ -141,43 +137,44 @@ private lemma integrable_regionDensity (t : ℝ) (i : Species LightFlavor) (Q2 :
     Integrable fun x => regionDensity t i x Q2 := by
   have hc : Continuous fun x => speciesWeight i * shape t x :=
     continuous_const.mul (continuous_shape t)
-  exact (hc.integrableOn_Ioc (μ := volume)).integrable_indicator measurableSet_Ioc
+  simpa only [regionDensity_apply] using
+    (hc.integrableOn_Ioc (μ := volume)).integrable_indicator measurableSet_Ioc
 
 private lemma integral_regionDensity {a : ℝ} (ha : 1 ≤ a) (t : ℝ)
     (i : Species LightFlavor) (Q2 : ℝ) {k : ℕ} (hk : k < 3) :
     (∫ x in (0 : ℝ)..a, x ^ k * regionDensity t i x Q2) =
       speciesWeight i * (3 * ((k ! * 2 ! : ℝ) / (k + 2 + 1) !)) := by
-  have hf : (fun x => x ^ k * regionDensity t i x Q2) =
-      (Ioc (0 : ℝ) 1).indicator (fun x => speciesWeight i * (x ^ k * shape t x)) := by
-    funext x
-    rw [regionDensity, ← indicator_mul_right _ (fun x : ℝ => x ^ k)]
-    congr 1
-    funext y
-    ring
-  rw [hf, intervalIntegral.integral_eq_integral_of_support_subset
-      (support_indicator_subset.trans (Ioc_subset_Ioc_right ha)), integral_indicator
-      measurableSet_Ioc, integral_const_mul, integral_pow_mul_shape t hk]
+  simp_rw [regionDensity_apply]
+  rw [integral_mul_indicator_Ioc_zero_one ha]
+  simp_rw [mul_left_comm (_ ^ k) (speciesWeight i), integral_const_mul,
+    integral_pow_mul_shape t hk]
 
-private lemma carbonModel_numberSumRule (i : LightFlavor) (Q2 : ℝ) :
-    carbonModel.NumberSumRule i Q2
+private lemma integral_regionDensity_zero {a : ℝ} (ha : 1 ≤ a) (t : ℝ)
+    (i : Species LightFlavor) (Q2 : ℝ) :
+    (∫ x in (0 : ℝ)..a, regionDensity t i x Q2) = speciesWeight i := by
+  have hm := integral_regionDensity ha t i Q2 (k := 0) (by decide)
+  norm_num [Nat.factorial_succ] at hm
+  exact hm
+
+private lemma valenceNumber_regionDensity (t : ℝ) (i : LightFlavor) (Q2 : ℝ) :
+    PDF.valenceNumber (regionDensity t) i Q2 =
+      speciesWeight (.quark i) - speciesWeight (.antiquark i) := by
+  rw [PDF.valenceNumber_def]
+  simp_rw [mellinMoment_eq_intervalIntegral, pow_zero, one_mul, integral_regionDensity_zero le_rfl]
+
+private lemma fourRegionModel_numberSumRule (i : LightFlavor) (Q2 : ℝ) :
+    (fourRegionModel nuc).NumberSumRule i Q2
       (speciesWeight (.quark i) - speciesWeight (.antiquark i)) := by
-  have hd : valenceDensity carbonModel.perNucleon i Q2 = fun x =>
-      regionDensity (1 / 1000) (.quark i) x Q2 - regionDensity (1 / 1000) (.antiquark i) x Q2 := by
-    rw [carbonModel_perNucleon]
-    exact funext fun x => valenceDensity_apply _ i Q2 x
-  have hi (s : Species LightFlavor) :
-      IntervalIntegrable (fun x => regionDensity (1 / 1000) s x Q2) volume 0
-        Nucleus.carbon12.massNumber := (integrable_regionDensity _ _ _).intervalIntegrable
-  rw [numberSumRule_iff, valenceNumber_def, hd, intervalIntegral.integral_sub (hi _) (hi _)]
+  have hint (s : Species LightFlavor) :
+      IntervalIntegrable (fun x => (fourRegionModel nuc).perNucleon s x Q2) volume 0
+        nuc.massNumber := by
+    rw [fourRegionModel_perNucleon]
+    exact (integrable_regionDensity _ _ _).intervalIntegrable
   have hm (s : Species LightFlavor) :
-      (∫ x in (0 : ℝ)..Nucleus.carbon12.massNumber, regionDensity (1 / 1000) s x Q2) =
+      (∫ x in (0 : ℝ)..nuc.massNumber, (fourRegionModel nuc).perNucleon s x Q2) =
         speciesWeight s := by
-    have h := integral_regionDensity Nucleus.carbon12.one_le_cast_massNumber (1 / 1000) s Q2
-      (k := 0) (by decide)
-    norm_num [Nat.factorial_succ] at h
-    simpa only [Nucleus.carbon12_massNumber, Nat.cast_ofNat] using h
-  rw [hm, hm]
-  exact ⟨(hi _).sub (hi _), rfl⟩
+    rw [fourRegionModel_perNucleon, integral_regionDensity_zero nuc.one_le_cast_massNumber]
+  exact NumberSumRule.of_integral_eq (hint _) (hint _) (hm (.quark i)) (hm (.antiquark i))
 
 private lemma sum_integral_mul_regionDensity {a : ℝ} (ha : 1 ≤ a) (t Q2 : ℝ) :
     ∑ i, (∫ x in (0 : ℝ)..a, x * regionDensity t i x Q2) = 1 := by
@@ -190,34 +187,34 @@ private lemma sum_integral_mul_regionDensity {a : ℝ} (ha : 1 ≤ a) (t Q2 : �
   rw [Species.sum_univ, LightFlavor.sum_univ, LightFlavor.sum_univ]
   norm_num [speciesWeight]
 
-private lemma carbonModel_sumRules (Q2 : ℝ) :
-    carbonModel.NumberSumRule .u Q2 Nucleus.carbon12.upValenceCount ∧
-      carbonModel.NumberSumRule .d Q2 Nucleus.carbon12.downValenceCount ∧
-      carbonModel.NoOtherNetValence .u .d Q2 ∧ carbonModel.MomentumSumRule Q2 := by
-  have hIso := Nucleus.isIsoscalar_carbon12
-  have hm : carbonModel.MomentumSumRule Q2 := by
-    simpa only [momentumSumRule_iff, carbonModel_perNucleon] using
-      sum_integral_mul_regionDensity Nucleus.carbon12.one_le_cast_massNumber (1 / 1000) Q2
+private lemma fourRegionModel_sumRules (hIso : nuc.IsIsoscalar) (Q2 : ℝ) :
+    (fourRegionModel nuc).NumberSumRule .u Q2 nuc.upValenceCount ∧
+      (fourRegionModel nuc).NumberSumRule .d Q2 nuc.downValenceCount ∧
+      (fourRegionModel nuc).NoOtherNetValence .u .d Q2 ∧
+      (fourRegionModel nuc).MomentumSumRule Q2 := by
+  have hm : (fourRegionModel nuc).MomentumSumRule Q2 := by
+    simpa only [momentumSumRule_iff, fourRegionModel_perNucleon] using
+      sum_integral_mul_regionDensity nuc.one_le_cast_massNumber (1 / 1000) Q2
   refine ⟨?_, ?_, ?_, hm⟩
   · rw [Nucleus.upValenceCount_of_isIsoscalar _ hIso]
-    convert carbonModel_numberSumRule .u Q2 using 1
+    convert fourRegionModel_numberSumRule (nuc := nuc) .u Q2 using 1
     norm_num [speciesWeight]
   · rw [Nucleus.downValenceCount_of_isIsoscalar _ hIso]
-    convert carbonModel_numberSumRule .d Q2 using 1
+    convert fourRegionModel_numberSumRule (nuc := nuc) .d Q2 using 1
     norm_num [speciesWeight]
   · apply (noOtherNetValence_iff ..).2
     intro j hu hd
     cases j with
     | u => exact (hu rfl).elim
     | d => exact (hd rfl).elim
-    | s => simpa [speciesWeight] using carbonModel_numberSumRule .s Q2
+    | s => simpa [speciesWeight] using (fourRegionModel_numberSumRule (nuc := nuc) .s Q2)
 
-private lemma modificationRatio_carbonModel (i : Species LightFlavor) (Q2 : ℝ)
+private lemma modificationRatio_fourRegionModel (i : Species LightFlavor) (Q2 : ℝ)
     {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    carbonModel.modificationRatio (regionDensity 0) i x Q2 =
+    (fourRegionModel nuc).modificationRatio (regionDensity 0) i x Q2 =
       1 + (1 / 1000 : ℝ) * perturbation x / (3 * (1 - x) ^ 2) := by
-  simp only [modificationRatio_def, carbonModel_perNucleon, regionDensity,
-    indicator_of_mem (Ioo_subset_Ioc_self hx), shape, zero_mul, add_zero]
+  simp only [modificationRatio_def, fourRegionModel_perNucleon,
+    regionDensity_of_mem _ _ _ (Ioo_subset_Ioc_self hx), shape, zero_mul, add_zero]
   field_simp [(speciesWeight_pos i).ne', sub_ne_zero.mpr hx.2.ne']
 
 private lemma perturbation_factor (x : ℝ) :
@@ -231,9 +228,22 @@ private lemma referenceShape_pos {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     0 < 3 * (1 - x) ^ 2 :=
   mul_pos (by norm_num) (pow_pos (sub_pos.2 hx.2) _)
 
-private lemma contDiffOn_modificationRatio_carbonModel (i : Species LightFlavor) (Q2 : ℝ) :
-    ContDiffOn ℝ ∞ (carbonModel.modificationRatio (regionDensity 0) i · Q2) (Ioo (0 : ℝ) 1) := by
-  refine ContDiffOn.congr ?_ (fun x hx => modificationRatio_carbonModel i Q2 hx)
+private lemma modificationRatio_fourRegionModel_lt_one (i : Species LightFlavor) (Q2 : ℝ)
+    {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hp : perturbation x < 0) :
+    (fourRegionModel nuc).modificationRatio (regionDensity 0) i x Q2 < 1 :=
+  (lt_one_iff_of_eq_one_add_div (modificationRatio_fourRegionModel i Q2 hx)
+    (referenceShape_pos hx)).2 (mul_neg_of_pos_of_neg (by norm_num) hp)
+
+private lemma one_lt_modificationRatio_fourRegionModel (i : Species LightFlavor) (Q2 : ℝ)
+    {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hp : 0 < perturbation x) :
+    1 < (fourRegionModel nuc).modificationRatio (regionDensity 0) i x Q2 :=
+  (one_lt_iff_of_eq_one_add_div (modificationRatio_fourRegionModel i Q2 hx)
+    (referenceShape_pos hx)).2 (mul_pos (by norm_num) hp)
+
+private lemma contDiffOn_modificationRatio_fourRegionModel (i : Species LightFlavor) (Q2 : ℝ) :
+    ContDiffOn ℝ ∞ ((fourRegionModel nuc).modificationRatio (regionDensity 0) i · Q2)
+      (Ioo (0 : ℝ) 1) := by
+  refine ContDiffOn.congr ?_ (fun x hx => modificationRatio_fourRegionModel i Q2 hx)
   have hp : ContDiff ℝ ∞ (fun x => (1 / 1000 : ℝ) * perturbation x) := by
     simp only [perturbation_eq]
     fun_prop
@@ -241,44 +251,83 @@ private lemma contDiffOn_modificationRatio_carbonModel (i : Species LightFlavor)
   exact contDiffOn_const.add (hp.contDiffOn.div hb.contDiffOn fun _ hx =>
     (referenceShape_pos hx).ne')
 
-private lemma tendsto_modificationRatio_carbonModel (i : Species LightFlavor) (Q2 : ℝ) :
-    Tendsto (carbonModel.modificationRatio (regionDensity 0) i · Q2) (𝓝[<] 1) atTop := by
-  have hcont : Continuous fun x => (1 / 3000 : ℝ) * perturbation x := by
-    simp only [perturbation_eq]
+private lemma tendsto_modificationRatio_fourRegionModel (i : Species LightFlavor) (Q2 : ℝ) :
+    Tendsto ((fourRegionModel nuc).modificationRatio (regionDensity 0) i · Q2) (𝓝[<] 1) atTop := by
+  apply tendsto_atTop_of_eq_one_add_div_mul_sub_pow
+    (fun _ hx => modificationRatio_fourRegionModel i Q2 hx)
+  · simp only [perturbation_eq]
     fun_prop
-  have hp : Tendsto (fun x => (1 / 3000 : ℝ) * perturbation x) (𝓝[<] 1) (𝓝 (1 / 3000)) := by
-    have hval : (1 / 3000 : ℝ) * perturbation 1 = 1 / 3000 := by
-      norm_num [perturbation_eq]
-    have h := (hcont.continuousAt (x := (1 : ℝ))).continuousWithinAt (s := Iio 1)
-    simpa only [hval] using h.tendsto
-  have hi : Tendsto (fun x : ℝ => ((1 - x) ^ 2)⁻¹) (𝓝[<] 1) atTop :=
-    (TauCeti.tendsto_inv_pow_sub_nhdsLT_iff (a := (1 : ℝ)) (k := 2)).2 (by decide)
-  refine (tendsto_atTop_add_const_left _ 1 (hp.pos_mul_atTop (by norm_num) hi)).congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx
-  rw [modificationRatio_carbonModel i Q2 hx]
-  field_simp [sub_ne_zero.mpr hx.2.ne']
-  ring
+  · norm_num [perturbation_eq]
+  · norm_num
+  · decide
 
-/-- A nonnegative carbon-12 density and a positive isoscalar reference realize all four
-modification regions, with the valence and momentum sum rules satisfied exactly at each scale.
-The ratio is smooth on the open unit interval. The three boundaries are
-`(1 - √(3/5))/2`, `1/2` and `(1 + √(3/5))/2`. -/
-theorem exists_four_regions_with_nuclear_sum_rules :
-    ∃ (f : NuclearPdf Nucleus.carbon12 (Species LightFlavor)) (fN : Pdf (Species LightFlavor))
-      (a b c : ℝ), 0 < a ∧ a < b ∧ b < c ∧ c < 1 ∧
-        (∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) ∧
-        ∀ Q2, (∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2) = 1 ∧
-          f.NumberSumRule .u Q2 Nucleus.carbon12.upValenceCount ∧
-          f.NumberSumRule .d Q2 Nucleus.carbon12.downValenceCount ∧
-          f.NoOtherNetValence .u .d Q2 ∧ f.MomentumSumRule Q2 ∧
-          ∀ i, (∀ x, 0 ≤ f.perNucleon i x Q2) ∧ (∀ x ∈ Ioo (0 : ℝ) 1, 0 < fN i x Q2) ∧
-            ContDiffOn ℝ ∞ (f.modificationRatio fN i · Q2) (Ioo (0 : ℝ) 1) ∧
-            Shadowing (f.modificationRatio fN i · Q2) a ∧
-            Antishadowing (f.modificationRatio fN i · Q2) a b ∧
-            EMCDepletion (f.modificationRatio fN i · Q2) b c ∧
-            FermiRise (f.modificationRatio fN i · Q2) c := by
-  let a := (1 - Real.sqrt (3 / 5)) / 2
-  let c := (1 + Real.sqrt (3 / 5)) / 2
+private lemma perturbation_neg_of_lt {x : ℝ} (hx : x < (1 - Real.sqrt (3 / 5)) / 2)
+    (hab : (1 - Real.sqrt (3 / 5)) / 2 < 1 / 2)
+    (hbc : (1 / 2 : ℝ) < (1 + Real.sqrt (3 / 5)) / 2) : perturbation x < 0 := by
+  rw [perturbation_factor]
+  have hleft := sub_neg.mpr hx
+  have hmiddle := sub_neg.mpr (hx.trans hab)
+  have hright := sub_neg.mpr (hx.trans (hab.trans hbc))
+  have hfirst := mul_neg_of_pos_of_neg (by norm_num : (0 : ℝ) < 20) hleft
+  exact mul_neg_of_pos_of_neg (mul_pos_of_neg_of_neg hfirst hmiddle) hright
+
+private lemma perturbation_pos_of_left_lt_of_lt_half {x : ℝ}
+    (hx : x ∈ Ioo ((1 - Real.sqrt (3 / 5)) / 2) (1 / 2))
+    (hbc : (1 / 2 : ℝ) < (1 + Real.sqrt (3 / 5)) / 2) : 0 < perturbation x := by
+  rw [perturbation_factor]
+  have hleft := sub_pos.mpr hx.1
+  have hmiddle := sub_neg.mpr hx.2
+  have hright := sub_neg.mpr (hx.2.trans hbc)
+  have hfirst := mul_pos (by norm_num : (0 : ℝ) < 20) hleft
+  exact mul_pos_of_neg_of_neg (mul_neg_of_pos_of_neg hfirst hmiddle) hright
+
+private lemma perturbation_neg_of_half_lt_of_lt_right {x : ℝ}
+    (hx : x ∈ Ioo (1 / 2) ((1 + Real.sqrt (3 / 5)) / 2))
+    (hab : (1 - Real.sqrt (3 / 5)) / 2 < 1 / 2) : perturbation x < 0 := by
+  rw [perturbation_factor]
+  have hleft := sub_pos.mpr (hab.trans hx.1)
+  have hmiddle := sub_pos.mpr hx.1
+  have hright := sub_neg.mpr hx.2
+  have hfirst := mul_pos (by norm_num : (0 : ℝ) < 20) hleft
+  exact mul_neg_of_pos_of_neg (mul_pos hfirst hmiddle) hright
+
+private lemma perturbation_pos_of_right_lt {x : ℝ} (hx : (1 + Real.sqrt (3 / 5)) / 2 < x)
+    (hab : (1 - Real.sqrt (3 / 5)) / 2 < 1 / 2)
+    (hbc : (1 / 2 : ℝ) < (1 + Real.sqrt (3 / 5)) / 2) : 0 < perturbation x := by
+  rw [perturbation_factor]
+  have hleft := sub_pos.mpr (hab.trans (hbc.trans hx))
+  have hmiddle := sub_pos.mpr (hbc.trans hx)
+  have hright := sub_pos.mpr hx
+  positivity
+
+/-- For any isoscalar nucleus, including carbon-12, a nonnegative nuclear density satisfies
+the valence and momentum sum rules at every scale. The reference is supported on `(0, 1]` and
+positive on `(0, 1)`, with equal up and down quark densities and equal up and down antiquark
+densities. It has up and down valence numbers `3/2`, zero strange valence and unit total momentum.
+For every species and scale the ratio is smooth on `(0, 1)` and exhibits all four modification
+regions, with boundaries `(1 - √(3/5))/2`, `1/2` and `(1 + √(3/5))/2`. -/
+theorem exists_momentumSumRule_shadowing_antishadowing_emcDepletion_fermiRise_of_isIsoscalar
+    (nuc : Nucleus) (hIso : nuc.IsIsoscalar) :
+    let a := (1 - Real.sqrt (3 / 5)) / 2
+    let c := (1 + Real.sqrt (3 / 5)) / 2
+    ∃ (f : NuclearPdf nuc (Species LightFlavor)) (fN : Pdf (Species LightFlavor)),
+      (0 < a ∧ a < 1 / 2 ∧ 1 / 2 < c ∧ c < 1) ∧
+      (∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) ∧
+      (∀ x Q2, fN (.quark .u) x Q2 = fN (.quark .d) x Q2 ∧
+        fN (.antiquark .u) x Q2 = fN (.antiquark .d) x Q2) ∧
+      ∀ Q2, (∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2) = 1 ∧
+        PDF.valenceNumber fN .u Q2 = 3 / 2 ∧ PDF.valenceNumber fN .d Q2 = 3 / 2 ∧
+        PDF.valenceNumber fN .s Q2 = 0 ∧
+        f.NumberSumRule .u Q2 nuc.upValenceCount ∧
+        f.NumberSumRule .d Q2 nuc.downValenceCount ∧
+        f.NoOtherNetValence .u .d Q2 ∧ f.MomentumSumRule Q2 ∧
+        ∀ i, (∀ x, 0 ≤ f.perNucleon i x Q2) ∧ (∀ x ∈ Ioo (0 : ℝ) 1, 0 < fN i x Q2) ∧
+          ContDiffOn ℝ ∞ (f.modificationRatio fN i · Q2) (Ioo (0 : ℝ) 1) ∧
+          Shadowing (f.modificationRatio fN i · Q2) a ∧
+          Antishadowing (f.modificationRatio fN i · Q2) a (1 / 2) ∧
+          EMCDepletion (f.modificationRatio fN i · Q2) (1 / 2) c ∧
+          FermiRise (f.modificationRatio fN i · Q2) c := by
+  intro a c
   have hs : 0 < Real.sqrt (3 / 5) := Real.sqrt_pos.2 (by norm_num)
   have hs' : Real.sqrt (3 / 5) < 1 :=
     (Real.sqrt_lt' (by norm_num : (0 : ℝ) < 1)).2 (by norm_num)
@@ -286,46 +335,33 @@ theorem exists_four_regions_with_nuclear_sum_rules :
   have hab : a < 1 / 2 := by dsimp [a]; linarith
   have hbc : (1 / 2 : ℝ) < c := by dsimp [c]; linarith
   have hc : c < 1 := by dsimp [c]; linarith
-  refine ⟨carbonModel, regionDensity 0, a, 1 / 2, c, ha, hab, hbc, hc,
-    fun _ _ _ hx => indicator_of_notMem hx _, fun Q2 => ?_⟩
-  obtain ⟨hu, hd, hother, hm⟩ := carbonModel_sumRules Q2
-  refine ⟨sum_integral_mul_regionDensity le_rfl 0 Q2, hu, hd, hother, hm, fun i => ?_⟩
-  have hsub {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (h : perturbation x < 0) :
-      carbonModel.modificationRatio (regionDensity 0) i x Q2 < 1 := by
-    rw [modificationRatio_carbonModel i Q2 hx]
-    linarith [div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by norm_num : (0 : ℝ) < 1 / 1000) h)
-      (referenceShape_pos hx)]
-  have hadd {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (h : 0 < perturbation x) :
-      1 < carbonModel.modificationRatio (regionDensity 0) i x Q2 := by
-    rw [modificationRatio_carbonModel i Q2 hx]
-    linarith [div_pos (mul_pos (by norm_num : (0 : ℝ) < 1 / 1000) h) (referenceShape_pos hx)]
+  refine ⟨fourRegionModel nuc, regionDensity 0, ⟨ha, hab, hbc, hc⟩,
+    fun i _ Q2 hx => regionDensity_of_notMem 0 i Q2 hx,
+    fun x Q2 => by simp only [regionDensity_apply, speciesWeight, and_self],
+    fun Q2 => ?_⟩
+  obtain ⟨hu, hd, hother, hm⟩ := fourRegionModel_sumRules hIso Q2
+  have href : PDF.valenceNumber (regionDensity 0) .u Q2 = 3 / 2 ∧
+      PDF.valenceNumber (regionDensity 0) .d Q2 = 3 / 2 ∧
+      PDF.valenceNumber (regionDensity 0) .s Q2 = 0 := by
+    norm_num [valenceNumber_regionDensity, speciesWeight]
+  refine ⟨sum_integral_mul_regionDensity le_rfl 0 Q2, href.1, href.2.1, href.2.2,
+    hu, hd, hother, hm, fun i => ?_⟩
   rw [shadowing_iff, antishadowing_iff, emcDepletion_iff, fermiRise_iff]
-  refine ⟨fun x => ?_, fun x hx => ?_, contDiffOn_modificationRatio_carbonModel i Q2,
+  refine ⟨fun x => ?_, fun x hx => ?_, contDiffOn_modificationRatio_fourRegionModel i Q2,
     fun x hx => ?_, fun x hx => ?_, ⟨hc, fun x hx => ?_⟩,
-    ⟨hc, fun x hx => ?_, tendsto_modificationRatio_carbonModel i Q2⟩⟩
-  · simp only [carbonModel_perNucleon, regionDensity]
+    ⟨hc, fun x hx => ?_, tendsto_modificationRatio_fourRegionModel i Q2⟩⟩
+  · simp only [fourRegionModel_perNucleon, regionDensity_apply]
     exact indicator_apply_nonneg fun hx =>
       (mul_pos (speciesWeight_pos i) (shape_pos (by norm_num) hx)).le
-  · simp only [regionDensity, indicator_of_mem (Ioo_subset_Ioc_self hx), shape, zero_mul, add_zero]
+  · rw [regionDensity_of_mem _ _ _ (Ioo_subset_Ioc_self hx), shape, zero_mul, add_zero]
     exact mul_pos (speciesWeight_pos i) (referenceShape_pos hx)
-  · apply hsub ⟨hx.1, by linarith [hx.2]⟩
-    rw [perturbation_factor]
-    exact mul_neg_of_pos_of_neg
-      (mul_pos_of_neg_of_neg (mul_neg_of_pos_of_neg (by norm_num) (sub_neg.2 hx.2))
-        (sub_neg.2 (hx.2.trans hab))) (sub_neg.2 (hx.2.trans (hab.trans hbc)))
-  · apply hadd ⟨ha.trans hx.1, by linarith [hx.2]⟩
-    rw [perturbation_factor]
-    exact mul_pos_of_neg_of_neg
-      (mul_neg_of_pos_of_neg (mul_pos (by norm_num) (sub_pos.2 hx.1)) (sub_neg.2 hx.2))
-      (sub_neg.2 (hx.2.trans hbc))
-  · apply hsub ⟨by linarith [hx.1], hx.2.trans hc⟩
-    rw [perturbation_factor]
-    exact mul_neg_of_pos_of_neg
-      (mul_pos (mul_pos (by norm_num) (sub_pos.2 (hab.trans hx.1))) (sub_pos.2 hx.1))
-      (sub_neg.2 hx.2)
-  · apply hadd ⟨by linarith [hx.1], hx.2⟩
-    rw [perturbation_factor]
-    exact mul_pos (mul_pos (mul_pos (by norm_num) (sub_pos.2 ((hab.trans hbc).trans hx.1)))
-      (sub_pos.2 (hbc.trans hx.1))) (sub_pos.2 hx.1)
+  · exact modificationRatio_fourRegionModel_lt_one i Q2
+      ⟨hx.1, hx.2.trans (hab.trans (hbc.trans hc))⟩ (perturbation_neg_of_lt hx.2 hab hbc)
+  · exact one_lt_modificationRatio_fourRegionModel i Q2
+      ⟨ha.trans hx.1, hx.2.trans (hbc.trans hc)⟩ (perturbation_pos_of_left_lt_of_lt_half hx hbc)
+  · exact modificationRatio_fourRegionModel_lt_one i Q2
+      ⟨ha.trans (hab.trans hx.1), hx.2.trans hc⟩ (perturbation_neg_of_half_lt_of_lt_right hx hab)
+  · exact one_lt_modificationRatio_fourRegionModel i Q2
+      ⟨ha.trans (hab.trans (hbc.trans hx.1)), hx.2⟩ (perturbation_pos_of_right_lt hx.1 hab hbc)
 
 end EpsilonEridani.Particles.Parton.PDF.NuclearPdf

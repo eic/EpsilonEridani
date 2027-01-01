@@ -171,6 +171,22 @@ lemma numberSumRule_iff (i : Flavor) (Q2 count : ℝ) :
       f.valenceNumber i Q2 = count :=
   Iff.rfl
 
+/-- The difference of the quark and antiquark integrals gives the number sum rule when
+both densities are interval integrable. -/
+theorem NumberSumRule.of_integral_eq {f : NuclearPdf nuc (Species Flavor)} {i : Flavor}
+    {Q2 q qbar : ℝ}
+    (hq : IntervalIntegrable (fun x => f.perNucleon (.quark i) x Q2) volume 0 nuc.massNumber)
+    (hqbar : IntervalIntegrable (fun x => f.perNucleon (.antiquark i) x Q2)
+      volume 0 nuc.massNumber)
+    (h : (∫ x in (0 : ℝ)..nuc.massNumber, f.perNucleon (.quark i) x Q2) = q)
+    (hbar : (∫ x in (0 : ℝ)..nuc.massNumber, f.perNucleon (.antiquark i) x Q2) = qbar) :
+    f.NumberSumRule i Q2 (q - qbar) := by
+  have hdensity : valenceDensity f.perNucleon i Q2 = fun x =>
+      f.perNucleon (.quark i) x Q2 - f.perNucleon (.antiquark i) x Q2 :=
+    funext fun x => valenceDensity_apply _ i Q2 x
+  rw [numberSumRule_iff, valenceNumber_def, hdensity]
+  exact ⟨hq.sub hqbar, by rw [intervalIntegral.integral_sub hq hqbar, h, hbar]⟩
+
 /-- A number sum rule supplies integrability of the signed valence density. -/
 theorem NumberSumRule.intervalIntegrable {f : NuclearPdf nuc (Species Flavor)}
     {i : Flavor} {Q2 count : ℝ} (h : f.NumberSumRule i Q2 count) :
