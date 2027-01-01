@@ -177,19 +177,16 @@ private theorem ae_of_ae_ae_reflection (hg : g.IsSymm)
   refine ae_of_ae_ae_measurePreserving (ν := (volume : Measure ℝ))
     (T := fun φ p => Function.update p k (g.reflection (halfAngleDirection e₁ e₂ φ) (p k)))
     ?_ (fun φ => ?_) hP h
-  · refine measurable_pi_iff.2 fun i => ?_
-    rcases eq_or_ne i k with rfl | hi
-    · have hg₁ : Measurable (g e₁) :=
-        (IsModuleTopology.continuous_of_linearMap (R := ℝ) _).measurable
-      have hg₂ : Measurable (g e₂) :=
-        (IsModuleTopology.continuous_of_linearMap (R := ℝ) _).measurable
-      simp only [Function.update_self, LinearMap.BilinForm.reflection_apply,
-        g.apply_halfAngleDirection_self hg h₁ h₂ h₁₂]
-      simp only [halfAngleDirection_def, map_add, map_smul, LinearMap.add_apply,
-        LinearMap.smul_apply, smul_eq_mul]
-      fun_prop
-    · simp only [Function.update_of_ne hi]
-      fun_prop
+  · have hg₁ : Measurable (g e₁) :=
+      (IsModuleTopology.continuous_of_linearMap (R := ℝ) _).measurable
+    have hg₂ : Measurable (g e₂) :=
+      (IsModuleTopology.continuous_of_linearMap (R := ℝ) _).measurable
+    refine measurable_update'.comp (measurable_fst.prodMk ?_)
+    simp only [LinearMap.BilinForm.reflection_apply,
+      g.apply_halfAngleDirection_self hg h₁ h₂ h₁₂]
+    simp only [halfAngleDirection_def, map_add, map_smul, LinearMap.add_apply,
+      LinearMap.smul_apply, smul_eq_mul]
+    fun_prop
   · have hpi := measurePreserving_pi μ μ
       (f := fun i => if i = k then g.reflection (halfAngleDirection e₁ e₂ φ) else id) fun i => by
         split_ifs

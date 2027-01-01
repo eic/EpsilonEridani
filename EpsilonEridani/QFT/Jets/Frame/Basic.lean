@@ -89,9 +89,9 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one`, `Frame.cos_angle`: for a symmetric
   `g` nonpositive on spatial momenta, the Cauchy–Schwarz inequality for spatial parts, the bound
   `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle.
-* `Frame.spatialNorm_mul_spatialNorm_of_finrank_eq_one`: in one spatial dimension, for `g`
-  nonpositive on spatial momenta, the Cauchy–Schwarz inequality is an equality,
-  `|a_s| |b_s| = |g a_s b_s|`.
+* `Frame.spatialNorm_mul_spatialNorm_of_finrank_eq_one`: in one spatial dimension the
+  Cauchy–Schwarz inequality is an equality, `|a_s| |b_s| = |g a_s b_s|`, if `g` is nonpositive on
+  the spatial part of `a`.
 * `Frame.continuousAt_cosAngle`, `Frame.continuousAt_angle`: on a finite-dimensional momentum space
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.exists_forall_angle_eq_arccos_cos_sub`: two orthogonal spatial directions span a circle of
@@ -103,7 +103,7 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.angle_eq_zero_or_eq_pi_of_finrank_eq_one`: in one spatial dimension the opening angle of
   two momenta of nonzero spatial norm is `0` or `π`;
   `Frame.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg`: it is `0` for two momenta in
-  the same direction. Both are for `g` nonpositive on spatial momenta.
+  the same direction, if `g` is nonpositive on the spatial part of the first.
 * `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
   every momentum.
 * `Frame.spatialNorm_ne_zero_left_of_angle_eq_zero`,
@@ -336,7 +336,8 @@ theorem exists_orthonormal_pair
     (fun _ : Unit => (g (c • (x : V))).domRestrict (LinearMap.ker F.energy))
     (by rw [Fintype.card_unit]; omega)
   obtain ⟨d, hd⟩ := hunit y.property (by simpa using hy0)
-  have hxy : g (c • (x : V)) y = 0 := hy ()
+  have hxy : g (c • (x : V)) y = 0 := by
+    simpa only [LinearMap.domRestrict_apply] using hy ()
   exact ⟨_, _, by simp [LinearMap.mem_ker.1 x.property], by simp [LinearMap.mem_ker.1 y.property],
     hc, hd, by rw [map_smul, hxy, smul_zero]⟩
 
@@ -709,43 +710,44 @@ theorem exists_forall_angle_eq_arccos_cos_sub (hg : g.IsSymm) {e₁ e₂ : V}
   exact ⟨x, hxE, hnorm, fun φ ψ => by
     rw [angle_def, cosAngle_def, hpair, hnorm, hnorm, one_mul, div_one]⟩
 
-/-- In one spatial dimension, for `g` nonpositive on spatial momenta, the Cauchy–Schwarz inequality
-for spatial parts (`Frame.abs_apply_spatialPart_le`) is an equality. -/
-theorem spatialNorm_mul_spatialNorm_of_finrank_eq_one
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
-    (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) (a b : V) :
+/-- In one spatial dimension, if `g` is nonpositive on the spatial part of `a`, the Cauchy–Schwarz
+inequality for spatial parts (`Frame.abs_apply_spatialPart_le`) is an equality. -/
+theorem spatialNorm_mul_spatialNorm_of_finrank_eq_one {a b : V}
+    (ha : g (F.spatialPart a) (F.spatialPart a) ≤ 0)
+    (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) :
     F.spatialNorm a * F.spatialNorm b = |g (F.spatialPart a) (F.spatialPart b)| := by
   obtain ⟨w, -, hw⟩ := finrank_eq_one_iff'.1 hdim
   obtain ⟨c, hc⟩ := hw ⟨F.spatialPart a, F.energy_spatialPart a⟩
   obtain ⟨d, hd⟩ := hw ⟨F.spatialPart b, F.energy_spatialPart b⟩
   replace hc : c • (w : V) = F.spatialPart a := congrArg Subtype.val hc
   replace hd : d • (w : V) = F.spatialPart b := congrArg Subtype.val hd
-  rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a)),
+  rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 ha),
     ← Real.sqrt_sq_eq_abs, ← hc, ← hd]
   congr 1
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
   ring
 
-/-- In one spatial dimension, for `g` nonpositive on spatial momenta, two momenta in the same
-direction, `g a_s b_s < 0`, are at angle zero. -/
-theorem angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
-    (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) {a b : V}
+/-- In one spatial dimension, if `g` is nonpositive on the spatial part of `a`, two momenta in the
+same direction, `g a_s b_s < 0`, are at angle zero. -/
+theorem angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg {a b : V}
+    (ha : g (F.spatialPart a) (F.spatialPart a) ≤ 0)
+    (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1)
     (hab : g (F.spatialPart a) (F.spatialPart b) < 0) : F.angle a b = 0 := by
-  rw [angle_eq_zero_iff, cosAngle_def, F.spatialNorm_mul_spatialNorm_of_finrank_eq_one hs hdim,
+  rw [angle_eq_zero_iff, cosAngle_def, F.spatialNorm_mul_spatialNorm_of_finrank_eq_one ha hdim,
     abs_of_neg hab, div_self (neg_pos.2 hab).ne']
 
-/-- In one spatial dimension, for `g` nonpositive on spatial momenta, the opening angle between two
-momenta of nonzero spatial norm is `0` or `π`. -/
+/-- In one spatial dimension, the opening angle between two momenta of nonzero spatial norm is `0`
+or `π`. -/
 theorem angle_eq_zero_or_eq_pi_of_finrank_eq_one
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (hdim : Module.finrank ℝ (LinearMap.ker F.energy) = 1) {a b : V}
     (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
     F.angle a b = 0 ∨ F.angle a b = Real.pi := by
-  have h := F.spatialNorm_mul_spatialNorm_of_finrank_eq_one hs hdim a b
+  have ha' : g (F.spatialPart a) (F.spatialPart a) ≤ 0 :=
+    ((F.spatialNorm_pos_iff a).1 ((F.spatialNorm_nonneg a).lt_of_ne' ha)).le
+  have h := F.spatialNorm_mul_spatialNorm_of_finrank_eq_one (b := b) ha' hdim
   have h0 : g (F.spatialPart a) (F.spatialPart b) ≠ 0 := abs_ne_zero.1 (h ▸ mul_ne_zero ha hb)
   rcases h0.lt_or_gt with hab | hab
-  · exact .inl (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg hs hdim hab)
+  · exact .inl (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg ha' hdim hab)
   · right
     rw [angle_def, cosAngle_def, h, abs_of_pos hab, neg_div, div_self h0, Real.arccos_neg_one]
 

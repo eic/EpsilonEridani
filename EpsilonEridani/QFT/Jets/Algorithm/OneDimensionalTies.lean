@@ -98,8 +98,8 @@ private theorem not_ae_isPairTieFree_comp (hs : ∀ v, g (F.spatialPart v) (F.sp
     ((isOpen_lt (hg 1) continuous_const).inter
       ((isOpen_lt (hg 2) continuous_const).inter (isOpen_ne_fun (hc 1) (hc 2)))) ⟨x₀, h₁, h₂, hne⟩
   exact F.not_isPairTieFree_of_angle_eq_zero hm hy
-    (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg hs hdim hx₁)
-    (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg hs hdim hx₂) hx hfree
+    (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg (hs _) hdim hx₁)
+    (F.angle_eq_zero_of_finrank_eq_one_of_apply_spatialPart_neg (hs _) hdim hx₂) hx hfree
 
 variable [MeasurableSpace V]
 

@@ -138,13 +138,13 @@ theorem energy_pScheme_merge (a b : V) :
 /-- The `p` scheme keeps the spatial part of the sum. -/
 @[simp]
 theorem spatialPart_pScheme_merge (a b : V) :
-    F.spatialPart (F.pScheme.merge a b) = F.spatialPart (a + b) :=
-  F.spatialPart_onShellMomentum 0 (a + b)
+    F.spatialPart (F.pScheme.merge a b) = F.spatialPart (a + b) := by
+  rw [pScheme_merge_eq_onShellMomentum, spatialPart_onShellMomentum]
 
 @[simp]
 theorem spatialNorm_pScheme_merge (a b : V) :
-    F.spatialNorm (F.pScheme.merge a b) = F.spatialNorm (a + b) :=
-  F.spatialNorm_onShellMomentum 0 (a + b)
+    F.spatialNorm (F.pScheme.merge a b) = F.spatialNorm (a + b) := by
+  rw [pScheme_merge_eq_onShellMomentum, spatialNorm_onShellMomentum]
 
 /-- For a symmetric `g` that is nonpositive on the spatial part of the sum, as for a Minkowski
 form, the `p`-scheme pseudojet is massless. -/

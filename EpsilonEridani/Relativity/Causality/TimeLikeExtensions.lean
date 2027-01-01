@@ -212,7 +212,8 @@ theorem exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero 
     ((timeLike_iff_norm_sq_pos _).mpr hu) he hue
   refine ⟨(√(-⟪e, e⟫ₘ))⁻¹ • e, ?_, by simp [hue], fun i => by simp [ha i]⟩
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
-    (minkowskiProduct (d := d)).toBilinForm.apply_inv_sqrt_neg_smul_self hneg
+    (minkowskiProduct (d := d)).toBilinForm.apply_inv_sqrt_neg_smul_self (x := e)
+      (by simpa only [ContinuousLinearMap.toBilinForm_apply] using hneg)
 
 /-- A null vector orthogonal to a timelike vector must vanish. -/
 theorem eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal {d : ℕ}
