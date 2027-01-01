@@ -24,9 +24,13 @@ Under the same measurability hypotheses, mapping the physical diffractive region
 `x = ξ β ∈ (0, 1]` gives a measure dominated by the inclusive spectrum on `(0, 1]`.
 If the inclusive spectrum restricted to `(0, 1]` admits a Lebesgue decomposition with an almost
 everywhere finite density, the parton-model bound controls `∫ D(x / ξ, ξ, t) dξ dt / ξ` by the
-inclusive quark density for almost every `x`. The real densities use the Radon–Nikodym derivatives
-of the diffractive spectrum restricted to `diffractiveRegion` and the inclusive spectrum restricted
-to `(0, 1]`. The factor `1 / ξ` converts a density in `β` to one in `x`.
+inclusive quark density for almost every `x`. Both densities are the real Radon–Nikodym densities
+of the spectra restricted to their physical regions, extended by zero outside those regions.
+The factor `1 / ξ` converts a density in `β` to one in `x`. The density bound can omit tagged
+mass, including any component singular with respect to Lebesgue measure in `(β, ξ, t)`.
+If the diffractive spectrum restricted to `diffractiveRegion` is σ-finite and absolutely
+continuous with respect to Lebesgue measure, the marginal represents the full tagged
+pushforward from that region.
 
 The restricted final-state construction follows Berera and Soper,
 *Phys. Rev. D* **53** (1996) 6162, as formalized in `Diffractive.Correlator`.

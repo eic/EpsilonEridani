@@ -18,9 +18,9 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
   it recovers the restriction when that restriction is absolutely continuous with respect to `μ`,
   has a Lebesgue decomposition, and has a finite derivative `μ`-almost everywhere
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). For measurable `s` and σ-finite
-  `μ`, a non-negative, almost everywhere measurable density against `μ.restrict s` agrees with
-  it `μ`-almost everywhere after extension by zero
-  (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
+  `μ`, a non-negative, almost everywhere measurable density of `ν.restrict s` with respect to
+  `μ.restrict s` agrees with it `μ`-almost everywhere after extension by zero
+  (`EpsilonEridani.realDensityOn_ae_eq_indicator`).
 -/
 
 public section

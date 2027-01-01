@@ -30,7 +30,9 @@ and it is no heavier than a stated maximal mass. The target has `0 ≤ P²`. The
 the target itself, or a system of low mass into which the target dissociated. The states in `S` are
 resolved in the fraction `ξ` lost by the target, in `t = (P - P')²` and in the fraction `β = x / ξ`
 of the lost momentum carried by the parton. Their squared matrix elements define a measure in
-`(β, ξ, t)`, `diffractiveSpectrum`, and its Lebesgue density is `diffractiveDensity`.
+`(β, ξ, t)`, `diffractiveSpectrum`. The function `diffractiveDensity` is the real Radon–Nikodym
+density on the physical region, extended by zero. It represents the full restricted spectrum
+when that spectrum is σ-finite and absolutely continuous with respect to Lebesgue measure.
 
 * **Support.** The target-like system and the rest of the final state have future causal momenta.
   Hence the parton carries at most the momentum lost by the target, and the target loses at most all
@@ -64,8 +66,8 @@ and the states with `x < 0` belong to the antiquark distribution.
 * `TargetSelection`: the final states selected by a target-like part of momentum `P'`.
 * `diffractiveVariables P n p' p`: the triple `(β, ξ, t)` of a final state of momentum `p` with
   target-like momentum `p'`.
-* `diffractiveSpectrum`, `diffractiveDensity`: the diffractive measure in `(β, ξ, t)` and its
-  density on the physical region.
+* `diffractiveSpectrum`, `diffractiveDensity`: the diffractive measure in `(β, ξ, t)` and the
+  zero-extended real Radon–Nikodym density of its physical-region restriction.
 * `DiffractiveDensityVersion`: a version of the diffractive densities of a family of amplitudes,
   which are determined by the spectra only almost everywhere.
 * `DiffractivePartonDistributions.ofFinalStates`: the family of diffractive parton distributions of
@@ -532,9 +534,11 @@ theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < �
   rw [map_restrict_diffractiveSpectrum_eq_map_restrict_preimage hv,
     Measure.restrict_map_of_aemeasurable hx measurableSet_Ioc, Measure.restrict_congr_set hregion]
 
-/-- The density in `x = ξ β` obtained by integrating out `(ξ, t)`. This extended nonnegative
-Lebesgue integral `∫⁻ D(x / ξ, ξ, t) / ξ` may be infinite. The factor `1 / ξ` is the Jacobian
-for changing from `β` to `x`. -/
+/-- The density of the pushforward to `x = ξ β` of the measure with real density `D` given by
+`diffractiveDensity`. The extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ` over `(ξ, t)`
+may be infinite. The factor `1 / ξ` is the Jacobian for changing from `β` to `x`. This marginal
+represents the full tagged pushforward from the physical region when the spectrum restricted
+to that region is σ-finite and absolutely continuous with respect to Lebesgue measure. -/
 def diffractiveDensityMarginal (n : Lorentz.Vector) (a : Ω → E)
     (T : TargetSelection P maxSqMass μ p) (x : ℝ) : ℝ≥0∞ :=
   ∫⁻ q : ℝ × ℝ, ENNReal.ofReal (q.1⁻¹ * diffractiveDensity n a T (x / q.1, q))
@@ -561,10 +565,8 @@ theorem measurable_diffractiveDensityMarginal : Measurable (diffractiveDensityMa
     (r.2.1⁻¹ * diffractiveDensity n a T (r.1 / r.2.1, r.2))) (by fun_prop)
 
 /-- The real integral of the Jacobian-weighted diffractive density is `ENNReal.toReal` of its
-extended nonnegative marginal. After rewriting with `diffractiveDensityMarginal_def`,
-`lintegral_ofReal_ne_top_iff_integrable` gives the finiteness criterion, using `fun_prop` for
-measurability and `inv_mul_diffractiveDensity_nonneg` for nonnegativity. For an infinite marginal,
-the integrand is nonintegrable and both sides are zero by convention. -/
+extended nonnegative marginal. The marginal is finite exactly when the weighted slice at `x`
+is integrable in `(ξ, t)`. When the marginal is infinite, both sides are zero by convention. -/
 theorem integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal (x : ℝ) :
     (∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) =
       (diffractiveDensityMarginal n a T x).toReal := by
