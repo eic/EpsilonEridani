@@ -133,12 +133,16 @@ private lemma integral_pow_mul_shape (t : ℝ) {k : ℕ} (hk : k < 3) :
       · exact (by simp only [perturbation_eq]; fun_prop :
           Continuous fun x : ℝ => t * (x ^ k * perturbation x)).integrableOn_Ioc
 
+private lemma integrable_pow_mul_regionDensity (t : ℝ) (i : Species LightFlavor) (Q2 : ℝ)
+    (k : ℕ) : Integrable fun x => x ^ k * regionDensity t i x Q2 := by
+  have hc : Continuous fun x => x ^ k * (speciesWeight i * shape t x) :=
+    (continuous_id.pow k).mul (continuous_const.mul (continuous_shape t))
+  simpa only [regionDensity_apply, ← indicator_mul_right _ (fun x : ℝ => x ^ k)] using
+    (hc.integrableOn_Ioc (μ := volume)).integrable_indicator measurableSet_Ioc
+
 private lemma integrable_regionDensity (t : ℝ) (i : Species LightFlavor) (Q2 : ℝ) :
     Integrable fun x => regionDensity t i x Q2 := by
-  have hc : Continuous fun x => speciesWeight i * shape t x :=
-    continuous_const.mul (continuous_shape t)
-  simpa only [regionDensity_apply] using
-    (hc.integrableOn_Ioc (μ := volume)).integrable_indicator measurableSet_Ioc
+  simpa only [pow_zero, one_mul] using integrable_pow_mul_regionDensity t i Q2 0
 
 private lemma integral_regionDensity {a : ℝ} (ha : 1 ≤ a) (t : ℝ)
     (i : Species LightFlavor) (Q2 : ℝ) {k : ℕ} (hk : k < 3) :
@@ -304,8 +308,10 @@ private lemma perturbation_pos_of_right_lt {x : ℝ} (hx : (1 + Real.sqrt (3 / 5
 the valence and momentum sum rules at every scale. The reference is supported on `(0, 1]` and
 positive on `(0, 1)`, with equal up and down quark densities and equal up and down antiquark
 densities. It has up and down valence numbers `3/2`, zero strange valence and unit total momentum.
-For every species and scale the ratio is smooth on `(0, 1)` and exhibits all four modification
-regions, with boundaries `(1 - √(3/5))/2`, `1/2` and `(1 + √(3/5))/2`. -/
+Each reference density is integrable on `(0, 1]`, and the species momentum integrands are
+integrable on `(0, 1]` for the reference and `(0, A]` for the nucleus. For every species and
+scale the ratio is smooth on `(0, 1)` and exhibits all four modification regions, with
+boundaries `(1 - √(3/5))/2`, `1/2` and `(1 + √(3/5))/2`. -/
 theorem exists_momentumSumRule_shadowing_antishadowing_emcDepletion_fermiRise_of_isIsoscalar
     (nuc : Nucleus) (hIso : nuc.IsIsoscalar) :
     let a := (1 - Real.sqrt (3 / 5)) / 2
@@ -322,6 +328,9 @@ theorem exists_momentumSumRule_shadowing_antishadowing_emcDepletion_fermiRise_of
         f.NumberSumRule .d Q2 nuc.downValenceCount ∧
         f.NoOtherNetValence .u .d Q2 ∧ f.MomentumSumRule Q2 ∧
         ∀ i, (∀ x, 0 ≤ f.perNucleon i x Q2) ∧ (∀ x ∈ Ioo (0 : ℝ) 1, 0 < fN i x Q2) ∧
+          IntervalIntegrable (fun x => fN i x Q2) volume 0 1 ∧
+          IntervalIntegrable (fun x => x * fN i x Q2) volume 0 1 ∧
+          IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume 0 nuc.massNumber ∧
           ContDiffOn ℝ ∞ (f.modificationRatio fN i · Q2) (Ioo (0 : ℝ) 1) ∧
           Shadowing (f.modificationRatio fN i · Q2) a ∧
           Antishadowing (f.modificationRatio fN i · Q2) a (1 / 2) ∧
@@ -347,7 +356,8 @@ theorem exists_momentumSumRule_shadowing_antishadowing_emcDepletion_fermiRise_of
   refine ⟨sum_integral_mul_regionDensity le_rfl 0 Q2, href.1, href.2.1, href.2.2,
     hu, hd, hother, hm, fun i => ?_⟩
   rw [shadowing_iff, antishadowing_iff, emcDepletion_iff, fermiRise_iff]
-  refine ⟨fun x => ?_, fun x hx => ?_, contDiffOn_modificationRatio_fourRegionModel i Q2,
+  refine ⟨fun x => ?_, fun x hx => ?_, (integrable_regionDensity 0 i Q2).intervalIntegrable,
+    ?_, ?_, contDiffOn_modificationRatio_fourRegionModel i Q2,
     fun x hx => ?_, fun x hx => ?_, ⟨hc, fun x hx => ?_⟩,
     ⟨hc, fun x hx => ?_, tendsto_modificationRatio_fourRegionModel i Q2⟩⟩
   · simp only [fourRegionModel_perNucleon, regionDensity_apply]
@@ -355,6 +365,12 @@ theorem exists_momentumSumRule_shadowing_antishadowing_emcDepletion_fermiRise_of
       (mul_pos (speciesWeight_pos i) (shape_pos (by norm_num) hx)).le
   · rw [regionDensity_of_mem _ _ _ (Ioo_subset_Ioc_self hx), shape, zero_mul, add_zero]
     exact mul_pos (speciesWeight_pos i) (referenceShape_pos hx)
+  · simpa only [pow_one] using (integrable_pow_mul_regionDensity 0 i Q2 1).intervalIntegrable
+      (a := 0) (b := 1)
+  · rw [fourRegionModel_perNucleon]
+    simpa only [pow_one] using
+      (integrable_pow_mul_regionDensity (1 / 1000) i Q2 1).intervalIntegrable
+        (a := 0) (b := (nuc.massNumber : ℝ))
   · exact modificationRatio_fourRegionModel_lt_one i Q2
       ⟨hx.1, hx.2.trans (hab.trans (hbc.trans hc))⟩ (perturbation_neg_of_lt hx.2 hab hbc)
   · exact one_lt_modificationRatio_fourRegionModel i Q2
