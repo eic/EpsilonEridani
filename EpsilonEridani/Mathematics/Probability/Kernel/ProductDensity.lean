@@ -37,21 +37,25 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 local notation "Z" => fun x => ∫⁻ y, f (x, y) ∂ν
 
 /-- Divide each slice of a jointly measurable density by its mass against the s-finite
-reference measure. Each slice of the resulting kernel has mass at most one. -/
-noncomputable def normalizedSliceKernel (ν : Measure β) [SFinite ν] (_hf : Measurable f) :
-    Kernel α β :=
-  (Kernel.const α ν).withDensity fun x y => f (x, y) / ∫⁻ z, f (x, z) ∂ν
+reference measure. Each slice has mass at most one. For a nonmeasurable density, the
+result is the zero kernel. -/
+noncomputable def normalizedSliceKernel (ν : Measure β) [SFinite ν] (f : α × β → ℝ≥0∞) :
+    Kernel α β := by
+  classical
+  exact if Measurable f then
+    (Kernel.const α ν).withDensity fun x y => f (x, y) / ∫⁻ z, f (x, z) ∂ν
+  else 0
 
 /-- Each kernel slice has density given by the joint density divided by the slice mass. -/
 theorem normalizedSliceKernel_apply [SFinite ν] (hf : Measurable f) (x : α) :
-    normalizedSliceKernel ν hf x = ν.withDensity (fun y => f (x, y) / Z x) := by
-  rw [normalizedSliceKernel, Kernel.withDensity_apply _ (measurable_div_lintegral_slice hf),
-    Kernel.const_apply]
+    normalizedSliceKernel ν f x = ν.withDensity (fun y => f (x, y) / Z x) := by
+  rw [normalizedSliceKernel, ite_eq_left hf,
+    Kernel.withDensity_apply _ (measurable_div_lintegral_slice hf), Kernel.const_apply]
 
 /-- The kernel slice has total mass given by the extended slice mass divided by itself. -/
 theorem normalizedSliceKernel_apply_univ [SFinite ν] (hf : Measurable f) (x : α) :
-    normalizedSliceKernel ν hf x univ = Z x / Z x := by
-  rw [normalizedSliceKernel_apply, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+    normalizedSliceKernel ν f x univ = Z x / Z x := by
+  rw [normalizedSliceKernel_apply hf, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
   simp only [div_eq_mul_inv]
   have hslice : Measurable (fun y => f (x, y)) := hf.comp measurable_prodMk_left
   exact lintegral_mul_const _ hslice
@@ -60,8 +64,8 @@ theorem normalizedSliceKernel_apply_univ [SFinite ν] (hf : Measurable f) (x : �
 and nonzero. -/
 @[simp]
 theorem isProbabilityMeasure_normalizedSliceKernel_iff [SFinite ν] (hf : Measurable f) (x : α) :
-    IsProbabilityMeasure (normalizedSliceKernel ν hf x) ↔ Z x ≠ 0 ∧ Z x ≠ ∞ := by
-  rw [isProbabilityMeasure_iff, normalizedSliceKernel_apply_univ]
+    IsProbabilityMeasure (normalizedSliceKernel ν f x) ↔ Z x ≠ 0 ∧ Z x ≠ ∞ := by
+  rw [isProbabilityMeasure_iff, normalizedSliceKernel_apply_univ hf]
   by_cases h0 : Z x = 0
   · simp [h0]
   by_cases ht : Z x = ∞
@@ -71,14 +75,16 @@ theorem isProbabilityMeasure_normalizedSliceKernel_iff [SFinite ν] (hf : Measur
 /-- A normalized slice is the zero measure exactly when its original mass is zero or infinite. -/
 @[simp]
 theorem normalizedSliceKernel_apply_eq_zero_iff [SFinite ν] (hf : Measurable f) (x : α) :
-    normalizedSliceKernel ν hf x = 0 ↔ Z x = 0 ∨ Z x = ∞ := by
-  rw [← Measure.measure_univ_eq_zero, normalizedSliceKernel_apply_univ, ENNReal.div_eq_zero_iff]
+    normalizedSliceKernel ν f x = 0 ↔ Z x = 0 ∨ Z x = ∞ := by
+  rw [← Measure.measure_univ_eq_zero, normalizedSliceKernel_apply_univ hf, ENNReal.div_eq_zero_iff]
 
 /-- The normalized slices have uniformly bounded total mass. -/
-instance [SFinite ν] (hf : Measurable f) : IsFiniteKernel (normalizedSliceKernel ν hf) :=
+instance [SFinite ν] : IsFiniteKernel (normalizedSliceKernel ν f) :=
   ⟨1, ENNReal.one_lt_top, fun x => by
-    rw [normalizedSliceKernel_apply_univ]
-    exact ENNReal.div_self_le_one⟩
+    by_cases hf : Measurable f
+    · rw [normalizedSliceKernel_apply_univ hf]
+      exact ENNReal.div_self_le_one
+    · simp [normalizedSliceKernel, hf]⟩
 
 /-- A product-almost everywhere measurable density with almost everywhere finite slice mass
 admits a finite kernel of normalized slices that reconstructs the joint measure with its
@@ -101,9 +107,9 @@ theorem exists_compProd_eq_withDensity_prod [SFinite ν] [SFinite (m.withDensity
   let d (x : α) (y : β) := g (x, y) / w x
   have hfst : Measurable (fun p : α × β => w p.1) := hw.comp measurable_fst
   have hd : Measurable (Function.uncurry d) := measurable_div_lintegral_slice hg
-  refine ⟨normalizedSliceKernel ν hg, inferInstance, ?_, ?_⟩
+  refine ⟨normalizedSliceKernel ν g, inferInstance, ?_, ?_⟩
   · filter_upwards [(withDensity_absolutelyContinuous m Z).ae_le hfg] with x hxe
-    rw [normalizedSliceKernel_apply, lintegral_congr_ae hxe]
+    rw [normalizedSliceKernel_apply hg, lintegral_congr_ae hxe]
     exact withDensity_congr_ae (hxe.mono fun y hy => congrArg (· / w x) hy.symm)
   · have hcancel : (fun p => w p.1 * d p.1 p.2) =ᵐ[m.prod ν] g := by
       refine (Measure.ae_prod_iff_ae_ae (measurableSet_eq_fun (hfst.mul hd) hg)).2 ?_
@@ -116,13 +122,14 @@ theorem exists_compProd_eq_withDensity_prod [SFinite ν] [SFinite (m.withDensity
         simpa [h0] using hy.symm
       · exact .of_forall fun y => ENNReal.mul_div_cancel h0 htop
     calc
-      (m.withDensity Z) ⊗ₘ normalizedSliceKernel ν hg =
-          (m.withDensity w) ⊗ₘ normalizedSliceKernel ν hg := by rw [hm]
+      (m.withDensity Z) ⊗ₘ normalizedSliceKernel ν g =
+          (m.withDensity w) ⊗ₘ normalizedSliceKernel ν g := by rw [hm]
       _ = ((m.withDensity w).prod ν).withDensity (Function.uncurry d) := by
+        have hK : normalizedSliceKernel ν g = (Kernel.const α ν).withDensity d := by
+          rw [normalizedSliceKernel, ite_eq_left hg]
         have : IsFiniteKernel ((Kernel.const α ν).withDensity d) :=
-          by simpa only [normalizedSliceKernel, d, w] using
-            (inferInstance : IsFiniteKernel (normalizedSliceKernel ν hg))
-        simpa only [normalizedSliceKernel, Measure.compProd_const, Function.uncurry_def, d, w] using
+          hK ▸ inferInstanceAs (IsFiniteKernel (normalizedSliceKernel ν g))
+        simpa only [hK, Measure.compProd_const, Function.uncurry_def] using
           (Measure.compProd_withDensity (μ := m.withDensity w) (κ := Kernel.const α ν) hd)
       _ = ((m.prod ν).withDensity fun p => w p.1).withDensity (Function.uncurry d) := by
         rw [prod_withDensity_left hw]
@@ -170,9 +177,9 @@ theorem sigmaFiniteCondKernel_ae_eq_withDensity_of_eq_withDensity_prod
 marginal density exactly when the slice mass is finite almost everywhere for the first
 reference measure. -/
 theorem ae_isProbabilityMeasure_normalizedSliceKernel_iff [SFinite ν] (hf : Measurable f) :
-    (∀ᵐ x ∂m.withDensity Z, IsProbabilityMeasure (normalizedSliceKernel ν hf x)) ↔
+    (∀ᵐ x ∂m.withDensity Z, IsProbabilityMeasure (normalizedSliceKernel ν f x)) ↔
       ∀ᵐ x ∂m, Z x ≠ ∞ := by
-  simp only [isProbabilityMeasure_normalizedSliceKernel_iff]
+  simp only [isProbabilityMeasure_normalizedSliceKernel_iff hf]
   rw [ae_withDensity_iff' hf.lintegral_prod_right'.aemeasurable]
   refine Filter.eventually_congr (.of_forall fun x => ?_)
   exact ⟨fun h ht => (h (by simp [ht])).2 ht, fun ht h0 => ⟨h0, ht⟩⟩

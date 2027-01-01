@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -157,6 +158,36 @@ theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measur
   change ((μ.prod ν).withDensity f).map (Equiv.prodComm α β) =
     ((μ.prod ν).map (Equiv.prodComm α β)).withDensity (f ∘ (Equiv.prodComm α β).symm) at h
   simpa only [Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap, Function.comp_def] using h
+
+/-- Integrating a joint density in the first coordinate gives the density of its second marginal.
+This is Tau Ceti's `Measure.fst_withDensity_prod` with the coordinates swapped. -/
+theorem snd_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [SFinite μ] [SFinite ν] {f : α × β → ℝ≥0∞} (hf : AEMeasurable f (μ.prod ν)) :
+    ((μ.prod ν).withDensity f).snd = ν.withDensity (fun y => ∫⁻ x, f (x, y) ∂μ) := by
+  rw [← Measure.fst_map_swap, map_swap_withDensity_prod]
+  exact Measure.fst_withDensity_prod hf.prod_swap
+
+/-- The second marginal of a nonnegative real density with integrable slices almost everywhere
+has real density given by the slice integrals. -/
+theorem snd_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [SFinite μ] [SFinite ν] {f : α × β → ℝ} (hf : AEMeasurable f (μ.prod ν))
+    (h₀ : 0 ≤ᵐ[μ.prod ν] f) (hInt : ∀ᵐ y ∂ν, Integrable (fun x => f (x, y)) μ) :
+    ((μ.prod ν).withDensity (fun p => ENNReal.ofReal (f p))).snd =
+      ν.withDensity (fun y => ENNReal.ofReal (∫ x, f (x, y) ∂μ)) := by
+  rw [snd_withDensity_prod hf.ennreal_ofReal]
+  apply withDensity_congr_ae
+  filter_upwards [hInt, Measure.ae_ae_snd_of_ae_prod μ ν h₀] with y hy hy₀
+  exact (ofReal_integral_eq_lintegral_ofReal hy hy₀).symm
+
+/-- Dividing a real density by a finite nonzero mass scales its measure by the inverse mass. -/
+theorem withDensity_ofReal_div_eq_inv_smul {f : α → ℝ} {mass : ℝ≥0∞}
+    (h₀ : mass ≠ 0) (ht : mass ≠ ∞) :
+    (μ.withDensity fun x => ENNReal.ofReal (f x / mass.toReal)) =
+      mass⁻¹ • (μ.withDensity fun x => ENNReal.ofReal (f x)) := by
+  simp_rw [ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos h₀ ht), ENNReal.ofReal_toReal ht,
+    ENNReal.div_eq_inv_mul]
+  simpa only [Pi.smul_def, smul_eq_mul] using
+    withDensity_smul' (μ := μ) mass⁻¹ (fun x => ENNReal.ofReal (f x)) (ENNReal.inv_ne_top.mpr h₀)
 
 /-- A jointly measurable product density remains measurable after dividing by the mass of
 each slice in the second coordinate against an s-finite reference measure. -/
