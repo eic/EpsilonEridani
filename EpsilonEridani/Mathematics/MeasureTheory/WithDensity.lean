@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Measures with a density
@@ -153,11 +154,11 @@ reference measures and precomposes the density with `Prod.swap`. -/
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  have h := MeasurableEquiv.prodComm.map_withDensity (μ.prod ν) f
-  -- The swap rewrite lemmas apply to the underlying `Equiv` coercions.
-  change ((μ.prod ν).withDensity f).map (Equiv.prodComm α β) =
-    ((μ.prod ν).map (Equiv.prodComm α β)).withDensity (f ∘ (Equiv.prodComm α β).symm) at h
-  simpa only [Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap, Function.comp_def] using h
+  have hsymm : ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap := by
+    funext p
+    rw [MeasurableEquiv.symm_apply_eq, MeasurableEquiv.coe_prodComm, Prod.swap_swap]
+  simpa only [MeasurableEquiv.coe_prodComm, hsymm, Measure.prod_swap, Function.comp_def] using
+    MeasurableEquiv.prodComm.map_withDensity (μ.prod ν) f
 
 /-- Integrating a joint density in the first coordinate gives the density of its second marginal.
 This is Tau Ceti's `Measure.fst_withDensity_prod` with the coordinates swapped. -/
@@ -179,11 +180,14 @@ theorem snd_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Meas
   filter_upwards [hInt, Measure.ae_ae_snd_of_ae_prod μ ν h₀] with y hy hy₀
   exact (ofReal_integral_eq_lintegral_ofReal hy hy₀).symm
 
-/-- Dividing a real density by a finite nonzero mass scales its measure by the inverse mass. -/
+/-- Dividing a real density by the real value of a nonzero mass scales its measure by the
+inverse mass. For infinite mass, both measures are zero. -/
 theorem withDensity_ofReal_div_eq_inv_smul {f : α → ℝ} {mass : ℝ≥0∞}
-    (h₀ : mass ≠ 0) (ht : mass ≠ ∞) :
+    (h₀ : mass ≠ 0) :
     (μ.withDensity fun x => ENNReal.ofReal (f x / mass.toReal)) =
       mass⁻¹ • (μ.withDensity fun x => ENNReal.ofReal (f x)) := by
+  rcases eq_or_ne mass ∞ with rfl | ht
+  · simp
   simp_rw [ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos h₀ ht), ENNReal.ofReal_toReal ht,
     ENNReal.div_eq_inv_mul]
   simpa only [Pi.smul_def, smul_eq_mul] using

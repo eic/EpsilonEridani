@@ -46,6 +46,12 @@ noncomputable def normalizedSliceKernel (ν : Measure β) [SFinite ν] (f : α �
     (Kernel.const α ν).withDensity fun x y => f (x, y) / ∫⁻ z, f (x, z) ∂ν
   else 0
 
+/-- A nonmeasurable density gives the zero kernel. -/
+@[simp]
+theorem normalizedSliceKernel_of_not_measurable [SFinite ν] (hf : ¬ Measurable f) :
+    normalizedSliceKernel ν f = 0 := by
+  rw [normalizedSliceKernel, ite_eq_right hf]
+
 /-- Each kernel slice has density given by the joint density divided by the slice mass. -/
 theorem normalizedSliceKernel_apply [SFinite ν] (hf : Measurable f) (x : α) :
     normalizedSliceKernel ν f x = ν.withDensity (fun y => f (x, y) / Z x) := by
@@ -78,13 +84,17 @@ theorem normalizedSliceKernel_apply_eq_zero_iff [SFinite ν] (hf : Measurable f)
     normalizedSliceKernel ν f x = 0 ↔ Z x = 0 ∨ Z x = ∞ := by
   rw [← Measure.measure_univ_eq_zero, normalizedSliceKernel_apply_univ hf, ENNReal.div_eq_zero_iff]
 
+/-- The total mass of a normalized slice is at most one. -/
+theorem normalizedSliceKernel_apply_univ_le_one [SFinite ν] (x : α) :
+    normalizedSliceKernel ν f x univ ≤ 1 := by
+  by_cases hf : Measurable f
+  · rw [normalizedSliceKernel_apply_univ hf]
+    exact ENNReal.div_self_le_one
+  · simp [hf]
+
 /-- The normalized slices have uniformly bounded total mass. -/
 instance [SFinite ν] : IsFiniteKernel (normalizedSliceKernel ν f) :=
-  ⟨1, ENNReal.one_lt_top, fun x => by
-    by_cases hf : Measurable f
-    · rw [normalizedSliceKernel_apply_univ hf]
-      exact ENNReal.div_self_le_one
-    · simp [normalizedSliceKernel, hf]⟩
+  ⟨1, ENNReal.one_lt_top, normalizedSliceKernel_apply_univ_le_one⟩
 
 /-- A product-almost everywhere measurable density with almost everywhere finite slice mass
 admits a finite kernel of normalized slices that reconstructs the joint measure with its
