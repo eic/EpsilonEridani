@@ -32,7 +32,7 @@ There are two differences from the quark.
   removed by the factor `1 / k⁺`. For a hadron momentum with `P_h · n = 1` this is the momentum
   fraction `z` of the hadron in the final state. The amplitude `gluonAmplitude` carries its square
   root, so that all the results for the correlators of
-  `EpsilonEridani.Particles.Fragmentation.Correlator`, `Collinear.Basic` and `Completeness`
+  `EpsilonEridani.Particles.Fragmentation.Correlator.Basic`, `Collinear.Basic` and `Completeness`
   apply to the gluon with this amplitude.
 
 With almost-everywhere measurable spectral frequency and field-strength weights, a Lebesgue

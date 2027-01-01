@@ -15,9 +15,8 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 /-!
 # Transverse profiles of fragmentation correlators
 
-The light-front bilocal pairs projected field amplitudes at zero and at a longitudinal and
-transverse separation. Changing the orthonormal transverse frame reparametrizes the profile
-and its light-front Fourier transform.
+The light-front bilocal pairs projected field amplitudes at the origin and at light-front
+separation. Changing the transverse frame reparametrizes the profile and its transform.
 -/
 
 public section
@@ -25,7 +24,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace EpsilonEridani.Particles.Fragmentation
 namespace FragCorrelator
@@ -40,10 +39,9 @@ variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   (e : TransverseFrame K.lightConeDirection K.momentum)
   (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
 
-/-- Integrate the field pairing over the supplied states at light-front separation
-`s • K.lightConeDirection + e.toLinearEquiv b`. This profile represents the projected,
-gauge-dressed bilocal when the application supplies the corresponding fields and states.
-The state integral represents the final-state sum at separations where the pairing is integrable. -/
+/-- The state integral of the projected field pairing at separation
+`s • K.lightConeDirection + e.toLinearEquiv b`. It gives the final-state sum wherever the pairing
+is integrable, with gauge dressing supplied by the field. -/
 def transverseProfile (p : ℝ × Transverse) : ℂ :=
   ∫ x, ⟪ψ K 0 (u x),
     ψ K (p.1 • K.lightConeDirection + e.toLinearEquiv p.2) (u x)⟫_ℂ ∂μ
@@ -59,8 +57,7 @@ theorem transverseProfile_eq_comp_changeFrame
     (e' : TransverseFrame K.lightConeDirection K.momentum) :
     K.transverseProfile μ e' ψ u =
       fun p => K.transverseProfile μ e ψ u (p.1, e.changeFrame e' p.2) := by
-  funext p
-  rcases p with ⟨s, b⟩
+  funext ⟨s, b⟩
   simp only [transverseProfile_apply, TransverseFrame.toLinearEquiv_changeFrame]
 
 /-- The full profile is integrable in either frame under the same hypothesis. -/
@@ -70,8 +67,7 @@ theorem integrable_transverseProfile_iff_changeFrame
   rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', Measure.volume_eq_prod]
   exact (e.changeFrame e').integrable_comp_prodMap_id_iff volume
 
-/-- The momentum profile in `e'` is the profile in `e` at the corresponding transverse
-momentum. -/
+/-- The transform in `e'` equals the transform in `e` at the corresponding momentum. -/
 theorem lightFrontFourier_transverseProfile_eq_comp_changeFrame
     (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) (k : Transverse) :
     lightFrontFourier ω k (K.transverseProfile μ e' ψ u) =
@@ -107,16 +103,30 @@ theorem isLebesguePoint_lightFrontLongitudinalFourier_transverseProfile_iff_chan
   rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', lightFrontLongitudinalFourier_comp]
   simpa only [LinearIsometryEquiv.coe_toIsometryEquiv, map_zero] using
     isLebesguePoint_comp_isometryEquiv_iff (e.changeFrame e').toIsometryEquiv
-      (e.changeFrame e').measurePreserving
+      (by simpa only [LinearIsometryEquiv.coe_toIsometryEquiv, one_smul] using
+        (e.changeFrame e').measurePreserving.map_eq) one_ne_zero ENNReal.one_ne_top
       (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0
 
-/-- At zero transverse separation the bilocal is the light-cone state integral of the same
-field and final states. -/
+/-- At zero transverse separation the bilocal is the light-cone state integral. -/
 @[simp]
 theorem transverseProfile_zero (s : ℝ) :
     K.transverseProfile μ e ψ u (s, 0) =
       K.lightConeProfile μ (amplitudeOfField ψ u) s := by
   simp [transverseProfile_apply, lightConeProfile_def]
+
+/-- With the phase law and almost-everywhere measurable frequency and state weights, the
+zero-transverse profile equals the reflected characteristic function almost everywhere. -/
+theorem transverseProfile_zero_ae_eq_charFun
+    (r : X → Lorentz.Vector) (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
+    (hphase : ∀ᵐ s ∂(volume : Measure ℝ), ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection) (u x) =
+      Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • ψ K 0 (u x))
+    (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) :
+    (fun s : ℝ => K.transverseProfile μ e ψ u (s, 0)) =ᵐ[volume]
+      fun s => charFun (K.spectralMeasure μ r (amplitudeOfField ψ u)) (-s) := by
+  filter_upwards [hphase] with s hs
+  rw [K.transverseProfile_zero]
+  apply K.lightConeProfile_eq_charFun μ r _ hr hA
+  simpa only [amplitudeOfField_apply, zero_smul] using hs
 
 end FragCorrelator
 end EpsilonEridani.Particles.Fragmentation

@@ -47,7 +47,7 @@ given almost everywhere by the characteristic function inversion density. -/
 theorem rnDeriv_ae_eq_ofReal_charFunDensity {ν : Measure ℝ} [IsFiniteMeasure ν]
     (hchar : Integrable (charFun ν)) :
     ν.rnDeriv volume =ᵐ[volume] fun ω => ENNReal.ofReal (ν.charFunDensity ω) := by
-  nth_rw 1 [Measure.eq_withDensity_charFunDensity hchar]
+  conv_lhs => rw [Measure.eq_withDensity_charFunDensity hchar]
   exact Measure.rnDeriv_withDensity volume
     Measure.continuous_charFunDensity.measurable.ennreal_ofReal
 

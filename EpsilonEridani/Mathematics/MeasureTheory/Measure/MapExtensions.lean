@@ -10,8 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 /-!
 # Measure pushforwards
 
-`ae_mem_Ioc_map_inv_of_ae_one_le` shows that reciprocation takes measures concentrated
-on `[1, ∞)` to measures concentrated on `(0, 1]`.
+Support bounds for the reciprocal pushforward of a real measure.
 -/
 
 public section
@@ -20,12 +19,13 @@ namespace EpsilonEridani
 
 open MeasureTheory
 
-/-- The reciprocal pushforward of a measure concentrated on `[1, ∞)` lies almost everywhere
-in `(0, 1]`. -/
-theorem ae_mem_Ioc_map_inv_of_ae_one_le {ν : Measure ℝ}
-    (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
-    ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Set.Ioc (0 : ℝ) 1 :=
+/-- A measure concentrated on `[a, ∞)` for positive `a` pushes forward under reciprocation
+to a measure concentrated on `(0, a⁻¹]`. -/
+theorem ae_mem_Ioc_map_inv_of_ae_le {ν : Measure ℝ} {a : ℝ}
+    (ha : 0 < a) (hν : ∀ᵐ ω ∂ν, a ≤ ω) :
+    ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Set.Ioc 0 a⁻¹ :=
   (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
-    hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
+    hν.mono fun _ hω =>
+      ⟨inv_pos.mpr (ha.trans_le hω), (inv_le_inv₀ (ha.trans_le hω) ha).mpr hω⟩
 
 end EpsilonEridani

@@ -25,7 +25,7 @@ of the products of these amplitudes,
 
 where the amplitudes take values in the colour space `E` (with any further labels that are summed
 over) and `⟨·, ·⟩` pairs colour only. The quark spin is carried by the open index `λ`. This differs
-from the unpolarised channel of `EpsilonEridani.Particles.Fragmentation.Correlator`, where the
+from the unpolarised channel of `EpsilonEridani.Particles.Fragmentation.Correlator.Basic`, where the
 inner product also sums over the quark spin: with the spinor components kept in `E`, amplitudes of
 opposite quark helicity would be orthogonal and every entry with `λ ≠ λ'` would vanish, among them
 the entry `(idxPP, idxMM)` which defines `H₁`. Every term is a positive semidefinite

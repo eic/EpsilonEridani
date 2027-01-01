@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.MapExtensions
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Fourier.Continuous
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -335,15 +336,13 @@ theorem integrable_lightConeProfile_integrand
     (s : ℝ) (hphase : ∀ᵐ x ∂μ, A K s x =
       Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • A K 0 x) :
     Integrable (fun x => ⟪A K 0 x, A K s x⟫_ℂ) μ := by
-  have hExp : Measurable (fun ω : ℝ => Complex.exp (↑(-s * ω) * Complex.I)) := by fun_prop
-  have he : AEStronglyMeasurable
-      (fun x => Complex.exp (↑(-s * K.frequency (r x)) * Complex.I)) μ := by
-    simpa only [Function.comp_def] using (hExp.comp_aemeasurable hr).aestronglyMeasurable
-  refine (hweight.mono' (hweight.aestronglyMeasurable.smul he) ?_).congr
-    (K.inner_ae_eq_of_phase μ r A s hphase).symm
-  filter_upwards with x
-  simp only [Pi.smul_apply', norm_smul, Complex.norm_exp_ofReal_mul_I, mul_one,
-    Real.norm_of_nonneg (sq_nonneg _), le_refl]
+  have hparam : AEMeasurable (fun x => (-s * K.frequency (r x)) / (2 * Real.pi)) μ :=
+    ((aemeasurable_const (b := -s)).mul hr).div_const _
+  refine (hweight.ofReal.fourierChar_smul hparam).congr
+    ((K.inner_ae_eq_of_phase μ r A s hphase).symm.mono fun x hx => ?_)
+  simp only [Circle.smul_def, Real.fourierChar_apply, mul_div_cancel₀ _ (by positivity :
+    (2 * Real.pi : ℝ) ≠ 0), smul_eq_mul]
+  exact (mul_comm _ _).trans hx
 
 /-- Given the light-cone phase relation `hphase`, the totalized bilocal integral equals the
 characteristic function of the positive spectral measure at `-s` when frequency and origin
@@ -466,10 +465,9 @@ theorem fractionMeasure_apply (hr : AEMeasurable (fun x => K.frequency (r x)) μ
     {t : Set ℝ} (ht : MeasurableSet t) :
     K.fractionMeasure μ r A t =
       ∫⁻ x in (fun x => K.fraction (r x)) ⁻¹' t, (K.stateWeight A x : ℝ≥0∞) ∂μ := by
-  have hf := K.aemeasurable_fraction_comp hr
-  rw [K.fractionMeasure_eq_map μ r A hr,
-    Measure.map_apply_of_aemeasurable (hf.mono_ac (withDensity_absolutelyContinuous _ _)) ht,
-    withDensity_apply₀ _ (hf.nullMeasurableSet_preimage ht)]
+  rw [fractionMeasure_def, Measure.map_apply measurable_inv ht,
+    K.spectralMeasure_apply μ r A hr (measurable_inv ht)]
+  rfl
 
 /-- The fraction spectrum is finite precisely when the frequency spectrum is finite. -/
 theorem isFiniteMeasure_fractionMeasure_iff :
@@ -538,7 +536,8 @@ theorem ae_mem_Ioc_fractionMeasure
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) :
     ∀ᵐ z ∂K.fractionMeasure μ r A, z ∈ Set.Ioc (0 : ℝ) 1 := by
   rw [K.fractionMeasure_def]
-  exact ae_mem_Ioc_map_inv_of_ae_one_le (K.ae_one_le_spectralMeasure μ r A hr hX)
+  simpa only [inv_one] using
+    ae_mem_Ioc_map_inv_of_ae_le zero_lt_one (K.ae_one_le_spectralMeasure μ r A hr hX)
 
 end FragCorrelator
 

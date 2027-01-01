@@ -16,12 +16,9 @@ import TauCeti.MeasureTheory.Measure.Prod
 /-!
 # The light-front Fourier transform
 
-This module generalizes the transform from
-`EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic`.
-
-The light-front Fourier transform uses a positive longitudinal phase and a negative transverse
-phase. The longitudinal transform integrates only the longitudinal coordinate. Transverse
-integration and inversion are treated in `LightFront.Inversion`.
+The transform generalizes `EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic` with a
+positive longitudinal phase and a negative transverse phase. The longitudinal transform
+integrates only the longitudinal coordinate. See `LightFront.Inversion` for transverse inversion.
 -/
 
 public section
@@ -38,16 +35,14 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 variable {D : Type*} [NormedAddCommGroup D] [InnerProductSpace ℝ D]
   [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
 
-/-- The light-front Fourier transform of a profile at parton plus momentum `kPlus` and
-transverse momentum `kT`, with phase `exp(i (k⁺ z⁻ - k_T · z_T))` and Lebesgue measure
-on the separations `(z⁻, z_T)`. -/
+/-- The light-front Fourier transform at momenta `kPlus` and `kT`, with phase
+`exp(i (k⁺ z⁻ - k_T · z_T))` and Lebesgue measure on the separations. -/
 def lightFrontFourier (kPlus : ℝ) (kT : D) (φ : ℝ × D → F) : F :=
   ∫ z : ℝ × D, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) • φ z
 
 theorem lightFrontFourier_def (kPlus : ℝ) (kT : D) (φ : ℝ × D → F) :
     lightFrontFourier kPlus kT φ =
-      ∫ z : ℝ × D, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) • φ z :=
-  (rfl)
+      ∫ z : ℝ × D, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) • φ z := (rfl)
 
 /-- The light-front Fourier transform of the zero profile vanishes. -/
 @[simp]
@@ -67,8 +62,7 @@ converge and the profiles converge almost everywhere. The profiles must eventual
 everywhere strongly measurable and dominated almost everywhere by a common integrable bound. -/
 theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGenerated]
     {kPlus : X → ℝ} {kT : X → D} {k₀ : ℝ} {q₀ : D}
-    {Φ : X → ℝ × D → F} {Φ₀ : ℝ × D → F}
-    {bound : ℝ × D → ℝ}
+    {Φ : X → ℝ × D → F} {Φ₀ : ℝ × D → F} {bound : ℝ × D → ℝ}
     (hkPlus : Tendsto kPlus l (𝓝 k₀)) (hkT : Tendsto kT l (𝓝 q₀))
     (hΦ : ∀ᶠ y in l, AEStronglyMeasurable (Φ y))
     (hBound : ∀ᶠ y in l, ∀ᵐ z, ‖Φ y z‖ ≤ bound z) (hb : Integrable bound)
@@ -82,17 +76,13 @@ theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGener
     (F := fun y z => phase (kPlus y, kT y) z • Φ y z)
     (f := fun z => phase (k₀, q₀) z • Φ₀ z) bound ?_ ?_ hb ?_
   · filter_upwards [hΦ] with y hy
-    have hc : Continuous (phase (kPlus y, kT y)) := by
-      dsimp [phase]
-      fun_prop
+    have hc : Continuous (phase (kPlus y, kT y)) := by unfold phase; fun_prop
     exact hc.aestronglyMeasurable.smul hy
   · filter_upwards [hBound] with y hy
     filter_upwards [hy] with z hz
     simpa only [phase, norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul] using hz
   · filter_upwards [hLim] with z hz
-    have hc : Continuous (phase · z) := by
-      dsimp [phase]
-      fun_prop
+    have hc : Continuous (phase · z) := by unfold phase; fun_prop
     exact (hc.continuousAt.tendsto.comp (hkPlus.prodMk_nhds hkT)).smul hz
 
 /-- The light-front transform is the Euclidean product Fourier transform with longitudinal
@@ -119,11 +109,8 @@ theorem lightFrontFourier_eq_fourier_withLp (kPlus : ℝ) (kT : D)
 /-- The transform depends only on the almost-everywhere values of the profile. -/
 theorem lightFrontFourier_congr_ae (kPlus : ℝ) (kT : D) {φ ψ : ℝ × D → F}
     (h : φ =ᵐ[volume] ψ) : lightFrontFourier kPlus kT φ = lightFrontFourier kPlus kT ψ := by
-  have hpull : (φ ∘ WithLp.addEquiv 2 (ℝ × D)) =ᵐ[volume]
-      (ψ ∘ WithLp.addEquiv 2 (ℝ × D)) := by
-    simpa only [Filter.EventuallyEq, WithLp.coe_addEquiv, Function.comp_apply] using
-      (WithLp.volume_preserving_ofLp ℝ D).quasiMeasurePreserving.ae h
-  simp only [lightFrontFourier_eq_fourier_withLp, Real.fourier_congr_ae hpull]
+  simp only [lightFrontFourier_def]
+  exact integral_congr_ae (h.mono fun z hz => by simp only [hz])
 
 /-- Scaling a profile by a constant scales its light-front Fourier transform. -/
 theorem lightFrontFourier_const_smul (kPlus : ℝ) (kT : D)
@@ -182,8 +169,7 @@ theorem lightFrontFourier_eq_zero_of_not_integrable {φ : ℝ × D → F}
       mt hcomp.mpr hφ
   rw [lightFrontFourier_eq_fourier_withLp, Real.fourier_eq_zero_of_not_integrable h, Pi.zero_apply]
 
-/-- The longitudinal transform of a light-front profile at frequency `ω`, leaving the
-transverse separation `b` fixed. The phase is `exp(i ω s)` for longitudinal separation `s`. -/
+/-- The longitudinal transform at fixed transverse separation `b` with phase `exp(i ω s)`. -/
 def lightFrontLongitudinalFourier {B : Type*} (ω : ℝ) (φ : ℝ × B → F) (b : B) : F :=
   Real.partialFourierFst (φ ∘ WithLp.ofLp)
     (WithLp.toLp 2 (-(ω / (2 * Real.pi)), b))
@@ -202,6 +188,25 @@ theorem lightFrontLongitudinalFourier_congr_ae {B : Type*} (ω : ℝ) {φ ψ : �
     (h : (fun s : ℝ => φ (s, b)) =ᵐ[volume] fun s => ψ (s, b)) :
     lightFrontLongitudinalFourier ω φ b = lightFrontLongitudinalFourier ω ψ b := by
   simp only [lightFrontLongitudinalFourier_eq_fourier, Real.fourier_congr_ae h]
+
+/-- Scaling a profile by a constant scales its longitudinal Fourier transform. -/
+theorem lightFrontLongitudinalFourier_const_smul {B : Type*} (ω : ℝ) (c : ℂ)
+    (φ : ℝ × B → F) (b : B) :
+    lightFrontLongitudinalFourier ω (fun z => c • φ z) b =
+      c • lightFrontLongitudinalFourier ω φ b := by
+  simp only [lightFrontLongitudinalFourier_eq_fourier]
+  exact congrFun (Real.fourier_const_smul c (fun s : ℝ => φ (s, b))) _
+
+/-- The longitudinal transform distributes over finite sums of integrable slices at `b`. -/
+theorem lightFrontLongitudinalFourier_finsetSum {B ι : Type*} (ω : ℝ) (s : Finset ι)
+    (φ : ι → ℝ × B → F) (b : B) (h : ∀ i ∈ s, Integrable fun t : ℝ => φ i (t, b)) :
+    lightFrontLongitudinalFourier ω (fun z => ∑ i ∈ s, φ i z) b =
+      ∑ i ∈ s, lightFrontLongitudinalFourier ω (φ i) b := by
+  have hsum : (fun t : ℝ => ∑ i ∈ s, φ i (t, b)) = ∑ i ∈ s, fun t : ℝ => φ i (t, b) := by
+    ext t
+    simp only [Finset.sum_apply]
+  simpa only [lightFrontLongitudinalFourier_eq_fourier, hsum, Real.fourierInv_eq_fourier_neg,
+    Finset.sum_apply] using congrFun (Real.fourierInv_finsetSum s h) (ω / (2 * Real.pi))
 
 /-- Profiles equal almost everywhere for the product measure have almost-everywhere equal
 longitudinal transforms. -/
@@ -231,19 +236,16 @@ theorem lightFrontLongitudinalFourier_zero_frequency {B : Type*} (φ : ℝ × B 
     lightFrontLongitudinalFourier 0 φ b = ∫ s : ℝ, φ (s, b) := by
   simp [lightFrontLongitudinalFourier_eq_integral]
 
-/-- At fixed longitudinal frequency, an integrable profile has an integrable longitudinal
-Fourier transform in the remaining parameter. -/
+/-- The longitudinal Fourier transform of an integrable profile is integrable in `b`. -/
 theorem integrable_lightFrontLongitudinalFourier {B : Type*} [MeasurableSpace B]
     (μ : Measure B) [SFinite μ] (ω : ℝ) {φ : ℝ × B → F}
     (hφ : Integrable φ ((volume : Measure ℝ).prod μ)) :
     Integrable (lightFrontLongitudinalFourier ω φ) μ := by
-  let phase (z : ℝ × B) : ℂ := Complex.exp (↑(ω * z.1) * Complex.I)
-  have hphase : AEStronglyMeasurable phase ((volume : Measure ℝ).prod μ) := by
-    exact (show Measurable phase by dsimp [phase]; fun_prop).aestronglyMeasurable
-  have h : Integrable (fun z => phase z • φ z) ((volume : Measure ℝ).prod μ) :=
-    hφ.bdd_smul 1 hphase (.of_forall fun z => (Complex.norm_exp_ofReal_mul_I _).le)
-  exact h.integral_prod_right.congr
-    (.of_forall fun b => (lightFrontLongitudinalFourier_eq_integral ω φ b).symm)
+  have hphase : Measurable (fun z : ℝ × B => ω * z.1 / (2 * Real.pi)) := by fun_prop
+  refine (hφ.fourierChar_smul hphase.aemeasurable).integral_prod_right.congr (.of_forall ?_)
+  intro b
+  simp only [lightFrontLongitudinalFourier_eq_integral, Circle.smul_def, Real.fourierChar_apply,
+    mul_div_cancel₀ _ (by positivity : (2 * Real.pi : ℝ) ≠ 0)]
 
 /-- For an integrable profile, the light-front transform is the transverse Fourier transform
 of the longitudinal transform, evaluated at transverse frequency `kT / (2π)`. -/
@@ -255,8 +257,7 @@ theorem lightFrontFourier_eq_fourier (kPlus : ℝ) (kT : D)
   simpa only [WithLp.addEquiv_symm_apply, ← lightFrontLongitudinalFourier_eq_fourier] using
     Real.fourier_comp_addEquiv_symm_apply hφ (-(kPlus / (2 * Real.pi))) ((2 * Real.pi)⁻¹ • kT)
 
-/-- Pulling a profile back in the transverse coordinate commutes with its longitudinal
-Fourier transform. -/
+/-- Pullback in the transverse coordinate commutes with the longitudinal transform. -/
 theorem lightFrontLongitudinalFourier_comp {B B' : Type*} (ω : ℝ) (φ : ℝ × B → F)
     (f : B' → B) :
     lightFrontLongitudinalFourier ω (fun z => φ (z.1, f z.2)) =

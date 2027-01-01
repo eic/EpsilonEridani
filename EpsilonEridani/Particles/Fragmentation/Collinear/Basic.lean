@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Fragmentation.Basic
 public import EpsilonEridani.Particles.Fragmentation.Correlator.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -35,20 +35,13 @@ singular component. The bilocal Fourier formula
 density that enters `FragCorrelator.collinearDensity_ae_eq_mul`. It is an identity of totalized
 integrals for a σ-finite, absolutely continuous frequency spectrum. Finite spectral mass gives
 absolute convergence.
-For a finite spectrum with integrable characteristic function, `Collinear.Fourier` expresses
-the density by Fourier inversion.
-With almost-everywhere measurable frequency, almost-everywhere future-causal recoil and a
-square-integrable origin amplitude, any integrable density on `(0, 1]` of the `z ^ 3`-weighted
-final-state sums equals the collinear density almost everywhere
-(`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
-The bare transverse reduction is proved in `TransverseReduction` by
-`FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity`. The two densities agree
-almost everywhere on `(0, 1]` under the transverse Fourier inversion and light-cone translation
-hypotheses, almost-everywhere measurability of the spectral frequency, integrability of the
-squared origin amplitude, and integrability of the profile along
-the line of zero transverse separation. To interpret the profile as a convergent final-state sum,
-the state pairing must be integrable at almost every separation.
-Renormalization and matching to a subtracted TMD remain inputs to the quark application.
+For finite spectra with integrable characteristic function, `Collinear.Fourier` gives the
+inversion formula. See `Collinear.TransverseReduction` for identification with the bare
+transverse integral under the light-cone phase and transverse inversion hypotheses.
+
+With measurable frequency, future-causal recoil almost everywhere and square-integrable
+origin amplitude, `FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq` gives uniqueness
+of the integrable density of the `z ^ 3`-weighted state sum on `(0, 1]`.
 
 The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
 `z ^ 3`, whether or not it is absolutely continuous. If the fraction spectrum is σ-finite and
@@ -84,7 +77,7 @@ theorem fractionMeasure_eq_withDensity
     K.fractionMeasure μ r A = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹) := by
   rw [K.fractionMeasure_def]
-  exact map_inv_eq_withDensity_of_ae_one_le hac hω
+  simpa only [inv_one] using map_inv_eq_withDensity_of_ae_le hac zero_lt_one hω
 
 /-- An absolutely continuous frequency spectrum supported on `[1, ∞)` yields an absolutely
 continuous fraction spectrum on the physical interval. -/
@@ -95,7 +88,9 @@ theorem fractionMeasure_absolutelyContinuous
   rw [K.fractionMeasure_def]
   have h := ((hac.map measurable_inv).trans
     quasiMeasurePreserving_inv_volume.absolutelyContinuous).restrict (Ioc (0 : ℝ) 1)
-  rwa [Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hω)] at h
+  have hmem := ae_mem_Ioc_map_inv_of_ae_le zero_lt_one hω
+  rw [inv_one] at hmem
+  rwa [Measure.restrict_eq_self_of_ae_mem hmem] at h
 
 /-- For a square-integrable amplitude with almost-everywhere measurable frequency and
 almost-everywhere future-causal recoil, the fraction spectrum is absolutely continuous on
