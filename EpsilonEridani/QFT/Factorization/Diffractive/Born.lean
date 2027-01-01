@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.Diffractive.Basic
+public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 public import EpsilonEridani.Particles.Parton.Flavor
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.HadronicTensor
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Elastic
@@ -19,8 +19,9 @@ fraction evaluates the slice at `β` and gives the charge-weighted Born predicti
 The factorization scale belongs to the density. The normalized Born coefficient is independent of
 the hard scale and of the target selection.
 
-The identification of the restricted hadronic tensor's `F₂^{D(4)}` with its Born convolution
-is an explicit hypothesis of the reduction for that observable. For the factorization statement,
+The observable reduction uses densities constructed from the same final-state set as the
+restricted tensor. The identification of its `F₂^{D(4)}` with the Born convolution is an explicit
+hypothesis. For the factorization statement,
 see J. C. Collins, *Proof of factorization for diffractive hard scattering*, Phys. Rev. D **57**
 (1998) 3051 and its erratum. The partonic normalization is that of
 `Scattering.DIS.Inclusive.loCoefficientStructureFunction_spinHalfChannel_hardF2`.
@@ -34,14 +35,17 @@ namespace EpsilonEridani.QFT.Factorization.Diffractive
 
 open MeasureTheory
 open EpsilonEridani.Particles.Parton (LightFlavor Species)
-open EpsilonEridani.Particles.Parton.Diffractive (DiffractivePartonDistributions)
-open EpsilonEridani.Particles.Parton.PDF (quarkAddAntiquark quarkAddAntiquark_apply)
+open EpsilonEridani.Particles.Parton.Diffractive
+  (DiffractiveDensityVersion DiffractivePartonDistributions TargetSelection)
+open EpsilonEridani.Particles.Parton.PDF
+  (FactorizationScheme quarkAddAntiquark quarkAddAntiquark_apply)
 open EpsilonEridani.QFT.Scattering.DIS (f2LO f2LO_def)
-open EpsilonEridani.QFT.Scattering.DIS.Diffractive (F2D4)
+open EpsilonEridani.QFT.Scattering.DIS.Diffractive (F2D4 F2D4_def hadronicTensorD4_def)
 open EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics (beta tMom xi)
 open EpsilonEridani.QFT.Scattering.DIS.Inclusive (isLOFactorizedByCoefficient_f2LO)
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open EpsilonEridani.QFT.Scattering.DIS.Tensors (HadronicTensorDensity)
+open EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic (projectedF2)
 open EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
   (elasticWeight spinHalfChannel spinHalfChannel_hardF2Coefficient_elasticWeight)
 
@@ -93,25 +97,35 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF2_eq_f2D4LO
     (isLOFactorizedByCoefficient_f2LO charge hpq _ hs) β μ2).symm
 
 /-- The Born convolution for the dissociation-bounded hadronic tensor reduces to the
-charge-weighted diffractive densities at factorization scale `μ²`. The coefficient is evaluated
-at the hard scale `Q²`. The convolution hypothesis matches the observable and the density slice
-for the same target selection. -/
-theorem F2D4_eq_sum_of_eq_loCoefficientStructureFunction {V : Type} [AddCommGroup V] [Module ℝ V]
-    {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
-    (g : Bilin V) (K : DisKinematics V) (e : V) (w : HadronicTensorDensity V ν)
-    (mY : Ω → ℝ) (MYmax : ℝ) (D : DiffractivePartonDistributions (Species Flavor))
+charge-weighted diffractive densities at factorization scale `μ²`. The tensor and densities
+use the states selected by `T`, which are exactly those with `mY ≤ MYmax`. The Born convolution
+hypothesis identifies the projection over those states with the convolution evaluated at the
+kinematics of `K`, with coefficient scale `Q²`. -/
+theorem F2D4_eq_sum_of_eq_loCoefficientStructureFunction
+    {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E] {ν : Measure Ω}
+    (g : Bilin Lorentz.Vector) (K : DisKinematics Lorentz.Vector) (e : Lorentz.Vector)
+    (w : HadronicTensorDensity Lorentz.Vector ν) (mY : Ω → ℝ) (MYmax : ℝ)
+    {p : Ω → Lorentz.Vector} {n : Lorentz.Vector}
+    {T : TargetSelection K.p (MYmax ^ 2) ν p} (hstates : T.states = mY ⁻¹' Set.Iic MYmax)
+    {A : Species Flavor → ℝ → Ω → E} (D : DiffractiveDensityVersion n T A)
+    (Z : FactorizationScheme (Species Flavor)) (hZ : ∀ ξ t, D.slice ξ t ∈ Z.domain)
     (charge : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0) (μ2 : ℝ)
-    (hBorn : F2D4 g K e w mY MYmax =
+    (hBorn : projectedF2 g K e (w.tensorOn T.states) =
       DIS.loCoefficientStructureFunction
         (fun i z _ =>
           (spinHalfChannel (fun j => charge j ^ 2) pq (elasticWeight pq)).hardF2Coefficient
             i z (K.Q2 g))
-        (quarkAddAntiquark (D.slice (xi g K) (tMom g K))) (beta g K) μ2) :
+        (quarkAddAntiquark
+          ((DiffractivePartonDistributions.ofFinalStates D Z hZ).slice (xi g K) (tMom g K)))
+        (beta g K) μ2) :
+    let d := DiffractivePartonDistributions.ofFinalStates D Z hZ
     F2D4 g K e w mY MYmax =
       beta g K * ∑ i, charge i ^ 2 *
-        (D.val (.quark i) (beta g K) μ2 (xi g K) (tMom g K) +
-         D.val (.antiquark i) (beta g K) μ2 (xi g K) (tMom g K)) := by
-  rw [hBorn, loCoefficientStructureFunction_spinHalfChannel_hardF2_eq_f2D4LO D charge hpq,
+        (d.val (.quark i) (beta g K) μ2 (xi g K) (tMom g K) +
+         d.val (.antiquark i) (beta g K) μ2 (xi g K) (tMom g K)) := by
+  dsimp only
+  rw [F2D4_def, hadronicTensorD4_def, ← hstates, hBorn,
+    loCoefficientStructureFunction_spinHalfChannel_hardF2_eq_f2D4LO _ charge hpq,
     f2D4LO_eq_sum]
 
 /-- With three active flavours, the up weight is `4/9` and the down and strange weights are
