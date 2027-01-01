@@ -514,13 +514,11 @@ theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < �
   rw [diffractiveVariables_snd_fst] at hξ
   exact diffractiveVariables_snd_fst_mul_fst _ hξ.ne'
 
-/-- If the diffractive spectrum is σ-finite and absolutely continuous on the physical region, it has
-there, as a measure in `x = ξ β`, the density `∫ dξ dt D(x / ξ, ξ, t) / ξ`, where `1 / ξ` converts
-the density in `β` into a density in `x`. -/
-theorem map_restrict_diffractiveSpectrum_eq_withDensity
-    [SigmaFinite ((diffractiveSpectrum n a T).restrict diffractiveRegion)]
-    (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
-    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) =
+/-- Pushing the measure with diffractive density `D` forward to `x = ξ β` gives the density
+`∫ dξ dt D(x / ξ, ξ, t) / ξ`, where `1 / ξ` converts the density in `β` into a density in `x`. -/
+theorem map_withDensity_diffractiveDensity :
+    (volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q))).map
+        (fun q => q.2.1 * q.1) =
       volume.withDensity fun x => ∫⁻ q : ℝ × ℝ,
         ENNReal.ofReal (q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) := by
   have hne : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
@@ -529,8 +527,18 @@ theorem map_restrict_diffractiveSpectrum_eq_withDensity
   have h := map_mul_withDensity_prod measurable_fst hne
     (measurable_diffractiveDensity n a T).ennreal_ofReal
   rw [← Measure.volume_eq_prod] at h
-  rw [← withDensity_diffractiveDensity _ _ _ hac, h]
+  rw [h]
   simp only [← ENNReal.ofReal_mul (abs_nonneg _), abs_inv_mul_diffractiveDensity]
+
+/-- If the diffractive spectrum is σ-finite and absolutely continuous on the physical region, it has
+there, as a measure in `x = ξ β`, the density `∫ dξ dt D(x / ξ, ξ, t) / ξ`. -/
+theorem map_restrict_diffractiveSpectrum_eq_withDensity
+    [SigmaFinite ((diffractiveSpectrum n a T).restrict diffractiveRegion)]
+    (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) =
+      volume.withDensity fun x => ∫⁻ q : ℝ × ℝ,
+        ENNReal.ofReal (q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) := by
+  rw [← withDensity_diffractiveDensity _ _ _ hac, map_withDensity_diffractiveDensity]
 
 variable {ι : Type*} {M : ι → ℝ} {T : (i : ι) → TargetSelection P (M i) μ p}
 
