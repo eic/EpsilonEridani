@@ -7,15 +7,12 @@ module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import PhyslibAlpha.Relativity.Causality.LightCone
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
@@ -30,8 +27,8 @@ future light cone, and it is indefinite for a space-like vector.
 Positivity of this matrix fixes the sign of a trace: for `Φ γ⁰` positive semidefinite,
 `Tr(γ·v Φ) = Tr(γ⁰ γ·v Φ γ⁰)` is non-negative for every `v` in the closed future light cone. This is
 applied to the forward quark correlator in
-`EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite`. For a space-like `v` the sign is
-not fixed.
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite`. For a space-like `v`, positive
+semidefiniteness of `Φ γ⁰` alone permits either sign.
 
 The multiplicities are those of the roots of the characteristic polynomial, so that the statement
 also covers `𝐯 = 0`, where the two eigenvalues coincide and have total multiplicity four.
@@ -61,8 +58,10 @@ open scoped Lorentz.Vector ComplexOrder
 
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
 
-/-- **The eigenvalues of `γ⁰ γ·v`** are `v⁰ + |𝐯|` and `v⁰ - |𝐯|`, each with multiplicity two: the
-characteristic polynomial of its chiral matrix is `(X - (v⁰ + |𝐯|))² (X - (v⁰ - |𝐯|))²`. -/
+/-- **The eigenvalues of `γ⁰ γ·v`** are `v⁰ + |𝐯|` and `v⁰ - |𝐯|`: the characteristic polynomial of
+its chiral matrix is `(X - (v⁰ + |𝐯|))² (X - (v⁰ - |𝐯|))²`. For `𝐯 ≠ 0` the two eigenvalues are
+distinct and each has algebraic multiplicity two; for `𝐯 = 0` the only eigenvalue is `v⁰`, with
+multiplicity four. -/
 theorem charpoly_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
     (mat (vectorSpinInsertion v)).charpoly =
       (X - C ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ)) ^ 2 *
@@ -71,11 +70,15 @@ theorem charpoly_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
     charpoly_smul_one_add_vectorMatrix_of_sq_eq (v.timeComponent : ℂ)
       (r := (‖v.spatialPart‖ : ℂ)) (a := a) (by rw [ha, Complex.ofReal_pow])
   have hs := EuclideanSpace.dotProduct_ofLp_self v.spatialPart
+  have hv : v.spatialPart.ofLp = fun i => v (Sum.inr i) := by
+    rw [spatialPart, WithLp.ofLp_toLp]
   have hupper : ∑ μ, v μ • pauliMatrix μ =
       (v.timeComponent : ℂ) • 1 + vectorMatrix v.spatialPart.ofLp := by
+    rw [hv]
     simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one, timeComponent]
   have hlower : ∑ μ, (minkowskiMatrix μ μ * v μ) • pauliMatrix μ =
       (v.timeComponent : ℂ) • 1 + vectorMatrix (-v.spatialPart.ofLp) := by
+    rw [hv]
     simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one, timeComponent]
   rw [toMatrix_vectorSpinInsertion, hupper, hlower, ← reindex_apply, charpoly_reindex,
     charpoly_fromBlocks_zero₁₂, h hs, h (by rw [neg_dotProduct_neg, hs]),
@@ -83,6 +86,7 @@ theorem charpoly_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
   ring
 
 /-- The determinant of the chiral matrix of `γ⁰ γ·v` is `(v · v)²`. -/
+@[simp↓]
 theorem det_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
     (mat (vectorSpinInsertion v)).det = ((⟪v, v⟫ₘ ^ 2 : ℝ) : ℂ) := by
   rw [det_eq_sign_charpoly_coeff, charpoly_toMatrix_vectorSpinInsertion, coeff_zero_eq_eval_zero,
@@ -92,6 +96,7 @@ theorem det_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
 
 /-- The roots of the characteristic polynomial of the chiral matrix of `γ⁰ γ·v` are `v⁰ + |𝐯|` and
 `v⁰ - |𝐯|`. -/
+@[simp↓]
 theorem isRoot_charpoly_toMatrix_vectorSpinInsertion_iff (v : Lorentz.Vector) (c : ℂ) :
     (mat (vectorSpinInsertion v)).charpoly.IsRoot c ↔
       c = ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ) ∨
@@ -99,16 +104,26 @@ theorem isRoot_charpoly_toMatrix_vectorSpinInsertion_iff (v : Lorentz.Vector) (c
   rw [charpoly_toMatrix_vectorSpinInsertion]
   simp [sub_eq_zero]
 
+/-- The eigenvalues of a spin insertion are the roots of the characteristic polynomial of its chiral
+matrix. -/
+private theorem hasEigenvalue_iff_isRoot_charpoly_toMatrix (A : Module.End ℂ Dirac) (c : ℂ) :
+    A.HasEigenvalue c ↔ (mat A).charpoly.IsRoot c := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, LinearMap.charpoly_toMatrix]
+
 /-- A complex number is an eigenvalue of `γ⁰ γ·v` exactly when it is `v⁰ + |𝐯|` or `v⁰ - |𝐯|`. -/
+@[simp]
 theorem hasEigenvalue_vectorSpinInsertion_iff (v : Lorentz.Vector) (c : ℂ) :
     (vectorSpinInsertion v).HasEigenvalue c ↔
       c = ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ) ∨
         c = ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ) := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, ← LinearMap.charpoly_toMatrix _ chiralBasis,
+  rw [hasEigenvalue_iff_isRoot_charpoly_toMatrix,
     isRoot_charpoly_toMatrix_vectorSpinInsertion_iff]
 
 /-- **The matrix of `γ⁰ γ·v` is positive semidefinite exactly on the closed future light cone**:
-if and only if `0 ≤ v⁰` and `0 ≤ v · v`. -/
+if and only if `0 ≤ v⁰` and `0 ≤ v · v`. These two conditions are equivalent to `|𝐯| ≤ v⁰` by
+`Minkowski.causallyFollows_iff_norm` and `Lorentz.Vector.causallyFollows_zero_iff`, from Physlib
+and PhyslibAlpha. -/
+@[simp]
 theorem posSemidef_toMatrix_vectorSpinInsertion_iff (v : Lorentz.Vector) :
     (mat (vectorSpinInsertion v)).PosSemidef ↔ 0 ≤ v.timeComponent ∧ 0 ≤ ⟪v, v⟫ₘ := by
   have hcone := (Minkowski.causallyFollows_iff_norm 0 v).symm.trans
@@ -140,15 +155,16 @@ theorem exists_posSemidef_trace_vectorSpinInsertion_mul_neg_and_pos {v : Lorentz
         0 < (mat (vectorSpinInsertion v) * Φ').trace := by
   have hvec {c : ℂ} (hc : (vectorSpinInsertion v).HasEigenvalue c) :=
     isRoot_charpoly_iff_exists_mulVec_eq_smul.1
-      ((isRoot_charpoly_toMatrix_vectorSpinInsertion_iff v c).2
-        ((hasEigenvalue_vectorSpinInsertion_iff v c).1 hc))
+      ((hasEigenvalue_iff_isRoot_charpoly_toMatrix _ c).1 hc)
   obtain ⟨a, b, ha, hb, hea, heb⟩ := exists_hasEigenvalue_vectorSpinInsertion_neg_and_pos hv
   obtain ⟨x, hx, hax⟩ := hvec hea
   obtain ⟨y, hy, hby⟩ := hvec heb
   refine ⟨_, _, posSemidef_vecMulVec_self_star x, posSemidef_vecMulVec_self_star y, ?_, ?_⟩
-  · rw [trace_mul_vecMulVec_self_star_of_mulVec_eq_smul hax]
-    exact mul_neg_of_neg_of_pos (by exact_mod_cast ha) (dotProduct_self_star_pos_iff.2 hx)
-  · rw [trace_mul_vecMulVec_self_star_of_mulVec_eq_smul hby]
-    exact mul_pos (by exact_mod_cast hb) (dotProduct_self_star_pos_iff.2 hy)
+  · rw [trace_mul_comm, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hax, dotProduct_smul,
+      smul_eq_mul]
+    exact mul_neg_of_neg_of_pos (by exact_mod_cast ha) (dotProduct_star_self_pos_iff.2 hx)
+  · rw [trace_mul_comm, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hby, dotProduct_smul,
+      smul_eq_mul]
+    exact mul_pos (by exact_mod_cast hb) (dotProduct_star_self_pos_iff.2 hy)
 
 end EpsilonEridani
