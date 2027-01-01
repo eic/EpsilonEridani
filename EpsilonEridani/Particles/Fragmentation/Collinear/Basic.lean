@@ -5,7 +5,6 @@ Authors: witeg4
 -/
 module
 
-public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import EpsilonEridani.Particles.Fragmentation.Basic
 public import EpsilonEridani.Particles.Fragmentation.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
@@ -26,12 +25,12 @@ when applied to the frequency density at `ω = 1 / z`.
 
 The pushforward to `z` already includes the Jacobian `1 / z²`. Thus the collinear density is
 `z ^ 3` times the Radon–Nikodym derivative of the fraction spectrum on `(0, 1]`.
-Absolute continuity and σ-finiteness of the frequency spectrum are analytic hypotheses.
-The Fourier formula `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation`
-uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
-For a finite spectrum with integrable characteristic function,
-`FragCorrelator.collinearDensity_ae_eq_mul_charFunDensity` expresses this density by Fourier
-inversion.
+For a σ-finite frequency spectrum, the reciprocal density formula also applies in the presence
+of a singular component. The Fourier formula
+`FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` uses the same frequency
+density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
+For a finite spectrum with integrable characteristic function, `Collinear.Fourier` expresses
+the density by Fourier inversion.
 Any density on `(0, 1]` of the `z ^ 3`-weighted final-state sums is almost everywhere the collinear
 density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
 The bare transverse reduction is proved in `TransverseReduction` by
@@ -169,52 +168,50 @@ theorem assumptions_collinearDensity {H F : Type}
   support h i z Q hz := (C h i Q).collinearDensity_of_notMem _ _ _ (by grind)
   nonneg h i z Q _ _ := (C h i Q).collinearDensity_nonneg _ _ _ z
 
-/-- In frequency coordinates the collinear density is the spectral density at
-`1 / z` multiplied by the collinear quark prefactor `z`. -/
+/-- Lebesgue-almost everywhere on `(0, 1]`, the collinear density is the spectral
+Radon–Nikodym density at `1 / z` multiplied by the collinear quark prefactor `z`. -/
 theorem collinearDensity_ae_eq_mul
-    [SigmaFinite (K.spectralMeasure μ r A)]
-    (hac : K.spectralMeasure μ r A ≪ volume) :
+    [SigmaFinite (K.spectralMeasure μ r A)] :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * ((K.spectralMeasure μ r A).rnDeriv volume z⁻¹).toReal := by
+  let ω := K.spectralMeasure μ r A
   let ν := K.fractionMeasure μ r A
   let I := Ioc (0 : ℝ) 1
-  let f := fun z : ℝ =>
-    ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹
-  have hν : ν = volume.withDensity f := by
+  let f := fun z : ℝ => ENNReal.ofReal (z ^ 2)⁻¹ * ω.rnDeriv volume z⁻¹
+  let σ := (ω.singularPart volume).map (fun x => x⁻¹)
+  have hc : (volume.withDensity (ω.rnDeriv volume)).map (fun x => x⁻¹) =
+      volume.withDensity f := by
+    refine (map_inv_eq_withDensity (withDensity_absolutelyContinuous _ _)).trans ?_
+    apply withDensity_congr_ae
+    have he := quasiMeasurePreserving_inv_volume.ae_eq_comp
+      (Measure.rnDeriv_withDensity volume (Measure.measurable_rnDeriv ω volume))
+    exact he.mono fun z hz => congrArg (ENNReal.ofReal (z ^ 2)⁻¹ * ·) hz
+  have hν : ν = σ + volume.withDensity f := by
     dsimp only [ν]
     rw [K.fractionMeasure_def]
-    exact map_inv_eq_withDensity hac
-  have hsing : ν.restrict Iᶜ ⟂ₘ volume.restrict I :=
+    change ω.map (fun x => x⁻¹) = σ + volume.withDensity f
+    rw [← hc]
+    conv_lhs => rw [ω.haveLebesgueDecomposition_add volume]
+    exact Measure.map_add _ _ measurable_inv
+  have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map (fun x => x⁻¹) := by
+    have h := quasiMeasurePreserving_inv_volume.absolutelyContinuous.map measurable_inv
+    rwa [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
+      Measure.map_id] at h
+  have hσ : σ ⟂ₘ volume.restrict I :=
+    ((MeasurableEquiv.inv ℝ).measurableEmbedding.mutuallySingular_map
+      (ω.mutuallySingular_singularPart volume)).mono_ac
+        Measure.AbsolutelyContinuous.rfl ((Measure.restrict_le_self.absolutelyContinuous).trans hac)
+  have hs : (volume.withDensity f).restrict Iᶜ ⟂ₘ volume.restrict I :=
     ⟨I, measurableSet_Ioc, by simp [I, Measure.restrict_apply, measurableSet_Ioc],
       by simp [I, Measure.restrict_apply, measurableSet_Ioc]⟩
-  have h := Measure.eq_rnDeriv (μ := ν) (f := f) (by dsimp [f]; fun_prop) hsing (by
-    rw [← restrict_withDensity measurableSet_Ioc, ← hν]
-    exact (ν.restrict_compl_add_restrict measurableSet_Ioc).symm)
+  have h := Measure.eq_rnDeriv (μ := ν) (f := f) (by dsimp [f]; fun_prop) (hσ.add_left hs) (by
+    rw [← restrict_withDensity measurableSet_Ioc, add_assoc,
+      Measure.restrict_compl_add_restrict measurableSet_Ioc, ← hν])
   filter_upwards [h.symm, ae_restrict_mem measurableSet_Ioc] with z hz hmem
   rw [K.collinearDensity_of_mem μ r A hmem, hz, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
+  dsimp only [ω]
   field_simp [hmem.1.ne']
-
-/-- On `(0, 1]`, the collinear density is `z` times the inversion density at `1 / z` when the
-frequency spectrum is finite and has integrable characteristic function. -/
-theorem collinearDensity_ae_eq_mul_charFunDensity
-    [IsFiniteMeasure (K.spectralMeasure μ r A)]
-    (hchar : Integrable (charFun (K.spectralMeasure μ r A))) :
-    K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
-      fun z => z * (K.spectralMeasure μ r A).charFunDensity z⁻¹ := by
-  have hν := Measure.eq_withDensity_charFunDensity hchar
-  have hrn : (K.spectralMeasure μ r A).rnDeriv volume =ᵐ[volume]
-      fun ω => ENNReal.ofReal ((K.spectralMeasure μ r A).charFunDensity ω) := by
-    nth_rw 1 [hν]
-    exact Measure.rnDeriv_withDensity volume
-      Measure.continuous_charFunDensity.measurable.ennreal_ofReal
-  have hrnInv := quasiMeasurePreserving_inv_volume.ae_eq_comp hrn
-  have hD := K.collinearDensity_ae_eq_mul μ r A (by
-    rw [hν]
-    exact withDensity_absolutelyContinuous _ _)
-  filter_upwards [hD, ae_restrict_of_ae hrnInv] with z hDz hrnz
-  simp only [Function.comp_apply] at hrnz
-  rw [hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]
 
 /-- The number density of the observed hadron as a measure in its momentum fraction: the fraction
 spectrum with the collinear quark weight `z ^ 3`. If the fraction spectrum is σ-finite and

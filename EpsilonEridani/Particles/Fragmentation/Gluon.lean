@@ -69,7 +69,7 @@ the operator.
 * `FragCorrelator.collinearDensity_gluonField_eq_of_frame`: the gluon density does not depend on the
   transverse frame.
 * `FragCorrelator.collinearDensity_gluonAmplitude_ae_eq_sq_mul`: the gluon density as `z ^ 2` times
-  the spectral density of the field strength, for a σ-finite, absolutely continuous spectrum.
+  the spectral density of the field strength, for a σ-finite spectrum.
 * `momentumSumRule_fragmentationVector`: the momentum sum rule for all parton species.
 
 ## References
@@ -233,35 +233,31 @@ theorem fractionMeasure_gluonAmplitude (hr : Measurable fun x => K.frequency (r 
     ← withDensity_mul₀ hA.coe_nnreal_ennreal hf.ennreal_ofReal.aemeasurable, Pi.mul_def]
   simp only [K.coe_stateWeight_gluonAmplitude r A, mul_comm]
 
-/-- If the fraction spectrum of the field strength is σ-finite and absolutely continuous on
-`(0, 1]`, then the gluon density is `z` times the density that the field strength would have with
-the normalisation of a quark operator. -/
+/-- For a σ-finite field-strength fraction spectrum, the gluon density is `z` times the density
+with quark normalization, Lebesgue-almost everywhere on `(0, 1]`. -/
 theorem collinearDensity_gluonAmplitude_ae_eq (hr : Measurable fun x => K.frequency (r K x))
-    (hA : AEMeasurable (K.stateWeight A) μ) [SigmaFinite (K.fractionMeasure μ (r K) A)]
-    (hac : K.fractionMeasure μ (r K) A ≪ volume.restrict (Ioc (0 : ℝ) 1)) :
+    (hA : AEMeasurable (K.stateWeight A) μ) [SigmaFinite (K.fractionMeasure μ (r K) A)] :
     K.collinearDensity μ (r K) (gluonAmplitude r A) =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * K.collinearDensity μ (r K) A z := by
-  have h := Measure.rnDeriv_withDensity_left_of_absolutelyContinuous hac
-    (f := ENNReal.ofReal) (by fun_prop)
+  have h := Measure.rnDeriv_withDensity_left (μ := K.fractionMeasure μ (r K) A)
+    (ν := volume.restrict (Ioc (0 : ℝ) 1)) (f := ENNReal.ofReal)
+    (by fun_prop) (ae_of_all _ fun _ => ENNReal.ofReal_ne_top)
   rw [← K.fractionMeasure_gluonAmplitude r A μ hr hA] at h
   filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with z hz hmem
   rw [K.collinearDensity_of_mem _ _ _ hmem, K.collinearDensity_of_mem _ _ _ hmem, hz,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal hmem.1.le]
   ring
 
-/-- **The gluon fragmentation function from the field strength.** Let the frequency spectrum of the
-field strength be σ-finite, absolutely continuous and concentrated on frequencies at least one. Then
-the gluon density is the spectral density of the field strength at `1 / z` multiplied by `z ^ 2`.
-One factor `z` is the collinear prefactor that a quark has as well, and the other is `1 / k⁺`. -/
+/-- For a σ-finite field-strength spectrum, the gluon density equals its spectral density at
+`1 / z` times `z ^ 2` Lebesgue-almost everywhere on `(0, 1]`. One factor `z` is the collinear
+quark prefactor, and the other is `1 / k⁺`. -/
 theorem collinearDensity_gluonAmplitude_ae_eq_sq_mul
     (hr : Measurable fun x => K.frequency (r K x)) (hA : AEMeasurable (K.stateWeight A) μ)
-    (hω : ∀ᵐ ω ∂K.spectralMeasure μ (r K) A, 1 ≤ ω) [SigmaFinite (K.spectralMeasure μ (r K) A)]
-    (hac : K.spectralMeasure μ (r K) A ≪ volume) :
+    [SigmaFinite (K.spectralMeasure μ (r K) A)] :
     K.collinearDensity μ (r K) (gluonAmplitude r A) =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z ^ 2 * ((K.spectralMeasure μ (r K) A).rnDeriv volume z⁻¹).toReal := by
-  filter_upwards [K.collinearDensity_gluonAmplitude_ae_eq r A μ hr hA
-    (K.fractionMeasure_absolutelyContinuous μ _ A hω hac),
-    K.collinearDensity_ae_eq_mul μ _ A hac] with z h₁ h₂
+  filter_upwards [K.collinearDensity_gluonAmplitude_ae_eq r A μ hr hA,
+    K.collinearDensity_ae_eq_mul μ (r K) A] with z h₁ h₂
   rw [h₁, h₂]
   ring
 
@@ -314,7 +310,7 @@ theorem IsHadronComplete.setLIntegral_ofReal_mul_collinearDensity_of_gluonAmplit
   rw [← hK.setLIntegral_collinearDensity
     (heq ▸ (withDensity_absolutelyContinuous _ _).trans hac)]
   refine lintegral_congr_ae ?_
-  filter_upwards [(K h).collinearDensity_gluonAmplitude_ae_eq r A (μ h) hr hA hac] with z hz
+  filter_upwards [(K h).collinearDensity_gluonAmplitude_ae_eq r A (μ h) hr hA] with z hz
   rw [hz]
 
 end Amplitude

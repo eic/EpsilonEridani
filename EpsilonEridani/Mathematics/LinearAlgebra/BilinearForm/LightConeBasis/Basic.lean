@@ -10,6 +10,8 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Light-cone bases and the transverse projector
@@ -273,9 +275,11 @@ def _root_.EpsilonEridani.lightConeBasisOfNull : LightConeBasis B where
   nMinus := P - (⅟2 * B P P) • n
   nPlus_nPlus_eq_zero := hn
   nMinus_nMinus_eq_zero := by
-    simp only [map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
-      hnP, hPn, hn, mul_one, mul_zero, sub_zero]
-    linear_combination -(B P P) * invOf_mul_self (2 : R)
+    change B.toQuadraticMap (P - (⅟2 * B P P) • n) = 0
+    rw [QuadraticMap.apply_sub_smul_of_apply_eq_zero (Q := B.toQuadraticMap) hn,
+      LinearMap.BilinMap.polar_toQuadraticMap, LinearMap.BilinMap.toQuadraticMap_apply,
+      hPn, hnP, one_add_one_eq_two, smul_eq_mul, mul_right_comm, invOf_mul_self,
+      one_mul, sub_self]
   nPlus_nMinus_eq_one := by simp [hnP, hn]
   nMinus_nPlus_eq_one := by simp [hPn, hn]
 
@@ -294,13 +298,12 @@ theorem _root_.EpsilonEridani.nMinus_lightConeBasisOfNull :
 theorem _root_.EpsilonEridani.transverse_lightConeBasisOfNull :
     (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).transverse =
       B.orthogonal (Submodule.span R {n, P}) := by
-  ext v
-  rw [transverse_def, longitudinal_def]
-  simp only [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_insert,
-    Set.forall_mem_singleton, EpsilonEridani.nPlus_lightConeBasisOfNull,
-    EpsilonEridani.nMinus_lightConeBasisOfNull, map_sub, LinearMap.sub_apply, map_smul,
-    LinearMap.smul_apply]
-  constructor <;> rintro ⟨hv, hp⟩ <;> exact ⟨hv, by simpa [hv] using hp⟩
+  rw [transverse_def, longitudinal_def, EpsilonEridani.nPlus_lightConeBasisOfNull,
+    EpsilonEridani.nMinus_lightConeBasisOfNull, Submodule.span_insert, Submodule.span_insert]
+  congr 1
+  apply Submodule.sup_span_singleton_eq_of_sub_mem
+  rw [sub_right_comm, sub_self, zero_sub]
+  exact Submodule.neg_mem _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self n))
 
 end OfNull
 

@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Fragmentation.Collinear
+public import EpsilonEridani.Particles.Fragmentation.Collinear.Basic
 public import EpsilonEridani.Particles.Fragmentation.MomentumSumRule
 -- The Borel σ-algebra on `Lorentz.Vector` in `IsHadronComplete` is an instance of this module.
 public import Physlib.SpaceAndTime.SpaceTime.Basic

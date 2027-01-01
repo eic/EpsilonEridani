@@ -10,7 +10,7 @@ public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
-public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -692,23 +692,31 @@ noncomputable def lightFrontTransverseEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0})
   let forward := (lightFrontEquiv.symm.toLinearMap ∘ₗ
     LinearMap.inr ℝ ℝ (ℝ × E²) ∘ₗ LinearMap.inr ℝ ℝ E²).codRestrict plane (fun k => by
-      change ofLightFront 0 0 k ∈ _
-      rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
-      simp)
+      dsimp only [plane]
+      rw [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span]
+      simp [LinearMap.comp_apply, LinearMap.inr_apply, lightFrontEquiv_symm_apply])
   let inverse := (LinearMap.snd ℝ ℝ E² ∘ₗ LinearMap.snd ℝ ℝ (ℝ × E²) ∘ₗ
     lightFrontEquiv.toLinearMap).domRestrict plane
   refine LinearEquiv.ofLinearMap forward inverse (LinearMap.ext fun v => ?_) ?_
-  · apply Subtype.ext
-    have hv := v.property
-    simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
+  · have hv := v.property
+    simp only [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span,
+      Set.forall_mem_insert, Set.forall_mem_singleton,
       ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
       zero_mul, one_mul, inner_zero_left, sub_zero, zero_add] at hv
     have hminus : v.val.minusComponent = 0 :=
       (mul_eq_zero.mp (by simpa only [hv.1, mul_zero, add_zero] using hv.2)).resolve_left ha
-    change ofLightFront 0 0 v.val.transversePart = v.val
-    simpa only [hv.1, hminus] using
+    apply Subtype.ext
+    simpa only [forward, inverse, LinearMap.comp_apply, LinearMap.id_apply,
+      LinearMap.codRestrict_apply, LinearMap.domRestrict_apply, LinearMap.inr_apply,
+      LinearMap.snd_apply, LinearEquiv.coe_toLinearMap, lightFrontEquiv_apply,
+      lightFrontEquiv_symm_apply, hv.1, hminus] using
       ofLightFront_plusComponent_minusComponent_transversePart v.val
-  · exact LinearMap.ext (transversePart_ofLightFront 0 0)
+  · apply LinearMap.ext
+    intro k
+    simp only [forward, inverse, LinearMap.comp_apply, LinearMap.id_apply,
+      LinearMap.codRestrict_apply, LinearMap.domRestrict_apply, LinearMap.inr_apply,
+      LinearMap.snd_apply, LinearEquiv.coe_toLinearMap, lightFrontEquiv_apply,
+      lightFrontEquiv_symm_apply, transversePart_ofLightFront]
 
 /-- Embedding a Cartesian transverse vector gives a four-vector with zero longitudinal
 components. -/

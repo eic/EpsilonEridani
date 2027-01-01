@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.AEEqOfIntegralExtensions
-public import EpsilonEridani.Particles.Fragmentation.Collinear
+public import EpsilonEridani.Particles.Fragmentation.Collinear.Basic
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.PosSemidef
