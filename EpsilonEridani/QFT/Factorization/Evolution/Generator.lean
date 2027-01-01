@@ -10,7 +10,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricIntegralExtensions
-import EpsilonEridani.Mathematics.Topology.Order.Basic
+import EpsilonEridani.Mathematics.Topology.MetricSpace.OrdConnected
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -1331,10 +1331,9 @@ converge at `N`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` converges ab
 every entry with a plus part, and the right-hand side with the weight `x ^ (Re N - 1)` is dominated,
 at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale within `T`. Then
 the vector of the transforms at `N` solves on `T` the linear system with matrix
-`flavorBlindMatrix (γ_qq) (γ_qg) (γ_gq) (γ_gg)` at `N`. The coupling need not exist outside `T`, so
-this covers evolution above a Landau pole and on one side of a flavour threshold, the matching scale
-included. At small `z` the regular parts of `P_gq` and `P_gg` behave as `2 C_F / z` and `2 C_A / z`,
-so for `Re N ≤ 1` the Mellin transform of the first diverges if `C_F ≠ 0` and that of the second if
+`flavorBlindMatrix (γ_qq) (γ_qg) (γ_gq) (γ_gg)` at `N`. The coupling need not exist outside `T`, as
+below a Landau pole. At small `z` the regular parts of `P_gq` and `P_gg` behave as `2 C_F / z` and
+`2 C_A / z`, so for `Re N ≤ 1` the first transform diverges if `C_F ≠ 0` and the second if
 `C_A ≠ 0`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_loKernelMatrix
     {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}

@@ -319,9 +319,8 @@ theorem momentFlow_def (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (τ₀ τ : ℝ
 theorem momentFlow_self (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (τ : ℝ) : momentFlow γ a τ τ = 1 := by
   simp [momentFlow_def]
 
-/-- The flow depends only on the coupling at the log scales between `τ₀` and `τ`. With
-`thresholdMomentEvolution_def` this replaces the coupling of either leg of the evolution across a
-flavour threshold. -/
+/-- The flow depends only on the coupling at the log scales between `τ₀` and `τ`, so either coupling
+of `thresholdMomentEvolution` can be replaced by one that agrees with it on its own leg. -/
 theorem momentFlow_congr (γ : Matrix ι ι ℂ) {a b : ℝ → ℝ} {τ₀ τ : ℝ}
     (h : Set.EqOn a b (Set.uIcc τ₀ τ)) : momentFlow γ a τ₀ τ = momentFlow γ b τ₀ τ := by
   rw [momentFlow_def, momentFlow_def, integratedCouplingLogScale_congr h]

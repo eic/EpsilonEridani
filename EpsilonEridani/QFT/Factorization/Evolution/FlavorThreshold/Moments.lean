@@ -49,17 +49,15 @@ then bottom) is not defined here.
 
 ## Main definitions
 
-* `thresholdMomentEvolution γ a γ' a' M τ₀ τm τ`: the moment-space evolution across a threshold at
-  `τm` with matching matrix `M`.
+* `thresholdMomentEvolution γ a γ' a' M τ₀ τm τ`: the moment-space evolution across a threshold.
 
 ## Main statements
 
 * `momentFlow_mul_thresholdMomentEvolution`, `thresholdMomentEvolution_mul_momentFlow`: the cocycle
   laws above and below the threshold.
 * `exists_isMomentSolutionOn_thresholdMomentEvolution_mulVec`,
-  `IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec`: on an interval below the threshold there
-  is a solution with given initial moments, and the evolution across the threshold is its unique
-  matched continuation to an interval above it.
+  `IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec`: the evolution across the threshold is the
+  unique matched continuation of a solution below it with given initial moments.
 * `vecMul_thresholdMomentEvolution_eq_of_vecMul_eq_zero_of_vecMul_eq`,
   `IsMomentSolutionOn.dotProduct_eq_dotProduct_of_eq_mulVec`: functionals conserved on either side
   that match through `M` are conserved across the threshold.
@@ -95,9 +93,8 @@ variable [DecidableEq ι] [DecidableEq ι'] (γ : Matrix ι ι ℂ) (a : ℝ →
 /-- The moment-space evolution across a threshold at the log-scale `τm`, with matching matrix `M`:
 evolution from `τ₀` to `τm` with the anomalous-dimension matrix `γ` and log-scale coupling `a` of
 the system below the threshold, matching by `M`, and evolution from `τm` to `τ` with the matrix `γ'`
-and coupling `a'` of the system above it. Each evolution is a `momentFlow`. Where a coupling is not
-integrable between the two scales of its factor, as across a Landau pole, its integral is zero by
-convention and the factor is the identity matrix, not an evolution. -/
+and coupling `a'` of the system above it. Where a coupling is not integrable between the scales of
+its factor, as across a Landau pole, the factor is the identity matrix, not an evolution. -/
 def thresholdMomentEvolution (τ₀ τm τ : ℝ) : Matrix ι' ι ℂ :=
   momentFlow γ' a' τm τ * M * momentFlow γ a τ₀ τm
 
@@ -107,10 +104,8 @@ theorem thresholdMomentEvolution_def (τ₀ τm τ : ℝ) :
       momentFlow γ' a' τm τ * M * momentFlow γ a τ₀ τm :=
   (rfl)
 
-/-- For two systems with couplings continuous at all log scales, the evolution across the threshold
-at the index `N` of a `DglapMomentSystem`, which is `1` for the momentum moment, is the product
-`momentEvolution S' N τm τ * M * momentEvolution S N τ₀ τm`: the evolution operator below it acts
-first, then the matching matrix, then the evolution operator above it. -/
+/-- For two systems `DglapMomentSystem` the evolution across the threshold at the index `N` is the
+product of the evolution operator above it, the matching matrix and the one below it. -/
 theorem thresholdMomentEvolution_eq_momentEvolution_mul_mul (S : DglapMomentSystem ι)
     (S' : DglapMomentSystem ι') (N : ℂ) (τ₀ τm τ : ℝ) :
     thresholdMomentEvolution (S.gamma N) S.alphaSLogScale (S'.gamma N) S'.alphaSLogScale M τ₀ τm τ =
@@ -123,8 +118,7 @@ theorem thresholdMomentEvolution_self_right (τ₀ τm : ℝ) :
     thresholdMomentEvolution γ a γ' a' M τ₀ τm τm = M * momentFlow γ a τ₀ τm := by
   simp [thresholdMomentEvolution_def]
 
-/-- Starting at the matching scale, the evolution across the threshold is matching followed by the
-evolution above it. -/
+/-- Starting at the matching scale, it is matching followed by the evolution above it. -/
 @[simp]
 theorem thresholdMomentEvolution_self_left (τm τ : ℝ) :
     thresholdMomentEvolution γ a γ' a' M τm τm τ = momentFlow γ' a' τm τ * M := by
@@ -166,8 +160,7 @@ variable (a) in
 /-- **The solution above a threshold.** On an interval `T'` of log scales, stated as an
 order-connected set containing the matching scale `τm`, on which the coupling `a'` is continuous,
 the evolution across the threshold applied to a vector `F₀` solves the system above the threshold.
-The factor below it only supplies the value at `τm`, and nothing is assumed of `a`, so this does not
-say that `F₀` evolves from `τ₀` to `τm`. That is part of
+Nothing is assumed of `a`, so this does not say that `F₀` evolves from `τ₀` to `τm`: that is part of
 `exists_isMomentSolutionOn_thresholdMomentEvolution_mulVec`. -/
 theorem isMomentSolutionOn_thresholdMomentEvolution_mulVec {T' : Set ℝ} (hT' : T'.OrdConnected)
     (ha' : ContinuousOn a' T') {τm : ℝ} (hτm' : τm ∈ T') (τ₀ : ℝ) (F₀ : ι → ℂ) :
@@ -234,8 +227,7 @@ variable {M : Matrix ι' ι ℂ} {F : ℝ → ι → ℂ} {G : ℝ → ι' → �
 /-- **Conserved functionals across a threshold on intervals.** Let `F` solve the system with matrix
 `γ` on an interval `T` of log scales and `G` the system with `γ'` on an interval `T'`, both
 containing the matching scale `τm`, with `G τm = M *ᵥ F τm`. If `w` and `w'` are left null vectors
-of `γ` and `γ'` with `w' ᵥ* M = w`, the value of `w'` on `G` at any scale in `T'` equals the value
-of `w` on `F` at any scale in `T`. -/
+of `γ` and `γ'` with `w' ᵥ* M = w`, then `w'` on `G` in `T'` equals `w` on `F` in `T`. -/
 theorem IsMomentSolutionOn.dotProduct_eq_dotProduct_of_eq_mulVec
     (hF : IsMomentSolutionOn γ a T F) (hG : IsMomentSolutionOn γ' a' T' G) (hT : T.OrdConnected)
     (hT' : T'.OrdConnected) (hτm : τm ∈ T) (hτm' : τm ∈ T') (hm : G τm = M *ᵥ F τm)

@@ -50,8 +50,7 @@ couplings on the two sides to be matched
 
 ## Main definitions
 
-* `loMatchingMatrix e`: the leading-order matching matrix, the extension by zero from the species
-  of `Flavor` to the species of `Flavor'`.
+* `loMatchingMatrix e`: the leading-order matching matrix, the extension by zero.
 * `loMatchingKernelMatrix e`: the matrix of leading-order matching kernels, `δ(1 - z)` or zero.
 
 ## Main statements
@@ -116,11 +115,10 @@ variable [Zero R] [One R]
 
 /-- The leading-order matching matrix at a heavy-quark threshold, for the light flavours `Flavor`
 embedded by `e` in the flavours `Flavor'` active above the threshold. Its entry in row `s` and
-column `t` is one when `s` is the image `t.map e` of `t` and zero otherwise. Since `e` is
-injective, it extends a vector on the species of `Flavor` by zero to the species of `Flavor'`
-(`loMatchingMatrix_mulVec`): the light quarks and antiquarks and the gluon are kept, and the
-quarks and antiquarks of the flavours outside the range of `e`, the heavy ones, are set to
-zero. -/
+column `t` is one when `s` is the image `t.map e` of `t` and zero otherwise. It extends a vector on
+the species of `Flavor` by zero (`loMatchingMatrix_mulVec`): the light species and the gluon are
+kept, and the quarks and antiquarks of the flavours outside the range of `e`, the heavy ones, are
+set to zero. -/
 def loMatchingMatrix : Matrix (Species Flavor') (Species Flavor) R :=
   (1 : Matrix (Species Flavor') (Species Flavor') R).submatrix id (Species.map e)
 
@@ -200,8 +198,7 @@ section Restriction
 
 variable [Fintype Flavor']
 
-/-- The transpose of the matching matrix restricts a vector on the species of `Flavor'` to the
-light quarks, the light antiquarks and the gluon. -/
+/-- The transpose of the matching matrix restricts a vector to the light species and the gluon. -/
 @[simp]
 theorem vecMul_loMatchingMatrix (w : Species Flavor' → R) :
     w ᵥ* loMatchingMatrix e = w ∘ Species.map e := by
@@ -241,8 +238,7 @@ theorem singlet_loMatchingMatrix_mulVec (v : Species Flavor → R) :
     dotProduct_extend_zero (Species.map_injective e.injective)]
   exact congrArg (· ⬝ᵥ v) (funext (singletVector_map e))
 
-/-- The singlet-gluon pair is continuous across the threshold, so the two-dimensional singlet
-system continues with the same initial data. -/
+/-- The singlet-gluon pair is continuous across the threshold. -/
 @[simp]
 theorem singletGluon_loMatchingMatrix_mulVec (v : Species Flavor → R) :
     singletGluon (loMatchingMatrix e *ᵥ v) = singletGluon v := by
@@ -266,9 +262,8 @@ open CoefficientFunctional
 variable [DecidableEq Flavor'] (e : Flavor ↪ Flavor')
 
 /-- The leading-order matching kernels at a heavy-quark threshold: `δ(1 - z)` from each light
-species and the gluon to its image under `Species.map e`, and zero otherwise, in particular into the
-heavy quarks and antiquarks. The densities above the threshold are the convolutions
-`convolveKernelMatrix (loMatchingKernelMatrix e) f` of the densities `f` below it. -/
+species and the gluon to its image under `Species.map e`, and zero into the heavy species. The
+densities above the threshold are `convolveKernelMatrix (loMatchingKernelMatrix e) f`. -/
 def loMatchingKernelMatrix : Matrix (Species Flavor') (Species Flavor) CoefficientFunctional :=
   (loMatchingMatrix e).map deltaAtOne
 
@@ -364,8 +359,7 @@ theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_gluon_if
   simpa using mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff e
     (f := f) (N := N) (t := gluon)
 
-/-- The Mellin transform of the matched density of a heavy species, which is zero, converges at
-every index. -/
+/-- The Mellin transform of the matched density of a heavy species, which is zero, converges. -/
 @[simp]
 theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range
     (f : Species Flavor → ℝ → ℝ) (N : ℂ) {s : Species Flavor'}
@@ -406,8 +400,7 @@ theorem mellinDis_eq_loMatchingMatrix_mulVec {f : Species Flavor → ℝ → ℝ
 /-- **Convergence of the Mellin transforms of matched densities.** If the densities `g` above the
 threshold agree almost everywhere on `(0, 1]` with the convolutions of the matching kernels with the
 densities `f` below it, the Mellin transforms of all components of `g` converge at `N` exactly when
-those of all components of `f` do. At `N = n + 1` this is integrability of the moment integrands, by
-`Convolution.mellinDisConvergent_natCast_add_one_iff`. -/
+those of `f` do (for moments see `Convolution.mellinDisConvergent_natCast_add_one_iff`). -/
 theorem forall_mellinDisConvergent_iff_of_ae_eq_convolveKernelMatrix_loMatchingKernelMatrix
     {f : Species Flavor → ℝ → ℝ} {g : Species Flavor' → ℝ → ℝ}
     (h : ∀ s, g s =ᵐ[volume.restrict (Set.Ioc 0 1)]
@@ -448,7 +441,7 @@ with matrix `γ'` and coupling `a'` on a set `T'` of log scales containing `τm`
 matched value of a vector `v` on the light species. Within `T'` the derivative at `τm` of the moment
 of any species `s` is `a' τm / (2π)` times `∑ₜ γ' s (t.map e) * v t`: only the columns of `γ'`
 belonging to the light species and the gluon contribute. For an interval `T'` starting at `τm` this
-is the right derivative at the threshold, and nothing is assumed below it. -/
+is the right derivative at the threshold. -/
 theorem IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec
     (hG : IsMomentSolutionOn γ' a' T' G) (hτm : τm ∈ T') (hm : G τm = loMatchingMatrix e *ᵥ v)
     (s : Species Flavor') :
@@ -482,8 +475,7 @@ theorem IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range
 /-- **When the heavy species appear.** In the situation of
 `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`, if the coupling at the matching scale,
 the quark-from-gluon entry `qg` and the gluon moment are all nonzero, then the moment of a heavy
-species, which vanishes at `τm`, is nonzero at every other log scale of `T'` close enough to
-`τm`. -/
+species is nonzero at every log scale of `T'` other than `τm` close enough to `τm`. -/
 theorem IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range
     (hG : IsMomentSolutionOn (flavorBlindMatrix qq qg gq gg) a' T' G) (hτm : τm ∈ T')
     (hm : G τm = loMatchingMatrix e *ᵥ v) {s : Species Flavor'}

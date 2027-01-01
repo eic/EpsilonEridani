@@ -82,8 +82,7 @@ theorem hasDerivWithinAt_integral_of_dominated_loc_of_lip'
 `x₀` is convex. If `F x` is a.e.-strongly measurable for `x` near `x₀` in `s`, `F x₀` is integrable,
 and for almost every `a` the function `x ↦ F x a` has derivative `F' x a` within `s` at every
 `x ∈ s` in that ball, with `‖F' x a‖ ≤ bound a` there for an integrable `bound`, then
-`x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at `x₀` within `s`. This is the one-sided form of
-Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le`. -/
+`x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at `x₀` within `s`. -/
 theorem hasDerivWithinAt_integral_of_dominated_loc_of_deriv_le {F' : 𝕜 → α → E}
     {ε : ℝ} (hε : 0 < ε) (hs : Convex ℝ (s ∩ Metric.ball x₀ ε)) (hx₀ : x₀ ∈ s)
     (hF_meas : ∀ᶠ x in 𝓝[s] x₀, AEStronglyMeasurable (F x) μ)

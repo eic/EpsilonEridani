@@ -5,7 +5,6 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Order.Basic
 
 /-!
@@ -14,10 +13,6 @@ public import Mathlib.Topology.Order.Basic
 A property of pairs that holds near `(a, a)` holds on the square `[a, ε) × [a, ε)` for all `ε` close
 to `a` (`eventually_forall_mem_Ico_forall_mem_Ico`). This turns a limit in two small parameters into
 a statement uniform in both, controlled by a single bound `ε`.
-
-A set of real numbers is an interval near `τ` if its intersection with a ball around `τ` is
-order-connected. Intervals (`exists_ordConnected_inter_ball_of_ordConnected`) and neighbourhoods of
-`τ` (`exists_ordConnected_inter_ball_of_mem_nhds`) have this property.
 -/
 
 public section
@@ -37,16 +32,5 @@ theorem eventually_forall_mem_Ico_forall_mem_Ico {α : Type*} [TopologicalSpace 
   have hsub : ∀ᶠ ε in 𝓝 a, Ico a ε ⊆ t :=
     (tendsto_const_nhds.Ico tendsto_id).eventually (eventually_smallSets_subset.2 ht)
   exact hsub.mono fun ε hε c hc d hd => h c (hε hc) d (hε hd)
-
-/-- An interval, stated as an order-connected set, is an interval near every point. -/
-theorem exists_ordConnected_inter_ball_of_ordConnected {T : Set ℝ} (hT : T.OrdConnected) (τ : ℝ) :
-    ∃ δ > 0, (T ∩ Metric.ball τ δ).OrdConnected :=
-  ⟨1, one_pos, hT.inter (Real.ball_eq_Ioo τ 1 ▸ ordConnected_Ioo)⟩
-
-/-- A neighbourhood of `τ` is an interval near `τ`: it contains a ball around `τ`. -/
-theorem exists_ordConnected_inter_ball_of_mem_nhds {T : Set ℝ} {τ : ℝ} (hT : T ∈ 𝓝 τ) :
-    ∃ δ > 0, (T ∩ Metric.ball τ δ).OrdConnected :=
-  (Metric.mem_nhds_iff.1 hT).imp fun δ => And.imp_right fun h => by
-    rw [inter_eq_right.2 h, Real.ball_eq_Ioo]; exact ordConnected_Ioo
 
 end EpsilonEridani
