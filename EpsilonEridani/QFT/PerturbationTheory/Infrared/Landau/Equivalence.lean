@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.Uniqueness
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.ParametricForm
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.Stationary
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Stationary
 import Mathlib.Tactic.LinearCombination
 
@@ -48,10 +49,11 @@ private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
   classical
   let s := ∑ e : E(G), x e * ((-Q) (q e) + m e ^ 2)
   obtain ⟨hval, hFd⟩ :=
-    eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero hG hT hq (-Q) m x hcycle (s := s) rfl
+    eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero hG hT hq (-Q) m x hcycle
   have hderiv (hs : s = 0) (e : E(G)) :
       eval x (pderiv e.val (symanzikF G (-Q) a p m)) =
         eval x (symanzikU ℝ G) * (m e ^ 2 - Q (q e)) := by
+    dsimp only [s] at hs
     rw [hFd e, hs, mul_zero, zero_add, neg_apply, add_comm, ← sub_eq_add_neg]
   constructor
   · intro h
@@ -71,7 +73,7 @@ private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
           simp only [neg_apply]
           ring
         _ = 0 := by simp [hd e]
-    refine ⟨inferInstance, hne, by rw [hval, hs, mul_zero], fun e => ?_⟩
+    refine ⟨inferInstance, hne, fun e => ?_⟩
     rw [hderiv hs]
     linear_combination -(eval x (symanzikU ℝ G)) * hd e
 
@@ -97,6 +99,17 @@ theorem IsLandauSolution.isParametricLandauSolution {q : E(G) → M}
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   exact (isParametricLandauSolution_iff_isLandauSolution hG hT hU h.mem_momentumRoutings
     ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp h).2.2.2).mpr h
+
+/-- For a separating polar form, the weighted momentum quadratic has zero line derivative
+in each fundamental-cycle direction at a momentum-form Landau solution. -/
+theorem IsLandauSolution.lineDeriv_fundamentalCycleMatrix_smul_eq_zero {q : E(G) → M}
+    {y n : E(G) → ℝ} (h : IsLandauSolution o Q n a p y q)
+    (hT : G.IsSpanningForest T) (hQ : Q.polarBilin.SeparatingLeft)
+    (i : (E(G) \ T : Set β)) (v : M) :
+    lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
+      (fun e => fundamentalCycleMatrix o hT i e • v) = 0 := by
+  exact (forall_lineDeriv_fundamentalCycleMatrix_smul_eq_zero_iff hT hQ y q).mpr
+    ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp h).2.2.2 i v
 
 /-- **First-type Landau equivalence.** On a connected graph with conserved external momenta, a
 parameter vector with `U ≠ 0` solves the parametric equations if and only if it extends to a

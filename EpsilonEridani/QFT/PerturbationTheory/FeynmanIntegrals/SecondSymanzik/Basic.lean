@@ -299,7 +299,7 @@ theorem symanzikF₀_isHomogeneous_of_isSpanningForest {T : Set β} (hT : G.IsSp
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   have hforest : G.IsSpanningKForest 2 F := by simpa using hF
   have hcard : (E(G) \ F).ncard = (E(G) \ T).ncard + 1 :=
-    ncard_sdiff_eq_add_of_isSpanningKForest hforest hT
+    ncard_sdiff_eq_add_of_isSpanningKForest hforest hT (Set.toFinite _)
   exact hcard ▸ (isHomogeneous_prod_X_sdiff F).C_mul _
 
 /-- The second Symanzik polynomial is homogeneous of degree one more than the size of the

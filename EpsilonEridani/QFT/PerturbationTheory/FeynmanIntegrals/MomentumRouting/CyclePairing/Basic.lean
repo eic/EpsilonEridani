@@ -5,10 +5,8 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
-public import Mathlib.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!

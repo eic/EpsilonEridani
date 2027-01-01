@@ -14,6 +14,7 @@ import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.CompletingSquare
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.ReducedLaplacian
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
 # The second Symanzik polynomial and the quadratic form of the loop momenta
@@ -38,7 +39,7 @@ momentum expresses it by its values on unit flows between two legs. The value on
 differential of a potential. Cramer's rule for the weighted Laplacian
 (`Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`) and the matrix-tree theorem write `U`
 times its value as a sum over the spanning two-forests separating `v` from `w`. The adjugate
-identity `symanzikF₀_eq_mul_sub_sum_adjugate_mul_cyclePairingPolynomial` clears the denominator
+identity `symanzikF₀_eq_mul_sub_completedSquareCorrection` clears the denominator
 to give a polynomial identity valid at all weights. The ratio formula follows wherever `U ≠ 0`.
 
 ## References
@@ -201,33 +202,49 @@ variable [AddCommGroup M]
 
 variable [Module ℝ M]
 
+/-- The polynomial correction from completing the loop square, with the denominator
+cleared by the adjugate of the loop matrix. -/
+noncomputable def completedSquareCorrection (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (q : E(G) → M) : MvPolynomial β ℝ :=
+  let A := loopMatrix (fundamentalCycleMatrix o hT)
+    (fun e => X e.val : E(G) → MvPolynomial β ℝ)
+  let B : Matrix (E(G) \ T : Set β) (E(G) \ T : Set β) (MvPolynomial β ℝ) :=
+    cyclePairingPolynomial (fundamentalCycleMatrix o hT) (QuadraticMap.associated Q) q
+  (A.adjugateᵀ * B).trace
+
+/-- Expand the completed-square correction as a sum of products of adjugate entries and
+weighted cycle-pairing polynomials. -/
+theorem completedSquareCorrection_eq_sum (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (q : E(G) → M) :
+    completedSquareCorrection (o := o) hT Q q =
+      ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
+        (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
+          cyclePairingPolynomial (fundamentalCycleMatrix o hT) (QuadraticMap.associated Q) q i j :=
+  Matrix.trace_transpose_mul_eq_sum _ _
+
 private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M)
     (Q : QuadraticForm ℝ M) {x : β → ℝ} (hU : eval x (symanzikU ℝ G) ≠ 0) :
     eval x (symanzikU ℝ G * (∑ e : E(G), X e.val * C (Q (q e))) -
-      ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
-        (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
-          cyclePairingPolynomial (fundamentalCycleMatrix o hT) (QuadraticMap.associated Q) q i j) =
+      completedSquareCorrection (o := o) hT Q q) =
       eval x (symanzikU ℝ G) *
         (∑ e : E(G), x e * Q (q e) -
             ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
               QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
                 (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e)) := by
-  simp only [map_sub, map_mul (eval x), map_sum (eval x), eval_X, eval_C,
+  simp only [completedSquareCorrection_eq_sum, map_sub, map_mul (eval x), map_sum (eval x),
+    eval_X, eval_C,
     ← eval_symanzikU_mul_inv_loopMatrix o hT hU.isUnit, eval_cyclePairingPolynomial,
     mul_sub, mul_sum, mul_assoc]
 
 /-- On a connected graph, the adjugate of the loop matrix clears the denominator of the
 completed square. The polynomial identity holds at all weights, including those where
 `U` evaluates to zero. -/
-theorem symanzikF₀_eq_mul_sub_sum_adjugate_mul_cyclePairingPolynomial [Fintype L] (hG : G.Connected)
+theorem symanzikF₀_eq_mul_sub_completedSquareCorrection [Fintype L] (hG : G.Connected)
     (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
     (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) :
     symanzikF₀ G Q a p =
       symanzikU ℝ G * (∑ e : E(G), X e.val * C (Q (q e))) -
-        ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
-          (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
-            cyclePairingPolynomial (fundamentalCycleMatrix o hT)
-              (QuadraticMap.associated Q) q i j := by
+        completedSquareCorrection (o := o) hT Q q := by
   classical
   refine MvPolynomial.funext_set (fun _ => Set.Ioi (0 : ℝ))
     (fun _ => Set.Ioi_infinite _) fun x hx => ?_
@@ -254,7 +271,7 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Fintype L]
           QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
             (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
   apply (div_eq_iff hU).mpr
-  rw [symanzikF₀_eq_mul_sub_sum_adjugate_mul_cyclePairingPolynomial hG hT hq Q]
+  rw [symanzikF₀_eq_mul_sub_completedSquareCorrection hG hT hq Q]
   rw [eval_completedSquare hT q Q hU, mul_comm]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

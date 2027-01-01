@@ -154,20 +154,29 @@ theorem isSpanningKForest_iff_componentCount_restrict_eq_of_connected (hG : G.Co
   refine and_congr_right fun hk => and_congr_right fun _ => and_congr_right fun _ => ?_
   omega
 
-/-- The complement of a spanning `k`-forest has `k - 1` more edges than the complement of any
-spanning forest, even when the vertex set is infinite. -/
-theorem _root_.EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest [Finite E(G)] {T : Set β}
+/-- The extended cardinality of the complement of a spanning `k`-forest is the
+extended cardinality of the complement of any spanning forest plus `k - 1`. -/
+theorem _root_.EpsilonEridani.encard_sdiff_eq_add_of_isSpanningKForest {T : Set β}
     (hF : G.IsSpanningKForest k F) (hT : G.IsSpanningForest T) :
-    (E(G) \ F).ncard = (E(G) \ T).ncard + (k - 1) := by
+    (E(G) \ F).encard = (E(G) \ T).encard + ((k - 1 : ℕ) : ℕ∞) := by
   obtain ⟨S, hS, hFS, hcard⟩ := hF.exists_isSpanningForest
-  have hE := Set.toFinite E(G)
-  have hdiff : (S \ F).ncard = k - 1 := by
-    rw [Set.ncard_def, hcard, ENat.toNat_natCast]
-  have hSF := Set.ncard_sdiff_add_ncard_of_subset hFS (hE.subset hS.subset_edgeSet)
-  have hES := Set.ncard_sdiff_add_ncard_of_subset hS.subset_edgeSet hE
-  have hEF := Set.ncard_sdiff_add_ncard_of_subset hF.subset_edgeSet hE
-  rw [← EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest hS hT]
-  omega
+  have hST : (E(G) \ S).encard = (E(G) \ T).encard := by
+    simpa only [cycleMatroid_ground] using
+      (cycleMatroid_isBase_iff.mpr hS).compl_isBase_dual.encard_eq_encard_of_isBase
+        (cycleMatroid_isBase_iff.mpr hT).compl_isBase_dual
+  have h := Set.encard_sdiff_add_encard_of_subset
+    (sdiff_subset_sdiff_right hFS : E(G) \ S ⊆ E(G) \ F)
+  rw [sdiff_sdiff_sdiff_cancel_left hS.subset_edgeSet, hcard, hST, add_comm] at h
+  exact h.symm
+
+/-- If a spanning forest omits finitely many edges, the complement of a spanning
+`k`-forest has `k - 1` more edges than that forest's complement. -/
+theorem _root_.EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest {T : Set β}
+    (hF : G.IsSpanningKForest k F) (hT : G.IsSpanningForest T) (hfin : (E(G) \ T).Finite) :
+    (E(G) \ F).ncard = (E(G) \ T).ncard + (k - 1) := by
+  rw [Set.ncard_def, EpsilonEridani.encard_sdiff_eq_add_of_isSpanningKForest hF hT,
+    ENat.toNat_add hfin.encard_lt_top.ne (ENat.natCast_ne_top _),
+    ENat.toNat_natCast, ← Set.ncard_def]
 
 variable [Finite V(G)]
 
@@ -212,7 +221,7 @@ theorem IsSpanningKForest.ncard_sdiff_eq_loopNumber_add [Finite E(G)]
     (h : G.IsSpanningKForest k F) : (E(G) \ F).ncard = G.loopNumber + (k - 1) := by
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   simpa only [hT.ncard_sdiff_eq_loopNumber] using
-    EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest h hT
+    EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest h hT (Set.toFinite _)
 
 /-- The possible positive spanning-forest indices range from `1` through the index of the
 edgeless spanning restriction, namely `|V(G)| - c(G) + 1`. -/

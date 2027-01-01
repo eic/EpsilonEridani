@@ -7,8 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.Analysis.Calculus.LineDeriv.QuadraticMap
-import Mathlib.LinearAlgebra.QuadraticForm.Prod
+import EpsilonEridani.Mathematics.Analysis.Calculus.LineDeriv.QuadraticMapExtensions
 
 /-!
 # Stationary momentum routings
@@ -33,40 +32,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Module 𝕜 M] {x : β �
 
 variable {Q : QuadraticForm 𝕜 M}
 
-/-- Varying the momentum on each edge by `c e • v` pairs the corresponding weighted
-momentum sum with `v` via the polar form. -/
-theorem hasLineDerivAt_sum_mul_smul (c : E(G) → 𝕜) (q : E(G) → M) (v : M) :
-    HasLineDerivAt 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e))
-      (Q.polarBilin (∑ e, (c e * x e : 𝕜) • q e) v) q
-      (fun e => c e • v) := by
-  have hquad : (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) =
-      (QuadraticMap.pi fun e : E(G) => x e • Q) := by
-    funext k
-    simp only [QuadraticMap.pi_apply, smul_apply, smul_eq_mul]
-  have hpolar : QuadraticMap.polar (QuadraticMap.pi fun e : E(G) => x e • Q) q
-        (fun e => c e • v) =
-        Q.polarBilin (∑ e, (c e * x e : 𝕜) • q e) v := by
-    rw [QuadraticMap.Ring.polar_pi]
-    simp only [FunLike.coe_smul, QuadraticMap.polar_smul]
-    simp only [← QuadraticMap.polarBilin_apply_apply,
-      map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-      smul_eq_mul]
-    exact sum_congr rfl fun e _ => by ring
-  rw [hquad, ← hpolar]
-  exact QuadraticMap.hasLineDerivAt _ _ _
-
 variable [DecidableEq V(G)]
 
 /-- For a nondegenerate momentum square, the weighted cycle equations are equivalent to
 stationarity of the weighted momentum quadratic under every independent loop variation. -/
 theorem forall_lineDeriv_fundamentalCycleMatrix_smul_eq_zero_iff
-    (hT : G.IsSpanningForest T) (hQ : Q.polarBilin.SeparatingLeft) (q : E(G) → M) :
+    (hT : G.IsSpanningForest T) (hQ : Q.polarBilin.SeparatingLeft) (y : E(G) → 𝕜) (q : E(G) → M) :
     (∀ i : (E(G) \ T : Set β), ∀ v : M,
-      lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+      lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
         (fun e => fundamentalCycleMatrix o hT i e • v) = 0) ↔
-      ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : 𝕜) • q e = 0 := by
+      ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * y e : 𝕜) • q e = 0 := by
   simp only [← Int.cast_smul_eq_zsmul 𝕜,
-    (hasLineDerivAt_sum_mul_smul (fun e => (fundamentalCycleMatrix o hT _ e : 𝕜)) q _).lineDeriv]
+    (hasLineDerivAt_sum_mul_smul y (fun e => (fundamentalCycleMatrix o hT _ e : 𝕜)) q _).lineDeriv]
   exact ⟨fun h i => hQ _ (h i), fun h i v => by rw [h i, map_zero, LinearMap.zero_apply]⟩
 
 variable [Fintype L] {a : L → V(G)} {p : L → M}
@@ -83,8 +60,9 @@ theorem existsUnique_mem_momentumRoutings_and_lineDeriv_fundamentalCycleMatrix_s
       ∀ i : (E(G) \ T : Set β), ∀ v : M,
         lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
           (fun e => fundamentalCycleMatrix o hT i e • v) = 0 := by
-  simpa only [forall_lineDeriv_fundamentalCycleMatrix_smul_eq_zero_iff hT hQ] using
+  refine (existsUnique_congr fun q => and_congr_right fun _ => ?_).mpr
     (existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero (o := o) hT hp hU.isUnit)
+  exact forall_lineDeriv_fundamentalCycleMatrix_smul_eq_zero_iff hT hQ (x ∘ Subtype.val) q
 
 end LineDeriv
 
