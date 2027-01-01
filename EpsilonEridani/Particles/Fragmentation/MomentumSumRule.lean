@@ -38,13 +38,13 @@ completeness: `MomentumSumRule` is the identity itself.
 
 * `Fragmentation.zMoment_one_le_one_of_sum_eq_one`: if the first moments of all species are
   non-negative and sum to one, the first moment of each species is at most one. Its packaged form
-  `Fragmentation.MomentumSumRule.zMoment_one_le_one` takes the sum rule and non-negativity on the
+  `Fragmentation.MomentumSumRuleAt.zMoment_one_le_one` takes the sum rule and non-negativity on the
   unit interval at the given flavour and scale (the `nonneg` field of `Assumptions` supplies it).
   This needs only non-negativity, not completeness.
-* `Fragmentation.MomentumSumRule.abs_zMoment_one_le_one`: if, at a fixed flavour and scale, a
+* `Fragmentation.MomentumSumRuleAt.abs_zMoment_one_le_one`: if, at a fixed flavour and scale, a
   family is dominated in absolute value on the unit interval by one satisfying the sum rule,
   the first moment of each of its species is at most one in absolute value.
-* `Fragmentation.MomentumSumRule.comap`: a pullback along a bijection of the hadron species and
+* `Fragmentation.MomentumSumRuleAt.comap`: a pullback along a bijection of the hadron species and
   any map of the parton flavours preserves the momentum sum rule.
 * `Fragmentation.momentumSumRule_twoSpeciesFrag` and
   `Fragmentation.not_momentumSumRule_single_twoSpeciesFrag`: for `D₀(z) = 2z` and
@@ -102,14 +102,14 @@ lemma momentumSumRule_iff [Fintype Hadron] {D : Frag Hadron Flavor} :
   Iff.rfl
 
 /-- A pullback along a bijection `τ` of the hadron species and any map `σ` of the parton flavours
-preserves the momentum sum rule: the species sum of the pulled-back family is the species sum of
+preserves the sum rule at a scale: the species sum of the pulled-back family is the species sum of
 `D` at the flavour `σ i`. -/
-theorem MomentumSumRule.comap {Hadron' Flavor' : Type} [Fintype Hadron] [Fintype Hadron']
-    {D : Frag Hadron Flavor} (hD : MomentumSumRule D) {τ : Hadron' → Hadron}
+theorem MomentumSumRuleAt.comap {Hadron' Flavor' : Type} [Fintype Hadron] [Fintype Hadron']
+    {D : Frag Hadron Flavor} {Q2 : ℝ} (hD : MomentumSumRuleAt D Q2) {τ : Hadron' → Hadron}
     (hτ : Function.Bijective τ) (σ : Flavor' → Flavor) :
-    MomentumSumRule (Fragmentation.comap τ σ D) := by
-  intro Q2 i
-  obtain ⟨hint, hsum⟩ := hD Q2 (σ i)
+    MomentumSumRuleAt (Fragmentation.comap τ σ D) Q2 := by
+  intro i
+  obtain ⟨hint, hsum⟩ := hD (σ i)
   refine ⟨fun h => by simpa only [comap_apply] using hint (τ h), ?_⟩
   simp only [zMoment_comap]
   rw [hτ.sum_comp (fun h => zMoment D 1 h (σ i) Q2), hsum]
@@ -135,11 +135,11 @@ theorem zMoment_one_le_one_of_sum_eq_one [Fintype Hadron] {D : Frag Hadron Flavo
 `D`, at a fixed flavour `i` and scale `Q²`, the first `z`-moment of a family `G` dominated in
 absolute value by `D` on the unit interval is at most one in absolute value. Non-negativity of
 `D` on the unit interval is not a separate hypothesis: it follows from the domination. -/
-theorem MomentumSumRule.abs_zMoment_one_le_one [Fintype Hadron] {D G : Frag Hadron Flavor}
-    (hsum : MomentumSumRule D) {i : Flavor} {Q2 : ℝ}
+theorem MomentumSumRuleAt.abs_zMoment_one_le_one [Fintype Hadron] {D G : Frag Hadron Flavor}
+    {i : Flavor} {Q2 : ℝ} (hsum : MomentumSumRuleAt D Q2)
     (hGD : ∀ h z, z ∈ Icc (0 : ℝ) 1 → |G h i z Q2| ≤ D h i z Q2)
     (h : Hadron) : |zMoment G 1 h i Q2| ≤ 1 := by
-  obtain ⟨hint, hone⟩ := hsum Q2 i
+  obtain ⟨hint, hone⟩ := hsum i
   refine (abs_zMoment_le_zMoment (by simpa only [pow_one] using hint h)
     (fun z hz => hGD h z hz)).trans ?_
   exact zMoment_one_le_one_of_sum_eq_one hone
@@ -149,9 +149,9 @@ theorem MomentumSumRule.abs_zMoment_one_le_one [Fintype Hadron] {D G : Frag Hadr
 /-- Under the momentum sum rule, for a family non-negative on the unit interval at a flavour `i`
 and scale `Q²` (as the `nonneg` field of `Assumptions` provides), each species carries at most the
 whole momentum of the fragmenting parton. It is the case `G = D` of
-`MomentumSumRule.abs_zMoment_one_le_one`. -/
-theorem MomentumSumRule.zMoment_one_le_one [Fintype Hadron] {D : Frag Hadron Flavor}
-    (hsum : MomentumSumRule D) {i : Flavor} {Q2 : ℝ}
+`MomentumSumRuleAt.abs_zMoment_one_le_one`. -/
+theorem MomentumSumRuleAt.zMoment_one_le_one [Fintype Hadron] {D : Frag Hadron Flavor}
+    {i : Flavor} {Q2 : ℝ} (hsum : MomentumSumRuleAt D Q2)
     (hD : ∀ h z, z ∈ Icc (0 : ℝ) 1 → 0 ≤ D h i z Q2) (h : Hadron) :
     zMoment D 1 h i Q2 ≤ 1 :=
   le_of_abs_le (hsum.abs_zMoment_one_le_one (fun h' z hz => (abs_of_nonneg (hD h' z hz)).le) h)

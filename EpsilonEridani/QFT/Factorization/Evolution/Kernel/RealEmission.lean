@@ -76,7 +76,7 @@ theorem intervalIntegrable_loSpacelikeUnregularizedKernelMatrix_mul (s t : Speci
   have hp : IntervalIntegrable (fun z => flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff
       (pgq c).plusCoeff (pgg c).plusCoeff s t * ((1 - z)⁻¹ * φ z)) volume 0 1 :=
     hφ₁.elim (fun h => by simp only [h, zero_mul, intervalIntegrable_const]) fun h => h.const_mul _
-  refine ((intervalIntegrable_flavorBlindMatrix_regular_mul c s t hφ).add hp).congr fun z _ => ?_
+  refine ((intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t hφ).add hp).congr fun z _ => ?_
   rw [loSpacelikeUnregularizedKernelMatrix_apply]
   ring
 
@@ -110,6 +110,22 @@ theorem loSpacelikeUnregularizedKernelMatrix_eq_zero_of_forall_not_isCollinearSp
   · cases s
     exacts [h _ (.quark _), h _ (.antiquark _), h _ .gluon]
 
+/-- The unregularised kernel for finding a quark or an antiquark in a gluon is
+`T_F (z² + (1 - z)²)`. -/
+@[simp]
+theorem loSpacelikeUnregularizedKernelMatrix_gluon_right {s : Species Flavor} (hs : s ≠ .gluon)
+    (z : ℝ) : loSpacelikeUnregularizedKernelMatrix c s .gluon z = c.tF * (z ^ 2 + (1 - z) ^ 2) := by
+  cases s <;>
+    first | exact (hs rfl).elim | simp [loSpacelikeUnregularizedKernelMatrix_apply, pqg_regular]
+
+/-- The unregularised kernel for finding a gluon in a quark or an antiquark is
+`C_F (1 + (1 - z)²) / z`. -/
+@[simp]
+theorem loSpacelikeUnregularizedKernelMatrix_gluon_left {t : Species Flavor} (ht : t ≠ .gluon)
+    (z : ℝ) : loSpacelikeUnregularizedKernelMatrix c .gluon t z = c.cF * (1 + (1 - z) ^ 2) / z := by
+  cases t <;>
+    first | exact (ht rfl).elim | simp [loSpacelikeUnregularizedKernelMatrix_apply, pgq_regular]
+
 /-- The unregularised kernel for finding a gluon in a gluon is
 `2 C_A (z / (1 - z) + (1 - z) / z + z (1 - z))`. -/
 theorem loSpacelikeUnregularizedKernelMatrix_gluon_gluon {z : ℝ} (hz0 : z ≠ 0) (hz1 : z ≠ 1) :
@@ -127,16 +143,13 @@ theorem loSpacelikeUnregularizedKernelMatrix_nonneg (hF : 0 ≤ c.cF) (hA : 0 �
     0 ≤ loSpacelikeUnregularizedKernelMatrix c s t z := by
   have hz0 := hz.1
   have h1z : 0 < 1 - z := sub_pos.2 hz.2
-  have hgg := loSpacelikeUnregularizedKernelMatrix_gluon_gluon (Flavor := Flavor) c hz0.ne' hz.2.ne
-  have hqq := pqq_plusCoeff_mul_inv_add_regular c hz.2.ne
-  rw [add_comm] at hqq
-  simp only [loSpacelikeUnregularizedKernelMatrix_apply, flavorBlindMatrix_gluon_gluon] at hgg ⊢
-  refine flavorBlindMatrix_induction₂ (p := fun (r : ℝ → ℝ) (a : ℝ) => 0 ≤ r z + a * (1 - z)⁻¹)
-    (by simp) ?_ ?_ ?_ ?_ s t
-  · rw [hqq]; positivity
-  · simp only [pqg_regular, pqg_plusCoeff]; positivity
-  · simp only [pgq_regular, pgq_plusCoeff]; positivity
-  · rw [hgg]; positivity
+  rcases eq_or_ne s .gluon with rfl | hs <;> rcases eq_or_ne t .gluon with rfl | ht
+  · rw [loSpacelikeUnregularizedKernelMatrix_gluon_gluon c hz0.ne' hz.2.ne]; positivity
+  · rw [loSpacelikeUnregularizedKernelMatrix_gluon_left c ht]; positivity
+  · rw [loSpacelikeUnregularizedKernelMatrix_gluon_right c hs]; positivity
+  rcases eq_or_ne s t with rfl | h
+  · rw [loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon c hs hz.2.ne]; positivity
+  · rw [loSpacelikeUnregularizedKernelMatrix_eq_zero_of_ne_gluon_of_ne_gluon_of_ne c hs ht h]
 
 open Classical in
 /-- The leading-order splitting function of `a → b(z) + k(1 - z)`, in which `b` carries the fraction

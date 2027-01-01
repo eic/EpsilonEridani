@@ -30,8 +30,7 @@ comes from the support of the densities, `f_j(y) = 0` for `y > 1`.
 
 ## Main results
 
-* `fractureSource_eq_sum_setIntegral`: the source over the momentum of the emitted parton;
-  `fractureSource_eq_sum_setIntegral_loSpacelikeSplittingFunction`: over the splitting variable.
+* `fractureSource_eq_sum_setIntegral`: the source over the momentum of the emitted parton.
 * `sum_integral_mul_fractureSource`: if the fragmentation functions satisfy the momentum sum rule at
   the scale, the parton densities vanish above `1` and their test functions are integrable, then the
   momentum of all hadrons in the source is that of the emitted partons.
@@ -103,26 +102,6 @@ theorem fractureSource_eq_sum_setIntegral {f : PDF.Pdf (Species Flavor)}
     (Icc_subset_Icc_right (by linarith)) fun w hw => ?_
   rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf i k (not_le.1 fun h => hw.2 ⟨hw.1.1, h⟩),
     zero_mul, zero_div]
-
-/-- **The source over the splitting variable**, the form of Trentadue and Veneziano. The parton `i`
-keeps the fraction `z` of the momentum `x / z` of its parent, the emitted parton carries
-`x (1 - z) / z`, and `z` runs from `x` to `x / (x + ζ)`. This holds for `x, ζ > 0`, when
-the densities vanish above `1`. -/
-theorem fractureSource_eq_sum_setIntegral_loSpacelikeSplittingFunction
-    {f : PDF.Pdf (Species Flavor)} (D : Frag Hadron (Species Flavor)) (h : Hadron)
-    (i : Species Flavor) {x ζ Q2 : ℝ} (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) :
-    fractureSource c f D h i x ζ Q2 =
-      ∑ k, ∫ z in Icc x (x / (x + ζ)),
-        (∑ j, loSpacelikeSplittingFunction c i j k z * f j (x / z) Q2) / z *
-          (D h k (ζ / (x * (1 - z) / z)) Q2 / (x * (1 - z) / z)) := by
-  rw [fractureSource_eq_sum_setIntegral c D h i hf hx hζ]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub _ hx hζ.le]
-  refine setIntegral_congr_fun measurableSet_Icc fun z hz => ?_
-  have hz0 : z ≠ 0 := (hx.trans_le hz.1).ne'
-  have hw : x / z - x = x * (1 - z) / z := by field_simp
-  rw [smul_eq_mul, mul_div_assoc, ← mul_assoc,
-    div_sq_mul_splittingPairDensity_div_sub c _ i k hx.ne' hz0, hw]
 
 /-- The momentum integrand of one summand of the source, from the emitted parton `k`. -/
 private theorem integrableOn_mul_mellinConv_splittingPairDensity {f : Species Flavor → ℝ → ℝ}

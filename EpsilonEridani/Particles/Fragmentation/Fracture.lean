@@ -66,9 +66,9 @@ not derived from an operator definition of the target correlator.
   `[0, 1 - x]`, each species carries at most the momentum `(1 - x) f_i(x)` of the remnant.
 * `Fracture.momentumDefect_eq_zero_iff`: the momentum defect vanishes where the identity holds.
 * `Fracture.assumptions_ofRemnant`, `Fracture.integral_pow_mul_ofRemnant`,
-  `Fracture.momentumSumRule_ofRemnant`: the remnant model satisfies the structural assumptions, its
-  `n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and it satisfies the
-  momentum sum rule when `D` does.
+  `Fracture.momentumSumRuleAt_ofRemnant`: the remnant model satisfies the structural assumptions,
+  its `n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and it satisfies
+  the momentum sum rule when `D` does.
 * `Fracture.exists_assumptions_momentumSumRule`: every parton density admits a fracture function
   with the coupled support that satisfies the momentum sum rule against it, for a single
   target-region hadron species (`Hadron = Unit`).
@@ -335,13 +335,13 @@ theorem intervalIntegrable_pow_mul_ofRemnant (f : Pdf Flavor) {D : Frag Hadron F
     (c := (1 - x)⁻¹)
   simpa only [div_eq_mul_inv, zero_mul, one_mul, inv_inv] using hu
 
-/-- **The remnant model satisfies the momentum sum rule** whenever the remnant fragmentation family
-satisfies the fragmentation momentum sum rule: the hadrons share the remnant's momentum `1 - x`. -/
-theorem momentumSumRule_ofRemnant [Fintype Hadron] (f : Pdf Flavor) {D : Frag Hadron Flavor}
-    (hD : Fragmentation.MomentumSumRule D) : MomentumSumRule (ofRemnant f D) f := by
-  refine momentumSumRule_iff.2 fun Q2 => momentumSumRuleAt_iff.2 fun i x _ hx₁ => ?_
-  obtain ⟨hint, hsum⟩ :=
-    Fragmentation.momentumSumRuleAt_iff.1 (Fragmentation.momentumSumRule_iff.1 hD Q2) i
+/-- **The remnant model satisfies the momentum sum rule** at every scale at which the remnant
+fragmentation family does: the hadrons share the remnant's momentum `1 - x`. -/
+theorem momentumSumRuleAt_ofRemnant [Fintype Hadron] (f : Pdf Flavor) {D : Frag Hadron Flavor}
+    {Q2 : ℝ} (hD : Fragmentation.MomentumSumRuleAt D Q2) :
+    MomentumSumRuleAt (ofRemnant f D) f Q2 := by
+  intro i x _ hx₁
+  obtain ⟨hint, hsum⟩ := Fragmentation.momentumSumRuleAt_iff.1 hD i
   refine ⟨fun h => by
     simpa only [pow_one] using
       intervalIntegrable_pow_mul_ofRemnant f (n := 1)
@@ -358,7 +358,8 @@ theorem exists_assumptions_momentumSumRule {f : Pdf Flavor} (hf : IsPartonDensit
     ∃ M : Fracture Unit Flavor, Assumptions M ∧ MomentumSumRule M f := by
   exact ⟨ofRemnant f (comap id (fun _ => ()) (powerFrag 0)),
     assumptions_ofRemnant hf ((assumptions_powerFrag 0).comap _ _),
-    momentumSumRule_ofRemnant f ((momentumSumRule_powerFrag 0).comap Function.bijective_id _)⟩
+    fun Q2 => momentumSumRuleAt_ofRemnant f ((Fragmentation.momentumSumRule_iff.1
+      (momentumSumRule_powerFrag 0) Q2).comap Function.bijective_id _)⟩
 
 end Fracture
 end Fragmentation

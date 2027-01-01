@@ -42,7 +42,7 @@ prescription and the `δ(1 - z)` term, and keeps the ordinary pole `p / (1 - z)`
 * L. Trentadue and G. Veneziano, *Fracture functions: an improved description of inclusive
   hard processes in QCD*, Phys. Lett. B323 (1994) 201.
 * G. Camici, M. Grazzini and L. Trentadue, *Fracture functions and jet calculus*, Phys. Lett. B439
-  (1998) 382, §3, eq. (29): the momentum balance of one splitting, integrated over `z`.
+  (1998) 382, eq. (29): the momentum balance integrated over `z`, summed over the emitted species.
 -/
 
 public section
@@ -93,26 +93,16 @@ theorem splittingMomentum_apply (f : Species Flavor → ℝ → ℝ) (i : Specie
     splittingMomentum c f i x = ∑ k, ∫ w in 0..1 - x, w * splittingPairDensity c f i k x w :=
   (rfl)
 
-/-- The pair density in the splitting variable `z = x / (x + w)`, with the Jacobian `x / z²` of the
-substitution: `(x / z²) G_ik(x, x / z - x) = ∑_j R_{j → ik}(z) f_j(x / z) / z`. -/
-theorem div_sq_mul_splittingPairDensity_div_sub (f : Species Flavor → ℝ → ℝ) (i k : Species Flavor)
-    {x z : ℝ} (hx : x ≠ 0) (hz : z ≠ 0) :
-    x / z ^ 2 * splittingPairDensity c f i k x (x / z - x) =
-      (∑ j, loSpacelikeSplittingFunction c i j k z * f j (x / z)) / z := by
-  rw [splittingPairDensity_apply, add_sub_cancel, div_div_cancel₀ hx]
-  field_simp
-
+/-- The momentum of the emitted parton in the variable `z = x / (x + w)`, with the Jacobian. -/
 private theorem mul_splittingPairDensity_comp (f : Species Flavor → ℝ → ℝ) (i k : Species Flavor)
     {x z : ℝ} (hx : 0 < x) (hz : x ≤ z) :
     (x / z ^ 2) • ((x / z - x) * splittingPairDensity c f i k x (x / z - x)) =
       ∑ j, loSpacelikeSplittingFunction c i j k z *
         mellinTestFunction (fun y => (y - x) * f j y) x z := by
-  rw [smul_eq_mul, mul_left_comm,
-    div_sq_mul_splittingPairDensity_div_sub c f i k hx.ne' (hx.trans_le hz).ne', Finset.sum_div,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [mellinTestFunction_sub_mul, mellinTestFunction_of_le _ hz]
-  ring
+  have hz0 := (hx.trans_le hz).ne'
+  simp only [smul_eq_mul, splittingPairDensity_apply, add_sub_cancel, div_div_cancel₀ hx.ne',
+    mellinTestFunction_of_le _ hz, Finset.sum_div, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ => by field_simp
 
 /-- The momentum integrand `w G_ik(x, w)` is integrable on `[0, 1 - x]` at `0 < x`, when the
 test function of each density at `x` is integrable: the factor `w` cancels the soft singularity of
@@ -162,7 +152,8 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Speci
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [one_sub_mul_convolve_loKernelMatrix_sub c i j hx
       (intervalIntegrable_mellinTestFunction_of_ne hx.2 hf hplus j) fun hx1 => (eq_or_ne i j).elim
-      (fun h => .inr (h ▸ hplus hx1)) fun h => .inl (flavorBlindMatrix_plusCoeff_eq_zero_of_ne c h),
+      (fun h => .inr (h ▸ hplus hx1))
+      fun h => .inl (loFlavorBlindMatrix_plusCoeff_eq_zero_of_ne c h),
     ← intervalIntegral.integral_finsetSum fun k _ => hint j k]
   simp only [← Finset.sum_mul, sum_loSpacelikeSplittingFunction]
 
@@ -183,10 +174,10 @@ variable {f : Species Flavor → ℝ → ℝ} {i : Species Flavor} {x : ℝ}
 /-- The partons emitted together with `i` carry positive momentum if the products `P_ij f_j` of the
 unregularised kernels and the densities are non-negative almost everywhere above `x`, one of them is
 positive on a set of positive measure there, and the test function of each density at `x` is
-integrable. The density of `i` itself may vanish, as for a quark that only comes from the splitting
-of gluons. The product with `j = i` is positive where `f_i` is, for `C_F > 0` if `i` is a quark or
-an antiquark (`loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon`), for `C_A > 0` if it is a
-gluon (`loSpacelikeUnregularizedKernelMatrix_gluon_gluon`). -/
+integrable. With `j = i` the product is positive where `f_i` is, for `C_F > 0`
+(`loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon`), or for `C_A > 0` if `i` is a gluon
+(`loSpacelikeUnregularizedKernelMatrix_gluon_gluon`). The density of a quark `i` may vanish if it
+comes from gluons (`loSpacelikeUnregularizedKernelMatrix_gluon_right`). -/
 theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
     (h : ∀ j, ∀ᵐ y ∂volume.restrict (Ioo x 1),

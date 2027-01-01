@@ -103,6 +103,7 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_dotProduct`: the convolution with a kernel in normal form is linear
   in the density where its integrals converge. At `x = 1` it is multiplication by a constant
   (`KernelForm.convolve_pairing_one`), and linear with no convergence.
+* `KernelForm.one_sub_mul_convolve_pairing_sub`: the momentum balance of a kernel in normal form.
 * `KernelForm.commutesWithIntegral_pairing`: the convolution with a kernel in normal form commutes
   with the integral of a family of densities where its integrals converge jointly.
 * `KernelForm.convolve_pairing_const_one`: for `0 < x < 1`,
@@ -656,6 +657,42 @@ theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → 
   rw [← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
   congr 1 with z
+  ring
+
+/-- **The momentum balance of a kernel in normal form**: at `0 < x ≤ 1`, the difference
+`(1 - x) (P ⊗ f)(x) - (P ⊗ (1 - y) f)(x)` is the integral of `r z + p / (1 - z)` against the test
+function of `(y - x) f y`, which vanishes at `z = 1`. Here the test function of `f` and its product
+with `r` are integrable and, if `x < 1` and `p ≠ 0`, the integral of `[1 / (1 - z)]₊` in the
+convolution with `f` converges. -/
+theorem one_sub_mul_convolve_pairing_sub (P : KernelForm) {f : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1)
+    (hf : IntervalIntegrable (Convolution.mellinTestFunction f x) volume 0 1)
+    (hreg : IntervalIntegrable (fun z => P.regular z * Convolution.mellinTestFunction f x z)
+      volume 0 1)
+    (hplus : x < 1 → P.plusCoeff = 0 ∨ IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1) :
+    (1 - x) * CoefficientFunctional.convolve P.pairing f x -
+        CoefficientFunctional.convolve P.pairing (fun y => (1 - y) * f y) x =
+      ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) *
+        Convolution.mellinTestFunction (fun y => (y - x) * f y) x z := by
+  have hψ₁ := Convolution.intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1 hf
+  have hcont : Continuous fun z => x / max x z - x :=
+    (continuous_const.div (by fun_prop) fun z => (lt_max_of_lt_left hx.1).ne').sub continuous_const
+  have hψ : IntervalIntegrable (fun z => P.regular z *
+      Convolution.mellinTestFunction (fun y => (y - x) * f y) x z) volume 0 1 := by
+    refine (hreg.mul_continuousOn hcont.continuousOn).congr fun z _ => ?_
+    rw [Convolution.mellinTestFunction_sub_mul]
+    rcases le_or_gt x z with hxz | hzx
+    · rw [max_eq_right hxz]; ring
+    · simp only [Convolution.mellinTestFunction_of_lt f hzx, mul_zero, zero_mul]
+  have h := P.convolve_pairing_dotProduct ![1 - x, -1] ![f, fun y => (y - x) * f y] hx.2
+    (Fin.forall_fin_two.2 ⟨fun _ _ => hreg, fun _ _ => hψ⟩)
+    (Fin.forall_fin_two.2 ⟨fun _ => hplus, fun _ _ => .inr (by simpa using hψ₁)⟩)
+  simp only [dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  rw [show (fun y => (1 - y) * f y) = fun y => (1 - x) * f y + -1 * ((y - x) * f y) from
+    funext fun y => by ring, h, ← P.pairing_eq_integral_of_apply_one_eq_zero
+      (by rw [Convolution.mellinTestFunction_one _ hx.2, sub_self, zero_mul]) hψ (.inr hψ₁),
+    CoefficientFunctional.convolve_def _ fun y => (y - x) * f y]
   ring
 
 /-! ### Kernels on the open interval and the reflection `z ↦ 1 - z` -/

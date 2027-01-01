@@ -98,14 +98,12 @@ in `CoefficientFunctional`.
   with the four kernels.
 * `dglapGenerator_const_mul`: the generator is homogeneous when the entries of its row are.
   `dglapGenerator_eq_zero_of_forall_mem_Icc`: it vanishes at `x > 0` on densities that vanish on
-  `[x, 1]`, when the entries of its row depend only on the test function on `(0, 1]` and send the
-  zero test function to zero. Both also in the leading-order case.
+  `[x, 1]`, when its entries see only `(0, 1]`. Both also in the leading-order case.
 * `convolve_loKernelMatrix_dotProduct`, `commutesWithIntegral_loKernelMatrix`: the convolution with
   a leading-order kernel commutes with finite linear combinations and with integrals of densities,
   where the integrals converge; that of `[1 / (1 - z)]₊` only matters for an entry with a plus part.
   `integral_dglapGenerator_loKernelMatrix` is the exchange for the generator.
-* `loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero`: the real-emission form of the kernels on
-  test functions that vanish at `z = 1`; `one_sub_mul_convolve_loKernelMatrix_sub` follows from it.
+* `one_sub_mul_convolve_loKernelMatrix_sub`: the momentum balance of a leading-order kernel.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
   linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
@@ -126,8 +124,7 @@ in `CoefficientFunctional`.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector`: when the Mellin transform intertwines
   the generator with a matrix at a log scale of which `T` is a neighbourhood, the vector of moments
   of a solution has as its derivative there `αs / 2π` times that matrix applied to itself.
-  `IsMomentRegular.hasDerivAt_momentVector` is the case `n ≥ 1` of a solution that satisfies the
-  regularity hypotheses `IsMomentRegular`.
+  `IsMomentRegular.hasDerivAt_momentVector` is the case `n ≥ 1`, under `IsMomentRegular`.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   at all log scales (`T = Set.univ`) solve that system.
@@ -143,6 +140,8 @@ in `CoefficientFunctional`.
 
 * G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977)
   298.
+* G. Camici, M. Grazzini and L. Trentadue, *Fracture functions and jet calculus*, Phys. Lett. B439
+  (1998) 382, eq. (29).
 * G. Altarelli, *Partons in quantum chromodynamics*, Phys. Rep. 81 (1982) 1, §4.
 * F. J. Yndurain, *The Theory of Quark and Gluon Interactions*, 4th ed., Springer (2006), ch. 4.
 -/
@@ -223,9 +222,8 @@ theorem dglapGenerator_const_mul {C : Matrix ι ι CoefficientFunctional} {s : �
   simp only [dglapGenerator_apply, Finset.mul_sum,
     CoefficientFunctional.convolve_const_mul_right (hC _)]
 
-/-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of the
-matrix depend only on the values of the test function on `(0, 1]` and vanish on the zero test
-function. -/
+/-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of its
+row depend only on the test function on `(0, 1]` and send the zero test function to zero. -/
 theorem dglapGenerator_eq_zero_of_forall_mem_Icc {C : Matrix ι ι CoefficientFunctional} {s : ι}
     (hC : ∀ t, DependsOn (C s t) (Ioc 0 1)) (hC0 : ∀ t, C s t 0 = 0) {f : ι → ℝ → ℝ} {x : ℝ}
     (hx : 0 < x) (hf : ∀ t, ∀ y ∈ Icc x 1, f t y = 0) : dglapGenerator C f s x = 0 := by
@@ -377,8 +375,8 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
     loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
   rw [loKernelMatrix_def]
   exact flavorBlindMatrix_pairing_apply_sub s t
-    (intervalIntegrable_flavorBlindMatrix_regular_mul c s t hφ)
-    (intervalIntegrable_flavorBlindMatrix_regular_mul c s t hψ) hplus
+    (intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t hφ)
+    (intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t hψ) hplus
 
 /-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
 `0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
@@ -401,33 +399,13 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
-/-- On a test function `φ` with `φ 1 = 0`, every entry of the leading-order kernel matrix acts as
-the integral against the unregularised kernel, when `φ z / z` is integrable on `[0, 1]`, as well as
-`φ z / (1 - z)` for an entry with a plus part. -/
-theorem loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero (s t : Species Flavor)
-    {φ : ℝ → ℝ} (h1 : φ 1 = 0) (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1)
-    (hφ₁ : flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
-        (pgg c).plusCoeff s t = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
-    loKernelMatrix c s t φ =
-      ∫ z in (0 : ℝ)..1, loSpacelikeUnregularizedKernelMatrix c s t z * φ z := by
-  simp only [loKernelMatrix_def, loSpacelikeUnregularizedKernelMatrix_apply]
-  exact flavorBlindMatrix_induction₃ (p := fun (C : CoefficientFunctional) (r : ℝ → ℝ) (a : ℝ) =>
-      IntervalIntegrable (fun z => r z * φ z) volume 0 1 →
-      (a = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) →
-      C φ = ∫ z in (0 : ℝ)..1, (r z + a * (1 - z)⁻¹) * φ z) (fun _ _ => by simp)
-    ((pqq c).pairing_eq_integral_of_apply_one_eq_zero h1)
-    ((pqg c).pairing_eq_integral_of_apply_one_eq_zero h1)
-    ((pgq c).pairing_eq_integral_of_apply_one_eq_zero h1)
-    ((pgg c).pairing_eq_integral_of_apply_one_eq_zero h1) s t
-    (intervalIntegrable_flavorBlindMatrix_regular_mul c s t hφ) hφ₁
-
 /-- **The momentum balance of the leading-order kernels.** At `0 < x ≤ 1` let the test function of
 `f` be integrable and, if `x < 1` and the entry has a plus part, let the integral of
 `[1 / (1 - z)]₊` in the convolution with `f` converge. Then
 `(1 - x) (P_st ⊗ f)(x) - (P_st ⊗ (1 - y) f)(x)` is the integral of the unregularised kernel weighted
 by the momentum `y - x` of the emitted parton, with `y = x / z`. The weight vanishes at `z = 1`,
 which removes the plus subtraction and the `δ(1 - z)` term and keeps the pole. Integrated over `z`
-at fixed `y` and summed over the emitted species, this is eq. (29) of Camici et al. -/
+at fixed `y`, this is eq. (29) of Camici et al., summed over the emitted species. -/
 theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1)
     (hplus : x < 1 → flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
@@ -437,31 +415,18 @@ theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ 
         CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
       ∫ z in (0 : ℝ)..1, loSpacelikeUnregularizedKernelMatrix c s t z *
         mellinTestFunction (fun y => (y - x) * f y) x z := by
-  have hψ := intervalIntegrable_mellinTestFunction_sub_mul_div hx.1 hf
-  have hψ₁ := intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1 hf
-  have h1 : mellinTestFunction (fun y => (y - x) * f y) x 1 = 0 := by
-    rw [mellinTestFunction_one _ hx.2, sub_self, zero_mul]
-  have hφ₁ : flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
-      (pgg c).plusCoeff s t = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ *
-        (((1 - x) • mellinTestFunction f x) z - ((1 - x) • mellinTestFunction f x) 1))
-          volume 0 1 := by
-    rcases hx.2.eq_or_lt with rfl | hx1
-    · exact .inr (by simp)
-    refine (hplus hx1).imp_right fun h => (h.const_mul (1 - x)).congr fun z _ => ?_
-    simp only [Pi.smul_apply, smul_eq_mul, mellinTestFunction_one f hx.2]
-    ring
-  have hcancel : CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
-      (1 - x) * CoefficientFunctional.convolve (loKernelMatrix c s t) f x -
-        CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (y - x) * f y) x := by
-    simp only [CoefficientFunctional.convolve_def, mellinTestFunction_one_sub_mul,
-      mellinTestFunction_const_mul]
-    rw [loKernelMatrix_apply_sub c s t
-      (((intervalIntegrable_mellinTestFunction_div hx.1 hf).const_mul (1 - x)).congr fun z _ => by
-        simp only [Pi.smul_apply, smul_eq_mul, mul_div_assoc]) hψ
-      (hφ₁.imp_right fun h => ⟨h, by simpa only [h1, sub_zero] using hψ₁⟩),
-      loKernelMatrix_apply_smul]
-  rw [hcancel, sub_sub_cancel, CoefficientFunctional.convolve_def,
-    loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1 hψ (.inr hψ₁)]
+  have h (P : KernelForm) := P.one_sub_mul_convolve_pairing_sub hx hf
+  simp only [loKernelMatrix_def, loSpacelikeUnregularizedKernelMatrix_apply]
+  exact flavorBlindMatrix_induction₃ (p := fun (C : CoefficientFunctional) (r : ℝ → ℝ) (a : ℝ) =>
+      IntervalIntegrable (fun z => r z * mellinTestFunction f x z) volume 0 1 →
+      (x < 1 → a = 0 ∨ IntervalIntegrable
+        (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) →
+      (1 - x) * CoefficientFunctional.convolve C f x -
+          CoefficientFunctional.convolve C (fun y => (1 - y) * f y) x =
+        ∫ z in (0 : ℝ)..1, (r z + a * (1 - z)⁻¹) * mellinTestFunction (fun y => (y - x) * f y) x z)
+    (fun _ _ => by simp) (h (pqq c)) (h (pqg c)) (h (pgq c)) (h (pgg c)) s t
+    (intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t
+      (intervalIntegrable_mellinTestFunction_div hx.1 hf)) hplus
 
 /-- The convolution with an entry of the leading-order kernel matrix commutes with a finite linear
 combination of densities at `0 < x ≤ 1`, provided that at `x < 1`, for every density of non-zero
@@ -475,6 +440,7 @@ theorem convolve_loKernelMatrix_dotProduct {ι : Type*} [Fintype ι] (s t : Spec
       (fun z => (1 - z)⁻¹ * (mellinTestFunction (f r) x z - f r x)) volume 0 1) :
     CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => w ⬝ᵥ fun r => f r y) x =
       w ⬝ᵥ fun r => CoefficientFunctional.convolve (loKernelMatrix c s t) (f r) x := by
+  have h (P : KernelForm) := P.convolve_pairing_dotProduct w f hx.2
   rw [loKernelMatrix_def]
   exact flavorBlindMatrix_induction₃ (p := fun (C : CoefficientFunctional) (k : ℝ → ℝ) (a : ℝ) =>
       (∀ r, w r ≠ 0 → x < 1 → IntervalIntegrable
@@ -483,10 +449,8 @@ theorem convolve_loKernelMatrix_dotProduct {ι : Type*} [Fintype ι] (s t : Spec
         (fun z => (1 - z)⁻¹ * (mellinTestFunction (f r) x z - f r x)) volume 0 1) →
       CoefficientFunctional.convolve C (fun y => w ⬝ᵥ fun r => f r y) x =
         w ⬝ᵥ fun r => CoefficientFunctional.convolve C (f r) x)
-    (fun _ _ => by simp [dotProduct]) ((pqq c).convolve_pairing_dotProduct w f hx.2)
-    ((pqg c).convolve_pairing_dotProduct w f hx.2) ((pgq c).convolve_pairing_dotProduct w f hx.2)
-    ((pgg c).convolve_pairing_dotProduct w f hx.2) s t
-    (fun r hr hx1 => intervalIntegrable_flavorBlindMatrix_regular_mul c s t
+    (fun _ _ => by simp [dotProduct]) (h (pqq c)) (h (pqg c)) (h (pgq c)) (h (pgg c)) s t
+    (fun r hr hx1 => intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t
       (intervalIntegrable_mellinTestFunction_div hx.1 (hf r hr hx1))) hplus
 
 /-- Every entry of the leading-order kernel matrix commutes with the integral of a family `gₐ` of
@@ -541,7 +505,7 @@ private theorem commutesWithIntegral_loKernelMatrix_row (j : Species Flavor) :
       (by simpa only [mellinTestFunction_one _ hx.2] using h1 j)
       (by simpa only [mellinTestFunction_one _ hx.2] using hplus hx1)
   · exact commutesWithIntegral_loKernelMatrix c i j hx (h1 j) (hg j h)
-      fun _ => .inl (flavorBlindMatrix_plusCoeff_eq_zero_of_ne c h.symm)
+      fun _ => .inl (loFlavorBlindMatrix_plusCoeff_eq_zero_of_ne c h.symm)
 
 /-- The component `i` of the leading-order generator of a family `gₐ` of density vectors is
 integrable in `a` at `0 < x ≤ 1`, when each `gₐ x` is and, for `x < 1`, the test functions of the

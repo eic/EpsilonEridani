@@ -56,8 +56,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `Convolution.mellinTestFunction_congr_of_eqOn`, `CoefficientFunctional.convolve_congr_of_eqOn`:
   at `0 < x` the convolution only involves the values of the density on `(0, 1]`.
   `Convolution.mellinTestFunction_congr_ae`: densities equal almost everywhere on `(0, 1]` have
-  test functions equal for almost every `z`. A functional that involves the value of the test
-  function at `z = 1`, as `[1 / (1 - z)]₊` does, can still tell them apart.
+  test functions equal for almost every `z`, but the convolution can depend on the value at `z = 1`.
 * `Convolution.mellinTestFunction_eq_ite`: `mellinTestFunction f x z` is `f (x / z) / z` for
   `x ≤ z` and `0` otherwise.
 * `Convolution.measurable_mellinTestFunction`,
