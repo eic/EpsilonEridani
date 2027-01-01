@@ -627,14 +627,6 @@ theorem quarkCorrelatorFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse
     lightFrontFourier_eq_conj_of_eq_conj_neg h]
   simp [map_ofNat (starRingEnd ℂ) 16]
 
-/-- Acting by a transverse linear isometry on momentum is equivalent to composing the profile
-with it. -/
-theorem quarkCorrelatorFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
-    (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
-    quarkCorrelatorFourier kPlus (R kT) φ =
-      quarkCorrelatorFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
-  simp only [quarkCorrelatorFourier_def, lightFrontFourier_comp_linearIsometry]
-
 open Filter Topology in
 /-- Dominated convergence for the normalized transform with converging Fourier momenta. -/
 theorem tendsto_quarkCorrelatorFourier {X : Type*} {l : Filter X} [l.IsCountablyGenerated]

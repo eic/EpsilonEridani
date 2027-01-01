@@ -472,10 +472,6 @@ theorem stapleLink_def (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) :
       (ofLightFront 0 1 0) Λ (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
       (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))) := (rfl)
 
-/-- The two transverse half-separations add to the full separation. -/
-private theorem half_add_half (zT : Transverse) :
-    (2 : ℝ)⁻¹ • zT + (2 : ℝ)⁻¹ • zT = zT := by module
-
 /-- At each spectator position, the equal-leg-length staple evaluates to the Wilson phase
 along its far segment. -/
 theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Transverse) :
@@ -487,7 +483,9 @@ theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Transverse) :
     hAxial.pathLink_staplePath_sub_eq_transverseLink,
     TMD.GaugeLink.transverseLink_def, gaugeLink_apply]
   have hb : -(z.1 / 2) + Λ + z.1 - s.1 = z.1 / 2 + Λ - s.1 := by ring
-  simp [half_add_half, hb]
+  have hz := invOf_two_smul_add_invOf_two_smul ℝ z.2
+  simp [invOf_eq_inv] at hz
+  simp [hz, hb]
 
 /-- The equal-leg-length staple converges pointwise in the spectator position to the transverse
 link at infinity. -/
@@ -497,8 +495,10 @@ theorem tendsto_stapleLink (q : Transverse) (z s : ℝ × Transverse) :
     (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
     (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) s
   simp only [stapleLink_def]
+  have hz := invOf_two_smul_add_invOf_two_smul ℝ z.2
+  simp only [invOf_eq_inv] at hz
   rwa [transversePart_sub, transversePart_ofLightFront, transversePart_ofLightFront,
-    sub_neg_eq_add, half_add_half] at h
+    sub_neg_eq_add, hz] at h
 
 /-- The matrix-unit spectator profile with a supplied value of the gauge link. -/
 private def stapleProfile (p : Lorentz.Vector) (u : ι × Fin 4 → E)

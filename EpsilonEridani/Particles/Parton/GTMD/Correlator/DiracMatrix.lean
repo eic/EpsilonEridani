@@ -112,16 +112,16 @@ theorem trace_mul_regularQuarkSpinMatrix (A : Module.End ℂ Dirac) (x : ℝ)
     (kT : Transverse) :
     (2 : ℂ)⁻¹ * Matrix.trace (mat A * regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT) =
       regularQuarkCorrelator W ρ ψ A f L Λ v u (h A) x kT := by
-  rw [regularQuarkCorrelator_eq_sum_single W ρ ψ A f L Λ v u (h A) (fun i j _ => h E[i,j])]
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, regularQuarkSpinMatrix_apply]
+  have hProfile (B : Module.End ℂ Dirac) :=
+    funext (quarkLightFrontProfile_eq_ofLink W ρ ψ B f L Λ v u)
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, regularQuarkSpinMatrix_apply,
+    regularQuarkCorrelator_def, hProfile]
+  rw [quarkCorrelatorFourier_profileOfLink_eq_sum_single ρ ψ A f _ _ _ _ _
+    (fun i j _ => by simpa only [hProfile] using h E[i,j])]
   simp_rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← Finset.sum_filter_of_ne (p := fun j => mat A i j ≠ 0),
-    Finset.sum_subtype (p := fun j => mat A i j ≠ 0) _ (by simp)]
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  · intro j _ hj hzero
-    exact hj (by simp [hzero])
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring
 
 /-- Half the trace of the full Dirac matrix recovers the projected correlator for every insertion
 `Γ`, using the corresponding spin insertion `γ⁰ Γ`. -/
