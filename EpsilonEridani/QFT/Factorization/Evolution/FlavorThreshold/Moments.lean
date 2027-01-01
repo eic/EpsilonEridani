@@ -35,9 +35,13 @@ scales, the operator is a product of evolution operators
 The operator is defined for every pair of couplings, but it describes evolution only where they are
 integrable. The integral of a coupling over a range on which it is not integrable, for instance
 across a Landau pole, is zero by convention in Mathlib, and the corresponding exponential is then
-the identity matrix: that leg silently does not evolve. The cocycle laws and the uniqueness theorem
-exclude this by their hypotheses on both couplings, while the existence theorem assumes continuity
-above the threshold only.
+the identity matrix: that leg silently does not evolve. Both legs are guarded only by the hypotheses
+of the uniqueness theorem and of `thresholdMomentEvolution_one`. Each cocycle law guards the leg on
+its own side, `exp_mul_thresholdMomentEvolution` by a hypothesis on `a'` and
+`thresholdMomentEvolution_mul_exp` by one on `a`, and the existence theorem assumes continuity of
+`a'` only. The conservation law
+`vecMul_thresholdMomentEvolution_eq_of_vecMul_eq_zero_of_vecMul_eq` assumes nothing of either
+coupling, since an identity factor also fixes `w`.
 
 The index of a `DglapMomentSystem` counts powers of `x`, as that of `momentVector` does, so the
 momentum moment is the one at `n = 1` (`momentumMomentIndex`). The Mellin transforms of the
