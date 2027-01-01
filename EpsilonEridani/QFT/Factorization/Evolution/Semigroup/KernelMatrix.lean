@@ -25,9 +25,10 @@ and its coefficient there is non-negative. For `1 ≤ σ` such that the Mellin t
 regular parts converge at `σ`, this file shows that the evolution equation `∂_τ f = A f` of a
 vector of densities, for the abstract generator `A` of the evolution, is solved by a strongly
 continuous semigroup `S` on `ι → DensitySpace σ`: every orbit `τ ↦ S τ f` is a mild solution of
-the equation, and for initial data `f` in the domain of `A` it is a classical one. The generator
-is not the convolution `P ⊗ f` on all of its domain: `A f` is the convolution only under the
-separate hypotheses of `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup`.
+the equation, and for initial data `f` in the domain of `A` it is a classical one. The
+hypotheses of `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup` are sufficient for `A f`
+to be the convolution `P ⊗ f`; for general `f` in the domain the generator is described by its
+action on Mellin transforms (`mem_graph_generator_kernelMatrixSemigroup_iff`).
 
 The plus distributions on the diagonal generate a contraction semigroup in each component
 (`plusSemigroup`). Every other term of `P ⊗ f` is a bounded operator, a convolution with a regular
