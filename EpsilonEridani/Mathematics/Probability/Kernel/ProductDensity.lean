@@ -96,10 +96,43 @@ theorem normalizedSliceKernel_apply_univ_le_one [SFinite ν] (x : α) :
 instance [SFinite ν] : IsFiniteKernel (normalizedSliceKernel ν f) :=
   ⟨1, ENNReal.one_lt_top, normalizedSliceKernel_apply_univ_le_one⟩
 
+/-- Composing the first marginal with the normalized slices of a measurable density
+recovers the joint measure when the slice mass is finite almost everywhere for the
+first reference measure. The first marginal and second reference measure are s-finite.
+This adapts Tau Ceti's `Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod`. -/
+theorem compProd_normalizedSliceKernel_eq_withDensity_prod [SFinite ν] [SFinite (m.withDensity Z)]
+    (hf : Measurable f) (hfin : ∀ᵐ x ∂m, Z x ≠ ∞) :
+    (m.withDensity Z) ⊗ₘ normalizedSliceKernel ν f = (m.prod ν).withDensity f := by
+  have hZ : Measurable Z := hf.lintegral_prod_right'
+  let d (x : α) (y : β) := f (x, y) / Z x
+  have hfst : Measurable (fun p : α × β => Z p.1) := hZ.comp measurable_fst
+  have hd : Measurable (Function.uncurry d) := measurable_div_lintegral_slice hf
+  have hcancel : (fun p => Z p.1 * d p.1 p.2) =ᵐ[m.prod ν] f := by
+    refine (Measure.ae_prod_iff_ae_ae (measurableSet_eq_fun (hfst.mul hd) hf)).2 ?_
+    filter_upwards [hfin] with x htop
+    by_cases h0 : Z x = 0
+    · have hslice : Measurable (fun y => f (x, y)) := hf.comp measurable_prodMk_left
+      filter_upwards [(lintegral_eq_zero_iff hslice).1 h0] with y hy
+      simpa [h0] using hy.symm
+    · exact .of_forall fun y => ENNReal.mul_div_cancel h0 htop
+  calc
+    (m.withDensity Z) ⊗ₘ normalizedSliceKernel ν f =
+        ((m.withDensity Z).prod ν).withDensity (Function.uncurry d) := by
+      have hK : normalizedSliceKernel ν f = (Kernel.const α ν).withDensity d := by
+        rw [normalizedSliceKernel, ite_eq_left hf]
+      have : IsFiniteKernel ((Kernel.const α ν).withDensity d) :=
+        hK ▸ inferInstanceAs (IsFiniteKernel (normalizedSliceKernel ν f))
+      simpa only [hK, Measure.compProd_const, Function.uncurry_def] using
+        (Measure.compProd_withDensity (μ := m.withDensity Z) (κ := Kernel.const α ν) hd)
+    _ = ((m.prod ν).withDensity fun p => Z p.1).withDensity (Function.uncurry d) := by
+      rw [prod_withDensity_left hZ]
+    _ = (m.prod ν).withDensity (fun p => Z p.1 * d p.1 p.2) :=
+      (withDensity_mul _ hfst hd).symm
+    _ = (m.prod ν).withDensity f := withDensity_congr_ae hcancel
+
 /-- A product-almost everywhere measurable density with almost everywhere finite slice mass
 admits a finite kernel of normalized slices that reconstructs the joint measure with its
-first marginal. The second reference measure and first marginal are s-finite. This adapts
-Tau Ceti's `Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod`. -/
+first marginal. The second reference measure and first marginal are s-finite. -/
 theorem exists_compProd_eq_withDensity_prod [SFinite ν] [SFinite (m.withDensity Z)]
     (hf : AEMeasurable f (m.prod ν)) (hfin : ∀ᵐ x ∂m, Z x ≠ ∞) :
     ∃ K : Kernel α β, IsFiniteKernel K ∧
@@ -108,44 +141,19 @@ theorem exists_compProd_eq_withDensity_prod [SFinite ν] [SFinite (m.withDensity
   let g := hf.mk f
   let w (x : α) := ∫⁻ y, g (x, y) ∂ν
   have hg : Measurable g := hf.measurable_mk
-  have hw : Measurable w := hg.lintegral_prod_right'
   have hfg : ∀ᵐ x ∂m, ∀ᵐ y ∂ν, f (x, y) = g (x, y) :=
     Measure.ae_ae_of_ae_prod hf.ae_eq_mk
   have hZw : Z =ᵐ[m] w := hfg.mono fun _ hx => lintegral_congr_ae hx
   have hm := withDensity_congr_ae hZw
   have : SFinite (m.withDensity w) := hm ▸ inferInstanceAs (SFinite (m.withDensity Z))
-  let d (x : α) (y : β) := g (x, y) / w x
-  have hfst : Measurable (fun p : α × β => w p.1) := hw.comp measurable_fst
-  have hd : Measurable (Function.uncurry d) := measurable_div_lintegral_slice hg
   refine ⟨normalizedSliceKernel ν g, inferInstance, ?_, ?_⟩
   · filter_upwards [(withDensity_absolutelyContinuous m Z).ae_le hfg] with x hxe
     rw [normalizedSliceKernel_apply hg, lintegral_congr_ae hxe]
     exact withDensity_congr_ae (hxe.mono fun y hy => congrArg (· / w x) hy.symm)
-  · have hcancel : (fun p => w p.1 * d p.1 p.2) =ᵐ[m.prod ν] g := by
-      refine (Measure.ae_prod_iff_ae_ae (measurableSet_eq_fun (hfst.mul hd) hg)).2 ?_
-      filter_upwards [hfin, hZw] with x hx heq
-      have htop : w x ≠ ∞ := heq ▸ hx
-      by_cases h0 : w x = 0
-      · have hslice : Measurable (fun y => g (x, y)) := hg.comp measurable_prodMk_left
-        have hg0 := (lintegral_eq_zero_iff hslice).1 h0
-        filter_upwards [hg0] with y hy
-        simpa [h0] using hy.symm
-      · exact .of_forall fun y => ENNReal.mul_div_cancel h0 htop
-    calc
-      (m.withDensity Z) ⊗ₘ normalizedSliceKernel ν g =
-          (m.withDensity w) ⊗ₘ normalizedSliceKernel ν g := by rw [hm]
-      _ = ((m.withDensity w).prod ν).withDensity (Function.uncurry d) := by
-        have hK : normalizedSliceKernel ν g = (Kernel.const α ν).withDensity d := by
-          rw [normalizedSliceKernel, ite_eq_left hg]
-        have : IsFiniteKernel ((Kernel.const α ν).withDensity d) :=
-          hK ▸ inferInstanceAs (IsFiniteKernel (normalizedSliceKernel ν g))
-        simpa only [hK, Measure.compProd_const, Function.uncurry_def] using
-          (Measure.compProd_withDensity (μ := m.withDensity w) (κ := Kernel.const α ν) hd)
-      _ = ((m.prod ν).withDensity fun p => w p.1).withDensity (Function.uncurry d) := by
-        rw [prod_withDensity_left hw]
-      _ = (m.prod ν).withDensity (fun p => w p.1 * d p.1 p.2) :=
-        (withDensity_mul _ hfst hd).symm
-      _ = (m.prod ν).withDensity f := withDensity_congr_ae (hcancel.trans hf.ae_eq_mk.symm)
+  · have hwfin : ∀ᵐ x ∂m, w x ≠ ∞ :=
+      hfin.mp (hZw.mono fun _ heq hx => heq ▸ hx)
+    rw [hm, compProd_normalizedSliceKernel_eq_withDensity_prod hg hwfin]
+    exact withDensity_congr_ae hf.ae_eq_mk.symm
 
 /-- A kernel given by normalized slices marginal-almost everywhere reconstructs the joint
 measure. The second reference measure, first marginal, and kernel are s-finite, the

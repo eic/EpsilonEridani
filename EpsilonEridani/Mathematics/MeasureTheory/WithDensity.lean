@@ -154,9 +154,7 @@ reference measures and precomposes the density with `Prod.swap`. -/
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  have hsymm : ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap := by
-    funext p
-    rw [MeasurableEquiv.symm_apply_eq, MeasurableEquiv.coe_prodComm, Prod.swap_swap]
+  have hsymm : ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap := rfl
   simpa only [MeasurableEquiv.coe_prodComm, hsymm, Measure.prod_swap, Function.comp_def] using
     MeasurableEquiv.prodComm.map_withDensity (μ.prod ν) f
 
