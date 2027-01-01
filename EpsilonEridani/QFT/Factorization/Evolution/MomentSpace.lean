@@ -43,8 +43,8 @@ here.
 
 - `DglapMomentSystem` is the data of the moment-space system: anomalous dimensions as a
   function of the moment index, and a running coupling continuous in the log scale.
-- `IsMomentSolution` is the linear ODE system, stated componentwise with `HasDerivAt`;
-  `momentRhs_eq_smul_mulVec` is the matrix form of its right-hand side.
+- `IsMomentSolution` is the linear ODE system, componentwise with `HasDerivAt` in
+  `isMomentSolution_iff`; `momentRhs_eq_smul_mulVec` is the matrix form of its right-hand side.
 - `momentFlow γ a τ₀ τ` is the exponential `exp ((∫_{τ₀}^{τ} a(s)/(2π) ds) • γ)` of the
   `integratedCouplingLogScale` of a log-scale coupling `a` times a matrix `γ`, and
   `momentEvolution S N τ₀ τ` is the evolution operator of a system `S`, the case `γ = S.gamma N` and
@@ -55,11 +55,10 @@ here.
   condition, and `IsMomentSolution.eq_momentEvolution_mulVec` identifies every solution with
   the evolution operator applied to its value at a reference scale.
 - `IsMomentSolutionOn γ a T F` is the same system on a set `T` of log scales, with the derivative
-  taken within `T`, for a matrix `γ` and a log-scale coupling `a`; `IsMomentSolution` is the case
-  `T = Set.univ` (`isMomentSolution_iff_isMomentSolutionOn`). On an interval on which the coupling
-  is continuous, such as the scales above a Landau pole, `isMomentSolutionOn_momentFlow_mulVec`,
-  `IsMomentSolutionOn.eqOn` and `IsMomentSolutionOn.eq_momentFlow_mulVec` are existence, uniqueness
-  and the closed form, from which those at all log scales are derived.
+  taken within `T`; `IsMomentSolution` is its case `T = Set.univ`. On an interval on which the
+  coupling is continuous, such as the scales above a Landau pole, existence, uniqueness and the
+  closed form are `isMomentSolutionOn_momentFlow_mulVec`, `IsMomentSolutionOn.eqOn` and
+  `IsMomentSolutionOn.eq_momentFlow_mulVec`, from which those at all log scales are derived.
 - `IsMomentSolution.apply_eq_exp_mul_of_gamma_row_apply_eq_zero_of_ne` is the closed form for a
   channel whose evolution receives no contribution from any other channel (row `i` of `γ(N)` has
   no off-diagonal entries): it evolves by the scalar exponential of the integrated coupling
@@ -147,8 +146,9 @@ a system derived from splitting kernels `P` it is the matrix of their Mellin tra
 `γ i j N = M[P i j] (N + 1)`, so the momentum moment `N = 1` uses them at `2`. `alphaSLogScale` is
 the running coupling in the log scale `τ = log Q2`, `alphaSLogScale τ = αs (exp τ)`, required to be
 continuous, which is what makes the coefficient matrix of the system continuous in `τ` and
-hence the system well posed. A running coupling `αs` of `Q2` that is continuous only at positive
-scales, such as the one-loop coupling, still gives a continuous log-scale coupling. -/
+hence the system well posed. A running coupling `αs` of `Q2` that is continuous at all positive
+`Q2` gives such a coupling. The one-loop coupling with a Landau pole does not: for it use
+`IsMomentSolutionOn` on an interval of log scales away from the pole. -/
 structure DglapMomentSystem (ι : Type) where
   /-- The anomalous-dimension matrix as a function of the moment index. -/
   gamma : ℂ → Matrix ι ι ℂ
@@ -175,20 +175,12 @@ theorem momentRhs_eq_smul_mulVec {ι : Type} [Fintype ι] (S : DglapMomentSystem
     momentRhs S N τ F = ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) • (S.gamma N *ᵥ F) :=
   (rfl)
 
-/-- `F` solves the moment-space DGLAP system at the moment index `N`: every component is
-differentiable in `τ = log Q2` with derivative the corresponding component of
-`momentRhs`. -/
-def IsMomentSolution {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ)
-    (F : ℝ → ι → ℂ) : Prop :=
-  ∀ i τ, HasDerivAt (fun s => F s i) (momentRhs S N τ (F τ) i) τ
-
 /-- `F` solves on the set `T` of log scales the linear system with matrix `γ` and log-scale
 coupling `a`: at every `τ ∈ T` it has within `T` the derivative `(a τ / (2 * π)) • (γ *ᵥ F τ)`.
 
 The set is needed because a perturbative coupling need not exist at every scale, and because the
 systems on either side of a flavour threshold each hold on their own side only. At an endpoint of an
-interval the derivative is one-sided. The system of a `DglapMomentSystem` at all log scales is the
-case `T = Set.univ` (`isMomentSolution_iff_isMomentSolutionOn`).
+interval the derivative is one-sided.
 
 The definition is opaque outside this module; unfold it with `isMomentSolutionOn_iff`. -/
 @[no_expose]
@@ -217,14 +209,27 @@ theorem IsMomentSolutionOn.mono {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ}
     IsMomentSolutionOn γ a T' F :=
   isMomentSolutionOn_iff.mpr fun τ hτ => (isMomentSolutionOn_iff.mp hF τ (h hτ)).mono h
 
-/-- A solution of the moment-space system of `S` at the moment index `N` is a solution at all log
-scales of the linear system with matrix `S.gamma N` and the coupling of `S`. If `S` is derived from
-splitting kernels, `S.gamma N` is the matrix of their Mellin transforms at `N + 1`. -/
+/-- `F` solves the moment-space DGLAP system at the moment index `N`: at all log scales it solves
+the linear system with matrix `S.gamma N` and the coupling of `S`. If `S` is derived from splitting
+kernels, `S.gamma N` is the matrix of their Mellin transforms at `N + 1`. The componentwise form, in
+terms of `momentRhs`, is `isMomentSolution_iff`. -/
+def IsMomentSolution {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ)
+    (F : ℝ → ι → ℂ) : Prop :=
+  IsMomentSolutionOn (S.gamma N) S.alphaSLogScale Set.univ F
+
+/-- `IsMomentSolution` unfolded to the system on the set of all log scales. -/
 theorem isMomentSolution_iff_isMomentSolutionOn {ι : Type} [Fintype ι] {S : DglapMomentSystem ι}
     {N : ℂ} {F : ℝ → ι → ℂ} :
-    IsMomentSolution S N F ↔ IsMomentSolutionOn (S.gamma N) S.alphaSLogScale Set.univ F := by
-  simp only [IsMomentSolution, isMomentSolutionOn_iff, Set.mem_univ, true_imp_iff,
-    hasDerivWithinAt_univ, hasDerivAt_pi, momentRhs_eq_smul_mulVec]
+    IsMomentSolution S N F ↔ IsMomentSolutionOn (S.gamma N) S.alphaSLogScale Set.univ F :=
+  Iff.rfl
+
+/-- `F` solves the moment-space system exactly when every component is differentiable in
+`τ = log Q2` with derivative the corresponding component of `momentRhs`. -/
+theorem isMomentSolution_iff {ι : Type} [Fintype ι] {S : DglapMomentSystem ι} {N : ℂ}
+    {F : ℝ → ι → ℂ} :
+    IsMomentSolution S N F ↔ ∀ i τ, HasDerivAt (fun s => F s i) (momentRhs S N τ (F τ) i) τ := by
+  simp only [isMomentSolution_iff_isMomentSolutionOn, isMomentSolutionOn_iff, Set.mem_univ,
+    true_imp_iff, hasDerivWithinAt_univ, hasDerivAt_pi, momentRhs_eq_smul_mulVec]
   exact forall_comm
 
 /-! ## B. Well-posedness
@@ -269,11 +274,11 @@ lemma momentSolution_unique {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) 
 
 /-! ### B.2. Existence: the evolution operator
 
-The coefficient matrix of the system at log scale `τ` is `a(τ) • γ(N)`, with
-`a(τ) = αs(e^τ) / (2π)`: a scalar multiple of the single matrix `γ(N)`. The coefficient matrices
+The coefficient matrix of the system at log scale `τ` is `(a(τ) / (2π)) • γ(N)`, with
+`a(τ) = αs(e^τ)`: a scalar multiple of the single matrix `γ(N)`. The coefficient matrices
 at different scales therefore commute, and the system is solved by the exponential of the
 *integrated* coupling times `γ(N)`, with no time ordering. The integrated coupling
-`∫_{τ₀}^{τ} a(s) ds` is the evolution variable in which the moment-space flow becomes a
+`∫_{τ₀}^{τ} a(s) / (2π) ds` is the evolution variable in which the moment-space flow becomes a
 one-parameter group generated by `γ(N)`; on log scales the evolution operators satisfy the
 two-parameter cocycle law instead.
 
@@ -295,9 +300,9 @@ variable [Fintype ι] [DecidableEq ι]
 
 /-- The exponential flow of the linear system with matrix `γ` and log-scale coupling `a`, from log
 scale `τ₀` to log scale `τ`: `momentFlow γ a τ₀ τ = exp ((∫ s in τ₀..τ, a s / (2π)) • γ)`. It solves
-the system on an interval on which `a` is continuous (`isMomentSolutionOn_momentFlow_mulVec`). Where
-`a` is not integrable between the two scales the integral is zero by convention, and the flow is the
-identity.
+the system on an interval that contains the initial scale `τ₀` and on which `a` is continuous
+(`isMomentSolutionOn_momentFlow_mulVec`). Where `a` is not integrable between the two scales, as
+across a Landau pole, the integral is zero by convention, and the flow is the identity.
 
 The definition is opaque outside this module; unfold it with `momentFlow_def`. -/
 @[no_expose]
@@ -313,6 +318,13 @@ theorem momentFlow_def (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (τ₀ τ : ℝ
 @[simp]
 theorem momentFlow_self (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (τ : ℝ) : momentFlow γ a τ τ = 1 := by
   simp [momentFlow_def]
+
+/-- The flow depends only on the coupling at the log scales between `τ₀` and `τ`. With
+`thresholdMomentEvolution_def` this replaces the coupling of either leg of the evolution across a
+flavour threshold. -/
+theorem momentFlow_congr (γ : Matrix ι ι ℂ) {a b : ℝ → ℝ} {τ₀ τ : ℝ}
+    (h : Set.EqOn a b (Set.uIcc τ₀ τ)) : momentFlow γ a τ₀ τ = momentFlow γ b τ₀ τ := by
+  rw [momentFlow_def, momentFlow_def, integratedCouplingLogScale_congr h]
 
 /-- **The cocycle law of the exponential flow.** For a coupling `a` integrable between `τ₀` and `τ₁`
 and between `τ₁` and `τ₂`, as it is when continuous there, the flow from `τ₀` to `τ₁` followed by
@@ -356,16 +368,27 @@ theorem vecMul_momentFlow_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ} {w :
     Matrix.dotProduct_mulVec, dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
     ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h (Pi.single j 1)
 
-/-- **The derivative of the exponential flow on an interval.** On an interval `T` of log scales,
-stated as an order-connected set, on which the coupling `a` is continuous, the flow of `γ` from
-`τ₀ ∈ T` has within `T` the derivative `a τ / (2π)` times `γ` times itself. -/
-theorem hasDerivWithinAt_momentFlow (γ : Matrix ι ι ℂ) {a : ℝ → ℝ} {T : Set ℝ}
-    (hT : T.OrdConnected) (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
+/-- **The derivative of the exponential flow.** Under the hypotheses on the coupling `a` of
+`hasDerivWithinAt_integratedCouplingLogScale`, which allow `a` to jump between `τ₀` and `τ`, the
+flow of `γ` from `τ₀` has within the interval `T` the derivative `a τ / (2π)` times `γ` times
+itself. -/
+theorem hasDerivWithinAt_momentFlow (γ : Matrix ι ι ℂ) {a : ℝ → ℝ} {T : Set ℝ} {τ₀ τ : ℝ}
+    (hT : T.OrdConnected) (hτ : τ ∈ T) (hint : IntervalIntegrable a MeasureTheory.volume τ₀ τ)
+    (hmeas : StronglyMeasurableAtFilter a (nhdsWithin τ T)) (ha : ContinuousWithinAt a T τ) :
     HasDerivWithinAt (momentFlow γ a τ₀)
       (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ * momentFlow γ a τ₀ τ)) T τ := by
   rw [funext (momentFlow_def γ a τ₀)]
-  exact (hasDerivWithinAt_integratedCouplingLogScale hT ha hτ₀ hτ
+  exact (hasDerivWithinAt_integratedCouplingLogScale hT hτ hint hmeas ha
     ).ofReal_comp.matrix_exp_smul_const' γ
+
+/-- The case of `hasDerivWithinAt_momentFlow` of a coupling continuous on an interval `T` of log
+scales that contains `τ₀`. -/
+theorem hasDerivWithinAt_momentFlow_of_continuousOn (γ : Matrix ι ι ℂ) {a : ℝ → ℝ} {T : Set ℝ}
+    (hT : T.OrdConnected) (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
+    HasDerivWithinAt (momentFlow γ a τ₀)
+      (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ * momentFlow γ a τ₀ τ)) T τ :=
+  hasDerivWithinAt_momentFlow γ hT hτ (ha.mono (hT.uIcc_subset hτ₀ hτ)).intervalIntegrable
+    (ha.stronglyMeasurableAtFilter_nhdsWithin hT.measurableSet τ) (ha τ hτ)
 
 /-- **Existence on an interval.** On an interval `T` of log scales, stated as an order-connected
 set, on which the coupling `a` is continuous, the flow of `γ` from `τ₀ ∈ T`, applied to a fixed
@@ -375,7 +398,7 @@ theorem isMomentSolutionOn_momentFlow_mulVec (γ : Matrix ι ι ℂ) {a : ℝ �
     IsMomentSolutionOn γ a T fun τ => momentFlow γ a τ₀ τ *ᵥ F₀ :=
   isMomentSolutionOn_iff.mpr fun τ hτ => by
     simpa only [Matrix.smul_mulVec, Matrix.mulVec_mulVec] using
-      (hasDerivWithinAt_momentFlow γ hT ha hτ₀ hτ).mulVec_const F₀
+      (hasDerivWithinAt_momentFlow_of_continuousOn γ hT ha hτ₀ hτ).mulVec_const F₀
 
 /-- **The closed form on an interval.** Let `F` solve the linear system with matrix `γ` and coupling
 `a` on an interval `T` of log scales, stated as an order-connected set, on which `a` is continuous.
@@ -440,17 +463,17 @@ lemma momentEvolution_swap (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ : ℝ)
   rw [momentEvolution_eq_momentFlow, momentFlow_swap, momentEvolution_eq_momentFlow]
 
 /-- The evolution operator solves the matrix form of the moment-space system: its derivative in
-the log scale is `a(τ) • (γ(N) * momentEvolution S N τ₀ τ)`. -/
+the log scale is `(a(τ) / (2π)) • (γ(N) * momentEvolution S N τ₀ τ)`. -/
 lemma hasDerivAt_momentEvolution (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ : ℝ) :
     HasDerivAt (fun s => momentEvolution S N τ₀ s)
       (((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) •
         (S.gamma N * momentEvolution S N τ₀ τ)) τ := by
   simpa only [momentEvolution_eq_momentFlow, hasDerivWithinAt_univ] using
-    hasDerivWithinAt_momentFlow (S.gamma N) Set.ordConnected_univ
+    hasDerivWithinAt_momentFlow_of_continuousOn (S.gamma N) Set.ordConnected_univ
       S.alphaSLogScale_continuous.continuousOn (Set.mem_univ τ₀) (Set.mem_univ τ)
 
 /-- The evolution operator applied to a fixed vector has the moment-space right-hand side
-`a(τ) • γ(N) *ᵥ ·` as its derivative in the log scale. -/
+`(a(τ) / (2π)) • γ(N) *ᵥ ·` as its derivative in the log scale. -/
 lemma hasDerivAt_momentEvolution_mulVec (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ : ℝ)
     (F₀ : ι → ℂ) :
     HasDerivAt (fun s => momentEvolution S N τ₀ s *ᵥ F₀)
@@ -765,7 +788,7 @@ theorem sum_eq_one_of_isMomentSolution_of_sum_eq_zero [Fintype ι] {H : Type*} [
   refine sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (F := fun h τ => F τ h) isOpen_univ
     isPreconnected_univ (S.alphaSLogScale_continuous.div_const (2 * Real.pi)).continuousOn
     (fun h τ _ => hasDerivAt_pi.2 fun i => by
-      simpa only [momentRhs_eq_smul_mulVec] using hF h i τ)
+      simpa only [momentRhs_eq_smul_mulVec] using isMomentSolution_iff.1 (hF h) i τ)
     ?_ (Set.mem_univ τ₀) (Set.mem_univ τ) h₀
   exact funext fun i => by simpa [Matrix.mulVec, dotProduct] using hrow i
 
@@ -838,7 +861,7 @@ lemma isMomentSolution_momentVector [Fintype Flavor]
     (S : DglapMomentSystem Flavor) (n : ℕ) (γ : Flavor → Flavor → ℝ)
     (h : MomentReductionAssumptions P αs f S n γ) :
     IsMomentSolution S (n : ℂ) (momentVector f n) := by
-  intro i τ
+  refine isMomentSolution_iff.2 fun i τ => ?_
   have hreal : HasDerivAt
       (fun s => EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp s))
       (αs (Real.exp τ) / (2 * Real.pi)

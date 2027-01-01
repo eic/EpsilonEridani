@@ -287,7 +287,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelik
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs f i z s| ≤ bound z) :
     IsMomentSolution S n (momentVector f n) := by
-  intro i τ
+  refine isMomentSolution_iff.2 fun i τ => ?_
   rw [momentRhs_eq_smul_mulVec, hα, hS]
   exact hasDerivAt_pi.1 (hf.hasDerivAt_momentVector_loTimelikeKernelMatrix hn univ_mem
     (fun j => .of_forall fun s => (hint j s).aestronglyMeasurable) (fun j => hint j τ)

@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
-public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 
 /-!
@@ -55,8 +55,7 @@ theorem HasDerivWithinAt.mulVec_const {n : Type*} [Fintype n] [Ring 𝔸] [Algeb
   let L : Matrix m n 𝔸 →L[𝕜] (m → 𝔸) :=
     ⟨(mulVecBilin 𝕜 𝕜).flip v, continuous_id.matrix_mulVec continuous_const⟩
   have hL (A : Matrix m n 𝔸) : L A = A *ᵥ v := mulVecBilin_apply 𝕜 𝕜 A v
-  simpa only [Function.comp_def, hL, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
+  simpa [Function.comp_def, hL] using
     (L.hasFDerivAt.comp_hasFDerivWithinAt t hM.hasFDerivWithinAt).hasDerivWithinAt
 
 /-- A differentiable matrix path applied to a fixed vector: the derivative of `s ↦ M s *ᵥ v` at

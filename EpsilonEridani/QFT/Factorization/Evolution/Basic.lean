@@ -11,7 +11,6 @@ public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.Order.Interval.Basic
 /-!
 
@@ -43,7 +42,7 @@ a coupled system of integro-differential equations, one per flavor channel.
   continuous, positive `a` it is strictly increasing (`strictMono_integratedCouplingLogScale`),
   hence injective, so it can serve as an evolution variable on its range.
   `hasDerivWithinAt_integratedCouplingLogScale` is its derivative within an interval of log scales
-  on which `a` is continuous, one-sided at an endpoint.
+  at a scale where `a` is continuous, one-sided at an endpoint.
 - `IsDGLAPFixedPoint` is the scale-local fixed-point condition that
   `IsDGLAPLogScaleEquation` used to assert before this module was corrected; it is retained
   under a name that describes it.
@@ -307,24 +306,45 @@ lemma integratedCouplingLogScale_swap (a : ℝ → ℝ) (τ₀ τ : ℝ) :
   simp only [integratedCouplingLogScale_def]
   exact intervalIntegral.integral_symm τ₀ τ
 
-/-- For a log-scale coupling continuous on an interval `T` of log scales, stated as an
-order-connected set, such as the scales above a Landau pole or those on one side of a flavour
-threshold, the integrated coupling from `τ₀ ∈ T` has derivative `a τ / (2π)` in its upper limit
-within `T` at every `τ ∈ T`. At an endpoint of `T` the derivative is one-sided. -/
-lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {T : Set ℝ} (hT : T.OrdConnected)
-    (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
+/-- Couplings that agree between `τ₀` and `τ` have the same integrated coupling. -/
+lemma integratedCouplingLogScale_congr {a b : ℝ → ℝ} {τ₀ τ : ℝ}
+    (h : Set.EqOn a b (Set.uIcc τ₀ τ)) :
+    integratedCouplingLogScale a τ₀ τ = integratedCouplingLogScale b τ₀ τ := by
+  simp only [integratedCouplingLogScale_def]
+  exact intervalIntegral.integral_congr fun s hs => by simp only [h hs]
+
+/-- **The derivative of the integrated coupling.** Let `T` be an interval of log scales, stated as
+an order-connected set, and `τ ∈ T`. If the coupling `a` is integrable between `τ₀` and `τ`, and
+within `T` it is strongly measurable near `τ` and continuous at `τ`, then the integrated coupling
+from `τ₀` has derivative `a τ / (2π)` in its upper limit within `T` at `τ`, one-sided at an endpoint
+of `T`. The coupling may jump between `τ₀` and `τ`, and `τ₀` need not lie in `T`. -/
+lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {T : Set ℝ} {τ₀ τ : ℝ}
+    (hT : T.OrdConnected) (hτ : τ ∈ T) (hint : IntervalIntegrable a MeasureTheory.volume τ₀ τ)
+    (hmeas : StronglyMeasurableAtFilter a (nhdsWithin τ T)) (ha : ContinuousWithinAt a T τ) :
     HasDerivWithinAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) T τ := by
-  obtain ⟨c, d, hcd, h₀, h, hnhds⟩ := hT.exists_Icc_mem_nhdsWithin hτ₀ hτ
+  obtain ⟨c, d, hcd, -, h, hnhds⟩ := hT.exists_Icc_mem_nhdsWithin hτ hτ
+  have : Fact (τ ∈ Set.Icc c d) := ⟨h⟩
   rw [funext (integratedCouplingLogScale_def a τ₀)]
-  exact (TauCeti.intervalIntegral.hasDerivWithinAt_integral ((ha.mono hcd).div_const _) h₀
-    h).mono_of_mem_nhdsWithin hnhds
+  simp only [intervalIntegral.integral_div]
+  exact ((intervalIntegral.integral_hasDerivWithinAt_right hint
+    (hmeas.filter_mono (nhdsWithin_mono τ hcd)) (ha.mono hcd)).div_const _).mono_of_mem_nhdsWithin
+      hnhds
+
+/-- `hasDerivWithinAt_integratedCouplingLogScale` for a coupling continuous on an interval `T` of
+log scales that contains `τ₀`, such as the scales above a Landau pole. -/
+lemma hasDerivWithinAt_integratedCouplingLogScale_of_continuousOn {a : ℝ → ℝ} {T : Set ℝ}
+    (hT : T.OrdConnected) (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
+    HasDerivWithinAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) T τ :=
+  hasDerivWithinAt_integratedCouplingLogScale hT hτ
+    (ha.mono (hT.uIcc_subset hτ₀ hτ)).intervalIntegrable
+    (ha.stronglyMeasurableAtFilter_nhdsWithin hT.measurableSet τ) (ha τ hτ)
 
 /-- The integrated coupling of a continuous log-scale coupling has derivative `a τ / (2π)` in
 its upper limit. -/
 lemma hasDerivAt_integratedCouplingLogScale {a : ℝ → ℝ} (ha : Continuous a) (τ₀ τ : ℝ) :
     HasDerivAt (fun τ => integratedCouplingLogScale a τ₀ τ) (a τ / (2 * Real.pi)) τ :=
-  hasDerivWithinAt_univ.1 (hasDerivWithinAt_integratedCouplingLogScale Set.ordConnected_univ
-    ha.continuousOn (Set.mem_univ τ₀) (Set.mem_univ τ))
+  hasDerivWithinAt_univ.1 (hasDerivWithinAt_integratedCouplingLogScale_of_continuousOn
+    Set.ordConnected_univ ha.continuousOn (Set.mem_univ τ₀) (Set.mem_univ τ))
 
 /-- For a continuous, everywhere positive log-scale coupling, the integrated coupling is
 strictly increasing in its upper limit, hence injective, so it can serve as an evolution

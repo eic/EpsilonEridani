@@ -48,9 +48,7 @@ variable {ι κ : Type*} [Fintype ι]
 /-- The convolution of a matrix `C = (C_st)` of coefficient functionals with a vector `f = (f_t)` of
 densities: `(C ⊗ f)_s (x) = ∑_t (C_st ⊗ f_t) (x)`, with each entry acting by the collinear
 convolution `CoefficientFunctional.convolve`. For the square matrix of splitting kernels this is the
-right-hand side of the DGLAP system, without the coupling. The matrix need not be square: the
-matching kernels at a flavour threshold take the densities of the flavours below it to those of the
-flavours above it. -/
+right-hand side of the DGLAP system, without the coupling. The matrix need not be square. -/
 noncomputable def convolveKernelMatrix (C : Matrix κ ι CoefficientFunctional) (f : ι → ℝ → ℝ)
     (s : κ) (x : ℝ) : ℝ :=
   ∑ t, CoefficientFunctional.convolve (C s t) (f t) x

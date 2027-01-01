@@ -13,82 +13,40 @@ import TauCeti.Algebra.BigOperators.Pi
 /-!
 # Leading-order matching of the parton densities at a heavy-quark threshold
 
-The parton densities are defined for a fixed set of active quark flavours. Crossing the mass
-threshold of a heavy quark adds a flavour, and the densities with `n_f` and with `n_f + 1` active
-flavours are different objects, related at the matching scale by convolution with matching
-kernels. At leading order, with the matching scale equal to the quark mass, the kernels are
-`δ_{ab} δ(1 - z)` between the light partons and the gluon and zero into the heavy quark: the light
-quark, light antiquark and gluon densities are continuous across the threshold, and the
-heavy-quark and heavy-antiquark densities vanish there. Since `δ(1 - z)` convolves to the identity
-(`CoefficientFunctional.convolve_deltaAtOne`) and has every Mellin moment equal to one, this
-matching acts on the densities at each momentum fraction, and on their Mellin transforms at each
-index, by one and the same matrix of zeros and ones. The kernels are `loMatchingKernelMatrix e`, and
-the two actions are `convolveKernelMatrix_loMatchingKernelMatrix` and
-`mellinDis_convolveKernelMatrix_loMatchingKernelMatrix`. The second is an identity between values of
-`mellinDis`, which is defined at every index and is zero where the integral diverges. The copied
-entries are convergent moments exactly where the transforms of the densities below the threshold
-converge (`mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff`), and the heavy
-entries converge everywhere.
+The densities with `n_f` and with `n_f + 1` active quark flavours are different objects, related at
+the mass threshold of the heavy quark by convolution with matching kernels. At leading order, with
+the matching scale equal to the quark mass, the kernels are `δ_{ab} δ(1 - z)` between the light
+partons and the gluon and zero into the heavy quark: the light quark, light antiquark and gluon
+densities are continuous across the threshold, and the heavy-quark and heavy-antiquark densities
+vanish there. Since `δ(1 - z)` convolves to the identity and has every Mellin moment equal to one,
+the kernels `loMatchingKernelMatrix e` act on the densities at each momentum fraction, and on their
+Mellin transforms at each index, by one and the same matrix of zeros and ones, `loMatchingMatrix e`.
 
-The light flavours are embedded in the flavours above the threshold by an embedding
-`e : Flavor ↪ Flavor'`; for one heavy quark this is
-`Function.Embedding.some : Flavor ↪ Option Flavor`, and an embedding missing several flavours
-matches several heavy quarks at once. The leading-order matching matrix `loMatchingMatrix e` extends
-a vector on the species of `Flavor` by zero to the species of `Flavor'` (`loMatchingMatrix_mulVec`).
-It keeps the quark singlet and the gluon, so the two-dimensional singlet system continues across the
-threshold with the same initial data, and a matched vector is non-singlet exactly when the original
-is. Its transpose restricts a vector of coefficients to the light species and the gluon
-(`vecMul_loMatchingMatrix`), so a linear combination `∑ₛ wₛ fₛ` whose coefficients for the light
-quarks, the light antiquarks and the gluon are all unchanged takes the same value on both sides of
-the threshold. No structure function is formalised here: the continuity of the physical structure
-functions at the matching scale is not stated in this file. Matching at two thresholds composes
-(`loMatchingMatrix_trans`).
+The light flavours are embedded in the flavours above the threshold by `e : Flavor ↪ Flavor'`; for
+one heavy quark this is `Function.Embedding.some : Flavor ↪ Option Flavor`. The matrix extends a
+vector on the species of `Flavor` by zero. It keeps the quark singlet and the gluon, so the
+two-dimensional singlet system continues across the threshold with the same initial data. Its
+transpose restricts a vector of coefficients to the light species and the gluon, so a linear
+combination `∑ₛ wₛ fₛ` whose coefficients for these are unchanged takes the same value on both
+sides. The continuity of the physical structure functions at the matching scale is not stated here.
 
 The evolution of the moments across a threshold, for any matching matrix, is
-`thresholdMomentEvolution` in `EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.Moments`;
-at leading order the matching matrix is `loMatchingMatrix e`. There a linear functional `w` of the
-moments below the threshold and one `w'` above it, each a left null vector of the
-anomalous-dimension matrix of its own system, take the same value on matched solutions when
-`w' ᵥ* M = w`. At leading order this last condition says that `w` and `w'` agree on every species
-below the threshold, the gluon included. It holds for the constant weights one,
-`1 ᵥ* loMatchingMatrix e = 1` by `vecMul_loMatchingMatrix`, so by
-`IsMomentSolutionOn.sum_eq_sum_of_eq_mulVec` the total moment is conserved across the threshold when
-the anomalous-dimension matrices on both sides have vanishing column sums. At the momentum index
-this hypothesis is the momentum sum rule of the splitting kernels. That index has two names: the
-Mellin transforms of the kernels, and so the leading-order anomalous dimensions, are evaluated at
-`N = 2`, while `momentVector` and `DglapMomentSystem` count powers of `x` and take the index `n = 1`
-(`momentumMomentIndex`) for the same moment. For leading-order QCD the hypothesis is
-`one_vecMul_flavorBlindMatrix_two_eq_zero`, applied on each side of the threshold with that side's
-own QCD parameters `c`, whose number of flavours `c.nF` has to be the number of active flavours
-there: the cardinality of `Flavor` below and that of `Flavor'` above. For an arbitrary moment system
-it has to be assumed.
+`thresholdMomentEvolution` in `EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.Moments`.
+Since `1 ᵥ* loMatchingMatrix e = 1` by `vecMul_loMatchingMatrix`, the total moment is conserved
+across the threshold by `IsMomentSolutionOn.sum_eq_sum_of_eq_mulVec` when the anomalous-dimension
+matrices on both sides have vanishing column sums. At the momentum index this is
+the momentum sum rule of the splitting kernels. That index has two names: the Mellin transforms of
+the kernels are evaluated at `N = 2`, while `momentVector` and `DglapMomentSystem` count powers of
+`x` and take `n = 1` (`momentumMomentIndex`). For leading-order QCD the hypothesis is
+`one_vecMul_flavorBlindMatrix_two_eq_zero`, applied on each side with that side's own parameters
+`c`, whose number of flavours `c.nF` has to be the number of active flavours there.
 
-The results on evolution across the threshold take the moments as solutions within a set of log
-scales on each side, the matching scale included. For densities that solve the DGLAP equation on
-one side only, `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector` in
-`EpsilonEridani.QFT.Factorization.Evolution.Generator` supplies this, and
-`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_loKernelMatrix` is the case of the
-leading-order kernels. The same names with `mellinDis` in place of `momentVector` are the forms at a
-complex Mellin index, whose matching condition is `mellinDis_eq_loMatchingMatrix_mulVec`.
-
-The couplings below and above the threshold are those with `n_f` and with `n_f + 1` active flavours,
-which at leading order are matched continuously
-(`EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.Basic`); none of the statements here
-needs that.
-
-The heavy-quark moment vanishes at the matching scale
-(`loMatchingMatrix_mulVec_eq_zero_of_notMem_range`). The derivatives there are taken within
-the set `T'` of log scales on which the system above the threshold is solved, so they are one-sided
-when `T'` starts at `τm`. The derivative of the moment of any species is `a' τm / (2π)` times the
-columns of the anomalous-dimension matrix for the light species and the gluon, applied to the light
-moments (`IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec`). With a
-flavour-blind anomalous-dimension matrix, as at leading order, the heavy quark's derivative is
-`a' τm / (2π)` times the quark-from-gluon entry `qg` times the gluon moment `v gluon`
-(`IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`): gluon splitting is the only
-contribution to it. When this derivative is nonzero, the heavy-quark moment is nonzero at every
-scale of `T'` other than `τm` that is close enough to `τm`
-(`IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range`). If `T'` contains an interval to the
-right of `τm`, these include the scales immediately above the threshold.
+The results on evolution take the moments as solutions within a set of log scales on each side, the
+matching scale included. For densities that solve the DGLAP equation on one side only, this is
+supplied by `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector` and the related
+theorems of `EpsilonEridani.QFT.Factorization.Evolution.Generator`. None of the statements needs the
+couplings on the two sides to be matched
+(`EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.Basic`).
 
 ## Main definitions
 
@@ -107,20 +65,17 @@ right of `τm`, these include the scales immediately above the threshold.
 * `loMatchingMatrix_trans`: matching at two thresholds is matching along the composite embedding.
 * `convolveKernelMatrix_loMatchingKernelMatrix`,
   `mellinDis_convolveKernelMatrix_loMatchingKernelMatrix`, `mellinDis_eq_loMatchingMatrix_mulVec`,
-  `momentVector_eq_loMatchingMatrix_mulVec`: convolution with the matching kernels acts on the
-  densities at each `x ≤ 1`, and on the values of the totalized Mellin transform and of
-  `momentVector`, by the matching matrix. Whether those values are convergent moments is the subject
-  of the next two statements. The matched density of a heavy species is zero at every `x`
-  (`convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range`).
+  `momentVector_eq_loMatchingMatrix_mulVec`: convolution with the matching kernels acts by the
+  matching matrix on the densities at each `x ≤ 1`, and on the values of `mellinDis`, which is zero
+  where the integral diverges, and of `momentVector`.
 * `mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff`,
-  `mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range`: convergence
-  of the Mellin transforms of the matched densities.
-* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec`: the derivative of a
-  moment at the matching scale involves only the columns of the anomalous-dimension matrix for the
-  light species and the gluon.
-* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`: with a flavour-blind
-  anomalous-dimension matrix, gluon splitting is the only contribution to the derivative of the
-  heavy-quark moment at the matching scale.
+  `mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range`,
+  `forall_mellinDisConvergent_iff_of_ae_eq`: convergence of the Mellin transforms of the matched
+  densities, for one species and for all of them.
+* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec`,
+  `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`: the derivative of a moment at the
+  matching scale involves only the columns of the anomalous-dimension matrix for the light species
+  and the gluon, and for a heavy species and a flavour-blind matrix only gluon splitting.
 * `IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range`: when that derivative is nonzero,
   the heavy-quark moment is nonzero at the scales of `T'` other than `τm` close enough to `τm`.
 
@@ -382,8 +337,7 @@ theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff
     (convolveKernelMatrix_loMatchingKernelMatrix_ae_eq e f (t.map e))]
   simp only [loMatchingMatrix_mulVec_map]
 
-/-- The Mellin transform of the matched density of a light quark converges exactly where that of its
-density below the threshold does. -/
+/-- The convergence criterion for a light quark. -/
 @[simp]
 theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_quark_iff
     {f : Species Flavor → ℝ → ℝ} {N : ℂ} {i : Flavor} :
@@ -393,8 +347,7 @@ theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_quark_if
   simpa using mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff e
     (f := f) (N := N) (t := quark i)
 
-/-- The Mellin transform of the matched density of a light antiquark converges exactly where that of
-its density below the threshold does. -/
+/-- The convergence criterion for a light antiquark. -/
 @[simp]
 theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_antiquark_iff
     {f : Species Flavor → ℝ → ℝ} {N : ℂ} {i : Flavor} :
@@ -404,8 +357,7 @@ theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_antiquar
   simpa using mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff e
     (f := f) (N := N) (t := antiquark i)
 
-/-- The Mellin transform of the matched gluon density converges exactly where that of the gluon
-density below the threshold does. -/
+/-- The convergence criterion for the gluon. -/
 @[simp]
 theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_gluon_iff
     {f : Species Flavor → ℝ → ℝ} {N : ℂ} :
@@ -428,28 +380,28 @@ theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_of_notMe
 /-- **The Mellin transform turns the matching kernels into the matching matrix.** At every complex
 index `N` the values of `mellinDis` on the matched densities are `loMatchingMatrix e` applied to its
 values on the densities below the threshold. This is an identity for the totalized transform, which
-is zero where the integral diverges, so it needs no convergence hypothesis. The copied entries are
-convergent moments only where the corresponding density below the threshold has one
-(`mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff`). -/
+is zero where the integral diverges, so it needs no convergence hypothesis. -/
 @[simp]
 theorem mellinDis_convolveKernelMatrix_loMatchingKernelMatrix (f : Species Flavor → ℝ → ℝ) (N : ℂ)
     (s : Species Flavor') :
     Convolution.mellinDis (convolveKernelMatrix (loMatchingKernelMatrix e) f s) N =
       (loMatchingMatrix e *ᵥ fun t => Convolution.mellinDis (f t) N) s := by
   rw [Convolution.mellinDis_congr_ae (convolveKernelMatrix_loMatchingKernelMatrix_ae_eq e f s)]
-  by_cases hs : s ∈ Set.range (Species.map e)
-  · obtain ⟨t, rfl⟩ := hs
-    simp only [loMatchingMatrix_mulVec_map]
-  · simp only [loMatchingMatrix_mulVec_eq_zero_of_notMem_range e _ hs, Convolution.mellinDis_zero]
+  simp only [loMatchingMatrix_mulVec]
+  have hx (x : ℝ) : Function.extend (Species.map e) (fun t => f t x) 0 s =
+      Function.extend (Species.map e) f 0 s x :=
+    (Function.apply_extend (fun u : ℝ → ℝ => u x) (Species.map e) 0 s).symm
+  have h0 : (fun u => Convolution.mellinDis u N) ∘ (0 : Species Flavor' → ℝ → ℝ) = 0 :=
+    funext fun _ => Convolution.mellinDis_zero N
+  simp only [hx]
+  rw [Function.apply_extend (fun u => Convolution.mellinDis u N), h0, Function.comp_def]
 
 /-- **The Mellin transforms of matched densities.** If the densities `g` above the threshold agree
 almost everywhere on `(0, 1]` with the convolutions of the matching kernels with the densities `f`
 below it, then at every complex index `N` the vector of the transforms of `g` is
-`loMatchingMatrix e` applied to that of `f`. With the transforms at `N` of densities that solve the
-evolution equation on each side of the threshold
-(`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis`), this is the matching condition of
-the results on evolution across the threshold. The equality is between totalized values, as in
-`mellinDis_convolveKernelMatrix_loMatchingKernelMatrix`. -/
+`loMatchingMatrix e` applied to that of `f`. This is the matching condition of the results on
+evolution across the threshold, between totalized values: for their convergence see
+`forall_mellinDisConvergent_iff_of_ae_eq`. -/
 theorem mellinDis_eq_loMatchingMatrix_mulVec {f : Species Flavor → ℝ → ℝ}
     {g : Species Flavor' → ℝ → ℝ}
     (h : ∀ s, g s =ᵐ[volume.restrict (Set.Ioc 0 1)]
@@ -459,14 +411,28 @@ theorem mellinDis_eq_loMatchingMatrix_mulVec {f : Species Flavor → ℝ → ℝ
   funext fun s => by
     rw [Convolution.mellinDis_congr_ae (h s), mellinDis_convolveKernelMatrix_loMatchingKernelMatrix]
 
-/-- **The moments of matched densities.** If at the log scale `τ` the densities `g` above the
+/-- **Convergence of the Mellin transforms of matched densities.** If the densities `g` above the
 threshold agree almost everywhere on `(0, 1]` with the convolutions of the matching kernels with the
-densities `f` below it, then `momentVector g n τ` is `loMatchingMatrix e` applied to
-`momentVector f n τ`. This is `mellinDis_eq_loMatchingMatrix_mulVec` at `N = n + 1`. The index `n`
-counts powers of `x`, so it is the Mellin index `N = n + 1`. The equality is between totalized
-values: the integral defining `momentVector` is zero where it diverges, and the copied entries are
-convergent moments exactly where those of `f` are
-(`mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff`). -/
+densities `f` below it, the Mellin transforms of all components of `g` converge at `N` exactly when
+those of all components of `f` do. At `N = n + 1` this is integrability of the moment integrands, by
+`Convolution.mellinDisConvergent_natCast_add_one_iff`. -/
+theorem forall_mellinDisConvergent_iff_of_ae_eq {f : Species Flavor → ℝ → ℝ}
+    {g : Species Flavor' → ℝ → ℝ}
+    (h : ∀ s, g s =ᵐ[volume.restrict (Set.Ioc 0 1)]
+      convolveKernelMatrix (loMatchingKernelMatrix e) f s) {N : ℂ} :
+    (∀ s, Convolution.MellinDisConvergent (g s) N) ↔
+      ∀ t, Convolution.MellinDisConvergent (f t) N := by
+  refine (forall_congr' fun s => Convolution.mellinDisConvergent_congr_ae (h s)).trans
+    ⟨fun H t => by simpa using H (t.map e), fun H s => ?_⟩
+  by_cases hs : s ∈ Set.range (Species.map e)
+  · obtain ⟨t, rfl⟩ := hs
+    simpa using H t
+  · simp [hs]
+
+/-- **The moments of matched densities.** This is `mellinDis_eq_loMatchingMatrix_mulVec` at
+`N = n + 1`, for the densities at the log scale `τ`: `momentVector g n τ` is `loMatchingMatrix e`
+applied to `momentVector f n τ`. The index `n` counts powers of `x`, and the equality is between
+totalized values. -/
 theorem momentVector_eq_loMatchingMatrix_mulVec {f : Particles.Parton.PDF.Pdf (Species Flavor)}
     {g : Particles.Parton.PDF.Pdf (Species Flavor')} {τ : ℝ}
     (h : ∀ s, (fun x => g s x (Real.exp τ)) =ᵐ[volume.restrict (Set.Ioc 0 1)]

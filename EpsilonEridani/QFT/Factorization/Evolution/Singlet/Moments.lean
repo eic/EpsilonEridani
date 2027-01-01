@@ -119,7 +119,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_singletGluon_momentVec
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |x ^ n * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x) :
     IsMomentSolution S n fun τ => singletGluon (momentVector f n τ) := by
-  intro i τ
+  refine isMomentSolution_iff.2 fun i τ => ?_
   rw [momentRhs_eq_smul_mulVec, hα, hS]
   exact hasDerivAt_pi.1 (hf.hasDerivAt_singletGluon_momentVector hnf hn univ_mem
     (fun j => .of_forall fun s => (hint j s).aestronglyMeasurable) (fun j => hint j τ)

@@ -27,34 +27,22 @@ A one-loop coupling diverges at its Landau pole, and each system describes the e
 side of the threshold only. The operator is therefore built from matrices and couplings, and each
 law assumes of a coupling only what it uses: integrability between the scales involved for the
 cocycle laws, and continuity on an interval of log scales on its own side for existence and
-uniqueness. Solutions are taken on an interval `T` below and an interval `T'` above the threshold,
-both containing `τm`. For two systems `DglapMomentSystem`, whose couplings are continuous at all log
-scales, the operator is a product of evolution operators
-(`thresholdMomentEvolution_eq_momentEvolution_mul_mul`).
+uniqueness. For two systems `DglapMomentSystem` the operator is a product of evolution operators
+(`thresholdMomentEvolution_eq_momentEvolution_mul_mul`), and the results on solutions apply at all
+log scales with `T = T' = Set.univ`.
 
-The operator is defined for every pair of couplings, but it describes evolution only where they are
-integrable. The integral of a coupling over a range on which it is not integrable, for instance
-across a Landau pole, is zero by convention in Mathlib, and the corresponding exponential is then
-the identity matrix: that leg silently does not evolve. The uniqueness theorem and
-`thresholdMomentEvolution_one` also guard both legs by their hypotheses. Each cocycle law guards the
-leg on its own side, `momentFlow_mul_thresholdMomentEvolution` by a hypothesis on `a'` and
-`thresholdMomentEvolution_mul_momentFlow` by one on `a`. The existence theorem
-`exists_isMomentSolutionOn_thresholdMomentEvolution_mulVec` guards both legs, while
-`isMomentSolutionOn_thresholdMomentEvolution_mulVec`, on the solution above the threshold alone,
-assumes continuity of `a'` only. The conservation law
-`vecMul_thresholdMomentEvolution_eq_of_vecMul_eq_zero_of_vecMul_eq` assumes nothing of either
+Where a coupling is not integrable between the scales of its leg, for instance across a Landau pole,
+its integral is zero by convention and the leg is the identity matrix: it silently does not evolve.
+The uniqueness theorem, the existence theorem
+`exists_isMomentSolutionOn_thresholdMomentEvolution_mulVec` and `thresholdMomentEvolution_one` guard
+both legs by their hypotheses, and each cocycle law and
+`isMomentSolutionOn_thresholdMomentEvolution_mulVec` the leg on its own side only. The conservation
+law `vecMul_thresholdMomentEvolution_eq_of_vecMul_eq_zero_of_vecMul_eq` assumes nothing of either
 coupling, since an identity factor also fixes `w`.
 
 The index of a `DglapMomentSystem` counts powers of `x`, as that of `momentVector` does, so the
 momentum moment is the one at `n = 1` (`momentumMomentIndex`). The Mellin transforms of the
 splitting kernels are indexed by `N = n + 1` and are evaluated at `N = 2` for it.
-
-A solution above the threshold that takes at `τm` the matched value of a solution below it is this
-flow applied to the initial moments (`IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec`). Let
-`w` be a left null vector of `γ` and `w'` one of `γ'`, so that each is a conserved functional of its
-own system. If they match through `M`, `w' ᵥ* M = w`, then `w'` on the solution above takes the same
-value as `w` on the solution below (`IsMomentSolutionOn.dotProduct_eq_dotProduct_of_eq_mulVec`).
-Matching of the weights alone does not suffice.
 
 Only a single threshold is treated: the flow across several thresholds at different scales (charm,
 then bottom) is not defined here.
@@ -77,9 +65,6 @@ then bottom) is not defined here.
   that match through `M` are conserved across the threshold.
 * `IsMomentSolutionOn.sum_eq_sum_of_eq_mulVec`: the sum rule across the threshold, when `γ` and `γ'`
   have vanishing column sums and the columns of `M` sum to one.
-
-The results on solutions are stated on sets of log scales. For two systems `DglapMomentSystem` they
-apply at all log scales with `T = T' = Set.univ`, through `isMomentSolution_iff_isMomentSolutionOn`.
 
 ## References
 
@@ -194,9 +179,8 @@ theorem isMomentSolutionOn_thresholdMomentEvolution_mulVec {T' : Set ℝ} (hT' :
 stated as order-connected sets, both containing the matching scale `τm`, with `a` continuous on `T`
 and `a'` on `T'`. For initial moments `F₀` at `τ₀ ∈ T` the system below the threshold has a solution
 `F` on `T` with `F τ₀ = F₀`, the evolution across the threshold applied to `F₀` is a solution on
-`T'` of the system above it, and this takes at `τm` the matched value `M *ᵥ F τm` of every such `F`.
-Uniqueness is `IsMomentSolutionOn.eqOn` and `IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec`.
--/
+`T'` of the system above it, and this takes at `τm` the matched value `M *ᵥ F τm` of every such
+`F`. -/
 theorem exists_isMomentSolutionOn_thresholdMomentEvolution_mulVec {T T' : Set ℝ}
     (hT : T.OrdConnected) (hT' : T'.OrdConnected) (ha : ContinuousOn a T)
     (ha' : ContinuousOn a' T') {τ₀ τm : ℝ} (hτ₀ : τ₀ ∈ T) (hτm : τm ∈ T) (hτm' : τm ∈ T')
@@ -217,9 +201,8 @@ variable {γ γ' M}
 matrix `γ` and coupling `a` on an interval `T` of log scales, and `G` the system with `γ'` and `a'`
 on an interval `T'`, both stated as order-connected sets containing the matching scale `τm`, with
 `a` continuous on `T` and `a'` on `T'`. If `G τm = M *ᵥ F τm`, then for `τ₀ ∈ T` and `τ ∈ T'` the
-value of `G` at `τ` is the evolution across the threshold applied to `F τ₀`. With `T` ending and
-`T'` starting at `τm`, neither system is used on the other side of the threshold, and neither
-coupling need be continuous outside its interval. -/
+value of `G` at `τ` is the evolution across the threshold applied to `F τ₀`. Neither system is used,
+and neither coupling need be continuous, outside its own interval. -/
 theorem IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec {T T' : Set ℝ} {F : ℝ → ι → ℂ}
     {G : ℝ → ι' → ℂ} (hF : IsMomentSolutionOn γ a T F) (hG : IsMomentSolutionOn γ' a' T' G)
     (hT : T.OrdConnected) (hT' : T'.OrdConnected) (ha : ContinuousOn a T)
