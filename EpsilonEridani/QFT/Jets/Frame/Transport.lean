@@ -21,6 +21,10 @@ when the frame and the momenta are transformed together. For an isometric equiva
 including Lorentz transformations, total energy in the transported frame is the transport
 of the original total-energy observable.
 
+The restriction `Frame.restrict` of a frame to a subspace containing its reference vector is
+transported back to the frame by the inclusion, so energies, spatial parts, spatial norms and
+opening angles of momenta in the subspace are the same relative to the restricted frame.
+
 If the form is right-separating (`g.SeparatingRight`), a self-isometry leaves the energy
 functional unchanged exactly when it fixes the frame's reference vector.
 
@@ -30,6 +34,9 @@ functional unchanged exactly when it fixes the frame's reference vector.
 * `Frame.energy_map`, `Frame.spatialPart_map`, `Frame.spatialNorm_map`, `Frame.cosAngle_map`
   and `Frame.angle_map` establish covariance, with corresponding `*_map_apply` lemmas
   for isometric equivalences.
+* `Frame.restrict` restricts a frame to a subspace containing its reference vector;
+  `Frame.energy_restrict`, `Frame.coe_spatialPart_restrict`, `Frame.spatialNorm_restrict`,
+  `Frame.cosAngle_restrict` and `Frame.angle_restrict` compare it with the frame.
 * `Frame.transportObservable_energy_sum` identifies the transported total-energy observable.
 * `Frame.energy_map_eq_iff` characterizes when frame transport fixes the energy functional.
 -/
@@ -165,6 +172,63 @@ its energy functional unchanged exactly when the isometry fixes the reference ve
 theorem energy_map_eq_iff (F : Frame g) (e : g →bᵢ g) (hg : g.SeparatingRight) :
     (F.map e).energy = F.energy ↔ e F.n = F.n := by
   simpa only [map_n] using F.energy_eq_iff_n_eq (F.map e) hg (by rw [map_n, e.map_app])
+
+/-! ### Restriction to a subspace -/
+
+/-- The inclusion of a subspace, as an isometry from the restricted form. -/
+private def inclusion (g : Bilin V) (S : Submodule ℝ V) : g.restrict S →bᵢ g where
+  __ := S.subtype
+  map_app' _ _ := by simp [LinearMap.BilinForm.restrict_apply]
+
+private theorem inclusion_apply (S : Submodule ℝ V) (p : S) : inclusion g S p = p :=
+  (rfl)
+
+section Restrict
+
+variable (F : Frame g) (S : Submodule ℝ V) (hn : F.n ∈ S)
+
+/-- The restriction of a frame to a subspace of momenta containing the frame vector. -/
+def restrict : Frame (g.restrict S) where
+  n := ⟨F.n, hn⟩
+  timelike := by simpa [LinearMap.BilinForm.restrict_apply] using F.timelike
+
+@[simp]
+theorem coe_n_restrict : ((F.restrict S hn).n : V) = F.n :=
+  (rfl)
+
+/-- The inclusion transports the restricted frame back to the frame. -/
+private theorem map_inclusion_restrict : (F.restrict S hn).map (inclusion g S) = F := by
+  ext
+  simp [inclusion_apply]
+
+@[simp]
+theorem energy_restrict (p : S) : (F.restrict S hn).energy p = F.energy p := by
+  simpa only [map_inclusion_restrict, inclusion_apply] using
+    ((F.restrict S hn).energy_map (inclusion g S) p).symm
+
+/-- Spatial parts relative to a restricted frame are those relative to the frame. -/
+@[simp]
+theorem coe_spatialPart_restrict (p : S) :
+    ((F.restrict S hn).spatialPart p : V) = F.spatialPart p := by
+  simpa only [map_inclusion_restrict, inclusion_apply] using
+    ((F.restrict S hn).spatialPart_map (inclusion g S) p).symm
+
+@[simp]
+theorem spatialNorm_restrict (p : S) : (F.restrict S hn).spatialNorm p = F.spatialNorm p := by
+  simpa only [map_inclusion_restrict, inclusion_apply] using
+    ((F.restrict S hn).spatialNorm_map (inclusion g S) p).symm
+
+@[simp]
+theorem cosAngle_restrict (a b : S) : (F.restrict S hn).cosAngle a b = F.cosAngle a b := by
+  simpa only [map_inclusion_restrict, inclusion_apply] using
+    ((F.restrict S hn).cosAngle_map (inclusion g S) a b).symm
+
+@[simp]
+theorem angle_restrict (a b : S) : (F.restrict S hn).angle a b = F.angle a b := by
+  simpa only [map_inclusion_restrict, inclusion_apply] using
+    ((F.restrict S hn).angle_map (inclusion g S) a b).symm
+
+end Restrict
 
 end Frame
 

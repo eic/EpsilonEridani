@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Jets.Frame.Coordinates
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -38,6 +39,8 @@ The `C` parameter is expressed through this tensor in
 
 * `Frame.linearizedMomentumTensor_map_smul`: the tensor is unchanged when every momentum is rescaled
   by the same nonzero factor.
+* `Frame.linearizedMomentumTensor_eq_mul_mul_transpose`: a linear change of coordinates `y = Q x`
+  changes the tensor to `Q Θ Qᵀ`.
 * `Frame.posSemidef_linearizedMomentumTensor`: the tensor is positive semidefinite.
 * `Frame.rank_linearizedMomentumTensor_le`: its rank is at most the dimension of the span of the
   coordinate vectors of the final state, so at most two for a planar event.
@@ -140,6 +143,22 @@ theorem linearizedMomentumTensor_map_smul {c : ℝ} (hc : c ≠ 0) (s : Multiset
   simp only [spatialNorm_smul, Multiset.sum_map_mul_left, smul_smul]
   rw [_root_.mul_inv_rev, inv_mul_cancel_right₀ (abs_ne_zero.2 hc)]
 
+/-- **Change of coordinates**: when the coordinates `y` are obtained from `x` by a matrix `Q`, the
+tensor in the coordinates `y` is `Q Θ Qᵀ`, with `Θ` the tensor in the coordinates `x`. -/
+theorem linearizedMomentumTensor_eq_mul_mul_transpose {κ : Type*} [Fintype ι]
+    {y : V →ₗ[ℝ] (κ → ℝ)} (Q : Matrix κ ι ℝ) (hy : ∀ p, y p = Q *ᵥ x p) (s : Multiset V) :
+    F.linearizedMomentumTensor y s = Q * F.linearizedMomentumTensor x s * Qᵀ := by
+  have h : (s.map fun p => (F.spatialNorm p)⁻¹ • vecMulVec (y p) (y p)).sum =
+      Q * (s.map fun p => (F.spatialNorm p)⁻¹ • vecMulVec (x p) (x p)).sum * Qᵀ := by
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons p s ih =>
+      rw [Multiset.map_cons, Multiset.sum_cons, ih, Multiset.map_cons, Multiset.sum_cons, hy]
+      simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, mul_vecMulVec,
+        vecMulVec_mul, vecMul_transpose]
+  rw [linearizedMomentumTensor_def, linearizedMomentumTensor_def, h, Matrix.mul_smul,
+    Matrix.smul_mul]
+
 /-- The linearised momentum tensor is positive semidefinite, and in particular symmetric. -/
 theorem posSemidef_linearizedMomentumTensor (s : Multiset V) :
     (F.linearizedMomentumTensor x s).PosSemidef := by
@@ -154,12 +173,13 @@ theorem posSemidef_linearizedMomentumTensor (s : Multiset V) :
 denominator are sums of positively homogeneous functions of the momenta. -/
 theorem isCollinearSafe_linearizedMomentumTensor :
     IsCollinearSafe (F.linearizedMomentumTensor x) := by
-  rw [show F.linearizedMomentumTensor x = _ from funext (F.linearizedMomentumTensor_def x)]
-  refine (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc p => ?_).map₂
+  have h := (isCollinearSafe_multisetSum.comp_multisetMap_of_smul (f := F.spatialNorm)
+    fun c hc p => by rw [spatialNorm_smul, abs_of_nonneg hc, smul_eq_mul]).map₂
     (fun (N : ℝ) (T : Matrix ι ι ℝ) => N⁻¹ • T)
-    (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc p => ?_)
-  · rw [spatialNorm_smul, abs_of_nonneg hc, smul_eq_mul]
-  · rw [F.inv_spatialNorm_smul_vecMulVec_smul, abs_of_nonneg hc]
+    (isCollinearSafe_multisetSum.comp_multisetMap_of_smul
+      (f := fun p => (F.spatialNorm p)⁻¹ • vecMulVec (x p) (x p))
+      fun c hc p => by rw [F.inv_spatialNorm_smul_vecMulVec_smul, abs_of_nonneg hc])
+  simpa only [isCollinearSafe_def, linearizedMomentumTensor_def] using h
 
 /-- The rank of the linearised momentum tensor is at most the dimension of the span of the
 coordinate vectors of the momenta of the final state. -/
@@ -214,19 +234,12 @@ theorem trace_linearizedMomentumTensor_mul_self (hx : F.IsSpatialCoordinates x) 
   have key (a b : V) : (((F.spatialNorm a)⁻¹ • vecMulVec (x a) (x a)) *
       ((F.spatialNorm b)⁻¹ • vecMulVec (x b) (x b))).trace =
         F.spatialNorm a * F.spatialNorm b * F.cosAngle a b ^ 2 := by
-    rw [smul_mul_smul_comm, vecMulVec_mul_vecMulVec, trace_smul, trace_vecMulVec,
-      dotProduct_smul, ← hx.spatialNorm_mul_spatialNorm_mul_cosAngle, ← mul_inv]
-    by_cases h : F.spatialNorm a * F.spatialNorm b = 0
-    · simp [h]
-    · simp only [smul_eq_mul]
-      field_simp
-  -- The trace of the square of a sum is the double sum of the traces of the products.
-  have expand (T : V → Matrix ι ι ℝ) : ((s.map T).sum * (s.map T).sum).trace =
-      (s.map fun a => (s.map fun b => (T a * T b).trace).sum).sum := by
-    rw [← Multiset.sum_map_mul_right]
-    simp only [← Multiset.sum_map_mul_left, trace_multiset_sum, Multiset.map_map,
-      Function.comp_def]
-  rw [linearizedMomentumTensor_def, smul_mul_smul_comm, trace_smul, expand]
+    simp only [smul_mul_smul_comm, vecMulVec_mul_vecMulVec, trace_smul, trace_vecMulVec,
+      dotProduct_smul, smul_eq_mul, ← hx.spatialNorm_mul_spatialNorm_mul_cosAngle]
+    calc _ = (F.spatialNorm a)⁻¹ * F.spatialNorm a * F.spatialNorm a *
+          ((F.spatialNorm b)⁻¹ * F.spatialNorm b * F.spatialNorm b) * F.cosAngle a b ^ 2 := by ring
+      _ = _ := by rw [inv_mul_mul_self, inv_mul_mul_self]
+  rw [linearizedMomentumTensor_def, smul_mul_smul_comm, trace_smul, trace_sum_map_mul_sum_map]
   simp only [key]
   rw [smul_eq_mul, ← mul_inv, ← sq, inv_mul_eq_div]
 

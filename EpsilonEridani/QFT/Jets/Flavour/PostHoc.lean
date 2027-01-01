@@ -350,7 +350,8 @@ theorem Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure [N
     ¬ IsFlavorInfraredSafe F fun s : Multiset (Species Flavor × V) =>
       postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤ s := by
   intro h
-  obtain ⟨x, hxE, hxN, hx⟩ := F.exists_forall_angle_eq_arccos_cos_sub hg h₁ h₂ h₁₂
+  obtain ⟨x, hxE, hxN, hx⟩ := F.exists_forall_angle_eq_arccos_cos_sub h₁ h₂ h₁₂
+    (by rw [F.apply_spatialPart_comm hg, h₁₂])
   -- gluons at `0` and `π`, the quark at `δ` and the antiquark at `π - δ`
   obtain ⟨δ, hδ, hδρ, hδπ⟩ : ∃ δ, 0 < δ ∧ δ < ρ ∧ ρ < Real.pi - 2 * δ := by
     obtain ⟨δ, hδ, h⟩ := exists_between (lt_min hρ (half_pos (sub_pos.2 hπ)))

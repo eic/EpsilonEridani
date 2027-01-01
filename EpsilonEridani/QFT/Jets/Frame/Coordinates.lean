@@ -118,11 +118,8 @@ theorem apply_spatialPart (hx : F.IsSpatialCoordinates x) (p : V) :
 /-- The opening angle is that of the coordinate vectors, `|a| |b| cos θ_ab = x(a) · x(b)`. -/
 theorem spatialNorm_mul_spatialNorm_mul_cosAngle (hx : F.IsSpatialCoordinates x) (a b : V) :
     F.spatialNorm a * F.spatialNorm b * F.cosAngle a b = x a ⬝ᵥ x b := by
-  by_cases h : F.spatialNorm a * F.spatialNorm b = 0
-  · rcases mul_eq_zero.1 h with ha | hb
-    · simp [ha, hx.apply_eq_zero_iff.2 ha]
-    · simp [hb, hx.apply_eq_zero_iff.2 hb]
-  · rw [cosAngle_def, hx.neg_apply_spatialPart, mul_div_cancel₀ _ h]
+  rw [mul_comm, F.cosAngle_mul_spatialNorm_mul_spatialNorm hx.isSymm_restrict_range_spatialPart
+    hx.apply_spatialPart_self_nonpos, hx.neg_apply_spatialPart]
 
 end IsSpatialCoordinates
 

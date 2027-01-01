@@ -30,9 +30,11 @@ The tensor also gives the sharp upper bound. A symmetric matrix of rank at most 
 form symmetric and nonpositive on spatial momenta and of finite rank there, spatial coordinates
 exist, and the bound can be stated without them. For such a form of rank at most `d` on spatial
 momenta, in particular in `d` spatial dimensions, `C ≤ (3 / 2) (1 - 1 / d)`, which is `C ≤ 1` in at
-most three spatial dimensions. For a form symmetric and nonpositive on spatial momenta, of any rank,
-the same bound holds for a final state whose spatial parts span a space of dimension at most `d`, so
-that a planar event, `d = 2`, has `C ≤ 3 / 4`. Three momenta of equal nonzero spatial norm along
+most three spatial dimensions. The same bound holds for a final state whose spatial parts span a
+space of dimension at most `d` on which the form is symmetric and nonpositive, so that a planar
+event, `d = 2`, has `C ≤ 3 / 4`. For `d = 1` it gives `C = 0`, and for a form symmetric and negative
+definite on the span of the spatial parts the converse holds: `C = 0` only for final states whose
+spatial parts lie along one axis. Three momenta of equal nonzero spatial norm along
 orthogonal axes attain `C = 1` (`Frame.Witness.cParameter_restFrameFour_orthogonal`).
 
 ## Main statements
@@ -47,9 +49,12 @@ orthogonal axes attain `C = 1` (`Frame.Witness.cParameter_restFrameFour_orthogon
   in a system of spatial coordinates, has rank at most `d`, and
   `Frame.IsSpatialCoordinates.cParameter_le_of_finrank_span_le` when the vectors of spatial
   coordinates of the momenta span a space of dimension at most `d`.
-* `Frame.cParameter_le_of_finrank_span_spatialPart_le`: for a form symmetric and nonpositive on
-  spatial momenta, `C ≤ (3 / 2) (1 - 1 / d)` when the spatial parts of the momenta span a space of
-  dimension at most `d`.
+* `Frame.cParameter_le_of_finrank_span_spatialPart_le`: `C ≤ (3 / 2) (1 - 1 / d)` when the spatial
+  parts of the momenta span a space of dimension at most `d` on which the form is symmetric and
+  nonpositive.
+* `Frame.cParameter_eq_zero_iff_finrank_span_spatialPart_le_one`: for a form symmetric and negative
+  definite on the span of the spatial parts of the momenta, `C = 0` exactly when that span has
+  dimension at most one.
 * `Frame.cParameter_le_of_rank_range_le`: the same bound for every final state when the form is
   symmetric, nonpositive and of rank at most `d` on spatial momenta.
 * `Frame.cParameter_le_of_finrank_le`, `Frame.cParameter_le_one`: for a form symmetric and
@@ -176,11 +181,11 @@ theorem cParameter_le_of_rank_range_le
   exact hx.cParameter_le_of_card_le (Fintype.card_fin d).le s
 
 /-- When the spatial parts of the momenta span a space of dimension at most `d`,
-`C ≤ (3 / 2) (1 - 1 / d)`, for a form symmetric and nonpositive on spatial momenta. For a planar
-event, `d = 2`, this is `C ≤ 3 / 4`. The momentum space may be infinite-dimensional. -/
-theorem cParameter_le_of_finrank_span_spatialPart_le
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ} {s : Multiset V}
+`C ≤ (3 / 2) (1 - 1 / d)`, for a form symmetric and nonpositive on that span. For a planar event,
+`d = 2`, this is `C ≤ 3 / 4`. The momentum space may be infinite-dimensional. -/
+theorem cParameter_le_of_finrank_span_spatialPart_le {d : ℕ} {s : Multiset V}
+    (hg : (g.restrict (Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}))).IsSymm)
+    (hs : ∀ v ∈ Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}), g v v ≤ 0)
     (hd : finrank ℝ (Submodule.span ℝ (F.spatialPart '' {p | p ∈ s})) ≤ d) :
     F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
   -- Restrict the frame to the finite-dimensional span `U` of the momenta and the frame vector.
@@ -189,11 +194,6 @@ theorem cParameter_le_of_finrank_span_spatialPart_le
   have : Module.Finite ℝ U := Module.Finite.span_of_finite ℝ (s.finite_toSet.insert _)
   have hsU : ∀ p ∈ s, p ∈ U := fun p hp => Submodule.subset_span (Set.mem_insert_of_mem _ hp)
   obtain ⟨t, ht⟩ : ∃ t : Multiset U, t.map (↑) = s := CanLift.prf s hsU
-  rw [← ht, ← F.cParameter_restrict U hn]
-  refine cParameter_le_of_rank_range_le
-    ((F.restrict U hn).isSymm_restrict_range_spatialPart_iff.2 fun a b => ?_) (fun v => ?_) ?_ t
-  · simpa [LinearMap.BilinForm.restrict_apply] using F.apply_spatialPart_comm hg a b
-  · simpa [LinearMap.BilinForm.restrict_apply] using hs v
   -- The spatial parts of `U` are spanned by those of the momenta.
   have hmap : (LinearMap.range (F.restrict U hn).spatialPart).map U.subtype =
       Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}) := by
@@ -202,9 +202,50 @@ theorem cParameter_le_of_finrank_span_spatialPart_le
       simp
     rw [← LinearMap.range_comp, h, LinearMap.range_comp, Submodule.range_subtype,
       Submodule.map_span, Set.image_insert_eq, spatialPart_n, Submodule.span_insert_zero]
+  have hmem (a : U) : F.spatialPart a ∈ Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}) := by
+    rw [← hmap, ← F.coe_spatialPart_restrict U hn]
+    exact Submodule.mem_map_of_mem (LinearMap.mem_range_self _ a)
+  rw [← ht, ← F.cParameter_restrict U hn]
+  refine cParameter_le_of_rank_range_le
+    ((F.restrict U hn).isSymm_restrict_range_spatialPart_iff.2 fun a b => ?_) (fun v => ?_) ?_ t
+  · simpa [LinearMap.BilinForm.restrict_apply] using hg.eq ⟨_, hmem a⟩ ⟨_, hmem b⟩
+  · simpa [LinearMap.BilinForm.restrict_apply] using hs _ (hmem v)
   refine (rank_range_le _).trans ?_
   rw [← Module.finrank_eq_rank, Nat.cast_le, ← Submodule.finrank_map_subtype_eq, hmap]
   exact hd
+
+/-- **The two-jet endpoint of the `C` parameter**: for a form symmetric and negative definite on the
+span of the spatial parts of the final state, as a Minkowski form is, `C = 0` exactly when that span
+has dimension at most one, that is, when all spatial parts lie along one axis. -/
+theorem cParameter_eq_zero_iff_finrank_span_spatialPart_le_one {s : Multiset V}
+    (hg : (g.restrict (Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}))).IsSymm)
+    (hs : ∀ v ∈ Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}), v ≠ 0 → g v v < 0) :
+    F.cParameter s = 0 ↔ finrank ℝ (Submodule.span ℝ (F.spatialPart '' {p | p ∈ s})) ≤ 1 := by
+  have hs' : ∀ v ∈ Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}), g v v ≤ 0 := fun v hv => by
+    rcases eq_or_ne v 0 with rfl | h
+    · simp
+    · exact (hs v hv h).le
+  refine ⟨fun hC => ?_, fun hd => ?_⟩
+  · by_cases h0 : ∀ b ∈ s, F.spatialPart b = 0
+    · rw [Submodule.span_eq_bot.2 (Set.forall_mem_image.2 h0), finrank_bot]
+      exact zero_le_one
+    push Not at h0
+    obtain ⟨b, hb, hb0⟩ := h0
+    have hmem {a : V} (ha : a ∈ s) : F.spatialPart a ∈
+        Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}) :=
+      Submodule.subset_span (Set.mem_image_of_mem _ ha)
+    have hnorm {a : V} (ha : a ∈ s) (ha0 : F.spatialPart a ≠ 0) : F.spatialNorm a ≠ 0 :=
+      ((F.spatialNorm_pos_iff a).2 (hs _ (hmem ha) ha0)).ne'
+    -- Every spatial part is a multiple of that of `b`.
+    refine (Submodule.finrank_mono (Submodule.span_le.2 (Set.forall_mem_image.2
+      fun a ha => ?_))).trans (finrank_span_singleton hb0).le
+    by_cases ha0 : F.spatialPart a = 0
+    · simp [ha0]
+    exact Submodule.mem_span_singleton.2 (F.exists_smul_spatialPart_eq_of_abs_cosAngle_eq_one hg hs
+      (hmem hb) (hmem ha) ((cParameter_eq_zero_iff hg hs').1 hC b hb a ha (hnorm hb hb0)
+        (hnorm ha ha0)))
+  · refine le_antisymm ?_ (cParameter_nonneg hg hs')
+    simpa using cParameter_le_of_finrank_span_spatialPart_le hg hs' hd
 
 /-- **The bound on the `C` parameter in `d` spatial dimensions**, `C ≤ (3 / 2) (1 - 1 / d)` on a
 momentum space of dimension at most `d + 1`, for a form symmetric and nonpositive on spatial

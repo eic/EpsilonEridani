@@ -45,8 +45,7 @@ theorem IsPosSemidef.exists_linearMap_apply_eq_dotProduct_of_rank_range_le
     (hB : B.IsPosSemidef) {d : ℕ} (hd : Module.rank ℝ (LinearMap.range B) ≤ d) :
     ∃ x : V →ₗ[ℝ] (Fin d → ℝ), ∀ v w, B v w = x v ⬝ᵥ x w := by
   have hd' : Module.rank ℝ (V ⧸ LinearMap.ker B) ≤ d := B.quotKerEquivRange.rank_eq.trans_le hd
-  have : Module.Finite ℝ (V ⧸ LinearMap.ker B) :=
-    Module.rank_lt_aleph0_iff.1 (hd'.trans_lt Cardinal.natCast_lt_aleph0)
+  have := Module.finite_of_rank_le_nat hd'
   -- The form descends along the quotient map `π` to a form `C` on the quotient.
   let π := (LinearMap.ker B).mkQ
   let C : LinearMap.BilinForm ℝ (V ⧸ LinearMap.ker B) :=

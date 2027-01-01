@@ -11,7 +11,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Symmetric
 
 /-!
 # Reference frames: energy, spatial part and opening angle
@@ -58,8 +60,6 @@ Without any such hypothesis `spatialNorm`, `cosAngle` and `angle` are just the s
 * `Frame.energy`, `Frame.spatialPart`: the energy functional and the spatial projection of a frame.
 * `Frame.spatialNorm`, `Frame.cosAngle`, `Frame.angle`: the magnitude of the spatial part, and the
   cosine of the opening angle and the opening angle between two momenta.
-* `Frame.restrict`: the restriction of a frame to a subspace containing the frame vector, with the
-  same energies, spatial parts, spatial norms and opening angles.
 
 The frame vector is data only up to positive rescaling: `Frame.energy_eq_of_n_eq_smul_of_pos`,
 `Frame.spatialPart_eq_of_n_eq_smul`, `Frame.spatialNorm_eq_of_n_eq_smul`,
@@ -96,6 +96,9 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one`, `Frame.cos_angle`: for a `g`
   symmetric and nonpositive on spatial momenta, the Cauchy–Schwarz inequality for spatial parts, the
   bound `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle.
+* `Frame.exists_smul_spatialPart_eq_of_abs_cosAngle_eq_one`: for a `g` symmetric and negative
+  definite on a space containing the spatial parts of `a` and `b`, these are proportional when
+  `|cos θ_ab| = 1`.
 * `Frame.spatialNorm_add_le`, `Frame.spatialNorm_sum_le`: for a `g` nonpositive on spatial momenta,
   symmetric or not, the spatial norm satisfies the triangle inequality.
 * `Frame.spatialNorm_mul_spatialNorm_of_finrank_eq_one`: in one spatial dimension the
@@ -322,11 +325,9 @@ theorem isPosSemidef_neg_restrict_range_spatialPart
     (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
     (-g.restrict (LinearMap.range F.spatialPart)).IsPosSemidef := by
-  refine LinearMap.BilinForm.isPosSemidef_def.2 ⟨⟨fun a b => ?_⟩, ⟨?_⟩⟩
-  · simpa using hg.eq a b
-  · intro x
-    obtain ⟨v, hv⟩ := LinearMap.mem_range.mp x.property
-    simpa [LinearMap.BilinForm.restrict_apply, ← hv] using hs v
+  refine LinearMap.BilinForm.isPosSemidef_def.2 ⟨hg.neg, ⟨fun x => ?_⟩⟩
+  obtain ⟨v, hv⟩ := LinearMap.mem_range.mp x.property
+  simpa [LinearMap.BilinForm.restrict_apply, ← hv] using hs v
 
 /-! ### The spatial norm and the opening angle -/
 
@@ -579,7 +580,8 @@ theorem spatialNorm_add_le (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) �
   have hB (v w : V) : B v w = -(g (F.spatialPart v) (F.spatialPart w) +
       g (F.spatialPart w) (F.spatialPart v)) := by simp [B]
   have hab := B.apply_sq_le_of_symm (fun v => by linarith [hB v v, hs v])
-    ⟨fun v w => by simp [hB, add_comm]⟩ a b
+    (LinearMap.BilinForm.isSymm_iff.1
+      ((LinearMap.BilinForm.isSymm_add_flip g).compl₁₂ F.spatialPart).neg) a b
   have ha := F.spatialNorm_sq (hs a)
   have hb := F.spatialNorm_sq (hs b)
   have h : B a b ≤ 2 * (F.spatialNorm a * F.spatialNorm b) := by
@@ -625,6 +627,34 @@ theorem cosAngle_le_one (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSym
 theorem neg_one_le_cosAngle (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : -1 ≤ F.cosAngle a b :=
   (abs_le.1 (F.abs_cosAngle_le_one hg hs a b)).1
+
+/-- The equality case of the Cauchy–Schwarz inequality: two momenta with `|cos θ_ab| = 1`, whose
+spatial parts lie in a subspace `S` on which the form is symmetric and negative definite, have
+proportional spatial parts. -/
+theorem exists_smul_spatialPart_eq_of_abs_cosAngle_eq_one {S : Submodule ℝ V}
+    (hg : (g.restrict S).IsSymm) (hs : ∀ v ∈ S, v ≠ 0 → g v v < 0) {a b : V}
+    (ha : F.spatialPart a ∈ S) (hb : F.spatialPart b ∈ S) (hab : |F.cosAngle a b| = 1) :
+    ∃ c : ℝ, c • F.spatialPart a = F.spatialPart b := by
+  have hn : F.spatialNorm a * F.spatialNorm b ≠ 0 := fun h => by simp [cosAngle_def, h] at hab
+  have hna := (F.spatialNorm_pos_iff a).1
+    ((F.spatialNorm_nonneg a).lt_of_ne' (left_ne_zero_of_mul hn))
+  have hnb := (F.spatialNorm_pos_iff b).1
+    ((F.spatialNorm_nonneg b).lt_of_ne' (right_ne_zero_of_mul hn))
+  have ha0 : F.spatialPart a ≠ 0 := fun h => by simp [h] at hna
+  have hsq : g (F.spatialPart a) (F.spatialPart b) ^ 2 =
+      g (F.spatialPart a) (F.spatialPart a) * g (F.spatialPart b) (F.spatialPart b) := by
+    rw [cosAngle_def, abs_div, abs_neg, div_eq_one_iff_eq (abs_ne_zero.2 hn)] at hab
+    rw [← sq_abs, hab, sq_abs, mul_pow, F.spatialNorm_sq hna.le, F.spatialNorm_sq hnb.le,
+      neg_mul_neg]
+  have hdep : ¬ LinearIndependent ℝ ![(⟨_, ha⟩ : S), ⟨_, hb⟩] := by
+    rw [← (-g.restrict S).apply_sq_lt_iff_linearIndependent_of_symm
+      (fun v hv => by simpa using hs v v.property (by simpa using hv))
+      (LinearMap.BilinForm.isSymm_iff.1 hg.neg), not_lt]
+    simpa [LinearMap.BilinForm.restrict_apply] using hsq.ge
+  rw [LinearIndependent.pair_iff' (by simpa using ha0)] at hdep
+  push Not at hdep
+  obtain ⟨c, hc⟩ := hdep
+  exact ⟨c, congrArg Subtype.val hc⟩
 
 /-- On a finite-dimensional momentum space with its canonical topology, `cos θ_ab` is continuous
 in the pair `(a, b)` wherever both spatial norms are nonzero. -/
@@ -740,21 +770,19 @@ theorem continuousAt_angle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module
     ContinuousAt (fun x : V × V => F.angle x.1 x.2) (a, b) :=
   Real.continuous_arccos.continuousAt.comp (F.continuousAt_cosAngle ha hb)
 
-/-- The momenta of a circle of directions: two orthogonal spatial directions span momenta `x φ` of
-energy and spatial norm `1` such that `x φ` and `x ψ` are at the angle `φ - ψ`, folded into
-`[0, π]`. -/
-theorem exists_forall_angle_eq_arccos_cos_sub
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) {e₁ e₂ : V}
+/-- The momenta of a circle of directions: two spatial directions, orthogonal in either order, span
+momenta `x φ` of energy and spatial norm `1` such that `x φ` and `x ψ` are at the angle `φ - ψ`,
+folded into `[0, π]`. -/
+theorem exists_forall_angle_eq_arccos_cos_sub {e₁ e₂ : V}
     (h₁ : F.spatialNorm e₁ ≠ 0) (h₂ : F.spatialNorm e₂ ≠ 0)
-    (h₁₂ : g (F.spatialPart e₁) (F.spatialPart e₂) = 0) :
+    (h₁₂ : g (F.spatialPart e₁) (F.spatialPart e₂) = 0)
+    (h₂₁ : g (F.spatialPart e₂) (F.spatialPart e₁) = 0) :
     ∃ x : ℝ → V, (∀ φ, F.energy (x φ) = 1) ∧ (∀ φ, F.spatialNorm (x φ) = 1) ∧
       ∀ φ ψ, F.angle (x φ) (x ψ) = Real.arccos (Real.cos (φ - ψ)) := by
   have hsq {e : V} (he : F.spatialNorm e ≠ 0) :
       g (F.spatialPart e) (F.spatialPart e) = -F.spatialNorm e ^ 2 := by
     rw [F.spatialNorm_sq ((F.spatialNorm_pos_iff e).1 ((F.spatialNorm_nonneg e).lt_of_ne' he)).le,
       neg_neg]
-  have h₂₁ : g (F.spatialPart e₂) (F.spatialPart e₁) = 0 := by
-    rw [F.apply_spatialPart_comm hg, h₁₂]
   choose x hxE hx using fun φ : ℝ => F.exists_energy_eq_spatialPart_eq 1
     ((Real.cos φ / F.spatialNorm e₁) • e₁ + (Real.sin φ / F.spatialNorm e₂) • e₂)
   have hpair (φ ψ : ℝ) : -g (F.spatialPart (x φ)) (F.spatialPart (x ψ)) = Real.cos (φ - ψ) := by
@@ -901,45 +929,6 @@ theorem angle_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.n) :
     F'.angle = F.angle := by
   ext a b
   rw [angle_def, angle_def, F.cosAngle_eq_of_n_eq_smul F' h]
-
-/-! ### Restriction to a subspace -/
-
-section Restrict
-
-variable (U : Submodule ℝ V) (hn : F.n ∈ U)
-
-/-- The restriction of a frame to a subspace of momenta containing the frame vector. -/
-def restrict : Frame (g.restrict U) where
-  n := ⟨F.n, hn⟩
-  timelike := by simpa [LinearMap.BilinForm.restrict_apply] using F.timelike
-
-@[simp]
-theorem coe_n_restrict : ((F.restrict U hn).n : V) = F.n :=
-  (rfl)
-
-@[simp]
-theorem energy_restrict (p : U) : (F.restrict U hn).energy p = F.energy p := by
-  simp [energy_apply, LinearMap.BilinForm.restrict_apply]
-
-/-- Spatial parts relative to a restricted frame are those relative to the frame. -/
-@[simp]
-theorem coe_spatialPart_restrict (p : U) :
-    ((F.restrict U hn).spatialPart p : V) = F.spatialPart p := by
-  simp [spatialPart_apply, LinearMap.BilinForm.restrict_apply]
-
-@[simp]
-theorem spatialNorm_restrict (p : U) : (F.restrict U hn).spatialNorm p = F.spatialNorm p := by
-  simp [spatialNorm_def, LinearMap.BilinForm.restrict_apply]
-
-@[simp]
-theorem cosAngle_restrict (a b : U) : (F.restrict U hn).cosAngle a b = F.cosAngle a b := by
-  simp [cosAngle_def, LinearMap.BilinForm.restrict_apply]
-
-@[simp]
-theorem angle_restrict (a b : U) : (F.restrict U hn).angle a b = F.angle a b := by
-  rw [angle_def, angle_def, cosAngle_restrict]
-
-end Restrict
 
 end Frame
 

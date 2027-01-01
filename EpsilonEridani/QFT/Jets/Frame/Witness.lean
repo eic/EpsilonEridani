@@ -10,7 +10,6 @@ public import EpsilonEridani.QFT.Jets.Frame.Coordinates
 public import EpsilonEridani.QFT.Jets.Frame.Recombination
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 import Mathlib.Tactic.NormNum.RealSqrt
-import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # A witness for reference frames
