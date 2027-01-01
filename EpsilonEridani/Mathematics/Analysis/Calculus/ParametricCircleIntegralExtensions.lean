@@ -41,6 +41,9 @@ public section
 
 open Metric Real Set Topology
 
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup H]
+  [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H}
+
 namespace EpsilonEridani
 
 /-- **Differentiation under a weighted circle integral.** Let `u` be a neighbourhood of `x₀`.
@@ -77,9 +80,6 @@ theorem hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv {𝕜 E H : Type*
   simp only [fderiv_fun_const_smul (hdiff (mem_interior_iff_mem_nhds.2 hu) _)] at h
   simpa only [circleIntegral, smul_smul] using h
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup H]
-  [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H}
-
 /-- **Differentiation under a weighted circle integral, for a `C¹` family.** If `(x, z) ↦ f x z` is
 continuously differentiable over `ℝ` on `u × C(c, R)` for a neighbourhood `u` of `x₀`, and the
 weight `g` is continuous on the circle, then the real derivative of
@@ -98,9 +98,8 @@ end EpsilonEridani
 /-- If `(x, z) ↦ f x z` is `C^n` on `u × C(c, R)`, then the integrand
 `(x, θ) ↦ deriv (circleMap c R) θ • f x (circleMap c R θ)` of the interval integral that defines
 `∮ z in C(c, R), f x z` is `C^n` on `u ×ˢ t`, for every set `t` of angles. -/
-theorem ContDiffOn.deriv_circleMap_smul {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [NormedAddCommGroup H] [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H}
-    {n : WithTop ℕ∞} (hf : ContDiffOn ℝ n f.uncurry (u ×ˢ sphere c |R|)) (t : Set ℝ) :
+theorem ContDiffOn.deriv_circleMap_smul {n : WithTop ℕ∞}
+    (hf : ContDiffOn ℝ n f.uncurry (u ×ˢ sphere c |R|)) (t : Set ℝ) :
     ContDiffOn ℝ n (Function.uncurry fun x θ ↦ deriv (circleMap c R) θ • f x (circleMap c R θ))
       (u ×ˢ t) := by
   have hc : ContDiff ℝ n fun p : H × ℝ ↦ circleMap c R p.2 :=
@@ -113,8 +112,7 @@ theorem ContDiffOn.deriv_circleMap_smul {E H : Type*} [NormedAddCommGroup E] [No
 /-- **Smoothness of a circle integral in a parameter.** If `(x, z) ↦ f x z` is `C^n` on
 `u × C(c, R)` with `u` open and `n` finite or `∞`, then `x ↦ ∮ z in C(c, R), f x z` is `C^n` on
 `u`. -/
-theorem ContDiffOn.parametric_circleIntegral {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [NormedAddCommGroup H] [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H} {n : ℕ∞}
+theorem ContDiffOn.parametric_circleIntegral {n : ℕ∞}
     (hu : IsOpen u) (hf : ContDiffOn ℝ n f.uncurry (u ×ˢ sphere c |R|)) :
     ContDiffOn ℝ n (fun x ↦ ∮ z in C(c, R), f x z) u := by
   simpa only [circleIntegral] using

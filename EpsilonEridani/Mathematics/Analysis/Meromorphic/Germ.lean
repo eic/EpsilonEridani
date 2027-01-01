@@ -182,8 +182,7 @@ theorem meromorphicGermOf_sum {ι : Type*} {s : Finset ι} {f : ι → 𝕜 → 
   calc ((∑ i ∈ s, f i : 𝕜 → 𝕜) : Germ (𝓝[≠] a) 𝕜)
       = ∑ i ∈ s, (f i : Germ (𝓝[≠] a) 𝕜) := by
         -- the coercion of functions to germs is the ring hom `Germ.coeRingHom`
-        simpa only [Germ.coe_coeRingHom] using
-          map_sum (Germ.coeRingHom (𝓝[≠] a) (R := 𝕜)) f s
+        simpa only [Germ.coe_coeRingHom] using map_sum (Germ.coeRingHom (𝓝[≠] a) (R := 𝕜)) f s
     _ = ∑ i ∈ s, ((meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=
         Finset.sum_congr rfl fun i hi ↦ (coe_meromorphicGermOf (hf i hi)).symm
     _ = ((∑ i ∈ s, meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=
@@ -198,8 +197,7 @@ theorem meromorphicGermOf_prod {ι : Type*} {s : Finset ι} {f : ι → 𝕜 →
   calc ((∏ i ∈ s, f i : 𝕜 → 𝕜) : Germ (𝓝[≠] a) 𝕜)
       = ∏ i ∈ s, (f i : Germ (𝓝[≠] a) 𝕜) := by
         -- the coercion of functions to germs is the ring hom `Germ.coeRingHom`
-        simpa only [Germ.coe_coeRingHom] using
-          map_prod (Germ.coeRingHom (𝓝[≠] a) (R := 𝕜)) f s
+        simpa only [Germ.coe_coeRingHom] using map_prod (Germ.coeRingHom (𝓝[≠] a) (R := 𝕜)) f s
     _ = ∏ i ∈ s, ((meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=
         Finset.prod_congr rfl fun i hi ↦ (coe_meromorphicGermOf (hf i hi)).symm
     _ = ((∏ i ∈ s, meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=

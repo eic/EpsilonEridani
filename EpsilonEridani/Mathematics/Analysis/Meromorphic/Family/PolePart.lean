@@ -171,8 +171,7 @@ functions of `z`. -/
 theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU : U ∈ 𝓝 p)
     (hr : 0 < r) (v : E) (w : ℂ) :
     fderiv ℝ (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).eval w) p v =
-      (principalPart
-        (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).eval w := by
+      (principalPart (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).eval w := by
   have hp : p ∈ interior U := mem_interior_iff_mem_nhds.2 hU
   have h' := h.fderiv_left_apply_interior hr v
   obtain ⟨ρ, hρ, hρr, -⟩ := exists_sphere_subset_eball_sdiff_singleton a hr

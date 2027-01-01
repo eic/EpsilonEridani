@@ -25,6 +25,4 @@ theorem ContinuousLinearMap.circleIntegral_apply {𝕜 E H : Type*} [RCLike 𝕜
     [NormedSpace ℂ E] [NormedSpace 𝕜 E] [SMulCommClass 𝕜 ℂ E] [NormedAddCommGroup H]
     [NormedSpace 𝕜 H] {g : ℂ → H →L[𝕜] E} {c : ℂ} {R : ℝ} (hg : CircleIntegrable g c R) (v : H) :
     (∮ z in C(c, R), g z) v = ∮ z in C(c, R), g z v := by
-  simp only [circleIntegral]
-  rw [ContinuousLinearMap.intervalIntegral_apply hg.out]
-  simp only [smul_apply]
+  simp only [circleIntegral, ContinuousLinearMap.intervalIntegral_apply hg.out, smul_apply]

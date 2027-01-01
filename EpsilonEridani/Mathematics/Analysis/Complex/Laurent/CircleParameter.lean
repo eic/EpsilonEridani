@@ -64,11 +64,12 @@ theorem ContDiffOn.parametric_circleLaurentCoeff {E G : Type*} [NormedAddCommGro
 
 namespace EpsilonEridani
 
+variable {𝕜 E G : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G]
+  [NormedSpace ℂ G] [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] {F : E → ℂ → G} {U : Set E} {p : E}
+
 /-- A circle Laurent coefficient is differentiated in a parameter under the integral sign if the
 circle integral with every continuous weight is. The Laurent kernel is such a weight for `ρ ≠ 0`. -/
-private theorem hasFDerivAt_circleLaurentCoeff_of_forall_circleIntegral {𝕜 E G : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace ℂ G]
-    [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] {F : E → ℂ → G} {F' : ℂ → E →L[𝕜] G} {p : E}
+private theorem hasFDerivAt_circleLaurentCoeff_of_forall_circleIntegral {F' : ℂ → E →L[𝕜] G}
     (h : ∀ g : ℂ → ℂ, ContinuousOn g (sphere a |ρ|) →
       HasFDerivAt (fun q ↦ ∮ z in C(a, ρ), g z • F q z) (∮ z in C(a, ρ), g z • F' z) p) (n : ℤ) :
     HasFDerivAt (fun q ↦ circleLaurentCoeff (F q) a ρ n) (circleLaurentCoeff F' a ρ n) p := by
@@ -83,10 +84,7 @@ and `ρ` a real number. Suppose that `(q, z) ↦ F q z` is continuous on `U × C
 q z` is differentiable on `U` for every `z` on the circle, with a derivative that is continuous on
 `U × C(a, ρ)`. Then the derivative at `p` of a circle Laurent coefficient of `F q` is the circle
 Laurent coefficient of the derivative of `F` in the parameter. -/
-theorem hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv {𝕜 E G : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace ℂ G]
-    [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] {F : E → ℂ → G} {U : Set E} {p : E}
-    (hU : U ∈ 𝓝 p)
+theorem hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv (hU : U ∈ 𝓝 p)
     (hF : ContinuousOn F.uncurry (U ×ˢ sphere a |ρ|))
     (hd : ∀ z ∈ sphere a |ρ|, DifferentiableOn 𝕜 (fun q ↦ F q z) U)
     (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv 𝕜 (fun q ↦ F q x.2) x.1) (U ×ˢ sphere a |ρ|))
@@ -100,8 +98,7 @@ theorem hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv {𝕜 E G : Type*}
 neighbourhood of `p` and `ρ` a real number. If `(q, z) ↦ F q z` is `C¹` over `ℝ` on `U × C(a, ρ)`,
 then the real derivative at `p` of a circle Laurent coefficient of `F q` is the circle Laurent
 coefficient of the real derivative of `F` in the parameter. -/
-theorem hasFDerivAt_circleLaurentCoeff_of_contDiffOn {E G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℂ G] {F : E → ℂ → G} {U : Set E} {p : E}
+theorem hasFDerivAt_circleLaurentCoeff_of_contDiffOn [NormedSpace ℝ E]
     (hU : U ∈ 𝓝 p) (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ sphere a |ρ|)) (n : ℤ) :
     HasFDerivAt (fun q ↦ circleLaurentCoeff (F q) a ρ n)
       (circleLaurentCoeff (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) a ρ n) p :=
@@ -111,10 +108,7 @@ theorem hasFDerivAt_circleLaurentCoeff_of_contDiffOn {E G : Type*} [NormedAddCom
 /-- Under the hypotheses of `hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv`, the derivative
 at `p` in the direction `v` of a circle Laurent coefficient of `F q` is the circle Laurent
 coefficient of the derivative of `F` in the direction `v`. -/
-theorem fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv {𝕜 E G : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace ℂ G]
-    [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] {F : E → ℂ → G} {U : Set E} {p : E}
-    (hU : U ∈ 𝓝 p)
+theorem fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv (hU : U ∈ 𝓝 p)
     (hF : ContinuousOn F.uncurry (U ×ˢ sphere a |ρ|))
     (hd : ∀ z ∈ sphere a |ρ|, DifferentiableOn 𝕜 (fun q ↦ F q z) U)
     (hF' : ContinuousOn (fun x : E × ℂ ↦ fderiv 𝕜 (fun q ↦ F q x.2) x.1) (U ×ˢ sphere a |ρ|))
