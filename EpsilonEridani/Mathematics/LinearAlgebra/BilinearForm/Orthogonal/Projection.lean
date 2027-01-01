@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 import Mathlib.LinearAlgebra.Reflection
 import Mathlib.Tactic.FieldSimp
-import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
 
 /-!
 # Orthogonal projection along a non-null vector
@@ -33,8 +32,6 @@ the projection, along a light-cone pair, is `LinearMap.BilinForm.LightConeBasis.
   projection is an idempotent with kernel `K ∙ u` and range `g.flip.orthogonal (K ∙ u)`.
 * `LinearMap.BilinForm.orthogonalProjectionCompl_pairing`:
   `g (P v) (P w) = g v w - g v u * g u w / g u u`.
-* `LinearMap.BilinForm.orthogonalProjectionCompl_pairing_sq_le` bounds the projected pairing using
-  `LinearMap.BilinForm.apply_sq_le_of_apply_eq_zero` from TauCeti's Hodge-index module.
 * `LinearMap.BilinForm.exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair`: in the plane
   of `v` and `u`, the vectors `g`-orthogonal to `u` are the multiples of `P v`.
 * `LinearMap.BilinForm.map_orthogonalProjectionCompl_of_map_eq_zero`: a linear map vanishing at `u`
@@ -163,22 +160,6 @@ lemma orthogonalProjectionCompl_pairing (g : BilinForm K V) (u v w : V) :
   rw [orthogonalProjectionCompl_apply, orthogonalProjectionCompl_apply, apply_sub_smul_sub_smul]
   field_simp
   ring
-
-/-- For a symmetric form negative semidefinite on the orthogonal complement of a vector
-`p` with `g p p ≠ 0`, the squared pairing of the projections of `q` and `ℓ` is bounded
-by the product of their projected squares. -/
-theorem orthogonalProjectionCompl_pairing_sq_le [LinearOrder K] [IsStrictOrderedRing K]
-    (g : BilinForm K V) {p q : V} (hg : g.IsSymm) (hp : g p p ≠ 0)
-    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {ℓ : V} :
-    (g q ℓ - g p q * g p ℓ / g p p) ^ 2 ≤
-      ((g p q) ^ 2 / g p p - g q q) * (g p ℓ ^ 2 / g p p - g ℓ ℓ) := by
-  have h := g.apply_sq_le_of_apply_eq_zero hg hneg
-    (g.apply_orthogonalProjectionCompl_eq_zero hp q)
-    (g.apply_orthogonalProjectionCompl_eq_zero hp ℓ)
-  calc
-    _ ≤ (g q q - g p q * g p q / g p p) * (g ℓ ℓ - g p ℓ * g p ℓ / g p p) := by
-      simpa only [g.orthogonalProjectionCompl_pairing, hg.eq q p, hg.eq ℓ p] using h
-    _ = _ := by ring
 
 /-- The projection of `v` lies in the plane of `v` and `u`. -/
 lemma orthogonalProjectionCompl_mem_span_pair (g : BilinForm K V) (u v : V) :

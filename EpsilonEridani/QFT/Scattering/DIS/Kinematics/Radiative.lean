@@ -169,7 +169,7 @@ Momentum conservation determines the hadronic momentum as `p + (k - k' - ℓ)`. 
     (ofPhoton k p kPrime photon).pX = p + (k - kPrime - photon) := (rfl)
 
 /-- Photon-constructed events are equal exactly when their input momenta agree. -/
-@[simp] theorem ofPhoton_injEq (k p kPrime photon k' p' kPrime' photon' : V) :
+@[simp] theorem ofPhoton_inj (k p kPrime photon k' p' kPrime' photon' : V) :
     ofPhoton k p kPrime photon = ofPhoton k' p' kPrime' photon' ↔
       k = k' ∧ p = p' ∧ kPrime = kPrime' ∧ photon = photon' := by
   constructor
@@ -593,7 +593,7 @@ theorem trueInvariants_y_eq_apply_k_sub_kPrime_sub_div (g : Bilin V) (l : Emissi
 
 /-- The true invariants of an event constructed from a null photon, in terms of the measured
 lepton transfer and the photon momentum. -/
-theorem trueInvariants_ofPhoton {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
+@[simp] theorem trueInvariants_ofPhoton {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
     {k p kPrime photon : V} (hll : g photon photon = 0) :
     let ν := g p (k - kPrime) - g p photon
     let Q2 := (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon

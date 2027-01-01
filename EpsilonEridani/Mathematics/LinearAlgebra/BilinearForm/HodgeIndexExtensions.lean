@@ -74,7 +74,7 @@ variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCom
 /-- A symmetric form with image of rank at least three, negative semidefinite on
 `p^⊥` and with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`.
 Adding a multiple of that direction preserves both pairings. -/
-theorem exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank
+theorem exists_apply_eq_zero_and_apply_eq_zero_and_apply_self_neg_of_two_lt_rank
     (hg : g.IsSymm) (hrank : 2 < Module.rank K (LinearMap.range g))
     (hp : g p p ≠ 0) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
     ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by

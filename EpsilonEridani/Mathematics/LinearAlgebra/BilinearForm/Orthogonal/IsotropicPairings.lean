@@ -10,6 +10,7 @@ import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.HodgeIndexExtension
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 import Mathlib.Algebra.Order.Field.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
@@ -24,11 +25,12 @@ vanishing projection of `q` onto `p^⊥`.
 
 ## References
 
-* `LinearMap.BilinForm.orthogonalProjectionCompl_pairing_sq_le` supplies the forward bound.
+* `LinearMap.BilinForm.orthogonalProjectionCompl_pairing_sq_le` supplies the forward bound using
+  TauCeti's `LinearMap.BilinForm.apply_sq_le_of_apply_eq_zero`.
 * `LinearMap.BilinForm.orthogonalProjectionCompl_pairing` computes the square of the projection of
   `q` onto `p^⊥`.
-* `LinearMap.BilinForm.exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank` supplies the
-  common negative direction.
+* `LinearMap.BilinForm.exists_apply_eq_zero_and_apply_eq_zero_and_apply_self_neg_of_two_lt_rank`
+  supplies the common negative direction.
 * TauCeti's `QuadraticMap.Represents.of_isSquare_div` gives the rescaling along that direction.
 -/
 
@@ -38,6 +40,21 @@ namespace LinearMap.BilinForm
 
 variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup V] [Module K V] (g : LinearMap.BilinForm K V) {p q : V}
+
+/-- For a symmetric form negative semidefinite on the orthogonal complement of a vector
+`p` with `g p p ≠ 0`, the squared pairing of the projections of `q` and `ℓ` is bounded
+by the product of their projected squares. -/
+theorem orthogonalProjectionCompl_pairing_sq_le (hg : g.IsSymm) (hp : g p p ≠ 0)
+    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {ℓ : V} :
+    (g q ℓ - g p q * g p ℓ / g p p) ^ 2 ≤
+      ((g p q) ^ 2 / g p p - g q q) * (g p ℓ ^ 2 / g p p - g ℓ ℓ) := by
+  have h := g.apply_sq_le_of_apply_eq_zero hg hneg
+    (g.apply_orthogonalProjectionCompl_eq_zero hp q)
+    (g.apply_orthogonalProjectionCompl_eq_zero hp ℓ)
+  calc
+    _ ≤ (g q q - g p q * g p q / g p p) * (g ℓ ℓ - g p ℓ * g p ℓ / g p p) := by
+      simpa only [g.orthogonalProjectionCompl_pairing, hg.eq q p, hg.eq ℓ p] using h
+    _ = _ := by ring
 
 private theorem exists_apply_add_smul_self_eq_zero (hsq : ∀ {s : K}, 0 ≤ s → IsSquare s)
     (hg : g.IsSymm) {v w : V} (hv : 0 ≤ g v v) (hvw : g v w = 0) (hw : g w w < 0) :
@@ -95,12 +112,16 @@ theorem exists_apply_self_eq_zero_with_pairings_of_sq_le (hsq : ∀ {s : K}, 0 �
   have hvw : g v w = 0 := by
     simp only [v, BilinForm.add_left, BilinForm.smul_left, hpw, hzw, mul_zero, add_zero]
   have hv : g v v = u ^ 2 / g p p - d ^ 2 / D := by
-    dsimp only [v]
-    rw [hg.apply_add_self]
-    simp only [BilinForm.smul_left, BilinForm.smul_right, hzp, hzz, mul_zero, add_zero]
-    simp only [← mul_assoc, ← pow_two, hcomponent_sq]
-    field_simp [hp.ne']
-    ring
+    calc
+      g v v = (u / g p p) ^ 2 * g p p + (-(d / D)) ^ 2 * (-D) := by
+        dsimp only [v]
+        rw [hg.apply_add_self]
+        simp only [BilinForm.smul_left, BilinForm.smul_right, hzp, hzz, mul_zero, add_zero]
+        ring
+      _ = _ := by
+        rw [hcomponent_sq]
+        field_simp [hp.ne']
+        ring
   obtain ⟨scale, hscale⟩ := g.exists_apply_add_smul_self_eq_zero hsq hg
     (hv.symm ▸ sub_nonneg.mpr hprojected_sq) hvw hww
   refine ⟨v + scale • w, hscale, ?_, ?_⟩
@@ -126,7 +147,8 @@ theorem exists_apply_self_eq_zero_with_pairings_iff
       g.orthogonalProjectionCompl_pairing_sq_le (q := q) (ℓ := ℓ) hg hp.ne' hneg
   · intro h
     obtain ⟨w, hpw, hqw, hww⟩ :=
-      exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank g (q := q) hg hrank hp.ne' hneg
+      exists_apply_eq_zero_and_apply_eq_zero_and_apply_self_neg_of_two_lt_rank
+        g (q := q) hg hrank hp.ne' hneg
     exact exists_apply_self_eq_zero_with_pairings_of_sq_le g hsq hg hp hpw hqw hww h
 
 end LinearMap.BilinForm
