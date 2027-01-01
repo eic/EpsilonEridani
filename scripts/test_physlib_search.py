@@ -205,6 +205,64 @@ class Index(unittest.TestCase):
             self.unpack([("./other", b"x")])
 
 
+class RestoreStep(unittest.TestCase):
+    """The step of the workflow that restores the published index, run on a local bucket."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = pathlib.Path(self.tmp.name)
+        self.bucket = self.dir / "bucket"
+        self.data = self.dir / "work/data"
+        self.data.mkdir(parents=True)
+        # The step calls `python`, which a runner has and a developer's machine may not.
+        (self.dir / "bin").mkdir()
+        (self.dir / "bin/python").symlink_to(sys.executable)
+        step = WORKFLOW.read_text().split("      - name: Restore the published index\n")[1]
+        self.script = textwrap.dedent(step.split("        run: |\n")[1].split("\n\n      #")[0])
+
+    def publish(self, prefix, name, pointer, members, **description):
+        (self.bucket / prefix).mkdir(parents=True)
+        described = archive(self.bucket / prefix / f"{name}.tar.gz", members) | description
+        (self.bucket / prefix / pointer).write_text(json.dumps(described))
+
+    def restore(self, scope):
+        env = os.environ | {"SCOPE": scope, "PUBLIC_ENDPOINT": self.bucket.as_uri(), "BUCKET_PREFIX": "physlib",
+                            "PROJECT_BUCKET_PREFIX": "project", "MATHLIB_BUCKET_PREFIX": "mathlib",
+                            "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}"}
+        proc = subprocess.run(["bash", "-e", "-c", self.script], cwd=self.data.parent, env=env,
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return {str(path.relative_to(self.data)): path.read_bytes()
+                for path in self.data.rglob("*") if path.is_file()}
+
+    def save(self):
+        """Put a saved unfinished run in place: its own extraction and the index it restored."""
+        for name, content in {"20260101_000000/lean_explore.db": b"unfinished",
+                              "00000000_000000/lean_explore.db": b"older index",
+                              "00000000_000000/older_file": b"x"}.items():
+            (self.data / name).parent.mkdir(exist_ok=True)
+            (self.data / name).write_bytes(content)
+
+    def test_the_published_index_is_restored_beside_an_unfinished_run(self):
+        for scope, name, pointer in (("project", "main", "main.json"), ("mathlib", MATHLIB, "latest.json")):
+            with self.subTest(scope=scope):
+                self.publish(scope, name, pointer, GOOD, mathlib_ref=MATHLIB)
+                self.save()
+                self.assertEqual(self.restore(scope), {
+                    "20260101_000000/lean_explore.db": b"unfinished",
+                    "00000000_000000/lean_explore.db": b"database",
+                    "00000000_000000/text_index/a.bin": b"x"})
+
+    def test_an_unfinished_run_is_kept_when_no_index_is_published(self):
+        self.save()
+        self.assertEqual(self.restore("mathlib")["20260101_000000/lean_explore.db"], b"unfinished")
+
+    def test_the_first_project_index_starts_from_the_physlib_one(self):
+        self.publish("physlib", REF, "latest.json", GOOD)
+        self.assertEqual(self.restore("project")["00000000_000000/lean_explore.db"], b"database")
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass

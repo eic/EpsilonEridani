@@ -51,7 +51,9 @@ is determined by `t` modulo `π`.
 * `conjTranspose_sMatrix`: `Sᴴ` is the S-matrix of `-Tᴴ`, and `conj_elasticSMatrix` its
   single-channel form.
 * `sMatrix_injective`: for positive phase-space factors, `S` determines `T`.
-* `sMatrix_mem_unitaryGroup_iff`: `S` is unitary iff `T - Tᴴ = 2 i Tᴴ ρ T`.
+* `sMatrix_mem_unitaryGroup_iff`: for positive phase-space factors, `S` is unitary iff
+  `T - Tᴴ = 2 i Tᴴ ρ T`; `sMatrix_mem_unitaryGroup_of_sub_conjTranspose_eq` is the sufficiency for
+  non-negative ones.
 * `sMatrix_mem_unitaryGroup_iff_inv`: for invertible `T`, `S` is unitary iff
   `T⁻¹ - (T⁻¹)ᴴ = -2 i ρ`.
 * `sMatrix_mem_unitaryGroup_iff_imaginaryPart`: for invertible `T`, `S` is unitary iff
@@ -216,23 +218,33 @@ theorem sMatrix_injective {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i) : Function.In
   rw [sMatrix_def, sMatrix_def, add_right_inj, smul_right_inj (by simp)] at h
   exact hR.mul_left_cancel (hR.mul_right_cancel h)
 
+/-- For non-negative phase-space factors, `Sᴴ S = 1 + 2 i √ρ (T - Tᴴ - 2 i Tᴴ ρ T) √ρ`. -/
+theorem conjTranspose_sMatrix_mul_sMatrix {ρ : n → ℝ} (hρ : ∀ i, 0 ≤ ρ i) (T : Matrix n n ℂ) :
+    (sMatrix ρ T)ᴴ * sMatrix ρ T = 1 + (2 * I) • (sqrtPhaseSpaceMatrix ρ *
+      (T - Tᴴ - (2 * I) • (Tᴴ * phaseSpaceMatrix ρ * T)) * sqrtPhaseSpaceMatrix ρ) := by
+  rw [conjTranspose_sMatrix, sMatrix_def, sMatrix_def, ← sqrtPhaseSpaceMatrix_mul_self hρ]
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.one_mul, Matrix.mul_one, Matrix.mul_sub,
+    Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_neg, Matrix.neg_mul,
+    Matrix.mul_assoc]
+  module
+
+/-- For non-negative phase-space factors, the partial-wave S-matrix is unitary if
+`T - Tᴴ = 2 i Tᴴ ρ T`. A channel with `ρ i = 0` is allowed, so this covers closed channels; the
+converse needs positive phase-space factors (`sMatrix_mem_unitaryGroup_iff`). -/
+theorem sMatrix_mem_unitaryGroup_of_sub_conjTranspose_eq {ρ : n → ℝ} (hρ : ∀ i, 0 ≤ ρ i)
+    {T : Matrix n n ℂ} (hT : T - Tᴴ = (2 * I) • (Tᴴ * phaseSpaceMatrix ρ * T)) :
+    sMatrix ρ T ∈ unitaryGroup n ℂ := by
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_sMatrix_mul_sMatrix hρ,
+    sub_eq_zero.2 hT, Matrix.mul_zero, Matrix.zero_mul, smul_zero, add_zero]
+
 /-- **Unitarity in quadratic form.** For positive phase-space factors, the partial-wave S-matrix is
 unitary iff `T - Tᴴ = 2 i Tᴴ ρ T`. -/
 theorem sMatrix_mem_unitaryGroup_iff {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i) (T : Matrix n n ℂ) :
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ T - Tᴴ = (2 * I) • (Tᴴ * phaseSpaceMatrix ρ * T) := by
-  set R := sqrtPhaseSpaceMatrix ρ with hRdef
-  have hR : IsUnit R := isUnit_sqrtPhaseSpaceMatrix hρ
-  -- `Sᴴ S = 1 + 2 i R (T - Tᴴ - 2 i Tᴴ R² T) R`, and `R` is invertible.
-  have key : (sMatrix ρ T)ᴴ * sMatrix ρ T =
-      1 + (2 * I) • (R * (T - Tᴴ - (2 * I) • (Tᴴ * (R * R) * T)) * R) := by
-    rw [conjTranspose_sMatrix, sMatrix_def, sMatrix_def, ← hRdef]
-    simp only [Matrix.mul_add, Matrix.add_mul, Matrix.one_mul, Matrix.mul_one, Matrix.mul_sub,
-      Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_neg, Matrix.neg_mul,
-      Matrix.mul_assoc]
-    module
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, key, add_eq_left, smul_eq_zero,
-    or_iff_right (by simp), hR.mul_left_eq_zero, hR.mul_right_eq_zero, sub_eq_zero,
-    sqrtPhaseSpaceMatrix_mul_self fun i ↦ (hρ i).le]
+  have hR := isUnit_sqrtPhaseSpaceMatrix hρ
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose,
+    conjTranspose_sMatrix_mul_sMatrix fun i ↦ (hρ i).le, add_eq_left, smul_eq_zero,
+    or_iff_right (by simp), hR.mul_left_eq_zero, hR.mul_right_eq_zero, sub_eq_zero]
 
 /-- **Unitarity in inverse form.** For positive phase-space factors and an invertible `T`, the
 partial-wave S-matrix is unitary iff `Im T⁻¹ = -ρ`, where `Im M = (M - Mᴴ) / 2i`. -/

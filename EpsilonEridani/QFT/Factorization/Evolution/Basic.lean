@@ -40,6 +40,8 @@ a coupled system of integro-differential equations, one per flavor channel.
   coupling `a` (for a running coupling `αs`, `a τ = αs (exp τ)`) between two log scales; for a
   continuous, positive `a` it is strictly increasing (`strictMono_integratedCouplingLogScale`),
   hence injective, so it can serve as an evolution variable on its range.
+  `hasDerivAt_integratedCouplingLogScale_of_continuousOn` is its derivative on an open interval on
+  which `a` is continuous.
 - `IsDGLAPFixedPoint` is the scale-local fixed-point condition that
   `IsDGLAPLogScaleEquation` used to assert before this module was corrected; it is retained
   under a name that describes it.
@@ -302,6 +304,19 @@ lemma integratedCouplingLogScale_swap (a : ℝ → ℝ) (τ₀ τ : ℝ) :
     integratedCouplingLogScale a τ τ₀ = -integratedCouplingLogScale a τ₀ τ := by
   simp only [integratedCouplingLogScale_def]
   exact intervalIntegral.integral_symm τ₀ τ
+
+/-- For a log-scale coupling continuous on an open interval `T` of log scales, stated as an open
+preconnected set, such as the scales above a Landau pole, the integrated coupling from `τ₀ ∈ T` has
+derivative `a τ / (2π)` in its upper limit at every `τ ∈ T`. -/
+lemma hasDerivAt_integratedCouplingLogScale_of_continuousOn {a : ℝ → ℝ} {T : Set ℝ}
+    (hTo : IsOpen T) (hTc : IsPreconnected T) (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T)
+    (hτ : τ ∈ T) :
+    HasDerivAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) τ := by
+  have ha' : ContinuousOn (fun s => a s / (2 * Real.pi)) T := ha.div_const _
+  rw [funext (integratedCouplingLogScale_def a τ₀)]
+  exact intervalIntegral.integral_hasDerivAt_right
+    (ha'.mono (hTc.ordConnected.uIcc_subset hτ₀ hτ)).intervalIntegrable
+    (ha'.stronglyMeasurableAtFilter hTo τ hτ) (ha'.continuousAt (hTo.mem_nhds hτ))
 
 /-- The integrated coupling of a continuous log-scale coupling has derivative `a τ / (2π)` in
 its upper limit. -/
