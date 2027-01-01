@@ -6,9 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Segment integrals for separable gauge potentials
@@ -43,9 +41,9 @@ theorem ofSeparable_apply_eq_exp_neg_integral {V : Type*} [AddCommGroup V] [Modu
     have hFTC : ∫ t in f a..f b, φ t = Ψ (f b) - Ψ (f a) := by
       exact intervalIntegral.integral_eq_sub_of_hasDeriv_right hcont
         (fun t ht => (hΨ t ht).hasDerivWithinAt) hφ
-    have hAffine := intervalIntegral.mul_integral_comp_add_mul (f := φ) (a := 0) (b := 1)
+    have hAffine := intervalIntegral.smul_integral_comp_add_mul (f := φ) (a := 0) (b := 1)
       (f b - f a) (f a)
-    simp only [mul_zero, add_zero, mul_one, add_sub_cancel, hFTC] at hAffine
+    simp only [smul_eq_mul, mul_zero, add_zero, mul_one, add_sub_cancel, hFTC] at hAffine
     simp_rw [mul_comm _ (f b - f a)]
     rw [← hAffine, mul_div_assoc, mul_div_cancel_left₀ _ hd]
 

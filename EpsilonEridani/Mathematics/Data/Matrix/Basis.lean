@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basis
 
 /-!
-# Entrywise extensionality for maps out of matrix families
+# Single-entry matrices and entrywise extensionality
 
 Linear maps on matrix families with finite row and column types are determined by
 their values on families supported in a single matrix entry.
@@ -17,6 +17,12 @@ their values on families supported in a single matrix entry.
 public section
 
 namespace EpsilonEridani
+
+/-- Contracting a single-entry matrix with a weight function selects the weight at that entry. -/
+theorem sum_matrix_single_mul {m n R : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] [NonUnitalNonAssocSemiring R] (i : m) (j : n) (c : R) (w : m → n → R) :
+    (∑ k, ∑ l, Matrix.single i j c k l * w k l) = c * w i j := by
+  simp [Matrix.single_apply, ite_and]
 
 /-- Linear maps out of matrix families are determined by families supported in a single matrix
 entry, with arbitrary coefficients over the labels. -/
