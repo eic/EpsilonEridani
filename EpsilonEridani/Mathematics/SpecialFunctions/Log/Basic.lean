@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
-import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 
 /-!
 # Logarithmic limits and bounds
@@ -38,15 +37,14 @@ theorem tendsto_neg_log_nhdsGT_zero : Tendsto (fun x : ℝ ↦ -log x) (𝓝[>] 
 /-- A nonzero rescaling preserves the leading logarithm as `x → 0⁺`. -/
 theorem isEquivalent_neg_log_const_mul_nhdsGT_zero {c : ℝ} (hc : c ≠ 0) :
     (fun x : ℝ ↦ -log (c * x)) ~[𝓝[>] 0] fun x ↦ -log x := by
-  have hratio : Tendsto (fun x : ℝ ↦ (|c| * x)⁻¹ / x⁻¹) (𝓝[>] 0) (𝓝 |c|⁻¹) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-    field_simp
-  refine (?_ : (fun x : ℝ ↦ -log (|c| * x)) ~[𝓝[>] 0] fun x ↦ -log x).congr_left ?_
-  · simpa only [log_inv] using TauCeti.Real.isEquivalent_log_of_tendsto_div
-      (inv_pos.mpr (abs_pos.mpr hc)) hratio tendsto_inv_nhdsGT_zero
-  · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-    rw [← abs_of_pos hx, ← abs_mul, log_abs, abs_of_pos hx]
+  have hnorm : Tendsto (norm ∘ fun x : ℝ ↦ -log x) (𝓝[>] 0) atTop := by
+    simpa only [Function.comp_def, Real.norm_eq_abs] using
+      tendsto_abs_atTop_atTop.comp tendsto_neg_log_nhdsGT_zero
+  have h := (IsEquivalent.refl (u := fun x : ℝ ↦ -log x)).add_const_of_norm_tendsto_atTop
+    (c := -log c) hnorm
+  refine h.congr_left ?_
+  filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+  simp only [log_mul hc hx.ne', neg_add, add_comm]
 
 /-- For `a ≠ 0`, `log (x / a) → ∞` as `x → ∞`: for `a < 0` the quotient tends to `-∞`, and
 `log` is even. -/

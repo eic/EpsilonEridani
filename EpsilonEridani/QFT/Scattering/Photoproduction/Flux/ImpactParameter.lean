@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Spectrum
 public import Physlib.SpaceAndTime.Space.Integrals.Basic
+import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.SetExtensions
@@ -188,27 +189,33 @@ theorem measurable_photonFluxImpact :
   have := measurable_besselK 1
   fun_prop
 
-/-- The energy times the impact-parameter flux is bounded by the inverse-square spectrum.
-For nonnegative coupling `α`, the bound is uniform in the photon energy. -/
-theorem mul_photonFluxImpact_le_div_sq (hα : 0 ≤ α) :
-    k * s.photonFluxImpact α bSep k ≤ s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
+/-- At any real coupling `α`, the magnitude of the energy-weighted impact-parameter flux is
+bounded uniformly in the photon energy by the inverse-square spectrum with coefficient `|α|`. -/
+theorem abs_mul_photonFluxImpact_le_div_sq :
+    |k * s.photonFluxImpact α bSep k| ≤ s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 := by
   let ξ := k * bSep / s.gamma
-  have hξK : 0 ≤ ξ * besselK 1 ξ := by
-    rcases le_or_gt ξ 0 with hξ | hξ
-    · simp [besselK_of_nonpos 1 hξ]
-    · exact mul_nonneg hξ.le (besselK_nonneg 1 ξ)
-  have hK : (ξ * besselK 1 ξ) ^ 2 ≤ 1 := by
-    simpa using pow_le_pow_left₀ hξK (mul_besselK_one_le_one ξ) 2
+  have hK : ξ ^ 2 * besselK 1 ξ ^ 2 ≤ 1 := by
+    rcases le_or_gt 0 ξ with hξ | hξ
+    · have h := (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (a := ξ) (b := 1)
+          (c := ξ ^ 2) (ν := 1) le_rfl (by simp)).trans
+        (add_inv_sq_mul_exp_neg_le_one_div_sq hξ (b := 1) one_pos)
+      simpa only [mul_one, one_pow, div_one] using h
+    · simp [besselK_of_nonpos 1 hξ.le]
   rcases eq_or_ne k 0 with rfl | hk
-  · simp only [zero_mul]
+  · simp only [zero_mul, abs_zero]
     positivity
   calc
-    k * s.photonFluxImpact α bSep k =
-        s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 * (ξ * besselK 1 ξ) ^ 2 := by
+    |k * s.photonFluxImpact α bSep k| =
+        s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 * (ξ ^ 2 * besselK 1 ξ ^ 2) := by
       have hcancel : k * (s.charge ^ 2 * α / π ^ 2 / (k * bSep ^ 2)) =
           s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
         rw [mul_comm k (bSep ^ 2), div_mul_eq_div_div, mul_div_cancel₀ _ hk]
-      simp only [photonFluxImpact_def, mul_pow, ← mul_assoc, hcancel, ξ]
+      have henergy : k * s.photonFluxImpact α bSep k =
+          s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 * (ξ ^ 2 * besselK 1 ξ ^ 2) := by
+        simp only [photonFluxImpact_def, ← mul_assoc, hcancel, ξ]
+      have hnonneg : 0 ≤ ξ ^ 2 * besselK 1 ξ ^ 2 := by positivity
+      rw [henergy, abs_mul, abs_of_nonneg hnonneg]
+      simp only [abs_div, abs_mul, abs_pow, sq_abs]
     _ ≤ _ := mul_le_of_le_one_right (by positivity) hK
 
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded

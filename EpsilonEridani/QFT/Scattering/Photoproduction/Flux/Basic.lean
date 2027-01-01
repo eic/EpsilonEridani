@@ -472,9 +472,8 @@ theorem tendsto_mul_photonFlux_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamm
     exact mul_div_cancel_right₀ _ hk
   exact hq.symm.tendsto_nhds tendsto_const_nhds
 
-/-- For positive Lorentz factor, minimum impact parameter and energy scale `c`, the
-normalized flux at energy `c * k` still tends to `2 Z² α / π` when divided by the leading
-logarithm of the unscaled energy. -/
+/-- For positive Lorentz factor, minimum impact parameter and energy scale `c`,
+`(c * k) * s.photonFlux α bMin (c * k) / (-log k)` tends to `2 Z² α / π` as `k → 0⁺`. -/
 theorem tendsto_mul_photonFlux_const_mul_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamma)
     (hb : 0 < bMin) (α : ℝ) {c : ℝ} (hc : 0 < c) :
     Tendsto (fun W ↦ c * W * s.photonFlux α bMin (c * W) / (-log W)) (𝓝[>] 0)

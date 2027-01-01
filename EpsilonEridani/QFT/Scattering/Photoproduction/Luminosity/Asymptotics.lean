@@ -11,17 +11,12 @@ import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 /-!
 # Small-mass two-photon luminosity
 
-For positive photon energies, radial cuts and Lorentz factors, the absolute luminosity deficit
-of a separation weight with integrable deficit, multiplied by both energies, is bounded uniformly
-in the energies. This includes a black-disk survival factor with an independent nonnegative
-separation cut. The estimate uses the radial tail integrability and integral from TauCeti and
-the convolution integrability and integral formulas from Mathlib.
-
 At fixed rapidity, with positive radial cuts and Lorentz factors and a separation weight with
 integrable deficit, `W * L / (log W)²` tends to `8 Z₁² Z₂² α² / π²` as `W → 0⁺`, where `L` is
-the mass–rapidity luminosity. The uniform deficit bound makes the survival correction vanish
-in this limit, leaving the product of the two single-source logarithms and the photon-pair
-Jacobian.
+the mass–rapidity luminosity. This includes the black-disk survival factor with an independent
+separation cut. The uniform estimate `abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` in
+`Luminosity.Deficit` makes the separation correction vanish in the scaled limit. The limit then
+comes from the two single-source logarithms and the photon-pair Jacobian.
 
 The transverse geometry follows Eq. (9) of Shao and d'Enterria, *gamma-UPC*, JHEP **09** (2022)
 248. The point-source spectrum follows Bertulani and Baur, Phys. Rep. **163** (1988) 299.

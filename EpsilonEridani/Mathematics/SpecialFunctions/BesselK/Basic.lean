@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Basic
 import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -455,16 +454,6 @@ theorem mul_besselK_one_le_add_inv_mul_exp_neg {a b : ℝ} (ha : 0 ≤ a) (hb : 
         exact besselK_one_le_exp_neg_mul (mul_pos h hb)
     _ = (a + b⁻¹) * exp (-(a * b)) := by
         field_simp
-
-/-- For positive `x`, the order-one Bessel factor `x K₁(x)` is bounded above by `1`,
-its limit as `x → 0⁺`. For nonpositive arguments the factor vanishes. -/
-theorem mul_besselK_one_le_one (x : ℝ) : x * besselK 1 x ≤ 1 := by
-  rcases le_or_gt x 0 with hx | hx
-  · simp [besselK_of_nonpos 1 hx]
-  calc
-    x * besselK 1 x ≤ (x + 1) * exp (-x) := by
-      simpa only [mul_one, inv_one] using mul_besselK_one_le_add_inv_mul_exp_neg hx.le one_pos
-    _ ≤ 1 := by simpa only [add_comm x 1] using one_add_mul_exp_neg_le_one x
 
 /-- The squared large-argument bound for orders `|ν| ≤ 1`: for all real `a`, `b` and a coefficient
 `c ≤ a²`, `c K_ν(a b)² ≤ (a + 1/b)² exp (-2 a b)`. Where `a b ≤ 0` the left-hand side is the junk
