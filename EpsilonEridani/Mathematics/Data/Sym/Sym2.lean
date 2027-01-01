@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
-public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
+import EpsilonEridani.Mathematics.Data.Multiset.AddSub
 
 /-!
 # Unordered pairs and two-element multisets
@@ -50,7 +50,7 @@ namespace EpsilonEridani
 
 /-- A pair at distinct positions of `x ::ₘ s` either pairs the added entry with an entry of
 `s` or already occurs at distinct positions of `s`. -/
-theorem Multiset.exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq {α : Type*}
+theorem exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq {α : Type*}
     {a b x : α} {r s : Multiset α} (h : a ::ₘ b ::ₘ r = x ::ₘ s) :
     (∃ p t, p ::ₘ t = s ∧ s(a, b) = s(x, p)) ∨ ∃ t, a ::ₘ b ::ₘ t = s := by
   by_cases ha : a = x

@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Order.Filter.Finite
-public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
+import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 
 /-!
 # Eventual properties of pairs in finite multisets

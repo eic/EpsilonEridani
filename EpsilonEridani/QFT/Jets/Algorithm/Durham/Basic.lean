@@ -365,19 +365,10 @@ theorem isLeast_getElem_zero_durhamMergeScales {s : Multiset V} (hs₂ : 2 ≤ s
     IsLeast {y | ∃ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = s ∧ y = F.durhamDist Q2 a b}
       ((F.durhamMergeScales hg hs Q2 hQ2 s)[0]'(by
         rw [F.length_durhamMergeScales hg hs Q2 hQ2]; omega)) := by
-  have hne : F.durhamMergeScales hg hs Q2 hQ2 s ≠ [] := by
-    intro hnil
-    have hlen := F.length_durhamMergeScales hg hs Q2 hQ2 s
-    rw [hnil, List.length_nil] at hlen
-    omega
   obtain ⟨t, h, _⟩ := F.exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 s
-  obtain ⟨a, b, r, tail, hr, hmin, _, hl, _⟩ :=
-    h.exists_first_merge_of_cut_le_beamDist_of_ne_nil (fun _ _ => by simp) hne
-  simp only [ClusterState.init_pseudojets] at hr hmin
-  simp only [hl, List.getElem_cons_zero, durhamMeasure_pairDist]
-  refine ⟨⟨a, b, r, hr, rfl⟩, ?_⟩
-  rintro y ⟨c, d, r', hcd, rfl⟩
-  simpa only [durhamMeasure_pairDist] using hmin c d r' hcd
+  simpa only [ClusterState.init_pseudojets, durhamMeasure_pairDist] using
+    h.isLeast_getElem_zero (fun _ _ => by simp)
+      (by rw [F.length_durhamMergeScales hg hs Q2 hQ2]; omega)
 
 /-- On an event with `k + 1` particles, the merge scale for positive `k` is the minimum pair
 distance, including when several pairs tie. -/

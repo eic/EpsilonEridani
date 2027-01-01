@@ -12,17 +12,17 @@ import EpsilonEridani.Mathematics.Order.Filter.Finite
 # The soft limit of Durham merge scales
 
 Adding a soft momentum leaves the Durham merge scale to `k` jets unchanged in the limit
-at hard events with positive initial pair distances and separated reachable states. At
-arbitrarily large cuts with beam distance equal to the cut, every reachable hard state with
-more than `k` pseudojets has nonzero spatial norms, and each with more than `k + 1` has distinct
-pseudojets and a unique minimizing pair. The reported hard scale may have tied minimizing pairs.
+if the pairing defined by `g` is continuous and the initial hard pair distances are positive.
+At arbitrarily large cuts with beam distance equal to the cut, every reachable hard state
+with more than `k` pseudojets has nonzero spatial norms. Each with more than `k + 1` has a unique
+minimizing pair whose endpoints are absent from the remainder.
 
 For a nonempty hard event with positive pair distances, every minimizing pair contains the added
 momentum and a hard partner once the added momentum is sufficiently small
 (`Frame.eventually_exists_soft_partner_of_durham_min`). The energy estimate also gives
 `Frame.durhamMergeScale_cons_le_four_mul_energy_sq_div` in the low-multiplicity case.
-`ClusterHistory.eventually_dist_getElem_lt` gives stability of the subsequent scales and
-adapts the history comparison in `ClusterHistory.take_scales_eq_of_isMinPairMergeUnique`.
+`ClusterHistory.eventually_dist_getElem_lt` gives stability of a subsequent scale at an index
+both histories record, including when minimizing pairs tie at the reporting merge.
 
 The Durham distance and the momentum-sum recombination used here are those of Catani,
 Dokshitzer, Olsson, Turnock and Webber, Phys. Lett. B **269** (1991), 432–438.
@@ -109,16 +109,14 @@ theorem eventually_exists_soft_partner_of_durham_min {s : Multiset V}
       (∀ c d r', c ::ₘ d ::ₘ r' = x ::ₘ s → F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
       ∃ p R, p ::ₘ R = s ∧ s(a, b) = s(x, p) := by
   filter_upwards [F.eventually_durhamDist_soft_lt Q2 hpos] with x hx a b r hr hmin
-  rcases Multiset.exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq hr with hsoft | ⟨t, ht⟩
+  rcases exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq hr with hsoft | ⟨t, ht⟩
   · exact hsoft
-  have hcard := congrArg Multiset.card hr
-  simp only [Multiset.card_cons] at hcard
-  obtain ⟨p, hp⟩ := Multiset.card_pos_iff_exists_mem.1 (by omega : 0 < s.card)
-  obtain ⟨u, hu⟩ := Multiset.exists_cons_of_mem hp
-  have hle := (hmin x p u (by rw [hu])).trans
-    (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 x p)
+  have hle := (hmin x a (b ::ₘ t) (congrArg (x ::ₘ ·) ht)).trans
+    (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 x a)
   exact ((hx a b t ht).not_ge hle).elim
 
+-- The stability argument uses the history comparison in
+-- `ClusterHistory.take_scales_eq_of_isMinPairMergeUnique`.
 open Classical in
 include hg hs hQ2 in
 /-- One neighbourhood controls the scale in all histories after merging the soft momentum with
@@ -130,7 +128,11 @@ private theorem eventually_dist_getElem_lt_after_soft_merge {s : Multiset V} {k 
       k < u.pseudojets.card →
         (∀ p ∈ u.pseudojets, F.spatialNorm p ≠ 0) ∧
           (k + 1 < u.pseudojets.card →
-            u.pseudojets.Nodup ∧ IsMinPairUnique (F.durhamDist Q2) u.pseudojets))
+            IsMinPairUnique (F.durhamDist Q2) u.pseudojets ∧
+              ∀ a b r, a ::ₘ b ::ₘ r = u.pseudojets →
+                (∀ c d r', c ::ₘ d ::ₘ r' = u.pseudojets →
+                  F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
+                a ∉ r ∧ b ∉ r))
     {t : ClusterState V}
     (ht : ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 B) (eScheme V) (↑B)
       (.init s) (F.durhamMergeScales hg hs Q2 hQ2 s) t)
@@ -149,8 +151,13 @@ private theorem eventually_dist_getElem_lt_after_soft_merge {s : Multiset V} {k 
       (∀ a b r, a ::ₘ b ::ₘ r = u.pseudojets →
         ContinuousAt (fun p : V × V => (F.durhamMeasure hg hs Q2 hQ2 B).pairDist p.1 p.2)
           (a, b)) ∧
-      (k + 1 < u.pseudojets.card → u.pseudojets.Nodup ∧
-        IsMinPairUnique (F.durhamMeasure hg hs Q2 hQ2 B).pairDist u.pseudojets) := by
+      (k + 1 < u.pseudojets.card →
+        IsMinPairUnique (F.durhamMeasure hg hs Q2 hQ2 B).pairDist u.pseudojets ∧
+          ∀ a b r, a ::ₘ b ::ₘ r = u.pseudojets →
+            (∀ c d r', c ::ₘ d ::ₘ r' = u.pseudojets →
+              (F.durhamMeasure hg hs Q2 hQ2 B).pairDist a b ≤
+                (F.durhamMeasure hg hs Q2 hQ2 B).pairDist c d) →
+            a ∉ r ∧ b ∉ r) := by
     simp only [durhamMeasure_pairDist]
     obtain ⟨hnorm, huniq⟩ := hB u hu hku
     refine ⟨?_, huniq⟩
@@ -178,16 +185,17 @@ private theorem eventually_dist_getElem_lt_after_soft_merge {s : Multiset V} {k 
     · exact (continuous_id.add continuous_const).tendsto 0
     · obtain ⟨_, _, rfl⟩ := Multiset.mem_map.1 ha
       exact tendsto_const_nhds
-  filter_upwards [ht.eventually_dist_getElem_lt (fun _ _ _ _ => by simp) hn hcard
+  filter_upwards [ht.eventually_dist_getElem_lt (fun _ _ _ _ _ => by simp) hn hcard
       (fun _ _ _ _ _ _ _ _ => hR.continuousAt) hcont hP hlim hε]
     with x hx b J u ys hy hys
   rw [← hmap] at hy
-  exact hx (hpair b) (fun _ _ _ _ => by simp) hy hys
+  exact hx (hpair b) (fun _ _ _ _ _ => by simp) hy hys
 
 /-- The Durham merge scale to `k` jets is infrared safe for events with positive initial
 hard pair distances. At arbitrarily large cuts with beam distance equal to the cut, every
 reachable hard state with more than `k` pseudojets must have nonzero spatial norms. Those
-with more than `k + 1` must also have distinct pseudojets and a unique minimizing pair.
+with more than `k + 1` must also have a unique minimizing pair whose endpoints are absent
+from the remainder.
 For at most `k` hard particles, use `Frame.tendsto_durhamMergeScale_cons`.
 In finite dimensions the bilinear continuity hypothesis follows from
 `IsModuleTopology.continuous_bilinear_of_finite_left`. -/
@@ -199,7 +207,11 @@ theorem tendsto_durhamMergeScale_cons_of_frequently_isMinPairUnique {s : Multise
       k < u.pseudojets.card →
         (∀ p ∈ u.pseudojets, F.spatialNorm p ≠ 0) ∧
           (k + 1 < u.pseudojets.card →
-            u.pseudojets.Nodup ∧ IsMinPairUnique (F.durhamDist Q2) u.pseudojets)) :
+            IsMinPairUnique (F.durhamDist Q2) u.pseudojets ∧
+              ∀ a b r, a ::ₘ b ::ₘ r = u.pseudojets →
+                (∀ c d r', c ::ₘ d ::ₘ r' = u.pseudojets →
+                  F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
+                a ∉ r ∧ b ∉ r)) :
     Tendsto (fun x => F.durhamMergeScale hg hs Q2 hQ2 k (x ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamMergeScale hg hs Q2 hQ2 k s)) := by
   classical
@@ -249,10 +261,11 @@ theorem tendsto_durhamMergeScale_cons_of_frequently_isMinPairUnique {s : Multise
   simp only [hindex, hys, List.getElem_cons_succ]
   exact hnear' p hp _ _ _ _ hy _
 
-/-- The Durham three-to-two scale is infrared safe at hard events with positive initial pair
-distances. At arbitrarily large cuts with beam distance equal to the cut, every reachable
-hard state with more than two pseudojets must have nonzero spatial norms, and each with
-more than three must have distinct pseudojets and a unique minimizing pair. -/
+/-- If the pairing defined by `g` is continuous, the Durham three-to-two scale is infrared safe
+at hard events with positive initial pair distances. At arbitrarily large cuts with beam
+distance equal to the cut, every reachable hard state with more than two pseudojets must
+have nonzero spatial norms. Each with more than three must have a unique minimizing pair
+whose endpoints are absent from the remainder. -/
 theorem tendsto_durhamY23_cons_of_frequently_isMinPairUnique {s : Multiset V}
     (hgcont : Continuous (fun p : V × V => g p.1 p.2))
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b)
@@ -261,7 +274,11 @@ theorem tendsto_durhamY23_cons_of_frequently_isMinPairUnique {s : Multiset V}
       2 < u.pseudojets.card →
         (∀ p ∈ u.pseudojets, F.spatialNorm p ≠ 0) ∧
           (3 < u.pseudojets.card →
-            u.pseudojets.Nodup ∧ IsMinPairUnique (F.durhamDist Q2) u.pseudojets)) :
+            IsMinPairUnique (F.durhamDist Q2) u.pseudojets ∧
+              ∀ a b r, a ::ₘ b ::ₘ r = u.pseudojets →
+                (∀ c d r', c ::ₘ d ::ₘ r' = u.pseudojets →
+                  F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
+                a ∉ r ∧ b ∉ r)) :
     Tendsto (fun x => F.durhamY23 hg hs Q2 hQ2 (x ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
   F.tendsto_durhamMergeScale_cons_of_frequently_isMinPairUnique hg hs Q2 hQ2 hgcont hpos hgood

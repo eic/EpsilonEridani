@@ -468,7 +468,8 @@ theorem durhamMeasure_beamDist (hg : g.IsSymm)
     (F.durhamMeasure hg hs Q2 hQ2 b).beamDist a = b :=
   (rfl)
 
-/-- The Durham distance is continuous in the pair wherever both spatial norms are nonzero. -/
+/-- If the pairing defined by `g` is continuous, the Durham distance is continuous in the
+pair wherever both spatial norms are nonzero. -/
 theorem continuousAt_durhamDist [TopologicalSpace V] [IsModuleTopology ℝ V]
     (Q2 : ℝ) (hg : Continuous (fun p : V × V => g p.1 p.2))
     {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
