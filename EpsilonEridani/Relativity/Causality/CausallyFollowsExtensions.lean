@@ -19,9 +19,10 @@ positive mass positive under an orthochronous Lorentz transformation.
 The Minkowski product of two vectors in the causal future of the origin is non-negative
 (`minkowskiProduct_nonneg_of_causallyFollows`), by the reverse Cauchy-Schwarz inequality. In
 particular the light-cone component of a physical momentum along a future-directed light-like
-direction is non-negative. Conversely, a vector with non-negative Minkowski square and positive
-Minkowski product with a vector in the causal future of the origin is itself in that future
-(`causallyFollows_zero_of_minkowskiProduct_pos`).
+direction is non-negative. The product is also at least the smaller of the two Minkowski squares
+(`minkowskiProduct_self_le_minkowskiProduct_of_causallyFollows`). Conversely, a vector with
+non-negative Minkowski square and positive Minkowski product with a vector in the causal future of
+the origin is itself in that future (`causallyFollows_zero_of_minkowskiProduct_pos`).
 
 The chronological future `interiorFutureLightCone x` of an event `x` consists of the events `y`
 whose displacement `y - x` has positive Minkowski square and positive time component
@@ -65,6 +66,15 @@ lemma minkowskiProduct_nonneg_of_causallyFollows {d : ℕ} {u v : Vector d}
     (hu : causallyFollows 0 u) (hv : causallyFollows 0 v) : 0 ≤ ⟪u, v⟫ₘ :=
   (by positivity : (0 : ℝ) ≤ √⟪u, u⟫ₘ * √⟪v, v⟫ₘ).trans
     (sqrt_mul_sqrt_le_minkowskiProduct_of_causallyFollows hu hv)
+
+/-- For two vectors in the causal future of the origin, the smaller Minkowski square is at most
+their product. -/
+lemma minkowskiProduct_self_le_minkowskiProduct_of_causallyFollows {d : ℕ} {u v : Vector d}
+    (hu : causallyFollows 0 u) (hv : causallyFollows 0 v) (h : ⟪v, v⟫ₘ ≤ ⟪u, u⟫ₘ) :
+    ⟪v, v⟫ₘ ≤ ⟪u, v⟫ₘ :=
+  calc ⟪v, v⟫ₘ = √⟪v, v⟫ₘ * √⟪v, v⟫ₘ := (Real.mul_self_sqrt (causallyFollows_zero_iff.mp hv).1).symm
+    _ ≤ √⟪u, u⟫ₘ * √⟪v, v⟫ₘ := by gcongr
+    _ ≤ ⟪u, v⟫ₘ := sqrt_mul_sqrt_le_minkowskiProduct_of_causallyFollows hu hv
 
 /-- A vector with non-negative Minkowski square is in the causal future of the origin if its
 Minkowski product with some vector in that future is positive. -/

@@ -7,7 +7,10 @@ module
 
 public import EpsilonEridani.Particles.Nuclei.Light.Deuteron.Wave
 public import EpsilonEridani.QuantumMechanics.SpinHalf.TensorOperator
+import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -66,7 +69,12 @@ of the spin-angle functions normalises the channels: for the volume measure `|S�
 `((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`
 (`DeuteronWave.integral_volume_toSphere_inner_orbitalSpinWave_orbitalSpinWave`). For `ψ' = ψ` and
 `χ' = χ`, `r²` times this is `(u_S(r)² + u_D(r)²) ‖χ‖²`, whose radial integral is `‖χ‖²` by the
-normalisation `∫₀^∞ (u_S² + u_D²) dr = 1` of `DeuteronWave`. Consequently, for `χ` in the spin
+normalisation `∫₀^∞ (u_S² + u_D²) dr = 1` of `DeuteronWave`: the deuteron wave function is square
+integrable on `ℝ³` (`DeuteronWave.memLp_orbitalSpinWave`), with norm `‖χ‖` for `χ` in the spin
+triplet (`DeuteronWave.integral_norm_sq_orbitalSpinWave`). It is even in `r`
+(`DeuteronWave.orbitalSpinWave_apply_neg`), and almost everywhere equal to its `³S₁` term when the
+d-state probability vanishes (`DeuteronWave.orbitalSpinWave_ae_eq_of_dStateProbability_eq_zero`).
+Consequently, for `χ` in the spin
 triplet, the matrix elements of the tensor operator between the channels are the standard ones,
 
 `⟨³S₁|S₁₂|³S₁⟩ = 0`, `⟨³D₁|S₁₂|³S₁⟩ = ⟨³S₁|S₁₂|³D₁⟩ = √8`, `⟨³D₁|S₁₂|³D₁⟩ = -2`,
@@ -795,8 +803,8 @@ theorem integral_toSphere_inner_orbitalSpinWave_tensorForceOperator_orbitalSpinW
 inner product of two deuteron wave functions on the sphere of radius `r > 0`, for `χ` in the spin
 triplet, is `∫_{S²} ⟪ψ'_{χ'}, ψ_χ⟫ = ((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`: the
 factor `1 / √(4π)` normalises the spin-angle functions. For `ψ' = ψ` and `χ' = χ`, `r²` times
-this is `(u_S(r)² + u_D(r)²) ‖χ‖²`, whose radial integral is `‖χ‖²` by
-`DeuteronWave.normalized`. -/
+this is `(u_S(r)² + u_D(r)²) ‖χ‖²`, whose radial integral is `‖χ‖²`
+(`DeuteronWave.integral_norm_sq_orbitalSpinWave`). -/
 theorem integral_volume_toSphere_inner_orbitalSpinWave_orbitalSpinWave (ψ' ψ : DeuteronWave)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
     (hr : 0 < r) :
@@ -824,6 +832,126 @@ theorem integral_volume_toSphere_inner_orbitalSpinWave_tensorForceOperator_orbit
       hr, EuclideanSpace.volume_toSphere_real_univ_fin_three]
   push_cast
   field_simp
+
+end DeuteronWave
+
+/-! ### Parity, square integrability and normalisation -/
+
+/-- The `³S₁` wave function is even in the relative position. -/
+@[simp]
+theorem tripletS1Wave_apply_neg (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
+    tripletS1Wave u χ (-x) = tripletS1Wave u χ x := by
+  simp [tripletS1Wave_apply]
+
+/-- The `³D₁` wave function is even in the relative position. -/
+@[simp]
+theorem tripletD1Wave_apply_neg (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
+    tripletD1Wave w χ (-x) = tripletD1Wave w χ x := by
+  simp [tripletD1Wave_apply]
+
+/-- The radial factor `u(|r|) / (√(4π) |r|)` of the `³S₁` wave function is square integrable on
+`ℝ³` when the `r`-weighted amplitude `u` is square integrable on the half-line. -/
+private theorem memLp_tripletS1Wave_radial {u : ℝ → ℝ}
+    (hu : MemLp u 2 (volume.restrict (Ioi 0))) :
+    MemLp (fun x : ℝ³ ↦ u ‖x‖ / (√(4 * π) * ‖x‖)) 2 μ := by
+  have hmeas : AEStronglyMeasurable (fun r ↦ u r / (√(4 * π) * r)) (volume.restrict (Ioi 0)) :=
+    (hu.aestronglyMeasurable.aemeasurable.div (by fun_prop)).aestronglyMeasurable
+  refine (memLp_fun_norm_addHaar_iff μ two_ne_zero ENNReal.ofNat_ne_top hmeas).2 ?_
+  refine (hu.integrable_sq.div_const (4 * π)).congr
+    ((ae_restrict_mem measurableSet_Ioi).mono fun r hr ↦ ?_)
+  have hr' : r ≠ 0 := (mem_Ioi.1 hr).ne'
+  simp only [finrank_euclideanSpace_fin, Nat.add_one_sub_one, ENNReal.toReal_ofNat, Real.rpow_two,
+    Real.norm_eq_abs, sq_abs, div_pow, mul_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 4 * π)]
+  field_simp
+
+/-- The `³S₁` wave function is square integrable on `ℝ³` when its `r`-weighted amplitude is square
+integrable on the half-line. -/
+theorem memLp_tripletS1Wave {u : ℝ → ℝ} (hu : MemLp u 2 (volume.restrict (Ioi 0)))
+    (χ : ℂ² ⊗[ℂ] ℂ²) : MemLp (tripletS1Wave u χ) 2 μ := by
+  have h := memLp_tripletS1Wave_radial μ hu
+  refine h.of_le_mul (c := ‖χ‖) ?_ (.of_forall fun x ↦ ?_)
+  · rw [funext (tripletS1Wave_apply u χ)]
+    exact (Complex.continuous_ofReal.comp_aestronglyMeasurable h.aestronglyMeasurable).smul_const χ
+  · rw [tripletS1Wave_apply, norm_smul, Complex.norm_real, mul_comm]
+
+/-- The `³D₁` wave function is square integrable on `ℝ³` when its `r`-weighted amplitude is square
+integrable on the half-line. -/
+theorem memLp_tripletD1Wave {w : ℝ → ℝ} (hw : MemLp w 2 (volume.restrict (Ioi 0)))
+    (χ : ℂ² ⊗[ℂ] ℂ²) : MemLp (tripletD1Wave w χ) 2 μ := by
+  -- `S₁₂(n) χ` is bounded on the compact unit sphere.
+  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℝ³) 1).exists_bound_of_continuousOn
+    (continuous_tensorForceOperatorAt_apply χ).continuousOn
+  have h := memLp_tripletS1Wave_radial μ (hw.const_smul (√8)⁻¹)
+  have heq (x : ℝ³) : tripletD1Wave w χ x =
+      ((((√8)⁻¹ • w) ‖x‖ / (√(4 * π) * ‖x‖) : ℝ) : ℂ) •
+        tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ := by
+    rw [tripletD1Wave_def, tensorForceOperator_apply, tripletS1Wave_apply, map_smul]
+  refine h.of_le_mul (c := C) ?_ (.of_forall fun x ↦ ?_)
+  · rw [funext heq]
+    exact (Complex.continuous_ofReal.comp_aestronglyMeasurable h.aestronglyMeasurable).smul
+      ((continuous_tensorForceOperatorAt_apply χ).comp_aestronglyMeasurable
+        (by fun_prop : Measurable fun x : ℝ³ ↦ ‖x‖⁻¹ • x).aestronglyMeasurable)
+  · rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · rw [heq, norm_smul, Complex.norm_real, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hC _ (by simp [norm_smul, hx])) (norm_nonneg _)
+
+namespace DeuteronWave
+
+/-- The deuteron wave function is even in the relative position: the deuteron has positive orbital
+parity. -/
+@[simp]
+theorem orbitalSpinWave_apply_neg (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
+    ψ.orbitalSpinWave χ (-x) = ψ.orbitalSpinWave χ x := by
+  simp [orbitalSpinWave_def]
+
+/-- The deuteron wave function is square integrable on `ℝ³`. -/
+theorem memLp_orbitalSpinWave (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    MemLp (ψ.orbitalSpinWave χ) 2 μ := by
+  rw [orbitalSpinWave_def]
+  exact (memLp_tripletS1Wave μ ψ.memLp_uS_Ioi χ).add (memLp_tripletD1Wave μ ψ.memLp_uD_Ioi χ)
+
+/-- For a vanishing d-state probability the deuteron wave function is almost everywhere its `³S₁`
+part, a radial function times the constant polarisation. -/
+theorem orbitalSpinWave_ae_eq_of_dStateProbability_eq_zero {ψ : DeuteronWave}
+    (h : ψ.dStateProbability = 0) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    ψ.orbitalSpinWave χ =ᵐ[μ] tripletS1Wave ψ.uS χ := by
+  have hD := (ae_restrict_iff' measurableSet_Ioi).1 (ψ.dStateProbability_eq_zero_iff.1 h)
+  filter_upwards [TauCeti.quasiMeasurePreserving_norm.ae hD] with x hx
+  have h0 : ψ.uD ‖x‖ = 0 := by
+    rcases (norm_nonneg x).eq_or_lt with h0 | h0
+    · exact ψ.uD_eq_zero_of_nonpos _ h0.ge
+    · exact hx h0
+  rw [orbitalSpinWave_def, Pi.add_apply, tripletD1Wave_apply, h0]
+  simp
+
+/-- The inner product of two deuteron wave functions on `ℝ³`, for `χ` in the spin triplet, is the
+overlap of their radial amplitudes times that of their polarisations:
+`∫ ⟪ψ'_{χ'}, ψ_χ⟫ = (∫₀^∞ (u'_S u_S + u'_D u_D) dr) ⟪χ', χ⟫`. -/
+theorem integral_inner_orbitalSpinWave (ψ' ψ : DeuteronWave) (χ' : ℂ² ⊗[ℂ] ℂ²)
+    {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    ∫ x : ℝ³, inner ℂ (ψ'.orbitalSpinWave χ' x) (ψ.orbitalSpinWave χ x) =
+      (∫ r in Ioi 0, (ψ'.uS r * ψ.uS r + ψ'.uD r * ψ.uD r) : ℝ) * inner ℂ χ' χ := by
+  rw [TauCeti.integral_eq_integral_Ioi_integral_toSphere _
+      (MemLp.integrable_inner (𝕜 := ℂ) (ψ'.memLp_orbitalSpinWave volume χ')
+        (ψ.memLp_orbitalSpinWave volume χ)),
+    ← integral_complex_ofReal, ← integral_mul_const]
+  refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
+  have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast (mem_Ioi.1 hr).ne'
+  simp only [integral_volume_toSphere_inner_orbitalSpinWave_orbitalSpinWave ψ' ψ χ' hχ hr,
+    finrank_euclideanSpace_fin, Nat.add_one_sub_one, Complex.real_smul]
+  push_cast
+  field_simp
+
+/-- The deuteron wave function with polarisation `χ` in the spin triplet has the norm of `χ` in
+`L²(ℝ³)`: `∫ ‖ψ_χ‖² = ‖χ‖²`. -/
+theorem integral_norm_sq_orbitalSpinWave (ψ : DeuteronWave) {χ : ℂ² ⊗[ℂ] ℂ²}
+    (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    ∫ x : ℝ³, ‖ψ.orbitalSpinWave χ x‖ ^ 2 = ‖χ‖ ^ 2 := by
+  have h := ψ.integral_inner_orbitalSpinWave ψ χ hχ
+  simp_rw [← sq, ψ.normalized, Complex.ofReal_one, one_mul,
+    inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (E := ℂ² ⊗[ℂ] ℂ²)] at h
+  exact_mod_cast h
 
 end DeuteronWave
 

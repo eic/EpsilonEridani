@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
 public import Mathlib.MeasureTheory.Integral.Pi
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.LpSeminorm.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.PiExtensions
@@ -272,11 +273,7 @@ configuration measure `μ i` and amplitude `a i`. -/
 theorem coherentCrossSection_pi_one_sub_prod (ha : ∀ i, Integrable (a i) (μ i)) :
     coherentCrossSection (Measure.pi μ) (fun ω ↦ 1 - ∏ i, (1 - a i (ω i))) =
       ‖1 - ∏ i, (1 - ∫ x, a i x ∂(μ i))‖ ^ 2 := by
-  rw [coherentCrossSection_const_sub
-      (Integrable.fintype_prod_dep (f := fun i x ↦ 1 - a i x) fun i ↦
-        (integrable_const 1).sub (ha i)) 1,
-    integral_fintype_prod_eq_prod fun i x ↦ 1 - a i x,
-    prod_congr rfl fun i _ ↦ by rw [integral_const_sub_of_isProbabilityMeasure 1 (ha i)]]
+  rw [coherentCrossSection_def, integral_one_sub_prod_one_sub ha]
 
 /-- The incoherent cross section of the eikonal amplitude `1 - ∏ i, (1 - a i (ω i))` off a
 nucleus of independent nucleons is `∏ i, T i - ∏ i, C i`, where `T i` and `C i` are the total
@@ -299,19 +296,14 @@ theorem coherentCrossSection_pi_one_sub_prod_le_sum
     (ha : ∀ i, AEStronglyMeasurable (a i) (μ i)) (hunit : ∀ i, ∀ᵐ x ∂μ i, ‖1 - a i x‖ ≤ 1) :
     coherentCrossSection (Measure.pi μ) (fun ω ↦ 1 - ∏ i, (1 - a i (ω i))) ≤
       (∑ i, ‖∫ x, a i x ∂(μ i)‖) ^ 2 := by
-  have hint : ∀ i, Integrable (a i) (μ i) := fun i ↦
-    memLp_one_iff_integrable.1 (.of_bound_const_sub (ha i) 1 1 (hunit i))
-  -- Each averaged S-matrix element `1 - ∫ a i d(μ i) = ∫ (1 - a i) d(μ i)` has norm at most one.
-  have hz : ∀ i, ‖1 - ∫ x, a i x ∂(μ i)‖ ≤ 1 := fun i ↦ by
-    have h := norm_integral_le_of_norm_le_const (hunit i)
-    rwa [integral_const_sub_of_isProbabilityMeasure 1 (hint i), probReal_univ, mul_one] at h
-  rw [coherentCrossSection_pi_one_sub_prod hint]
+  rw [coherentCrossSection_pi_one_sub_prod fun i ↦ .of_bound_const_sub (ha i) 1 1 (hunit i)]
   gcongr
   -- The telescoping bound `‖∏ 1 - ∏ z i‖ ≤ ∑ ‖1 - z i‖` for factors in the closed unit ball.
   calc ‖1 - ∏ i, (1 - ∫ x, a i x ∂(μ i))‖
       = ‖∏ _i : ι, (1 : 𝕜) - ∏ i, (1 - ∫ x, a i x ∂(μ i))‖ := by rw [prod_const_one]
     _ ≤ ∑ i, ‖1 - (1 - ∫ x, a i x ∂(μ i))‖ :=
-        TauCeti.norm_prod_sub_prod_le_sum_norm_sub _ (fun _ _ ↦ norm_one.le) fun i _ ↦ hz i
+        TauCeti.norm_prod_sub_prod_le_sum_norm_sub _ (fun _ _ ↦ norm_one.le) fun i _ ↦
+          norm_const_sub_integral_le (ha i) (hunit i)
     _ = ∑ i, ‖∫ x, a i x ∂(μ i)‖ := by simp_rw [sub_sub_cancel]
 
 /-- **Multiple scattering reduces incoherent diffraction.** If each nucleon S-matrix element obeys

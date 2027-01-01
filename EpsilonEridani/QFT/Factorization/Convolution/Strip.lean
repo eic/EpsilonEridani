@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.HalfLine
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.MeasureTheory.Integral.Asymptotics
 
 /-!
 # The half-plane of convergence of the Mellin transform on the unit interval
@@ -44,7 +45,8 @@ transforms agree, and converge at the same indices. For a density supported in `
   weighted space `L¹((0, 1], x ^ (Re N - 1) dx)`; `mellinDisConvergent_iff_re`: it depends only
   on `Re N`.
 * `mellinDisConvergent_natCast_add_one_iff`: at `N = n + 1`, `n : ℕ`, convergence is
-  integrability of the moment integrand `x ^ n * f x` on `(0, 1]`.
+  integrability of the moment integrand `x ^ n * f x` on `(0, 1]`;
+  `mellinDisConvergent_natCast_add_one_iff_intervalIntegrable`: the same as interval integrability.
 * `MellinDisConvergent.of_re_le_re`, `isUpperSet_setOfPred_mellinDisConvergent`,
   `ordConnected_setOfPred_mellinDisConvergent`: convergence propagates to larger real parts, so the
   real points of convergence form an upper set, in particular an interval.
@@ -157,6 +159,14 @@ theorem mellinDisConvergent_natCast_add_one_iff {n : ℕ} :
     MellinDisConvergent f ((n : ℂ) + 1) ↔ IntegrableOn (fun x => x ^ n * f x) (Ioc 0 1) := by
   simp only [mellinDisConvergent_iff_integrableOn_rpow_mul, Complex.add_re, Complex.natCast_re,
     Complex.one_re, add_sub_cancel_right, Real.rpow_natCast]
+
+/-- At the Mellin index `n + 1`, `n : ℕ`, absolute convergence is interval integrability of the
+`n`-th moment integrand `x ^ n * f x` from `0` to `1`. -/
+theorem mellinDisConvergent_natCast_add_one_iff_intervalIntegrable {n : ℕ} :
+    MellinDisConvergent f ((n : ℂ) + 1) ↔
+      IntervalIntegrable (fun x => x ^ n * f x) volume 0 1 := by
+  rw [mellinDisConvergent_natCast_add_one_iff,
+    intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
 
 /-- The absolute value of a density with a convergent Mellin transform also converges. -/
 theorem MellinDisConvergent.abs {N : ℂ} (hf : MellinDisConvergent f N) :

@@ -10,7 +10,9 @@ public import Physlib.Relativity.Tensors.RealTensor.Velocity.Basic
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.RotationsExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Relativity.Poincare.CausalityExtensions
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
 # The mass shell and the Lorentz map on it
@@ -24,7 +26,13 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   Minkowski square `m²` and non-negative energy is of this form
   (`onShellMomentum_spatialPart_of_timeComponent_nonneg`). At `m = 1` it is Physlib's unit
   four-velocity `Lorentz.Velocity.ofSpatialPart` (`onShellMomentum_one_eq_ofSpatialPart`); the
-  general mass, `m = 0` included, is what phase space needs.
+  general mass, `m = 0` included, is what phase space needs. It is `E(p)` times `(1, v)` with the
+  velocity `v = p / E(p)` (`onShellMomentum_eq_smul_ofTimeAndSpatial_one`), and `|v| ≤ 1`
+  (`norm_inv_onShellEnergy_smul_le_one`). In three spatial dimensions its light-front components
+  are `((E(p) + p³) / √2, (E(p) - p³) / √2, p_T)` (`onShellMomentum_eq_ofLightFront`).
+* An upper limit `ω` on the energy restricts the spatial momentum to the ball of radius
+  `√(ω² - m²)` (`onShellEnergy_le_iff`). A future timelike vector has a positive Minkowski product
+  with every on-shell momentum of positive energy (`minkowskiProduct_onShellMomentum_pos`).
 * `massShellMap Λ m p` is the spatial momentum of `Λ • onShellMomentum m p`: the map `Λ`
   induces on the shell, read in the chart `p`. It is not called an action: for a time-reversing
   `Λ` it does not compose. Whenever `Λ` keeps the energy non-negative, it acts on the shell
@@ -96,6 +104,12 @@ theorem onShellEnergy_zero_right (m : ℝ) :
     onShellEnergy m (0 : EuclideanSpace ℝ (Fin d)) = |m| := by
   simp [onShellEnergy_def, Real.sqrt_sq_eq_abs]
 
+/-- Opposite momenta have the same energy. -/
+@[simp]
+theorem onShellEnergy_neg_right (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    onShellEnergy m (-p) = onShellEnergy m p := by
+  simp [onShellEnergy_def]
+
 /-- The square of the energy is `m² + |p|²`. -/
 theorem sq_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     onShellEnergy m p ^ 2 = m ^ 2 + ‖p‖ ^ 2 :=
@@ -105,6 +119,31 @@ theorem sq_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
 theorem norm_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ ≤ onShellEnergy m p :=
   Real.le_sqrt_of_sq_le (by nlinarith)
+
+/-- The energy dominates the mass. -/
+theorem abs_mass_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    |m| ≤ onShellEnergy m p :=
+  Real.abs_le_sqrt (le_add_of_nonneg_right (sq_nonneg _))
+
+/-- The energy of a massive particle strictly dominates the size of the spatial momentum. -/
+theorem norm_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) (p : EuclideanSpace ℝ (Fin d)) :
+    ‖p‖ < onShellEnergy m p :=
+  Real.lt_sqrt_of_sq_lt (lt_add_of_pos_left _ (by positivity))
+
+/-- For a massive particle the component of the spatial momentum along any `n` with `‖n‖ ≤ 1` lies
+strictly below the energy in magnitude, so that `E(p) ± n · p` is positive. -/
+theorem abs_inner_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) {n : EuclideanSpace ℝ (Fin d)}
+    (hn : ‖n‖ ≤ 1) (p : EuclideanSpace ℝ (Fin d)) : |inner ℝ n p| < onShellEnergy m p :=
+  ((abs_real_inner_le_norm n p).trans (mul_le_of_le_one_left (norm_nonneg p) hn)).trans_lt
+    (norm_lt_onShellEnergy hm p)
+
+/-- For a cutoff `ω` at or above the mass, the energy is at most `ω` exactly when the spatial
+momentum lies in the ball of radius `√(ω² - m²)`. -/
+theorem onShellEnergy_le_iff {m ω : ℝ} (hω : |m| ≤ ω) {p : EuclideanSpace ℝ (Fin d)} :
+    onShellEnergy m p ≤ ω ↔ ‖p‖ ≤ √(ω ^ 2 - m ^ 2) := by
+  rw [onShellEnergy_def, Real.sqrt_le_left ((abs_nonneg m).trans hω),
+    Real.le_sqrt (norm_nonneg p) (sub_nonneg.2 (sq_le_sq.2 (hω.trans (le_abs_self ω)))),
+    le_sub_iff_add_le']
 
 /-- The momentum scaled by a subluminal factor is strictly dominated by a positive energy; the
 hypothesis `0 < E` holds for every momentum of a massive particle, the rest case included. -/
@@ -157,6 +196,20 @@ theorem spatialPart_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     (onShellMomentum m p).spatialPart = p := by
   rw [onShellMomentum_def, Lorentz.Vector.spatialPart_ofTimeAndSpatial_eq]
 
+/-- Two on-shell particles of opposite spatial momenta are together at rest, with energy
+`E₁ + E₂`. -/
+theorem onShellMomentum_add_onShellMomentum_neg (m₁ m₂ : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    onShellMomentum m₁ p + onShellMomentum m₂ (-p) =
+      Lorentz.Vector.ofTimeAndSpatial (onShellEnergy m₁ p + onShellEnergy m₂ p) 0 := by
+  rw [onShellMomentum_def, onShellMomentum_def, ← Lorentz.Vector.ofTimeAndSpatial_add,
+    add_neg_cancel, onShellEnergy_neg_right]
+
+/-- The light-front components of the on-shell four-momentum in three spatial dimensions. -/
+theorem onShellMomentum_eq_ofLightFront (m : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
+    onShellMomentum m p = LightFront.ofLightFront ((onShellEnergy m p + p 2) / √2)
+      ((onShellEnergy m p - p 2) / √2) !₂[p 0, p 1] := by
+  rw [onShellMomentum_def, LightFront.ofTimeAndSpatial_eq_ofLightFront]
+
 /-- The spatial component `i` of the on-shell four-momentum is `pᵢ`: `spatialPart_onShellMomentum`
 in components, through Physlib's `Lorentz.Vector.spatialPart_apply_eq_toCoord`, which is `rfl`. -/
 private theorem onShellMomentum_apply_inr (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
@@ -177,6 +230,26 @@ theorem continuous_uncurry_onShellMomentum :
 theorem continuous_onShellMomentum (m : ℝ) : Continuous (onShellMomentum (d := d) m) :=
   continuous_uncurry_onShellMomentum.comp (continuous_const.prodMk continuous_id)
 
+/-- The on-shell four-momentum is the energy times the vector `(1, v)`, where `v = p / E(p)` is the
+velocity of the particle. -/
+theorem onShellMomentum_eq_smul_ofTimeAndSpatial_one (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    onShellMomentum m p =
+      onShellEnergy m p • Lorentz.Vector.ofTimeAndSpatial 1 ((onShellEnergy m p)⁻¹ • p) := by
+  rw [onShellMomentum_def]
+  by_cases hE : onShellEnergy m p = 0
+  · have hp : p = 0 := norm_le_zero_iff.1 ((norm_le_onShellEnergy m p).trans hE.le)
+    rw [hE, zero_smul, hp]
+    ext μ
+    rcases μ with μ | μ <;> simp
+  · ext μ
+    rcases μ with μ | μ <;> simp [hE]
+
+/-- The velocity `p / E(p)` of an on-shell particle does not exceed the speed of light. -/
+theorem norm_inv_onShellEnergy_smul_le_one (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    ‖(onShellEnergy m p)⁻¹ • p‖ ≤ 1 := by
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg (onShellEnergy_nonneg m p)]
+  exact inv_mul_le_one_of_le₀ (norm_le_onShellEnergy m p) (onShellEnergy_nonneg m p)
+
 /-- At unit mass, the on-shell four-momentum is Physlib's unit four-velocity with spatial
 part `p`. -/
 theorem onShellMomentum_one_eq_ofSpatialPart (p : EuclideanSpace ℝ (Fin d)) :
@@ -191,6 +264,15 @@ theorem minkowskiProduct_onShellMomentum_self (m : ℝ) (p : EuclideanSpace ℝ 
     ⟪onShellMomentum m p, onShellMomentum m p⟫ₘ = m ^ 2 := by
   rw [Lorentz.Vector.minkowskiProduct_self_eq_sq_sub, spatialPart_onShellMomentum,
     timeComponent_onShellMomentum, sq_onShellEnergy, add_sub_cancel_right]
+
+/-- A future timelike vector has a positive Minkowski product with every on-shell four-momentum of
+positive energy. The hypothesis `0 < E` holds for every momentum of a massive particle. -/
+theorem minkowskiProduct_onShellMomentum_pos {v : Lorentz.Vector d}
+    (hv : ‖v.spatialPart‖ < v.timeComponent) {m : ℝ} {p : EuclideanSpace ℝ (Fin d)}
+    (hE : 0 < onShellEnergy m p) : 0 < ⟪v, onShellMomentum m p⟫ₘ := by
+  rw [onShellMomentum_eq_smul_ofTimeAndSpatial_one, map_smul, smul_eq_mul]
+  exact mul_pos hE (Lorentz.Vector.minkowskiProduct_ofTimeAndSpatial_one_pos hv
+    (norm_inv_onShellEnergy_smul_le_one m p))
 
 /-- A four-vector with Minkowski square `m²` and non-negative energy is the on-shell
 four-momentum of its own spatial part. -/

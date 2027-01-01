@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Strip
 public import EpsilonEridani.Mathematics.Analysis.Mellin.InversionExtensions
+import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Uniqueness
 
 /-!
@@ -15,7 +16,9 @@ import TauCeti.Analysis.MellinTransform.Uniqueness
 A complete vertical line of convergent Mellin moments determines a real density up to null sets
 on the momentum-fraction interval. If its transform is also integrable along that line, the
 inverse Mellin integral recovers the density almost everywhere, and pointwise at interior
-points of continuity. These facts allow the recovery of densities from moment-space evolution.
+points of continuity. A function that is known only on the line, and agrees there with the
+transform, can be inverted in the same way. These facts allow the recovery of densities from
+moment-space evolution.
 
 The bridge to the half-line transform uses `mellinDis_eq_mellin_indicator`. Uniqueness uses
 TauCeti's `MellinConvergent.ae_eq_of_mellin_eq_on_verticalLine`; inversion uses Mathlib's
@@ -66,6 +69,20 @@ theorem MellinDisConvergent.mellinInv_mellinDis_ae_eq
   filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hae,
     ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx hxmem
   simpa only [indicator_of_mem hxmem] using hx
+
+/-- If a function `F` agrees with the Mellin transform of a density on a vertical line of absolute
+convergence and is integrable along it, then the inverse Mellin integral of `F` recovers the
+density almost everywhere on the momentum-fraction interval. This is the form in which moments
+that are known only on the line, such as evolved moments, are inverted. -/
+theorem MellinDisConvergent.mellinInv_ae_eq_of_eqOn_verticalLine {F : ℂ → ℂ}
+    (hf : MellinDisConvergent f σ) (hFf : EqOn F (mellinDis f) {N : ℂ | N.re = σ})
+    (hF : VerticalIntegrable F σ) :
+    mellinInv σ F =ᵐ[volume.restrict (Ioc 0 1)] fun x => (f x : ℂ) := by
+  have hline (y : ℝ) : F (σ + y * I) = mellinDis f (σ + y * I) := hFf (by simp)
+  have hinv : mellinInv σ F = mellinInv σ (mellinDis f) :=
+    funext fun _ => TauCeti.mellinInv_congr_ae (.of_forall hline)
+  rw [hinv]
+  exact hf.mellinInv_mellinDis_ae_eq (by simpa only [VerticalIntegrable, hline] using hF)
 
 /-- At every interior point of continuity, the inverse Mellin integral gives the actual
 density value. At `1`, the zero extension can be discontinuous even if the density is

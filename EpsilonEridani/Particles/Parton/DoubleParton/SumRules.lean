@@ -10,6 +10,7 @@ public import Physlib.Mathematics.KroneckerDelta.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.UnitTriangle
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Model
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The sum rules of double parton distributions and their consistency

@@ -11,6 +11,13 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 /-!
 # Consequences of dominated convergence
 
+## Uniform continuity of a parametric integral
+
+If the integrand `F x a` is uniformly continuous in the parameter `x` for almost every `a`, and is
+dominated by an integrable function of `a` alone, then `x ↦ ∫ F x a` is uniformly continuous
+(`MeasureTheory.uniformContinuous_of_dominated`). This is the uniform counterpart of
+`MeasureTheory.continuous_of_dominated`; the modulus of continuity of `F · a` may depend on `a`.
+
 ## The second-order limit of a cosine integral
 
 For a measurable `f` and a signed weight `ρ` with finite second moment `∫ f² ρ`, the integral
@@ -39,7 +46,7 @@ endpoint.
 public section
 
 open Filter Real
-open scoped Topology
+open scoped Topology Uniformity
 
 namespace MeasureTheory
 
@@ -84,6 +91,28 @@ theorem tendsto_integral_one_sub_cos_mul_mul_div_sq (hf : AEStronglyMeasurable f
   -- `Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq`.
   simp only [one_sub_cos_eq_sq_div_two_mul_sinc_sq]
   field_simp
+
+/-- **Uniform continuity under the integral sign.** If `F x a` is dominated by an integrable
+function of `a`, and is uniformly continuous in `x` for almost every `a`, then the integral
+`∫ F x a ∂μ` is uniformly continuous in `x`. -/
+theorem uniformContinuous_of_dominated {X E : Type*} [UniformSpace X] [IsCountablyGenerated (𝓤 X)]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → α → E} {bound : α → ℝ}
+    (hF_meas : ∀ x, AEStronglyMeasurable (F x) μ) (h_bound : ∀ x, ∀ᵐ a ∂μ, ‖F x a‖ ≤ bound a)
+    (bound_integrable : Integrable bound μ) (h_unif : ∀ᵐ a ∂μ, UniformContinuous fun x ↦ F x a) :
+    UniformContinuous fun x ↦ ∫ a, F x a ∂μ := by
+  have hint (x : X) : Integrable (F x) μ := bound_integrable.mono' (hF_meas x) (h_bound x)
+  have key : Tendsto (fun p : X × X ↦ ∫ a, (F p.1 a - F p.2 a) ∂μ) (𝓤 X) (𝓝 (∫ _, (0 : E) ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun a ↦ bound a + bound a)
+      (Eventually.of_forall fun p ↦ (hF_meas _).sub (hF_meas _)) (Eventually.of_forall fun p ↦ ?_)
+      (bound_integrable.add bound_integrable) ?_
+    · filter_upwards [h_bound p.1, h_bound p.2] with a h₁ h₂
+      exact (norm_sub_le _ _).trans (add_le_add h₁ h₂)
+    · filter_upwards [h_unif] with a ha
+      have := tendsto_uniformity_iff_dist_tendsto_zero.1 ha
+      simpa only [dist_eq_norm, ← tendsto_zero_iff_norm_tendsto_zero] using this
+  refine tendsto_uniformity_iff_dist_tendsto_zero.2 ?_
+  simp only [dist_eq_norm, ← integral_sub (hint _) (hint _)]
+  simpa using key.norm
 
 end MeasureTheory
 

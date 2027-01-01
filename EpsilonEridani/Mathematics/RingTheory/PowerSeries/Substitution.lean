@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The substitution group of formal power series
@@ -16,10 +17,10 @@ Mathlib's compositional inverse `PowerSeries.substInvOfIsUnit`. This file builds
 (`EpsilonEridani.SubstGroup`) and the homomorphism `F ↦ u` to the units of the
 coefficient ring, whose kernel is the subgroup of substitutions tangent to the identity.
 
-It also records the finite form of the coefficients of a substitution without constant term.
-Mathlib's `PowerSeries.coeff_subst'` writes the coefficients of `f.subst b`, the series `f(b)`,
-as a `finsum` over all powers of `b`; when `b` has no constant term only the powers `b ^ d` with
-`d ≤ n` contribute to the coefficient of `X ^ n`.
+It also records the coefficients of `X³` and `X⁴` in a substitution `f(b)` without constant term,
+continuing Tau Ceti's `PowerSeries.coeff_one_subst` and `PowerSeries.coeff_two_subst`. They follow
+from the finite form `PowerSeries.coeff_subst_eq_sum_range` of the coefficients: when `b` has no
+constant term only the powers `b ^ d` with `d ≤ n` contribute to the coefficient of `X ^ n`.
 
 ## Main definitions
 
@@ -31,10 +32,8 @@ as a `finsum` over all powers of `b`; when `b` has no constant term only the pow
 
 ## Main statements
 
-* `PowerSeries.coeff_subst_eq_sum_range`: `[Xⁿ] f(b) = ∑_{d ≤ n} [X^d] f • [Xⁿ] b ^ d`.
-* `PowerSeries.coeff_one_subst`: the chain rule `[X] f(b) = [X] f • [X] b`.
-* `PowerSeries.coeff_two_subst`, `PowerSeries.coeff_three_subst`, `PowerSeries.coeff_four_subst`:
-  the coefficients of `X²`, `X³`, `X⁴` in `f(b)` in terms of those of `f` and `b`.
+* `PowerSeries.coeff_three_subst`, `PowerSeries.coeff_four_subst`: the coefficients of `X³`, `X⁴`
+  in `f(b)` in terms of those of `f` and `b`.
 
 ## References
 
@@ -50,39 +49,15 @@ namespace PowerSeries
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
-/-- The coefficient of `X ^ n` in `f(b)`, for `b` without constant term, is the finite sum
-`∑_{d ≤ n} [X^d] f • [Xⁿ] b ^ d`: the powers `b ^ d` with `d > n` are divisible by `X ^ (n + 1)`. -/
-theorem coeff_subst_eq_sum_range {b : S⟦X⟧} (hb : constantCoeff b = 0) (f : R⟦X⟧) (n : ℕ) :
-    coeff n (f.subst b) = ∑ d ∈ Finset.range (n + 1), coeff d f • coeff n (b ^ d) := by
-  rw [coeff_subst' (HasSubst.of_constantCoeff_zero' hb),
-    finsum_eq_sum_of_support_subset _ (s := Finset.range (n + 1))]
-  intro d hd
-  rw [Function.mem_support] at hd
-  rw [Finset.coe_range, Set.mem_Iio]
-  by_contra h
-  exact hd (by rw [X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd (X_dvd_iff.mpr hb) d) n (by omega),
-    smul_zero])
-
-/-- The linear coefficient of a substitution without constant term is the product of the linear
-coefficients: `[X] f(b) = [X] f • [X] b`. -/
-@[simp]
-theorem coeff_one_subst {b : S⟦X⟧} (hb : constantCoeff b = 0) (f : R⟦X⟧) :
-    coeff 1 (f.subst b) = coeff 1 f • coeff 1 b := by
-  simp [coeff_subst_eq_sum_range hb, Finset.sum_range_succ, coeff_one]
-
-/-- The quadratic coefficient of a substitution without constant term:
-`[X²] f(b) = [X] f • [X²] b + [X²] f • ([X] b)²`. -/
-theorem coeff_two_subst {b : S⟦X⟧} (hb : constantCoeff b = 0) (f : R⟦X⟧) :
-    coeff 2 (f.subst b) = coeff 1 f • coeff 2 b + coeff 2 f • coeff 1 b ^ 2 := by
-  simp [coeff_subst_eq_sum_range hb, Finset.sum_range_succ, pow_succ, coeff_mul,
-    Finset.Nat.sum_antidiagonal_succ, hb, coeff_one]
+-- The chain rule for the linear coefficient; Tau Ceti does not tag it.
+attribute [simp] coeff_one_subst
 
 /-- The cubic coefficient of a substitution without constant term:
 `[X³] f(b) = [X] f • [X³] b + [X²] f • 2 [X] b [X²] b + [X³] f • ([X] b)³`. -/
 theorem coeff_three_subst {b : S⟦X⟧} (hb : constantCoeff b = 0) (f : R⟦X⟧) :
     coeff 3 (f.subst b) = coeff 1 f • coeff 3 b + coeff 2 f • (2 * coeff 1 b * coeff 2 b) +
       coeff 3 f • coeff 1 b ^ 3 := by
-  simp only [coeff_subst_eq_sum_range hb, Algebra.smul_def, Finset.sum_range_succ,
+  simp only [coeff_subst_eq_sum_range _ hb, Algebra.smul_def, Finset.sum_range_succ,
     Finset.range_one, Finset.sum_singleton, coeff_zero_eq_constantCoeff, pow_zero, coeff_one,
     OfNat.ofNat_ne_zero, ↓reduceIte, pow_succ, coeff_mul, Finset.Nat.sum_antidiagonal_succ, hb,
     Finset.HasAntidiagonal.antidiagonal_zero, mul_zero, zero_mul, one_mul, zero_add, add_zero]
@@ -95,7 +70,7 @@ theorem coeff_four_subst {b : S⟦X⟧} (hb : constantCoeff b = 0) (f : R⟦X⟧
     coeff 4 (f.subst b) = coeff 1 f • coeff 4 b +
       coeff 2 f • (2 * coeff 1 b * coeff 3 b + coeff 2 b ^ 2) +
       coeff 3 f • (3 * coeff 1 b ^ 2 * coeff 2 b) + coeff 4 f • coeff 1 b ^ 4 := by
-  simp only [coeff_subst_eq_sum_range hb, Algebra.smul_def, Finset.sum_range_succ,
+  simp only [coeff_subst_eq_sum_range _ hb, Algebra.smul_def, Finset.sum_range_succ,
     Finset.range_one, Finset.sum_singleton, coeff_zero_eq_constantCoeff, pow_zero, coeff_one,
     OfNat.ofNat_ne_zero, ↓reduceIte, pow_succ, coeff_mul, Finset.Nat.sum_antidiagonal_succ, hb,
     Finset.HasAntidiagonal.antidiagonal_zero, mul_zero, zero_mul, one_mul, zero_add, add_zero]
@@ -143,7 +118,7 @@ instance : One (SubstGroup R) :=
 instance : Mul (SubstGroup R) :=
   ⟨fun F G => ⟨F.toPowerSeries.subst G.toPowerSeries,
     constantCoeff_subst_eq_zero G.constantCoeff_toPowerSeries _ F.constantCoeff_toPowerSeries,
-    by rw [coeff_one_subst G.constantCoeff_toPowerSeries, smul_eq_mul]
+    by rw [coeff_one_subst G.constantCoeff_toPowerSeries, Algebra.algebraMap_self_apply]
        exact F.isUnit_coeff_one_toPowerSeries.mul G.isUnit_coeff_one_toPowerSeries⟩⟩
 
 /-- The compositional inverse. -/
@@ -167,7 +142,8 @@ Not `@[simp]`: `simp` reaches the right-hand side through `toPowerSeries_mul` an
 `PowerSeries.coeff_one_subst`. -/
 lemma coeff_one_toPowerSeries_mul (F G : SubstGroup R) :
     coeff 1 (F * G).toPowerSeries = coeff 1 F.toPowerSeries * coeff 1 G.toPowerSeries := by
-  rw [toPowerSeries_mul, coeff_one_subst G.constantCoeff_toPowerSeries, smul_eq_mul]
+  rw [toPowerSeries_mul, coeff_one_subst G.constantCoeff_toPowerSeries,
+    Algebra.algebraMap_self_apply]
 
 /-- `F⁻¹(F(X)) = X`. -/
 @[simp]

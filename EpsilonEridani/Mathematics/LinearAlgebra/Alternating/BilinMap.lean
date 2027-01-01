@@ -37,8 +37,9 @@ parity-odd parts of the leptonic and hadronic tensors of deep-inelastic scatteri
 - `AlternatingMap.isAlt_bilinMap`: `f.bilinMap m` is alternating.
 - `AlternatingMap.bilinMap_apply_left_eq_zero`, `AlternatingMap.bilinMap_apply_right_eq_zero`:
   it vanishes when either argument is one of the fixed vectors `m i`.
-- `AlternatingMap.bilinMap_eq_zero_of_eq`, `AlternatingMap.bilinMap_comp_swap`: it vanishes when
-  two fixed vectors coincide, and changes sign when two fixed vectors are exchanged.
+- `AlternatingMap.bilinMap_eq_zero_of_eq`, `AlternatingMap.bilinMap_comp_swap`,
+  `AlternatingMap.bilinMap_pair_swap`: it vanishes when two fixed vectors coincide, and changes sign
+  when two fixed vectors are exchanged.
 - `AlternatingMap.smul_bilinMap`: it is homogeneous in `f`.
 - `AlternatingMap.neg_bilinMap`, `AlternatingMap.bilinMap_update_neg`,
   `AlternatingMap.bilinMap_pair_neg_snd`: it changes sign when `f` or one fixed vector is negated.
@@ -182,6 +183,14 @@ theorem bilinMap_comp_swap (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M
     rw [Matrix.cons_swap, Matrix.cons_swap]
   rw [bilinMap_apply, h, f.map_swap _ (by simpa using hij), LinearMap.neg_apply,
     LinearMap.neg_apply, bilinMap_apply]
+
+/-- Exchanging two fixed vectors negates the bilinear map. -/
+theorem bilinMap_pair_swap (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) :
+    f.bilinMap ![b, a] = -f.bilinMap ![a, b] := by
+  have h : ![b, a] = ![a, b] ∘ Equiv.swap 0 1 := by
+    ext1 i
+    fin_cases i <;> rfl
+  rw [h, f.bilinMap_comp_swap _ (by decide)]
 
 /-- Negating the alternating map negates its bilinear map. -/
 @[simp]

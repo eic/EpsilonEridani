@@ -7,6 +7,7 @@ module
 
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
@@ -101,6 +102,10 @@ momentum in a frame where it has no transverse part.
   same two areas are invariant under orientation-preserving isometries of the transverse plane.
 * `Lorentz.Vector.transversePart_boost_two`, `Lorentz.Vector.plusComponent_boost_two`,
   `Lorentz.Vector.minusComponent_boost_two`: a boost along the `z`-axis in light-front components.
+  With speed `tanh (log z)` it divides the plus component by `z` and multiplies the minus
+  component by `z` (`Lorentz.Vector.boost_two_tanh_log_smul`).
+* `EpsilonEridani.LightFront.ofTimeAndSpatial_eq_ofLightFront`: the light-front components of the
+  four-vector with given time component and spatial part.
 * `Lorentz.Vector.boost_two_inr_two_pos_iff_of_plusComponent_mul_minusComponent_nonpos`: a boost
   along the `z`-axis does not reverse the direction of a four-vector whose longitudinal part is
   spacelike or lightlike.
@@ -301,6 +306,25 @@ lemma ofLightFront_add_sub_inr_two (t z : ℝ) (kT : E²) :
     ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inr 2) = z := by
   rw [ofLightFront_inr_two, add_div_sqrt_two_sub_sub_div_sqrt_two]
 
+/-- The four-vector with time component `t` and spatial part `s` in light-front components. -/
+lemma ofTimeAndSpatial_eq_ofLightFront (t : ℝ) (s : EuclideanSpace ℝ (Fin 3)) :
+    ofTimeAndSpatial t s = ofLightFront ((t + s 2) / √2) ((t - s 2) / √2) !₂[s 0, s 1] := by
+  ext i
+  rcases i with i | i
+  · simp
+  · fin_cases i <;> simp
+
+/-- A four-vector without spatial part has equal plus and minus components and no transverse
+part. -/
+lemma ofTimeAndSpatial_zero_eq_ofLightFront (t : ℝ) :
+    (ofTimeAndSpatial t 0 : Lorentz.Vector 3) = ofLightFront (t / √2) (t / √2) 0 := by
+  rw [ofTimeAndSpatial_eq_ofLightFront]
+  congr 1
+  · simp
+  · simp
+  · ext i
+    fin_cases i <;> simp
+
 /-! ### Light-front components as coordinates -/
 
 @[simp]
@@ -478,6 +502,20 @@ lemma minusComponent_boost_two (β : ℝ) (hβ : |β| < 1) (p : Vector 3) :
   simp only [minusComponent_def, boost_time_eq, boost_inr_self_eq]
   ring
 
+/-- The boost along the `z`-axis with speed `tanh (log z)`, that is with rapidity `log z`, divides
+the plus component by `z`, multiplies the minus component by `z`, and does not change the
+transverse part. -/
+lemma boost_two_tanh_log_smul {z : ℝ} (hz : 0 < z) (p : Vector 3) :
+    boost (2 : Fin 3) (Real.tanh (Real.log z)) (Real.abs_tanh_lt_one _) • p =
+      ofLightFront (z⁻¹ * plusComponent p) (z * minusComponent p) (transversePart p) := by
+  have hβ := Real.abs_tanh_lt_one (Real.log z)
+  refine ext_lightFront ?_ ?_ ?_
+  · rw [plusComponent_boost_two, plusComponent_ofLightFront, γ_mul_one_sub_eq_exp_neg_artanh hβ,
+      Real.artanh_tanh, Real.exp_neg, Real.exp_log hz]
+  · rw [minusComponent_boost_two, minusComponent_ofLightFront, γ_mul_one_add_eq_exp_artanh hβ,
+      Real.artanh_tanh, Real.exp_log hz]
+  · rw [transversePart_boost_two, transversePart_ofLightFront]
+
 /-- A boost along the `z`-axis does not reverse the direction of a four-vector whose longitudinal
 part is spacelike or lightlike. -/
 lemma boost_two_inr_two_pos_iff_of_plusComponent_mul_minusComponent_nonpos {q : Vector 3}
@@ -561,6 +599,13 @@ lemma ofLightFront_neg (a b : ℝ) (kT : E²) :
     ofLightFront (-a) (-b) (-kT) = -ofLightFront a b kT :=
   map_neg lightFrontEquiv.symm (a, b, kT)
 
+/-- Adding a vector with only a minus component `b` to `x` times a vector with only a plus
+component `a` gives the light-front components `(x a, b, 0)`. -/
+lemma smul_ofLightFront_zero_add_ofLightFront_zero (a b x : ℝ) :
+    x • ofLightFront a 0 (0 : E²) + ofLightFront 0 b 0 = ofLightFront (x * a) b 0 := by
+  rw [← ofLightFront_smul, ← ofLightFront_add]
+  simp
+
 /-- With zero plus component, as for every separation on the light-front hyperplane `z⁺ = 0`,
 negating the minus and transverse components negates the four-vector. -/
 @[simp]
@@ -573,6 +618,14 @@ lemma ofLightFront_zero_left_neg (b : ℝ) (kT : E²) :
 lemma ofLightFront_zero_left_zero_right_eq_smul (b : ℝ) :
     ofLightFront 0 b (0 : E²) = b • ofLightFront 0 1 0 := by
   simpa using ofLightFront_smul b 0 1 0
+
+/-- The separation of two points with equal plus and transverse components lies in the span
+of the light-like minus direction. -/
+lemma ofLightFront_sub_mem_span_singleton (a b b' : ℝ) (kT : E²) :
+    ofLightFront a b' kT - ofLightFront a b kT ∈ ℝ ∙ ofLightFront 0 1 0 := by
+  refine Submodule.mem_span_singleton.mpr ⟨b' - b, ?_⟩
+  rw [← ofLightFront_zero_left_zero_right_eq_smul, eq_sub_iff_add_eq, ← ofLightFront_add,
+    zero_add, sub_add_cancel, zero_add]
 
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
 `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector

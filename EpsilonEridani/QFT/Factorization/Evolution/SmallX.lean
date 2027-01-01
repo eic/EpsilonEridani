@@ -6,6 +6,10 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.Normed.Operator.Exponential
 /-!
 
 # Small-`x` evolution: the Cauchy problem for BFKL and Balitsky-Kovchegov
@@ -39,8 +43,8 @@ DGLAP in moment space is a *linear* system with a unique *global* solution:
   `exists_no_global_bkSolution` exhibits a system of exactly this algebraic shape, with a
   bounded kernel and a bounded dipole pairing, whose solution does not exist globally. So
   global existence cannot be deduced from the abstract structure; it needs the sign of the
-  physical dipole term and the unitarity bound `0 ≤ N ≤ 1`, neither of which is formalized
-  here.
+  physical dipole term and the unitarity bound `0 ≤ N ≤ 1`, neither of which is part of that
+  structure.
 - **For BFKL the global statement does hold** (`bfkl_exists_unique`), with the solution the
   operator exponential of the kernel.
 
@@ -54,6 +58,9 @@ DGLAP in moment space is a *linear* system with a unique *global* solution:
 - `bkSolution_unique_on_Icc` and `bkSolution_unique` are uniqueness, on an interval and
   globally.
 - `bk_exists_local` is local existence in rapidity.
+- `bfklEvolution` is the evolution operator of the linearized system, with the cocycle law
+  `bfklEvolution_comp_adjacent`, and `bfklFlow` the solution it generates, which can be restarted at
+  any intermediate rapidity (`bfklFlow_adjacent`).
 - `bfkl_exists_unique` is global well-posedness of the linearized (BFKL) system.
 - `exists_no_global_bkSolution` is the failure of global existence for the quadratic system.
 - `norm_bkRhs_sub_bfkl` is the quantitative dilute limit: BFKL approximates BK to an error
@@ -69,23 +76,28 @@ puts the coupling inside the kernel, at a dipole-size-dependent scale; that is a
 
 Four honest gaps, none of them papered over:
 
-1. `E` is an abstract Banach space. The dipole space is constructed as
-   `SmallX.dipoleSpace` (in `EpsilonEridani.QFT.SmallX.Dipole.Space`), but `E` is not
-   specialised to it here, and the physical BK kernel is not built as an operator on it.
-   Every statement below is about the algebraic shape of the equation, not about the
-   leading-order kernel.
+1. `E` is an abstract Banach space, and every statement below is about the algebraic shape
+   of the equation, not about the leading-order kernel. The system of the leading-order
+   kernel with a cut-off on the size of the daughter dipoles, on the dipole space
+   `SmallX.dipoleSpace`, is `SmallX.cutoffSmallXSystem` (in
+   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.System`).
 2. `bfklKernel` is *bounded*. The physical LO BFKL operator is not bounded on the natural
    sup-norm dipole space: its eigenvalues `χ (γ) = 2 ψ (1) - ψ (γ) - ψ (1 - γ)` are
    unbounded as `γ → 0` or `γ → 1`. Boundedness is therefore a genuine restriction, met
-   after a cutoff on dipole sizes or on a space with a restricted Mellin contour, and not by
-   the LO kernel on its natural domain.
+   after a cutoff on dipole sizes (`SmallX.norm_cutoffSmallXSystem_bfklKernel_le`) or on a
+   space with a restricted Mellin contour, and not by the LO kernel on its natural domain.
 3. `dipolePairing` is bounded bilinear. This assumption is the mild one: the non-linear term
    is the dipole kernel integrated against a product of two amplitudes, so an integrable
-   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space.
+   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space. For the cut-off dipole
+   kernel this is `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`.
 4. The unitarity bound is absent. That `0 ≤ N ≤ 1` is preserved by BK -- the a priori bound
    that rules out blow-up and upgrades local to global existence for the *physical* equation
    -- is not stated or used anywhere below. `exists_no_global_bkSolution` is precisely the
-   statement that without it the abstract structure is not enough.
+   statement that without it the abstract structure is not enough. For the cut-off dipole
+   kernel with coupling `αbar ≥ 0`, and initial data with `0 ≤ N ≤ 1`, a solution exists at all
+   later rapidities (`SmallX.isIntegralCurveOn_cutoffBKFlow`) and keeps the bound
+   (`SmallX.mem_unitaritySet_of_isIntegralCurveOn`); both are in
+   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Unitarity`.
 
 ## iv. Table of contents
 
@@ -339,19 +351,58 @@ scale-dependent multiple of a single matrix and the exponent is the integrated c
 that matrix. -/
 
 /-- The BFKL evolution operator from rapidity `Y₀` to rapidity `Y`: the exponential of the
-kernel. -/
+kernel scaled by the rapidity interval `Y - Y₀`. The definition is opaque outside this module;
+unfold it with `bfklEvolution_def`. -/
+@[no_expose]
 def bfklEvolution (S : SmallXSystem E) (Y₀ Y : ℝ) : E →L[ℝ] E :=
   NormedSpace.exp ((Y - Y₀) • S.bfklKernel)
 
-/-- The BFKL solution with initial amplitude `N₀` at rapidity `Y₀`. -/
+/-- The BFKL evolution operator as an operator exponential. -/
+lemma bfklEvolution_def (S : SmallXSystem E) (Y₀ Y : ℝ) :
+    bfklEvolution S Y₀ Y = NormedSpace.exp ((Y - Y₀) • S.bfklKernel) := (rfl)
+
+/-- Evolution over an empty rapidity interval is the identity. -/
+@[simp]
+lemma bfklEvolution_self (S : SmallXSystem E) (Y : ℝ) : bfklEvolution S Y Y = 1 := by
+  rw [bfklEvolution_def, sub_self, zero_smul, NormedSpace.exp_zero]
+
+/-- The cocycle law: evolution from `Y₀` to `Y₁` followed by evolution from `Y₁` to `Y₂` is
+evolution from `Y₀` to `Y₂`. -/
+@[simp]
+lemma bfklEvolution_comp_adjacent [CompleteSpace E] (S : SmallXSystem E) (Y₀ Y₁ Y₂ : ℝ) :
+    (bfklEvolution S Y₁ Y₂).comp (bfklEvolution S Y₀ Y₁) = bfklEvolution S Y₀ Y₂ := by
+  simp only [bfklEvolution_def]
+  rw [← ContinuousLinearMap.exp_add_smul, sub_add_sub_cancel]
+
+/-- The cocycle law applied to an amplitude: evolving `N` from `Y₀` to `Y₁` and the result from `Y₁`
+to `Y₂` is evolving `N` from `Y₀` to `Y₂`. -/
+@[simp]
+lemma bfklEvolution_apply_adjacent [CompleteSpace E] (S : SmallXSystem E) (Y₀ Y₁ Y₂ : ℝ) (N : E) :
+    bfklEvolution S Y₁ Y₂ (bfklEvolution S Y₀ Y₁ N) = bfklEvolution S Y₀ Y₂ N := by
+  rw [← ContinuousLinearMap.comp_apply, bfklEvolution_comp_adjacent]
+
+/-- The BFKL solution with initial amplitude `N₀` at rapidity `Y₀`. The definition is opaque outside
+this module; unfold it with `bfklFlow_apply`. -/
+@[no_expose]
 def bfklFlow (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) : ℝ → E :=
   fun Y => bfklEvolution S Y₀ Y N₀
+
+/-- The BFKL solution at rapidity `Y` is the evolution operator applied to the initial
+amplitude. -/
+lemma bfklFlow_apply (S : SmallXSystem E) (N₀ : E) (Y₀ Y : ℝ) :
+    bfklFlow S N₀ Y₀ Y = bfklEvolution S Y₀ Y N₀ := (rfl)
 
 @[simp]
 lemma bfklFlow_self (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) :
     bfklFlow S N₀ Y₀ Y₀ = N₀ := by
-  simp only [bfklFlow, bfklEvolution, sub_self, zero_smul, NormedSpace.exp_zero]
-  rfl
+  rw [bfklFlow_apply, bfklEvolution_self, one_apply_eq_self]
+
+/-- Restarting the BFKL solution at an intermediate rapidity `Y₁`, from the amplitude it has reached
+there, continues the same solution. -/
+@[simp]
+lemma bfklFlow_adjacent [CompleteSpace E] (S : SmallXSystem E) (N₀ : E) (Y₀ Y₁ Y₂ : ℝ) :
+    bfklFlow S (bfklFlow S N₀ Y₀ Y₁) Y₁ Y₂ = bfklFlow S N₀ Y₀ Y₂ := by
+  simp only [bfklFlow_apply, bfklEvolution_apply_adjacent]
 
 /-- The BFKL flow solves the BFKL equation. The derivative is computed by differentiating
 the operator exponential along the scalar path `Y ↦ Y - Y₀` and commuting the kernel past
@@ -406,8 +457,9 @@ The pairing used is the negative of multiplication, i.e. the *wrong* sign relati
 physical BK, where the quadratic term subtracts from the linear growth. That is the content
 of the statement: the sign of the dipole term is load-bearing. With the physical sign and
 the unitarity bound `0 ≤ N ≤ 1` there is no blow-up, but neither the sign convention alone
-nor the abstract bounds assumed in `SmallXSystem` deliver that -- the unitarity bound is an
-input this development does not have. -/
+nor the abstract bounds assumed in `SmallXSystem` deliver that: the unitarity bound is not part
+of that structure. For the cut-off dipole kernel it is proved in
+`SmallX.mem_unitaritySet_of_isIntegralCurveOn`. -/
 
 /-- The scalar equation `F' = F ^ 2` has no solution on all of `ℝ` with `F 0 = 1`.
 

@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
+import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
 
 /-!
 # Logarithmic limits and bounds

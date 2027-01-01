@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import EpsilonEridani.Mathematics.Algebra.Order.Group.PosPart
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
 
 /-!
 # Moments of the norm under a dilation, integrals of constant shifts, and of negative parts
@@ -23,7 +24,9 @@ Under a finite measure, integration commutes with a constant shift:
 integrable `f` (`MeasureTheory.integral_const_sub`, `MeasureTheory.integral_sub_const`). Under a
 probability measure these read `∫ (c - f) dμ = c - ∫ f dμ` and `∫ (f - c) dμ = ∫ f dμ - c`
 (`MeasureTheory.integral_const_sub_of_isProbabilityMeasure`,
-`MeasureTheory.integral_sub_const_of_isProbabilityMeasure`).
+`MeasureTheory.integral_sub_const_of_isProbabilityMeasure`). A function that stays within distance
+`C` of a constant `c` therefore has its mean within `C` of `c`
+(`MeasureTheory.norm_const_sub_integral_le`).
 
 The integral of the negative part of a real function is at most the integral of its absolute
 value (`MeasureTheory.integral_negPart_le_integral_abs`), the companion of Mathlib's
@@ -75,6 +78,14 @@ theorem integral_const_sub_of_isProbabilityMeasure [IsProbabilityMeasure μ] (c 
 theorem integral_sub_const_of_isProbabilityMeasure [IsProbabilityMeasure μ] (c : F)
     (hf : Integrable f μ) : ∫ x, f x - c ∂μ = ∫ x, f x ∂μ - c := by
   rw [integral_sub_const c hf, probReal_univ, one_smul]
+
+/-- Under a probability measure, the mean of a function that is a.e. within distance `C` of a
+constant `c` is within distance `C` of `c`. -/
+theorem norm_const_sub_integral_le [IsProbabilityMeasure μ] {c : F} {C : ℝ}
+    (hf : AEStronglyMeasurable f μ) (hC : ∀ᵐ x ∂μ, ‖c - f x‖ ≤ C) :
+    ‖c - ∫ x, f x ∂μ‖ ≤ C := by
+  simpa [integral_const_sub_of_isProbabilityMeasure c (.of_bound_const_sub hf c C hC)] using
+    norm_integral_le_of_norm_le_const hC
 
 end ConstShift
 

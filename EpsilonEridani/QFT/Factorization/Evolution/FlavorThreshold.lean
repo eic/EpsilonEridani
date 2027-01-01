@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # The one-loop coupling across flavour thresholds

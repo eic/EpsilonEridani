@@ -13,6 +13,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AESt
 import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Order.Group.Lattice
 
 /-!
 # Coefficient functions as functionals on test functions
@@ -101,6 +102,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.convolve_finsetSum_right`: the convolution with a functional additive on
   an additive submonoid of test functions containing those of the summands is additive in the
   density.
+  `Convolution.mellinTestFunction_integral`: the test function of an integral of densities is the
+  integral of their test functions.
 * `Convolution.intervalIntegrable_mellinTestFunction_div`: if the test function of a density at
   `0 < x` is integrable on `[0, 1]`, then so is the test function divided by `z`.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
@@ -268,6 +271,17 @@ theorem mellinTestFunction_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ → 
   split_ifs
   · exact Finset.sum_div s _ z
   · exact Finset.sum_const_zero.symm
+
+/-- The test function of an integral of densities is the integral of their test functions. -/
+theorem mellinTestFunction_integral {κ : Type*} [MeasurableSpace κ] {ν : Measure κ}
+    (g : κ → ℝ → ℝ) (x : ℝ) :
+    mellinTestFunction (fun y => ∫ a, g a y ∂ν) x =
+      fun z => ∫ a, mellinTestFunction (g a) x z ∂ν := by
+  funext z
+  simp only [mellinTestFunction_eq_ite]
+  split_ifs
+  · exact (integral_div _ _).symm
+  · exact (integral_zero _ _).symm
 
 /-- The test function of the collinear convolution is homogeneous in the density. -/
 theorem mellinTestFunction_const_mul (c : ℝ) (f : ℝ → ℝ) (x : ℝ) :

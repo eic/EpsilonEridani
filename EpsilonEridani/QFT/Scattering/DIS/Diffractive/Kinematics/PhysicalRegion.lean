@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.P
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Boundary
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
+import Mathlib.Tactic.LinearCombination
 /-!
 
 # The physical region of diffractive DIS: `β ≤ 1`, the exclusive edge, `ξ` cuts and witnesses

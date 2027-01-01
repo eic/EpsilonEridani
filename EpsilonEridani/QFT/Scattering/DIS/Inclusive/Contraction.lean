@@ -61,10 +61,7 @@ theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBrack
   by_cases hpq : η K.p K.q = 0
   · simp [DisKinematics.yInel_def, hpq]
   have hs := isSymm_toBilinForm_minkowskiProduct (d := 3)
-  have hkk : K.Q2 η = 2 * η K.k K.kPrime := by
-    rw [DisKinematics.Q2_def, K.q_eq_sub,
-      Kinematics.Bilin.apply_sub_self η hs, hk, hk']
-    ring
+  have hkk := K.Q2_eq_two_mul_apply_k_kPrime η hs hk hk'
   have hkq : η K.k K.q = -η K.k K.kPrime := by
     rw [K.q_eq_sub, sub_right, hk, zero_sub]
   have hk'q : η K.kPrime K.q = η K.k K.kPrime := by

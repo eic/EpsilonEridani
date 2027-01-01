@@ -21,8 +21,9 @@ order `Q (lam ^ a, lam ^ b, lam ^ c)`. The words "hard", "collinear", "soft", "u
 that depends on which soft scaling is meant has to say so: in the literature "soft" denotes
 `(1, 1, 1)` in some places and `(2, 2, 2)` in others.
 
-The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`, so that
-`k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part is measured by its square
+The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`. For a reflexive
+form (`B.IsRefl`), they satisfy `k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part
+is measured by its square
 `k_T · k_T`, of order `Q ^ 2 lam ^ (2 c)`; for Minkowski space `k_T · k_T = -|k_T|²` is minus the
 Euclidean square of the transverse components, so this is the statement `|k_T| ≍ Q lam ^ c`.
 The results on transverse scalar products and on sums of momenta (the Cauchy–Schwarz bound, the
@@ -31,10 +32,13 @@ negative semidefinite on the transverse subspace (`B.IsSymm` and `∀ w ∈ L.tr
 as the Minkowski product is; on an indefinite transverse subspace the transverse square of a sum
 is not bounded by those of its terms.
 
-The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
-bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
-named scalings all lie on the boundary `a + b = 2 c`, where the two terms can cancel, so for them
-the exponent is only an upper bound.
+The *virtuality exponent* is `virtExp (a, b, c) = min (a + b) (2 c)`. Under `HasScalingLE` and
+`B.IsRefl`, the virtuality is `O(Q ^ 2 * lam ^ virtExp s)`. Under `HasScaling` and `B.IsRefl`, it
+is `Θ(Q ^ 2 * lam ^ virtExp s)` when `a + b ≠ 2 c`. The named scalings lie on the boundary
+`a + b = 2 c`, where the two terms can cancel. For a reflexive form, see
+`LightConeBasis/Asymptotics.lean` for the `Θ` comparison when the two terms divided by
+`Q ^ 2 * lam ^ virtExp s` have limits with nonzero sum.
+The comparison determines an exact power of `lam` when `Q ≠ 0`.
 
 ## Main definitions
 
@@ -56,15 +60,15 @@ the exponent is only an upper bound.
 * `Scaling.virtExp_hard`, `Scaling.virtExp_collinearPlus`, `Scaling.virtExp_collinearMinus`,
   `Scaling.virtExp_soft`, `Scaling.virtExp_ultrasoft`, `Scaling.virtExp_of_mem_glauber`: the
   table of virtuality exponents, `0, 2, 2, 2, 4` and `2` on the Glauber set.
-* `HasScalingLE.isBigO_bilinForm_self`: `k² = O(Q ^ 2 lam ^ virtExp s)`.
+* `HasScalingLE.isBigO_bilinForm_self`: for a reflexive form, `k² = O(Q ^ 2 lam ^ virtExp s)`.
 * `bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO`,
   `bilinForm_self_isEquivalent_transverseProj_self_of_isBigO`: when `a + b < 2 c` the virtuality
   is asymptotic to `2 k⁺ k⁻`, and when `2 c < a + b` to `k_T · k_T`, given only an upper bound on
   the subleading term and a lower bound on the dominant one; the `HasScaling` forms
   `HasScaling.bilinForm_self_isEquivalent_two_mul_plus_mul_minus` and
   `HasScaling.bilinForm_self_isEquivalent_transverseProj_self` follow.
-* `HasScaling.isTheta_bilinForm_self`: when `a + b ≠ 2 c` the bound is attained,
-  `k² ≍ Q ^ 2 lam ^ virtExp s`.
+* `HasScaling.isTheta_bilinForm_self`: under `HasScaling` and `B.IsRefl`, if `a + b ≠ 2 c`,
+  then `k² ≍ Q ^ 2 lam ^ virtExp s`. This determines an exact power when `Q ≠ 0`.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.

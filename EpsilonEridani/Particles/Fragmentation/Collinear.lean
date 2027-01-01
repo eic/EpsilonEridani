@@ -9,6 +9,8 @@ public import EpsilonEridani.Particles.Fragmentation.Basic
 public import EpsilonEridani.Particles.Fragmentation.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Collinear densities from fragmentation spectra
@@ -111,6 +113,14 @@ theorem collinearDensity_def :
     K.collinearDensity μ r A = (Ioc (0 : ℝ) 1).indicator (fun z => z ^ 3 *
       ((K.fractionMeasure μ r A).rnDeriv (volume.restrict (Ioc (0 : ℝ) 1)) z).toReal) := (rfl)
 
+/-- The collinear density depends on the amplitude only through the weights of almost all final
+states. The two amplitudes may take values in different spaces. -/
+theorem collinearDensity_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
+    (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
+    K.collinearDensity μ r A = K.collinearDensity μ r A' := by
+  simp only [collinearDensity_def, K.fractionMeasure_congr_stateWeight μ r h]
+
 /-- On the physical interval the fraction spectrum's density is weighted by `z ^ 3`. -/
 @[simp]
 theorem collinearDensity_of_mem {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
@@ -190,6 +200,17 @@ def stateNumberMeasure : Measure X :=
 theorem stateNumberMeasure_def : K.stateNumberMeasure μ r A =
     μ.withDensity fun x =>
       (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) := (rfl)
+
+/-- The number density on the final states depends on the amplitude only through the weights of
+almost all final states. The two amplitudes may take values in different spaces. -/
+theorem stateNumberMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
+    (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
+    K.stateNumberMeasure μ r A = K.stateNumberMeasure μ r A' := by
+  rw [stateNumberMeasure_def, stateNumberMeasure_def]
+  refine withDensity_congr_ae ?_
+  filter_upwards [h] with x hx
+  rw [hx]
 
 /-- The number of observed hadrons in a measurable set of final states is the weighted sum over the
 final states in that set. -/

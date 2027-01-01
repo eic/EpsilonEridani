@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.DIS.LO
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 
 # Independent factorization and renormalization scales

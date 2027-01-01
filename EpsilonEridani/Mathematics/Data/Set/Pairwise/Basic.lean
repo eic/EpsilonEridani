@@ -24,11 +24,52 @@ forests strictly inside them, in Zimmermann's forest formula.
   `M ∪ ⋃ γ, Φ γ` are the elements of `M`.
 * `Set.PairwiseDisjoint.setOf_lt_union_iUnion_eq`: the elements of `M ∪ ⋃ γ, Φ γ` strictly
   inside `γ ∈ M` are those of `Φ γ`.
+* `Set.PairwiseDisjoint.le_or_disjoint_of_exists_le`: an element below some member of a pairwise
+  disjoint family is below a given member or disjoint from it.
+* `Set.PairwiseDisjoint.iUnion_of_forall_le`: pairwise disjoint families `Φ γ` below the members
+  `γ` of a pairwise disjoint family have a pairwise disjoint union.
+* `Set.PairwiseDisjoint.setOf_le_iUnion_eq`: for families `Φ γ` of non-bottom elements below the
+  members `γ` of a pairwise disjoint family, the elements of `⋃ γ, Φ γ` below `γ` are those of
+  `Φ γ`.
 -/
 
 public section
 
 namespace Set.PairwiseDisjoint
+
+/-- An element below some member of a pairwise disjoint family is below a given member of the family
+or disjoint from it. -/
+theorem le_or_disjoint_of_exists_le {α : Type*} [PartialOrder α] [OrderBot α] {N : Set α} {a b : α}
+    (hN : N.PairwiseDisjoint id) (ha : ∃ c ∈ N, a ≤ c) (hb : b ∈ N) : a ≤ b ∨ Disjoint a b := by
+  obtain ⟨c, hc, hle⟩ := ha
+  rcases eq_or_ne c b with rfl | hne
+  · exact .inl hle
+  · exact .inr ((hN hc hb hne).mono_left hle)
+
+/-- The union of pairwise disjoint families `Φ b` of elements below the members `b` of a pairwise
+disjoint family is pairwise disjoint. -/
+theorem iUnion_of_forall_le {α : Type*} [PartialOrder α] [OrderBot α] {N : Set α} {Φ : N → Set α}
+    (hN : N.PairwiseDisjoint id) (hΦ : ∀ b, (Φ b).PairwiseDisjoint id)
+    (hle : ∀ b, ∀ a ∈ Φ b, a ≤ (b : α)) : (⋃ b, Φ b).PairwiseDisjoint id := by
+  intro a ha a' ha' hne
+  obtain ⟨b, ha⟩ := mem_iUnion.mp ha
+  obtain ⟨b', ha'⟩ := mem_iUnion.mp ha'
+  rcases eq_or_ne b b' with rfl | h
+  · exact hΦ b ha ha' hne
+  · exact (hN b.property b'.property (Subtype.coe_ne_coe.mpr h)).mono (hle b a ha) (hle b' a' ha')
+
+/-- The elements of `⋃ b, Φ b` below a member `b` of a pairwise disjoint family are those of `Φ b`,
+for families `Φ b` of non-bottom elements below each member `b`. -/
+theorem setOf_le_iUnion_eq {α : Type*} [PartialOrder α] [OrderBot α] {N : Set α} {Φ : N → Set α}
+    (hN : N.PairwiseDisjoint id) (hΦ : ∀ b, ∀ a ∈ Φ b, a ≤ (b : α) ∧ a ≠ ⊥) (b : N) :
+    {a ∈ ⋃ b, Φ b | a ≤ b} = Φ b := by
+  ext a
+  refine ⟨fun ⟨ha, hle⟩ => ?_, fun ha => ⟨mem_iUnion.mpr ⟨b, ha⟩, (hΦ b a ha).1⟩⟩
+  obtain ⟨b', ha⟩ := mem_iUnion.mp ha
+  obtain ⟨hle', hbot⟩ := hΦ b' a ha
+  obtain rfl : b' = b := Subtype.ext <| hN.elim b'.property b.property fun hd =>
+    hbot (le_bot_iff.mp (hd hle' hle))
+  exact ha
 
 variable {α : Type*} [SemilatticeInf α] [OrderBot α] {M : Set α} {Φ : M → Set α}
 
@@ -59,10 +100,7 @@ theorem setOf_lt_union_iUnion_eq (hdisj : M.PairwiseDisjoint id)
   refine ⟨fun ⟨hδ, hlt'⟩ => ?_, fun hδ => ⟨.inr (mem_iUnion.mpr ⟨γ, hδ⟩), (hlt γ δ hδ).1⟩⟩
   rcases hδ with hδ | hδ
   · exact (hlt'.ne (hdisj.eq_of_le hδ γ.property (hne δ hδ) hlt'.le)).elim
-  · obtain ⟨γ', hδ'⟩ := mem_iUnion.mp hδ
-    obtain rfl : γ' = γ :=
-      Subtype.ext (hdisj.elim' γ'.property γ.property
-        (ne_bot_of_le_ne_bot (hlt γ' δ hδ').2 (le_inf (hlt γ' δ hδ').1.le hlt'.le)))
-    exact hδ'
+  · exact (hdisj.setOf_le_iUnion_eq (fun γ δ hδ => ⟨(hlt γ δ hδ).1.le, (hlt γ δ hδ).2⟩) γ).subset
+      ⟨hδ, hlt'.le⟩
 
 end Set.PairwiseDisjoint

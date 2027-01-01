@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cpow
 import TauCeti.Analysis.Complex.UpperLogContinuity
@@ -22,6 +23,9 @@ upper half-plane. This file gives their limits at a real point `x`, which is any
 * `(c - z) ^ α` tends to `(x - c) ^ α e^{-iπα}` (`tendsto_ofReal_sub_cpow`). For `x > c`
   this differs in general from its value at `x`: the point `c - z` approaches the negative real axis
   from below, across the cut of the principal power.
+
+For the two branch points `±a`, `√(a² - z²)` tends to `-i √(x² - a²)` at a point `x ≥ a`
+(`tendsto_sqrt_sq_sub_sq`).
 -/
 
 public section
@@ -61,5 +65,32 @@ theorem tendsto_ofReal_sub_cpow (h : x ≠ c ∨ 0 < α.re) :
   have hphase : (Real.pi * α * I + -(Real.pi * I * α) : ℂ) = 0 := by ring
   rw [TauCeti.sub_cpow_eq_exp_mul_sub_cpow_of_im_pos hz, mul_right_comm, ← exp_add, hphase,
     exp_zero, one_mul]
+
+/-- As `z` tends to a real point `x ≥ a > 0` from the upper half-plane, the principal square root
+`√(a² - z²)` tends to `-i √(x² - a²)`. The point `x` may be the branch point `a`. -/
+theorem tendsto_sqrt_sq_sub_sq {a : ℝ} (ha : 0 < a) (hx : a ≤ x) :
+    Tendsto (fun z : ℂ ↦ Complex.sqrt (a ^ 2 - z ^ 2)) (𝓝[upperHalfPlaneSet] (x : ℂ))
+      (𝓝 (-(√(x ^ 2 - a ^ 2) * I))) := by
+  have hr : 0 ≤ x ^ 2 - a ^ 2 := sub_nonneg.mpr (by gcongr)
+  -- squaring maps the upper half-plane near `x` to the upper half-plane near `x²`
+  have hmap : Tendsto (fun z : ℂ ↦ z ^ 2) (𝓝[upperHalfPlaneSet] (x : ℂ))
+      (𝓝[upperHalfPlaneSet] ((x ^ 2 : ℝ) : ℂ)) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds ?_, ?_⟩
+    · rw [ofReal_pow]
+      exact (continuous_pow 2).tendsto _
+    · filter_upwards [self_mem_nhdsWithin, tendsto_nhdsWithin_of_tendsto_nhds
+        (continuous_re.tendsto (x : ℂ)) |>.eventually_const_lt (ha.trans_le hx)] with z hz hz'
+      rw [sq, mul_im]
+      positivity
+  have hexp : exp (-(Real.pi * I * 2⁻¹)) = -I := by
+    rw [show -(Real.pi * I * 2⁻¹ : ℂ) = -(Real.pi / 2 * I) by ring, exp_neg,
+      exp_pi_div_two_mul_I, inv_I]
+  have := (tendsto_ofReal_sub_cpow (x := x ^ 2) (c := a ^ 2) (α := 2⁻¹)
+    (Or.inr (by norm_num))).comp hmap
+  convert this using 2
+  · simp [Complex.sqrt]
+  · rw [hexp, ← ofReal_sub, Real.sqrt_eq_rpow, ofReal_cpow hr]
+    push_cast
+    ring_nf
 
 end EpsilonEridani

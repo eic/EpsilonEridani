@@ -13,7 +13,6 @@ import EpsilonEridani.Mathematics.Basic.ENNReal.BigOperatorsExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.DiracExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
-import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -75,6 +74,9 @@ total weight of the final states.
   nonzero light-cone momentum and absolute continuity of the fraction spectra, the first moments at
   a fixed flavour and scale add up to the total weight of the complete final states, if that is
   finite.
+* `IsHadronComplete.sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff`: under completeness,
+  conservation of a nonzero light-cone momentum, normalization and absolute continuity of the
+  fraction spectra on `(0, 1]`, the sum rule fixes the constant factor of the collinear densities.
 * `IsHadronComplete.setLIntegral_collinearDensity`: under completeness, σ-finiteness and absolute
   continuity of the fraction spectrum, the zeroth moment of the collinear density of the species `h`
   is the integral over `ν` of the number of hadrons of species `h`, both possibly infinite.
@@ -289,6 +291,21 @@ variable {i : Flavor} {Q2 : ℝ}
   {K : Hadron → FragCorrelator Hadron Flavor} {μ : Hadron → Measure X}
   {r : Hadron → X → Lorentz.Vector} {A : FragCorrelator Hadron Flavor → ℝ → X → E}
   {ν : Measure Y} {S : Y → Multiset (Hadron × Lorentz.Vector)} {k n : Lorentz.Vector}
+
+/-- Completeness of the hadron sum depends on the amplitude only through the weights of almost all
+final states. The two amplitudes may take values in different spaces. -/
+theorem congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A' : FragCorrelator Hadron Flavor → ℝ → X → E'} (hK : IsHadronComplete i Q2 K μ r A ν S n)
+    (h : ∀ h, (K h).stateWeight A =ᵐ[μ h] (K h).stateWeight A') :
+    IsHadronComplete i Q2 K μ r A' ν S n where
+  hadron_eq := hK.hadron_eq
+  flavor_eq := hK.flavor_eq
+  scaleSq_eq := hK.scaleSq_eq
+  measurable_frequency := hK.measurable_frequency
+  aemeasurable_stateWeight j := (hK.aemeasurable_stateWeight j).congr (h j)
+  aemeasurable_sum_map_dirac_hadronMomenta := hK.aemeasurable_sum_map_dirac_hadronMomenta
+  exists_singlesOut j :=
+    (K j).stateNumberMeasure_congr_stateWeight _ _ (h j) ▸ hK.exists_singlesOut j
 
 private theorem map_sum_map_dirac_hadronMomenta (S : Y → Multiset (Hadron × Lorentz.Vector))
     (k n : Lorentz.Vector) (h : Hadron) (y : Y) :
@@ -521,6 +538,19 @@ theorem sum_setIntegral_mul_collinearDensity [Fintype Hadron] [IsFiniteMeasure �
     hK.lintegral_ofReal_numberMeasure_ne_top hS h,
     hK.sum_lintegral_ofReal_numberMeasure hk hS, measureReal_def]
 
+/-- **The momentum sum rule fixes the normalization.** Suppose that the hadron sum over finitely
+many species is complete, that the complete final states have total probability one and carry the
+nonzero light-cone momentum of the parton, and that the fraction spectra of all species are
+absolutely continuous on `(0, 1]`. Then the first moments of the collinear densities multiplied by a
+common constant `c` add up to one exactly for `c = 1`. -/
+theorem sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff [Fintype Hadron]
+    [IsProbabilityMeasure ν] (hK : IsHadronComplete i Q2 K μ r A ν S n)
+    (hac : ∀ h, (K h).fractionMeasure (μ h) (r h) A ≪ volume.restrict (Ioc (0 : ℝ) 1))
+    (hk : ⟪k, n⟫ₘ ≠ 0) (hS : ∀ᵐ y ∂ν, ⟪((S y).map Prod.snd).sum, n⟫ₘ = ⟪k, n⟫ₘ) {c : ℝ} :
+    ∑ h, ∫ z in Icc (0 : ℝ) 1, z * (c * (K h).collinearDensity (μ h) (r h) A z) = 1 ↔ c = 1 := by
+  simp only [mul_left_comm _ c, integral_const_mul, ← Finset.mul_sum,
+    hK.sum_setIntegral_mul_collinearDensity hac hk hS, probReal_univ, mul_one]
+
 end IsHadronComplete
 
 /-- **Completeness of the hadron sum implies the momentum sum rule.** Suppose that for every flavour
@@ -671,14 +701,10 @@ private theorem hadronMomenta_twoHadronState (y : ℝ) (h : Fin 2) :
 private theorem exists_boost_collinearMomentum {z : ℝ} (hz : 0 < z) :
     ∃ Λ : LorentzGroup 3, (∀ a : ℝ, Λ • (a • collinearMomentum) = (a / z) • collinearMomentum) ∧
       Λ • nullDirection = z • nullDirection := by
-  have hβ : |Real.tanh (Real.log z)| < 1 := Real.abs_tanh_lt_one _
-  have hplus := LorentzGroup.γ_mul_one_sub_eq_exp_neg_artanh hβ
-  have hminus := LorentzGroup.γ_mul_one_add_eq_exp_artanh hβ
-  rw [Real.artanh_tanh, Real.exp_neg, Real.exp_log hz] at hplus
-  rw [Real.artanh_tanh, Real.exp_log hz] at hminus
-  refine ⟨LorentzGroup.boost 2 _ hβ, fun a => ext_lightFront ?_ ?_ ?_, ext_lightFront ?_ ?_ ?_⟩
-  · simp [collinearMomentum, hplus, div_eq_inv_mul]
-  all_goals simp [collinearMomentum, nullDirection, hminus]
+  refine ⟨LorentzGroup.boost 2 (Real.tanh (Real.log z)) (Real.abs_tanh_lt_one _), fun a => ?_, ?_⟩
+  all_goals
+    rw [boost_two_tanh_log_smul hz]
+    refine ext_lightFront ?_ ?_ ?_ <;> simp [collinearMomentum, nullDirection, div_eq_inv_mul]
 
 private theorem singlesOut_twoHadronState (Q2 : ℝ) (h : Fin 2) {z : ℝ} (hz : 0 < z) :
     (twoHadronCorrelator Q2 h).SinglesOut nullDirection (twoHadronState (![z, 1 - z] h))

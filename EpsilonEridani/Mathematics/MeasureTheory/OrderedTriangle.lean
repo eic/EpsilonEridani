@@ -152,16 +152,10 @@ closed slices `[y, b]`, over any ordered `γ` and any s-finite `ν`. -/
 theorem setLIntegral_orderedTriangle {F : γ × γ → ℝ≥0∞}
     (hF : AEMeasurable F ((μ.prod ν).restrict (orderedTriangle a b))) :
     ∫⁻ p in orderedTriangle a b, F p ∂μ.prod ν =
-      ∫⁻ y in Icc a b, ∫⁻ u in Icc y b, F (y, u) ∂ν ∂μ := by
-  rw [← lintegral_indicator (measurableSet_orderedTriangle a b),
-    lintegral_prod _ ((aemeasurable_indicator_iff (measurableSet_orderedTriangle a b)).mpr hF),
-    ← lintegral_indicator measurableSet_Icc]
-  refine lintegral_congr fun y => ?_
-  rw [lintegral_indicator_comp_mk (measurableSet_orderedTriangle a b)]
-  by_cases hy : y ∈ Icc a b
-  · rw [indicator_of_mem hy, mk_preimage_orderedTriangle_of_mem hy]
-  · rw [indicator_of_notMem hy, mk_preimage_orderedTriangle_eq_empty_of_notMem_Icc hy,
-      Measure.restrict_empty, lintegral_zero_measure]
+      ∫⁻ y in Icc a b, ∫⁻ u in Icc y b, F (y, u) ∂ν ∂μ :=
+  setLIntegral_prod_eq_setLIntegral_setLIntegral (measurableSet_orderedTriangle a b)
+    measurableSet_Icc (fun _ => mk_preimage_orderedTriangle_of_mem)
+    (fun _ => mk_preimage_orderedTriangle_eq_empty_of_notMem_Icc) hF
 
 /-- **Fubini on an ordered triangle**, with the second coordinate integrated innermost:
 `∫_{triangle} F = ∫_{[a,b]} dy ∫_{[y,b]} du F (y, u)`. -/

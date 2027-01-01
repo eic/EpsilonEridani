@@ -6,6 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Topology.MetricSpace.Holder
 import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions
 import TauCeti.MeasureTheory.Integral.NormRpow
 

@@ -29,13 +29,16 @@ instances. The facts that do not involve the factorised expression are proved he
 * `ApproximatesToAllOrders.mono_power`, `approximatesToAllOrders_scale_iff`: the statement weakens
   as the power decreases, and does not depend on the choice of the positive hadronic scale.
 * `ApproximatesToAllOrders.of_eq`, `ApproximatesToAllOrders.symm`, `ApproximatesToAllOrders.trans`,
-  `ApproximatesToAllOrders.congr`: exact agreement, symmetry, composition of two approximations,
-  and replacement of either series by one with the same values on `s`.
+  `ApproximatesToAllOrders.congr`, `ApproximatesToAllOrders.congr'`: exact agreement, symmetry,
+  composition of two approximations, and replacement of either series by one with the same values on
+  `s`, for all `Q` or for all large `Q`.
 * `ApproximatesToAllOrders.mono_set`: restriction to fewer kinematic points.
 * `ApproximatesToAllOrders.add`, `ApproximatesToAllOrders.smul`, `ApproximatesToAllOrders.neg`,
   `ApproximatesToAllOrders.sub`: closure under the linear operations.
 * `ApproximatesToAllOrders.tendsto_sub_zero`: for a positive hadronic scale and power, the
   difference of the two coefficients tends to zero as the hard scale grows.
+* `ApproximatesToAllOrders.isBigO_one`: under the same conditions, a coefficient of the first series
+  is bounded for large hard scales if that of the second is.
 
 ## References
 
@@ -47,7 +50,7 @@ public section
 
 noncomputable section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace EpsilonEridani.QFT.Factorization
 
@@ -89,6 +92,13 @@ theorem congr (h : ApproximatesToAllOrders s F G Λ p)
     ApproximatesToAllOrders s F' G' Λ p := by
   refine approximatesToAllOrders_iff.mpr fun n a ha => ?_
   simpa only [hF n a ha, hG n a ha] using approximatesToAllOrders_iff.mp h n a ha
+
+/-- Either series can be replaced by one with the same values on `s` for all large `Q`. -/
+theorem congr' (h : ApproximatesToAllOrders s F G Λ p)
+    (hF : ∀ n : ℕ, ∀ a ∈ s, F' n a =ᶠ[atTop] F n a)
+    (hG : ∀ n : ℕ, ∀ a ∈ s, G' n a =ᶠ[atTop] G n a) : ApproximatesToAllOrders s F' G' Λ p :=
+  approximatesToAllOrders_iff.mpr fun n a ha =>
+    (approximatesToAllOrders_iff.mp h n a ha).of_isBigO ((hF n a ha).sub (hG n a ha)).isBigO
 
 /-- For a positive hadronic scale, agreement at a given accuracy implies agreement at every lower
 power. -/
@@ -148,6 +158,13 @@ fixed order and point of `s` tends to zero as the hard scale grows. -/
 theorem tendsto_sub_zero (h : ApproximatesToAllOrders s F G Λ p) (hΛ : 0 < Λ) (hp : 0 < p) (n : ℕ)
     {a : α} (ha : a ∈ s) : Tendsto (fun Q => F n a Q - G n a Q) atTop (𝓝 0) :=
   (approximatesToAllOrders_iff.mp h n a ha).tendsto_zero hΛ hp
+
+/-- At positive hadronic scale and remainder power, if the coefficient of the second series at a
+fixed order and point of `s` is bounded for large hard scales, then so is that of the first. -/
+theorem isBigO_one (h : ApproximatesToAllOrders s F G Λ p) (hΛ : 0 < Λ) (hp : 0 < p) (n : ℕ)
+    {a : α} (ha : a ∈ s) (hG : G n a =O[atTop] fun _ => (1 : ℝ)) :
+    F n a =O[atTop] fun _ => (1 : ℝ) := by
+  simpa using ((h.tendsto_sub_zero hΛ hp n ha).isBigO_one ℝ).add hG
 
 end ApproximatesToAllOrders
 

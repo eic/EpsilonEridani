@@ -13,6 +13,7 @@ public import Physlib.Relativity.PauliMatrices.Basic
 import EpsilonEridani.Mathematics.Analysis.Complex.NormExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Physlib.Mathematics.ForMathlib.PosSemidef
 
 /-!
 # Positivity of the leading-twist quark TMD spin-density matrix
@@ -396,7 +397,7 @@ private lemma posSemidef_block_iff (s : ℝ) :
   have hb (x y : ℝ) : ‖(r : ℂ) * (x + y * I)‖ ^ 2 = r ^ 2 * (x ^ 2 + y ^ 2) := by
     rw [Complex.sq_norm_mul_add_mul_I, Complex.norm_real, Real.norm_eq_abs, sq_abs]
   rw [block, ← neg_sq (a f1Tperp + s * a h1perp), ← hb]
-  exact posSemidef_fin_two_iff _ _ _
+  simpa only [Complex.normSq_eq_norm_sq] using Matrix.posSemidef_fin_two_iff _ _ _
 
 /-- Positivity of the spin-density matrix as a function of the complex transverse momentum. -/
 private lemma posSemidef_mat_iff (z : ℂ) :
