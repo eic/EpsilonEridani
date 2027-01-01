@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.FlavorBlind
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
@@ -13,27 +13,33 @@ public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
-# The DGLAP generator and its moment-space form
+# The leading-order DGLAP generator and the evolution equation of a generator
 
-The right-hand side of the DGLAP system is the operator `A : f ↦ P ⊗ f`, acting on a vector of
-densities `f = (f_t)` indexed by the parton species through a matrix `P = (P_st)` of kernels,
+The generator of a matrix of coefficient functionals, `dglapGenerator C f`, is defined in
+`EpsilonEridani.QFT.Factorization.Evolution.Generator.Basic`: the operator `A : f ↦ C ⊗ f`,
+acting on a vector of densities `f = (f_t)` through a matrix `C = (C_st)` of kernels by
 
-  `(A f)_s (x) = ∑_t (P_st ⊗ f_t) (x)`.
+  `(A f)_s (x) = ∑_t (C_st ⊗ f_t) (x)`,
+
+with each entry acting on a density by the collinear convolution
+`CoefficientFunctional.convolve`. This file specialises it to the leading-order splitting kernels
+of QCD and states the evolution equation of the generator of a matrix of coefficient functionals
+in the logarithmic scale.
 
 The leading-order kernels are distributions, not functions: `P_qq` and `P_gg` carry a plus
-distribution `[1 / (1 - z)]₊` and a `δ(1 - z)` term. So the entries of `P` are coefficient
-functionals (`EpsilonEridani.QFT.Factorization.CoefficientFunctional`), each acting on a density
-by the collinear convolution `CoefficientFunctional.convolve`. For integrable kernels this is the
-`dglapOperator` of `EpsilonEridani.QFT.Factorization.Evolution.Basic`
-(`dglapGenerator_ofRegular_eq_dglapOperator`); for the leading-order kernels it is the operator
-that the function-valued `dglapOperator` cannot express.
+distribution `[1 / (1 - z)]₊` and a `δ(1 - z)` term. So they act on test functions by
+`KernelForm.pairing`, as coefficient functionals
+(`EpsilonEridani.QFT.Factorization.CoefficientFunctional`), and the leading-order generator is the
+operator that the function-valued `dglapOperator` of
+`EpsilonEridani.QFT.Factorization.Evolution.Basic` cannot express.
 
 The Mellin transform intertwines `A` with multiplication by the matrix of kernel moments:
 
-  `M[A f](N) = γ(N) M[f](N)`.
+  `M[A f](N) = γ(N) M[f](N)`,
 
-This is the convolution theorem of `KernelForm.mellinDis_convolve_pairing` applied entry by
-entry. It turns the integro-differential DGLAP system into the linear ordinary differential
+the convolution theorem of `KernelForm.mellinDis_convolve_pairing` applied entry by entry, in
+the general form `mellinDis_dglapGenerator_map_pairing` of `Evolution/Generator/Basic.lean`. It
+turns the integro-differential DGLAP system into the linear ordinary differential
 equations of `Evolution/MomentSpace.lean`. That module indexes moments by the power of `z`, so
 its index is `N - 1` in the convention of `mellinDis` used here. On `1 < Re N` the Mellin
 transform of `loKernelMatrix` is the flavour-blind matrix of the four anomalous dimensions.
@@ -49,8 +55,6 @@ in `CoefficientFunctional`.
 
 ## Main definitions
 
-* `dglapGenerator C f`: the action `(C ⊗ f)_s = ∑_t C_st ⊗ f_t` of a matrix of coefficient
-  functionals on a vector of densities.
 * `loKernelMatrix c`: the leading-order kernel matrix on the parton species, with the per-flavour
   kernels `P_qq`, `P_qg`, `P_gq` and `P_gg` in its four flavour-blind channels.
 * `dglapGeneratorRhsLogScale C αs f i x τ`: the right-hand side
@@ -61,12 +65,6 @@ in `CoefficientFunctional`.
 
 ## Main results
 
-* `dglapGenerator_ofRegular_eq_dglapOperator`: for integrable kernels the generator is
-  `dglapOperator`.
-* `mellinDis_dglapGenerator`, `mellinDisConvergent_dglapGenerator`: entrywise convolution
-  theorems assemble into `M[C ⊗ f](N) = m *ᵥ M[f](N)`.
-  `mellinDis_dglapGenerator_map_pairing` and `mellinDisConvergent_dglapGenerator_map_pairing` are
-  the case of a matrix of kernels in normal form, with `m` the matrix of their complex moments.
 * `mellinDis_dglapGenerator_flavorBlindMatrix`: the flavour-blind matrix of four kernels in
   normal form acts in moment space by the flavour-blind matrix of their complex moments.
   `mellinDisConvergent_dglapGenerator_flavorBlindMatrix` gives convergence.
@@ -81,7 +79,9 @@ in `CoefficientFunctional`.
   `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq` is the case of
   `P_qq`, in which only the integral of the plus distribution has to converge.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
-  `dglapGenerator_sub`: linearity in the matrix.
+  `dglapGenerator_sub` and `mellinDis_dglapGenerator_map_pairing`,
+  `mellinDisConvergent_dglapGenerator_map_pairing` (`Evolution/Generator/Basic.lean`): the
+  linearity in the matrix and the convolution theorem for a matrix of kernels in normal form.
 * `mellinDis_dglapGenerator_loKernelMatrix`: at a complex index with `1 < Re N`,
   `M[A f](N) = γ(N) M[f](N)` for the leading-order anomalous-dimension matrix.
   `mellinDisConvergent_dglapGenerator_loKernelMatrix` gives convergence.
@@ -89,14 +89,13 @@ in `CoefficientFunctional`.
   flavours, the singlet sector evolves by `γ^S(N)`.
 * `dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector`: each non-singlet
   combination evolves by `γ_qq(N)` on `0 < Re N`.
-* `dependsOn_flavorBlindMatrix_pairing`, `flavorBlindMatrix_pairing_apply_smul`,
-  `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
-  kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
-  subtractive where the defining integrals converge.
-  `mellinDisConvergent_flavorBlindMatrix_regular` and `flavorBlindMatrix_plusCoeff`
-  (`Kernel/FlavorBlind.lean`): the Mellin transforms of the regular parts of the entries converge
-  where those of the four kernels do, and their plus coefficients are the flavour-blind matrix of
-  the four plus coefficients.
+* `flavorBlindMatrix_regular`, `flavorBlindMatrix_plusCoeff`, `flavorBlindMatrix_deltaCoeff`,
+  `mellinDisConvergent_flavorBlindMatrix_regular`, `dependsOn_flavorBlindMatrix_pairing`,
+  `flavorBlindMatrix_pairing_apply_smul` and `flavorBlindMatrix_pairing_apply_sub`
+  (`Kernel/FlavorBlind.lean`): the projections and the pairings of the entries of the
+  flavour-blind matrix of four kernels in normal form reduce channel by channel, so that the
+  Mellin transforms of the regular parts of the entries converge where those of the four kernels
+  do.
 * `dglapGenerator_flavorBlindMatrix_quark`, `dglapGenerator_flavorBlindMatrix_antiquark`,
   `dglapGenerator_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind matrix.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
@@ -150,145 +149,6 @@ namespace Evolution
 
 open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
 
-/-! ### The generator of a matrix of coefficient functionals -/
-
-section General
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The action of a matrix `C = (C_st)` of coefficient functionals on a vector `f = (f_t)` of
-densities: `(C ⊗ f)_s (x) = ∑_t (C_st ⊗ f_t) (x)`, with each entry acting by the collinear
-convolution `CoefficientFunctional.convolve`. For the matrix of splitting kernels this is the
-right-hand side of the DGLAP system, without the coupling. -/
-noncomputable def dglapGenerator (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : ι)
-    (x : ℝ) : ℝ :=
-  ∑ t, CoefficientFunctional.convolve (C s t) (f t) x
-
-/-- Unfolding lemma for `dglapGenerator`, whose body is not exposed. -/
-theorem dglapGenerator_apply (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : ι)
-    (x : ℝ) : dglapGenerator C f s x = ∑ t, CoefficientFunctional.convolve (C s t) (f t) x :=
-  (rfl)
-
-/-- The zero matrix generates the zero vector. -/
-@[simp]
-theorem dglapGenerator_zero (f : ι → ℝ → ℝ) : dglapGenerator (0 : Matrix ι ι _) f = 0 := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.zero_apply, CoefficientFunctional.convolve_zero,
-    Finset.sum_const_zero, Pi.zero_apply]
-
-/-- The generator is additive in the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_add (C D : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (C + D) f = dglapGenerator C f + dglapGenerator D f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.add_apply, CoefficientFunctional.convolve_add,
-    Finset.sum_add_distrib, Pi.add_apply]
-
-/-- The generator is homogeneous in the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_smul (a : ℝ) (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (a • C) f = a • dglapGenerator C f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.smul_apply, CoefficientFunctional.convolve_smul,
-    ← Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
-
-/-- The generator commutes with negation of the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_neg (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (-C) f = -dglapGenerator C f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.neg_apply, CoefficientFunctional.convolve_neg,
-    Finset.sum_neg_distrib, Pi.neg_apply]
-
-/-- The generator is subtractive in the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_sub (C D : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (C - D) f = dglapGenerator C f - dglapGenerator D f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.sub_apply, CoefficientFunctional.convolve_sub,
-    Finset.sum_sub_distrib, Pi.sub_apply]
-
-/-- If every entry `C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N`, so does
-the component `(C ⊗ f)_s`. -/
-theorem mellinDisConvergent_dglapGenerator {C : Matrix ι ι CoefficientFunctional}
-    {f : ι → ℝ → ℝ} {N : ℂ} (s : ι)
-    (hconv : ∀ t,
-      Convolution.MellinDisConvergent (CoefficientFunctional.convolve (C s t) (f t)) N) :
-    Convolution.MellinDisConvergent (dglapGenerator C f s) N := by
-  rw [funext (dglapGenerator_apply C f s)]
-  exact Convolution.mellinDisConvergent_finsetSum Finset.univ fun t _ => hconv t
-
-/-- **The moment transform intertwines the generator with a moment matrix.** If every entry
-`C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N` equal to `m_st M[f_t](N)`,
-then `M[(C ⊗ f)_s](N) = (m *ᵥ M[f](N))_s`. -/
-theorem mellinDis_dglapGenerator {C : Matrix ι ι CoefficientFunctional} {f : ι → ℝ → ℝ} {N : ℂ}
-    {m : Matrix ι ι ℂ} (s : ι)
-    (hconv : ∀ t,
-      Convolution.MellinDisConvergent (CoefficientFunctional.convolve (C s t) (f t)) N)
-    (hmul : ∀ t, Convolution.mellinDis (CoefficientFunctional.convolve (C s t) (f t)) N =
-      m s t * Convolution.mellinDis (f t) N) :
-    Convolution.mellinDis (dglapGenerator C f s) N =
-      (m *ᵥ fun t => Convolution.mellinDis (f t) N) s := by
-  have h := Convolution.mellinDis_finsetSum Finset.univ
-    (fun t => CoefficientFunctional.convolve (C s t) (f t)) N fun t _ => hconv t
-  rw [funext (dglapGenerator_apply C f s)]
-  simp only [mulVec, dotProduct, ← hmul]
-  exact h
-
-/-- Let the Mellin transforms of the regular parts of the row `s` of a matrix `P` of kernels in
-normal form and of the densities converge at `N`, and for every entry `P_st` with a plus part let
-the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` be absolutely integrable on the unit square. Then the
-component `(P ⊗ f)_s` has a convergent Mellin transform at `N`. -/
-theorem mellinDisConvergent_dglapGenerator_map_pairing {P : Matrix ι ι KernelForm}
-    {f : ι → ℝ → ℝ} {N : ℂ} (s : ι)
-    (hreg : ∀ t, Convolution.MellinDisConvergent (P s t).regular N)
-    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
-    (hint : ∀ t, (P s t).plusCoeff = 0 ∨ IntegrableOn
-      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    Convolution.MellinDisConvergent (dglapGenerator (P.map KernelForm.pairing) f s) N :=
-  mellinDisConvergent_dglapGenerator s fun t => by
-    simpa only [Matrix.map_apply] using
-      (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t)
-
-/-- **The convolution theorem for a matrix of kernels in normal form.** Under the hypotheses of
-`mellinDisConvergent_dglapGenerator_map_pairing`, `M[(P ⊗ f)_s](N) = (γ(N) *ᵥ M[f](N))_s`, where
-`γ_st(N)` is the complex moment of `P_st`. -/
-theorem mellinDis_dglapGenerator_map_pairing {P : Matrix ι ι KernelForm}
-    {f : ι → ℝ → ℝ} {N : ℂ} (s : ι)
-    (hreg : ∀ t, Convolution.MellinDisConvergent (P s t).regular N)
-    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
-    (hint : ∀ t, (P s t).plusCoeff = 0 ∨ IntegrableOn
-      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    Convolution.mellinDis (dglapGenerator (P.map KernelForm.pairing) f s) N =
-      (P.map (·.complexMoment N) *ᵥ fun t => Convolution.mellinDis (f t) N) s :=
-  mellinDis_dglapGenerator s
-    (fun t => by
-      simpa only [Matrix.map_apply] using
-        (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t))
-    fun t => by
-      simpa only [Matrix.map_apply] using
-        (P s t).mellinDis_convolve_pairing (hreg t) (hf t) (hint t)
-
-end General
-
-/-- **Integrable kernels.** For a matrix of integrable splitting functions `P_st` at the scale
-`Q2`, acting through `CoefficientFunctional.ofRegular`, the generator is the DGLAP operator
-`dglapOperator P f` of `EpsilonEridani.QFT.Factorization.Evolution.Basic` at every positive
-momentum fraction. -/
-theorem dglapGenerator_ofRegular_eq_dglapOperator {Flavor : Type} [Fintype Flavor]
-    (P : SplittingKernel Flavor) (f : Particles.Parton.PDF.Pdf Flavor) (Q2 : ℝ) (s : Flavor)
-    {x : ℝ} (hx : 0 < x) :
-    dglapGenerator (Matrix.of fun s t => CoefficientFunctional.ofRegular fun y => P s t y Q2)
-        (fun t z => f t z Q2) s x =
-      dglapOperator P f s x Q2 := by
-  rw [dglapGenerator_apply, dglapOperator]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  rw [Matrix.of_apply]
-  exact ((Convolution.isCollinearKernel_collinearKernel _).convolveAt_eq_convolve_ofRegular _
-    hx).symm
-
 /-! ### The leading-order generator -/
 
 section LeadingOrder
@@ -309,54 +169,6 @@ theorem loKernelMatrix_def :
     loKernelMatrix (Flavor := Flavor) c =
       flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing :=
   (rfl)
-
-/-- Every entry of the flavour-blind matrix of four kernels in normal form depends only on the
-values of the test function on `(0, 1]`. -/
-theorem dependsOn_flavorBlindMatrix_pairing (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
-    DependsOn (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
-      (Ioc 0 1) :=
-  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => DependsOn C (Ioc 0 1))
-    (fun _ _ _ => rfl)
-    Pqq.dependsOn_pairing Pqg.dependsOn_pairing Pgq.dependsOn_pairing Pgg.dependsOn_pairing s t
-
-/-- Every entry of the flavour-blind matrix of four kernels in normal form is homogeneous on
-arbitrary test functions. -/
-@[simp]
-theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor)
-    (a : ℝ) (φ : ℝ → ℝ) :
-    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (a • φ) =
-      a * flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ :=
-  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (a • φ) = a * C φ)
-    (mul_zero a).symm
-    (Pqq.pairing_apply_smul a φ) (Pqg.pairing_apply_smul a φ)
-    (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
-
-/-- An entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
-functions against which the regular part of that entry is integrable, provided that the entry has no
-plus part or the integrands of both test functions against `[1 / (1 - z)]₊` converge. Nothing is
-required of the kernels in the other channels. -/
-theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t : Species Flavor)
-    {φ ψ : ℝ → ℝ}
-    (hφ : IntervalIntegrable (fun z =>
-      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z * φ z) volume 0 1)
-    (hψ : IntervalIntegrable (fun z =>
-      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z * ψ z) volume 0 1)
-    (hplus : flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
-      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
-        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
-    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
-      flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
-        flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
-  flavorBlindMatrix_induction₃
-    (p := fun (C : CoefficientFunctional) (r : ℝ → ℝ) (a : ℝ) =>
-      IntervalIntegrable (fun z => r z * φ z) volume 0 1 →
-      IntervalIntegrable (fun z => r z * ψ z) volume 0 1 →
-      (a = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
-        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) →
-      C (φ - ψ) = C φ - C ψ)
-    (fun _ _ _ => (sub_zero 0).symm)
-    Pqq.pairing_apply_sub Pqg.pairing_apply_sub Pgq.pairing_apply_sub Pgg.pairing_apply_sub s t
-    hφ hψ hplus
 
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/

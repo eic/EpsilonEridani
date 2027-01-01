@@ -5,8 +5,10 @@ Authors: witeg4, Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.PlusFunctional
+public import TauCeti.Analysis.Semigroups.Identity
+import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.UniquenessExtensions
 import EpsilonEridani.Mathematics.Analysis.Semigroups.FiniteProduct
 import TauCeti.Analysis.Normed.Operator.Exponential
@@ -20,10 +22,12 @@ Let `P = (P_ij)` be a finite matrix of splitting kernels in normal form, a regul
 of the plus distribution `[1 / (1 - z)]₊` and a multiple of `δ(1 - z)`. In QCD the soft singularity
 at `z = 1` occurs only on the diagonal, where a parton radiates a soft gluon and keeps its identity,
 and its coefficient there is non-negative. For `1 ≤ σ` such that the Mellin transforms of the
-regular parts converge at `σ`, this file shows that the evolution equation `∂_τ f = P ⊗ f` of a
-vector of densities is solved by a strongly continuous semigroup `S` on `ι → DensitySpace σ`:
-every orbit `τ ↦ S τ f` is a mild solution of the equation, and for initial data `f` in the domain
-of the generator it is a classical one.
+regular parts converge at `σ`, this file shows that the evolution equation `∂_τ f = A f` of a
+vector of densities, for the abstract generator `A` of the evolution, is solved by a strongly
+continuous semigroup `S` on `ι → DensitySpace σ`: every orbit `τ ↦ S τ f` is a mild solution of
+the equation, and for initial data `f` in the domain of `A` it is a classical one. The generator
+is not the convolution `P ⊗ f` on all of its domain: `A f` is the convolution only under the
+separate hypotheses of `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup`.
 
 The plus distributions on the diagonal generate a contraction semigroup in each component
 (`plusSemigroup`). Every other term of `P ⊗ f` is a bounded operator, a convolution with a regular
@@ -63,12 +67,19 @@ kernels, whose entry is the kernel for `i` to produce `j`, evolves fragmentation
   that is integrable along the line `Re N = σ` recovers the corresponding component of the
   semigroup orbit by inverse Mellin transform, almost everywhere on `(0, 1]`.
 * `dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul`: a left eigenvector of `γ(N)`
-  gives a combination of moments that evolves alone. A vector of moments that is itself an
-  eigenvector evolves by a factor (`mellinDisL_kernelMatrixSemigroup_of_mulVec_eq_smul`).
-* `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup`: on densities with absolutely
-  convergent plus convolutions the generator is `dglapGenerator`, convolution with the kernels.
+  gives a combination of moments that evolves alone, at every index with `σ ≤ Re N`. A vector of
+  moments that is itself an eigenvector evolves by a factor
+  (`mellinDisL_kernelMatrixSemigroup_of_mulVec_eq_smul`).
+* `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup`: on densities whose Mellin transforms
+  converge at `σ`, and whose plus-convolution integrand with every nonzero diagonal plus
+  coefficient is absolutely integrable on the unit square, the generator is `dglapGenerator`,
+  convolution with the kernels.
 * `IsEvolutionKernelMatrix.zero`, `kernelMatrixSemigroup_zero_apply`: the zero kernel matrix is
   admissible, and its evolution leaves every density fixed.
+* `kernelMatrixPlusSemigroup_eq_id_of_plusCoeff_eq_zero`,
+  `generator_kernelMatrixSemigroup_of_plusCoeff_eq_zero`: when every diagonal plus coefficient
+  vanishes, the plus semigroup is the identity and the generator is the bounded part on the whole
+  space.
 
 ## References
 
@@ -161,36 +172,52 @@ theorem kernelMatrixPlusSemigroup_apply (hσ : 1 ≤ σ) (hp : ∀ i, 0 ≤ (P i
       (P i i).integrableOn_plusWeight_mul_one_sub hσ τ (f i) := by
   rw [kernelMatrixPlusSemigroup, piContractionSemigroup_apply]
 
-/-- The bounded part of `f ↦ P ⊗ f`: convolution with the regular parts and multiplication by the
-delta coefficients. Only the convergence of the Mellin transforms of the regular parts at the
-weight `σ` enters; the plus distributions play no role. -/
-def kernelMatrixBoundedPart (hreg : ∀ i j, MellinDisConvergent (P i j).regular σ) :
-    (ι → DensitySpace σ) →L[ℝ] (ι → DensitySpace σ) :=
+/-- **Without plus distributions the plus semigroup is the identity.** When every diagonal plus
+coefficient of `P` vanishes there is no plus distribution to evolve by, and the plus semigroup
+leaves every vector of densities fixed. -/
+theorem kernelMatrixPlusSemigroup_eq_id_of_plusCoeff_eq_zero (hσ : 1 ≤ σ)
+    (hp : ∀ i, 0 ≤ (P i i).plusCoeff) (h0 : ∀ i, (P i i).plusCoeff = 0) :
+    kernelMatrixPlusSemigroup hσ hp = ContractionSemigroup.id (ι → DensitySpace σ) := by
+  ext τ f i : 3
+  refine DensitySpace.ext_mellinDisL fun N hN => ?_
+  simp [h0 i]
+
+/-- The bounded part of `f ↦ Q ⊗ f`: convolution with the regular parts and multiplication by the
+delta coefficients, for a matrix `Q` of kernels whose row index `ρ` and column index `ι` may
+differ, so that a block of channels between two different sets of parton species acts without
+padding. Only the convergence of the Mellin transforms of the regular parts at the weight `σ`
+enters; the plus distributions play no role. -/
+def kernelMatrixBoundedPart {ρ : Type*} {Q : Matrix ρ ι KernelForm}
+    (hreg : ∀ i j, MellinDisConvergent (Q i j).regular σ) :
+    (ι → DensitySpace σ) →L[ℝ] (ρ → DensitySpace σ) :=
   ContinuousLinearMap.pi fun i => ∑ j,
-    (mellinConvL (hreg i j) + (P i j).deltaCoeff • 1).comp
+    (mellinConvL (hreg i j) + (Q i j).deltaCoeff • 1).comp
       (ContinuousLinearMap.proj j)
 
-/-- The bounded part of `f ↦ P ⊗ f` in components, `∑_j (r_ij ⊗ f_j + d_ij f_j)` for the regular
+/-- The bounded part of `f ↦ Q ⊗ f` in components, `∑_j (r_ij ⊗ f_j + d_ij f_j)` for the regular
 parts `r_ij` and the delta coefficients `d_ij` of the kernels. -/
 @[simp]
-theorem kernelMatrixBoundedPart_apply (hreg : ∀ i j, MellinDisConvergent (P i j).regular σ)
-    (f : ι → DensitySpace σ) (i : ι) :
+theorem kernelMatrixBoundedPart_apply {ρ : Type*} {Q : Matrix ρ ι KernelForm}
+    (hreg : ∀ i j, MellinDisConvergent (Q i j).regular σ)
+    (f : ι → DensitySpace σ) (i : ρ) :
     kernelMatrixBoundedPart hreg f i =
-      ∑ j, (mellinConvL (hreg i j) (f j) + (P i j).deltaCoeff • f j) := by
+      ∑ j, (mellinConvL (hreg i j) (f j) + (Q i j).deltaCoeff • f j) := by
   simp [kernelMatrixBoundedPart]
 
-private theorem mellinDisL_kernelMatrixBoundedPart
-    (hreg : ∀ i j, MellinDisConvergent (P i j).regular σ)
-    (hN : σ ≤ N.re) (f : ι → DensitySpace σ) (i : ι) :
+private theorem mellinDisL_kernelMatrixBoundedPart {ρ : Type*} {Q : Matrix ρ ι KernelForm}
+    (hreg : ∀ i j, MellinDisConvergent (Q i j).regular σ)
+    (hN : σ ≤ N.re) (f : ι → DensitySpace σ) (i : ρ) :
     mellinDisL hN (kernelMatrixBoundedPart hreg f i) =
-      ∑ j, (mellinDis (P i j).regular N + (P i j).deltaCoeff) * mellinDisL hN (f j) := by
+      ∑ j, (mellinDis (Q i j).regular N + (Q i j).deltaCoeff) * mellinDisL hN (f j) := by
   simp [kernelMatrixBoundedPart_apply, add_mul, Complex.real_smul]
 
 /-- **The evolution semigroup of a matrix of splitting kernels.** The strongly continuous semigroup
-`S τ = exp (τ P ⊗)` on vectors of densities integrable against `x ^ (σ - 1)`. Every orbit
-`τ ↦ S τ f` is a mild solution of the evolution equation `∂_τ f = P ⊗ f`, and for initial data `f`
-in the domain of the generator it is a classical one. The generator is identified in
-`generator_kernelMatrixSemigroup`, `mem_graph_generator_kernelMatrixSemigroup_iff` and
+generated by convolution with `P` on vectors of densities integrable against `x ^ (σ - 1)`. Every
+orbit `τ ↦ S τ f` is a mild solution of the evolution equation `∂_τ f = A f`, for the abstract
+generator `A` of `S`, and for initial data `f` in the domain of `A` it is a classical one; under
+the hypotheses of `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup`, `A f` is the
+convolution `P ⊗ f`. The generator is further identified in `generator_kernelMatrixSemigroup`,
+`mem_graph_generator_kernelMatrixSemigroup_iff` and
 `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup`. -/
 def kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) :
     StronglyContinuousSemigroup (ι → DensitySpace σ) :=
@@ -207,6 +234,20 @@ theorem generator_kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) :
         (kernelMatrixPlusSemigroup hP.one_le hP.diag_plusCoeff_nonneg).generator :=
   ((kernelMatrixPlusSemigroup hP.one_le hP.diag_plusCoeff_nonneg).exists_generator_eq_vadd
       (kernelMatrixBoundedPart hP.mellinDisConvergent_regular)).choose_spec.1
+
+/-- **Without plus distributions the generator is bounded.** When every diagonal plus coefficient of
+`P` vanishes, the generator of the evolution is the bounded operator `kernelMatrixBoundedPart`,
+defined on the whole density space. -/
+theorem generator_kernelMatrixSemigroup_of_plusCoeff_eq_zero (hP : IsEvolutionKernelMatrix P σ)
+    (h0 : ∀ i, (P i i).plusCoeff = 0) :
+    (kernelMatrixSemigroup hP).generator =
+      (kernelMatrixBoundedPart hP.mellinDisConvergent_regular :
+        (ι → DensitySpace σ) →ₗ[ℝ] (ι → DensitySpace σ)).toPMap ⊤ := by
+  rw [generator_kernelMatrixSemigroup,
+    kernelMatrixPlusSemigroup_eq_id_of_plusCoeff_eq_zero _ _ h0,
+    ContractionSemigroup.id_toStronglyContinuousSemigroup,
+    StronglyContinuousSemigroup.id_generator_eq_zero]
+  exact LinearPMap.ext rfl fun x => by simp
 
 /-- The evolution semigroup of a matrix of splitting kernels is quasi-contractive: it grows at most
 like `exp (τ ‖B‖)`, for the bounded part `B` of the generator, with prefactor one. -/
@@ -308,17 +349,21 @@ theorem mellinDisL_kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) (hN
     mellinDisL hN (kernelMatrixSemigroup hP τ f i) =
       (NormedSpace.exp ((τ : ℂ) • P.map (·.complexMoment N)) *ᵥ
         fun j => mellinDisL hN (f j)) i := by
-  have hmap (g : ι → DensitySpace σ) :
-      ContinuousLinearMap.piMap (fun _ => mellinDisL hN) g = fun j => mellinDisL hN (g j) := by
-    ext j
-    simp
   have h := (kernelMatrixSemigroup hP).map_apply_eq_exp_smul_mulVec
     (ContinuousLinearMap.piMap fun _ => mellinDisL hN)
-    (M := P.map (·.complexMoment N)) (fun f g hfg => by
-      simpa only [hmap] using
-        mellinDisL_eq_of_mem_graph_generator_kernelMatrixSemigroup hP hfg hN) τ f
-  simp only [hmap] at h
+    (M := P.map (·.complexMoment N))
+    (fun _ _ hfg => mellinDisL_eq_of_mem_graph_generator_kernelMatrixSemigroup hP hfg hN) τ f
   exact congrFun h i
+
+/-- The exponential of `τ M` multiplies an eigenvector of the matrix `M` with eigenvalue `κ` by
+`exp (τ κ)`. -/
+private theorem exp_smul_mulVec_of_mulVec_eq_smul {M : Matrix ι ι ℂ} {v : ι → ℂ} {κ : ℂ}
+    (h : M *ᵥ v = κ • v) (τ : ℂ) :
+    NormedSpace.exp (τ • M) *ᵥ v = Complex.exp (τ * κ) • v := by
+  have hexp := (τ • M).mulVecLin.toContinuousLinearMap.exp_apply_of_apply_eq_smul (x := v)
+    (μ := τ * κ) (by simp [h, mul_smul])
+  rw [exp_mulVecLin_toContinuousLinearMap, ← Complex.exp_eq_exp_ℂ] at hexp
+  simpa using hexp
 
 omit [DecidableEq ι] in
 /-- **Moments in an eigenvector evolve by a factor.** If the vector of the Mellin transforms of the
@@ -332,11 +377,8 @@ theorem mellinDisL_kernelMatrixSemigroup_of_mulVec_eq_smul (hP : IsEvolutionKern
     mellinDisL hN (kernelMatrixSemigroup hP τ f i) =
       Complex.exp (τ * κ) * mellinDisL hN (f i) := by
   classical
-  have hexp := ((τ : ℂ) • P.map (·.complexMoment N)).mulVecLin.toContinuousLinearMap
-    |>.exp_apply_of_apply_eq_smul (x := fun j => mellinDisL hN (f j)) (μ := τ * κ)
-      (by simp [h, mul_smul])
-  rw [exp_mulVecLin_toContinuousLinearMap, ← Complex.exp_eq_exp_ℂ] at hexp
-  simpa using congrFun hexp i
+  rw [mellinDisL_kernelMatrixSemigroup, exp_smul_mulVec_of_mulVec_eq_smul h, Pi.smul_apply,
+    smul_eq_mul]
 
 /-- **The evolved densities are determined by the moment-space solution.** A vector `g` of densities
 is the evolution of `f` exactly when its Mellin transforms on the line `Re N = σ` are
@@ -362,10 +404,8 @@ theorem kernelMatrixSemigroup_zero_apply
   classical
   have key : f = kernelMatrixSemigroup hP τ f := by
     refine (eq_kernelMatrixSemigroup_apply_iff hP).2 fun N hN => ?_
-    have h0 : (0 : Matrix ι ι KernelForm).map (·.complexMoment N) = 0 := by
-      ext i j
-      simp [Matrix.map_apply]
-    rw [h0, smul_zero, NormedSpace.exp_zero, Matrix.one_mulVec]
+    rw [Matrix.map_zero (fun K : KernelForm => K.complexMoment N) (KernelForm.complexMoment_zero N),
+      smul_zero, NormedSpace.exp_zero, Matrix.one_mulVec]
   exact key.symm
 
 /-- **The evolved densities as an inverse Mellin transform.** If a component of the moment-space
@@ -386,9 +426,10 @@ theorem mellinInv_exp_smul_complexMoment_mulVec_ae_eq (hP : IsEvolutionKernelMat
           (mellinDisL_kernelMatrixSemigroup hP (Eq.ge hN) τ f i).symm) hF
 
 omit [DecidableEq ι] in
-/-- **A left eigenvector of the matrix of kernel moments evolves alone.** If `w ᵥ* γ(N) = κ w`, the
-combination `w ⬝ᵥ M[f](N)` of the moments of the densities is multiplied by `exp (τ κ)`. For a left
-null vector, `κ = 0`, it is conserved. -/
+/-- **A left eigenvector of the matrix of kernel moments evolves alone.** If `w ᵥ* γ(N) = κ w` at an
+index `N` with `σ ≤ Re N`, the combination `w ⬝ᵥ M[f](N)` of the moments of the densities is
+multiplied by `exp (τ κ)`. For a left null vector, `κ = 0`, it is conserved. The bound `σ ≤ Re N`
+is what makes the moments converge on all of `DensitySpace σ`. -/
 theorem dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul
     (hP : IsEvolutionKernelMatrix P σ) {w : ι → ℂ} {κ : ℂ}
     (hw : w ᵥ* P.map (·.complexMoment N) = κ • w) (hN : σ ≤ N.re) (τ : ℝ≥0)
@@ -397,13 +438,8 @@ theorem dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul
       Complex.exp (τ * κ) * (w ⬝ᵥ fun i => mellinDisL hN (f i)) := by
   classical
   -- `w` is an eigenvector of the transposed matrix, on which its exponential acts by a scalar.
-  have hexp : w ᵥ* NormedSpace.exp ((τ : ℂ) • P.map (·.complexMoment N)) =
-      Complex.exp (τ * κ) • w := by
-    have h := ((τ : ℂ) • P.map (·.complexMoment N))ᵀ.mulVecLin.toContinuousLinearMap
-      |>.exp_apply_of_apply_eq_smul (x := w) (μ := τ * κ)
-        (by simp [hw, mul_smul])
-    rw [exp_mulVecLin_toContinuousLinearMap, ← Complex.exp_eq_exp_ℂ, Matrix.exp_transpose] at h
-    simpa [mulVec_transpose] using h
+  have hexp := exp_smul_mulVec_of_mulVec_eq_smul ((mulVec_transpose _ w).trans hw) τ
+  rw [← transpose_smul, Matrix.exp_transpose, mulVec_transpose] at hexp
   simp only [mellinDisL_kernelMatrixSemigroup]
   rw [dotProduct_mulVec, hexp, smul_dotProduct, smul_eq_mul]
 
