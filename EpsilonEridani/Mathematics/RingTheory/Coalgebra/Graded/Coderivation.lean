@@ -23,8 +23,12 @@ vanishes on the range of `Y`.
 On a graded bialgebra `Y` is also a derivation, see `TauCeti.BimoduleDerivation.ofGrading` and, in
 the commutative case, `Derivation.ofGrading`. In perturbative renormalisation the bialgebra is the
 Hopf algebra of Feynman graphs and `Y` multiplies a graph by its loop number (`ι = ℕ` and `w` the
-cast `ℕ → R`). The beta function is obtained by composing the residue of the counterterm with `Y`
-(Connes–Kreimer).
+cast `ℕ → R`). Let `φ₋` be the counterterm character in minimal subtraction, normalised so that the
+renormalised character is the convolution product `φ₊ = φ₋ * φ` with the regularised character `φ`,
+and let `Res` be the coefficient of `1 / ε`. In `d = 4 - 2 * ε` the generator of the change of `φ₊`
+at `ε = 0` with increasing `log μ ^ 2`, from which the beta function is obtained, is
+`(Res φ₋⁻¹) ∘ Y = -(Res φ₋) ∘ Y`, where `φ₋⁻¹` is the convolution inverse (Connes–Kreimer). The sign
+is that of the inverse: the residue of `φ₋` itself gives the generator for decreasing scale.
 
 ## Main statements
 
