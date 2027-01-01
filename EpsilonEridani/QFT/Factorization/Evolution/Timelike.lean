@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.FragmentationSumRule
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!

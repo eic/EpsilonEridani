@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.DIS.LO
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
 /-!
 
 # Evolution/Factorization Consistency

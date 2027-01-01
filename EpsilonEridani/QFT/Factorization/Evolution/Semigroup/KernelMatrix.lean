@@ -31,7 +31,9 @@ separate hypotheses of `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup
 
 The plus distributions on the diagonal generate a contraction semigroup in each component
 (`plusSemigroup`). Every other term of `P ⊗ f` is a bounded operator, a convolution with a regular
-part or a multiple of the identity, and the bounded perturbation theorem adds it to the generator.
+part or a multiple of the identity, and TauCeti's bounded perturbation theorem
+(`TauCeti.Semigroups.ContractionSemigroup.exists_generator_eq_vadd`) adds it to the generator and
+gives the growth bound.
 The Mellin transform turns the generator into multiplication by the matrix of kernel moments
 `P_ij.complexMoment N`, the matrix of anomalous dimensions, and the semigroup into multiplication by
 its exponential.
@@ -86,7 +88,8 @@ kernels, whose entry is the kernel for `i` to produce `j`, evolves fragmentation
 * W. Furmanski and R. Petronzio, *Lepton-hadron processes beyond leading order in quantum
   chromodynamics*, Z. Phys. C 11 (1982) 293, for the matrix solution in moment space.
 * K.-J. Engel and R. Nagel, *One-Parameter Semigroups for Linear Evolution Equations*, Graduate
-  Texts in Mathematics 194, Springer (2000), Theorem III.1.3, for the bounded perturbation theorem.
+  Texts in Mathematics 194, Springer (2000), Theorem III.1.3, for the bounded perturbation theorem,
+  formalised in `TauCeti.Analysis.Semigroups.Generation.BoundedPerturbation`.
 -/
 
 public section
