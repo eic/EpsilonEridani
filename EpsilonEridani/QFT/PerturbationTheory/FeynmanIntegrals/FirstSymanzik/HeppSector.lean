@@ -22,7 +22,7 @@ of the original monomials of the forests that attain all the bounds.
 
 In the edge order of a Hepp sector, replace the parameter of edge `i` by the product of the
 sector variables from `i` onwards. The prefixes admit exactly one spanning forest attaining
-all the minima, by `existsUnique_isSpanningForest_forall_restrict_prefixSet`. That forest
+all the minima, by `Equiv.existsUnique_isSpanningForest_forall_restrict_prefixSet`. That forest
 contributes one after the original edge parameters are specialized to one. The remaining polynomial
 has natural coefficients and zero constant term. Extracting the prefix-loop monomial makes explicit
 the sector powers contributed by `U` in the Schwinger integrand for ultraviolet power counting.
@@ -33,9 +33,9 @@ Phys. 2 (1966), 301–326.
 
 public section
 
-open Finset Graph MvPolynomial Set
+open EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals Finset Graph MvPolynomial Set
 
-namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
+namespace Equiv
 
 variable {α β : Type*} {G : Graph α β} {n : ℕ}
 
@@ -46,19 +46,20 @@ polynomial substitution and at every coordinate value, including on the sector b
 theorem exists_eval_symanzikU_heppSectorParameters_eq_mul [Finite V(G)] (σ : Fin n ≃ E(G)) :
     ∃ P : MvPolynomial (Fin n) ℕ, constantCoeff P = 0 ∧
       ∀ {A : Type*} [CommSemiring A] (t : Fin n → A),
-        eval (heppSectorParameters σ t) (symanzikU A G) =
-          (∏ j, t j ^ loopNumber (G.restrict (prefixSet σ j))) *
+        eval (σ.heppSectorParameters t) (symanzikU A G) =
+          (∏ j, t j ^ loopNumber (G.restrict (σ.prefixSet j))) *
             (1 + eval₂ (Nat.castRingHom A) t P) := by
   classical
   let : Finite E(G) := Finite.of_equiv (Fin n) σ
   obtain ⟨P, hP, hfactor⟩ := exists_eval_symanzikU_rescalingFactor_eq_mul (G := G)
-    (prefixSet σ) (fun _ => (1 : ℕ))
-  obtain ⟨T, hT, huniq⟩ := existsUnique_isSpanningForest_forall_restrict_prefixSet σ
+    σ.prefixSet (fun _ => (1 : ℕ))
+  obtain ⟨T, hT, huniq⟩ :=
+    σ.existsUnique_isSpanningForest_forall_restrict_prefixSet
   have hset : {U | G.IsSpanningForest U ∧
-      ∀ j, (G.restrict (prefixSet σ j)).IsSpanningForest (U ∩ prefixSet σ j)} = {T} :=
+      ∀ j, (G.restrict (σ.prefixSet j)).IsSpanningForest (U ∩ σ.prefixSet j)} = {T} :=
     Set.eq_singleton_iff_unique_mem.mpr ⟨hT, huniq⟩
   refine ⟨P, hP, ?_⟩
   intro A _ t
   simpa [heppSectorParameters_def, hset] using hfactor (Nat.castRingHom A) t
 
-end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
+end Equiv

@@ -5,9 +5,9 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Graph.Basic
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.PrefixSet
-public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Order.SuccPred.Fin
@@ -29,9 +29,9 @@ Phys. 2 (1966), 301–326.
 
 public section
 
-open Finset Graph Set
+open EpsilonEridani Finset Graph Set
 
-namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
+namespace Equiv
 
 variable {α β : Type*} {G : Graph α β} {n : ℕ} {A : Type*} [CommMonoid A]
 
@@ -41,11 +41,11 @@ parameter ratios, followed by the last parameter. The value off the edge set is 
 product. -/
 noncomputable def heppSectorParameters (σ : Fin n ≃ E(G))
     (t : Fin n → A) : β → A :=
-  rescalingFactor (prefixSet σ) t
+  rescalingFactor σ.prefixSet t
 
 /-- Hepp coordinates apply simultaneous rescaling along the full chain of edge prefixes. -/
 theorem heppSectorParameters_def (σ : Fin n ≃ E(G)) (t : Fin n → A) :
-    heppSectorParameters σ t = rescalingFactor (prefixSet σ) t := (rfl)
+    heppSectorParameters σ t = rescalingFactor σ.prefixSet t := (rfl)
 
 /-- The parameter at edge `σ i` is the product over sector indices `j ≥ i`, including `i`. -/
 @[simp]
@@ -76,13 +76,13 @@ theorem heppSectorParameters_castSucc {k : ℕ} (σ : Fin (k + 1) ≃ E(G))
 theorem heppSectorParameters_of_notMem (σ : Fin n ≃ E(G)) (t : Fin n → A) {e : β}
     (he : e ∉ E(G)) : heppSectorParameters σ t e = 1 := by
   rw [heppSectorParameters_def]
-  exact rescalingFactor_of_forall_notMem t fun j h => he (prefixSet_subset σ j h)
+  exact rescalingFactor_of_forall_notMem t fun j h => he (σ.prefixSet_subset j h)
 
 /-- In a product of edge parameters, the exponent of each sector variable counts the selected
 edges of the corresponding prefix. -/
 theorem prod_heppSectorParameters (σ : Fin n ≃ E(G)) (t : Fin n → A) (S : Finset β) :
     ∏ e ∈ S, heppSectorParameters σ t e =
-      ∏ j, t j ^ ((S : Set β) ∩ prefixSet σ j).ncard := by
-  simpa only [heppSectorParameters_def] using prod_rescalingFactor (prefixSet σ) t S
+      ∏ j, t j ^ ((S : Set β) ∩ σ.prefixSet j).ncard := by
+  simpa only [heppSectorParameters_def] using prod_rescalingFactor σ.prefixSet t S
 
-end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
+end Equiv

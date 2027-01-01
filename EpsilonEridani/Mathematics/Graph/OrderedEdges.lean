@@ -24,15 +24,16 @@ public section
 
 open Graph Set
 
-namespace EpsilonEridani
+namespace Equiv
 
 /-- For a finite enumeration of the edge set, exactly one spanning forest meets every prefix
 in a spanning forest of that prefix. -/
 theorem existsUnique_isSpanningForest_forall_restrict_prefixSet
     {α β : Type*} {G : Graph α β} {n : ℕ} (σ : Fin n ≃ E(G)) :
     ∃! T, G.IsSpanningForest T ∧
-      ∀ j, (G.restrict (prefixSet σ j)).IsSpanningForest (T ∩ prefixSet σ j) := by
+      ∀ j, (G.restrict (σ.prefixSet j)).IsSpanningForest (T ∩ σ.prefixSet j) := by
   simpa only [cycleMatroid_isBase_iff, isSpanningForest_restrict_iff_cycleMatroid_isBasis'] using
-    existsUnique_isBase_forall_isBasis'_inter_prefixSet (cycleMatroid_ground (G := G)) σ
+    EpsilonEridani.existsUnique_isBase_forall_isBasis'_inter_prefixSet
+      (cycleMatroid_ground (G := G)) σ
 
-end EpsilonEridani
+end Equiv

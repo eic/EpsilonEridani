@@ -290,8 +290,7 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     simpa only [loops, degree, adapted, Finsupp.coe_equivFunOnFinite_symm] using
       forall_congr' (fun j => (hmem.mp hT).ncard_sdiff_inter_eq_loopNumber_restrict_iff (F j))
   obtain ⟨P, hP, hfactor⟩ :=
-    EpsilonEridani.MvPolynomial.exists_sum_monomial_eq_monomial_mul forests degree original loops
-      hbound
+    forests.exists_sum_monomial_eq_monomial_mul degree original loops hbound
   refine ⟨P, hP, ?_⟩
   intro A _ f t
   let scale (e : β) := f (x e) * rescalingFactor F t e

@@ -44,7 +44,7 @@ theorem isWeightedHomogeneous_prod_X_indicator (s : Finset σ) (S : Set σ) :
   classical
   convert IsWeightedHomogeneous.prod s _ _ fun i _ => isWeightedHomogeneous_X R _ i using 1
   simp only [Set.indicator_apply, Pi.one_apply, Finset.sum_boole, Nat.cast_id,
-    EpsilonEridani.card_filter_mem_eq_ncard_inter]
+    Finset.card_filter_mem_eq_ncard_inter]
 
 /-- A polynomial whose weighted homogeneous components vanish from weight `n` on is the sum of its
 components of weight below `n`. -/

@@ -21,7 +21,7 @@ public section
 
 open Set
 
-namespace EpsilonEridani
+namespace Equiv
 
 variable {β : Type*} {S : Set β} {n : ℕ}
 
@@ -65,4 +65,4 @@ theorem prefixSet_last {k : ℕ} (σ : Fin (k + 1) ≃ S) : prefixSet σ (Fin.la
   ext e
   simp [mem_prefixSet_iff, ← Fin.top_eq_last]
 
-end EpsilonEridani
+end Equiv

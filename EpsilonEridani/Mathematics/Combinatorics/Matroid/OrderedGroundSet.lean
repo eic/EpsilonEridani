@@ -34,22 +34,22 @@ in a basis of that prefix. -/
 theorem existsUnique_isBase_forall_isBasis'_inter_prefixSet
     {β : Type*} {M : Matroid β} {S : Set β} {n : ℕ}
     (hS : M.E = S) (σ : Fin n ≃ S) :
-    ∃! B, M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ prefixSet σ j) (prefixSet σ j) := by
+    ∃! B, M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ σ.prefixSet j) (σ.prefixSet j) := by
   classical
   let : M.Finite := ⟨by
     rw [hS]
     let : Finite S := Finite.of_equiv (Fin n) σ
     exact S.toFinite⟩
-  let prefixes := Finset.univ.image (prefixSet σ)
-  have hmem (j : Fin n) : prefixSet σ j ∈ prefixes :=
+  let prefixes := Finset.univ.image σ.prefixSet
+  have hmem (j : Fin n) : σ.prefixSet j ∈ prefixes :=
     Finset.mem_image_of_mem _ (Finset.mem_univ _)
   have hchain : IsChain (· ⊆ ·) (prefixes : Set (Set β)) := by
-    simpa only [prefixes, Fintype.coe_image_univ] using (prefixSet_monotone σ).isChain_range
+    simpa only [prefixes, Fintype.coe_image_univ] using σ.prefixSet_monotone.isChain_range
   have hpositive : ∀ F ∈ prefixes, 0 < (fun _ : Set β => (1 : ℕ)) F :=
     fun _ _ => Nat.one_pos
   let w : β → ℕ := ∑ F ∈ prefixes, F.indicator fun _ => 1
   have hmax {B : Set β} : M.IsMaxWeightBase w B ↔
-      M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ prefixSet σ j) (prefixSet σ j) := by
+      M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ σ.prefixSet j) (σ.prefixSet j) := by
     rw [Matroid.isMaxWeightBase_sum_indicator_iff_isBasis' hchain hpositive]
     simp only [prefixes, Finset.forall_mem_image, Finset.mem_univ, true_implies]
   have hinj : InjOn w M.E := by
@@ -57,7 +57,7 @@ theorem existsUnique_isBase_forall_isBasis'_inter_prefixSet
     intro i j hij
     have index_le {k l : Fin n} (hkl : w (σ k) ≤ w (σ l)) : l ≤ k := by
       have hw := (IsChain.sum_indicator_apply_le_iff hchain hpositive).mp hkl _ (hmem k)
-      exact (apply_mem_prefixSet_iff σ l k).mp (hw ((apply_mem_prefixSet_iff σ k k).mpr le_rfl))
+      exact (σ.apply_mem_prefixSet_iff l k).mp (hw ((σ.apply_mem_prefixSet_iff k k).mpr le_rfl))
     exact le_antisymm (index_le hij.ge) (index_le hij.le)
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
   exact ⟨B, hmax.mp hB, fun B' hB' => (hmax.mpr hB').eq_of_injOn hB hinj⟩

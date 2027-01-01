@@ -44,7 +44,7 @@ counts the selected elements in its set. -/
 theorem prod_rescalingFactor (F : ι → Set β) (t : ι → A) (S : Finset β) :
     ∏ e ∈ S, rescalingFactor F t e = ∏ j, t j ^ ((S : Set β) ∩ F j).ncard := by
   classical
-  simpa only [rescalingFactor_def, card_filter_mem_eq_ncard_inter] using
+  simpa only [rescalingFactor_def, Finset.card_filter_mem_eq_ncard_inter] using
     Finset.prod_prod_filter_eq_prod_pow_card S univ t (fun j e => e ∈ F j)
 
 @[simp]

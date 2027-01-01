@@ -16,9 +16,9 @@ The constant term after factoring is the sum of coefficients at the lower bound.
 
 public section
 
-namespace EpsilonEridani.MvPolynomial
+namespace Finset
 
-open _root_.MvPolynomial
+open MvPolynomial
 
 open scoped Classical in
 /-- Factoring a common monomial from a finite sum of monomials leaves a constant term
@@ -45,4 +45,4 @@ theorem exists_sum_monomial_eq_monomial_mul {κ σ R : Type*} [CommSemiring R]
   · simp only [constantCoeff_eq, AddMonoidAlgebra.coeff_erase, Finsupp.erase_same]
   · simpa only [p, ← hcoeff, hsplit] using hquot.symm
 
-end EpsilonEridani.MvPolynomial
+end Finset
