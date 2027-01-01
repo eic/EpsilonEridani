@@ -221,8 +221,7 @@ theorem quark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
   ⟨fun ⟨t, ht⟩ => by
     cases t with
     | quark i => exact ⟨i, quark.inj ht⟩
-    | antiquark i => exact absurd ht (by simp)
-    | gluon => exact absurd ht (by simp),
+    | antiquark | gluon => exact absurd ht (by simp),
     fun ⟨i, hi⟩ => ⟨quark i, by rw [map_quark, hi]⟩⟩
 
 /-- The antiquark of a flavour is in the range of the species map exactly when the flavour is in

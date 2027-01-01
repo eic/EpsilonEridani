@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricIntegralExtensions
+import EpsilonEridani.Mathematics.Topology.Order.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -112,7 +113,7 @@ in `CoefficientFunctional`.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing` is the
   same for the moments of a family of densities, a combination of which solves that equation.
   These statements hold at every log scale of which `T` is a neighbourhood.
-* `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_mulVec` at a complex index, and
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_of_eq_mulVec` at a complex index, and
   `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector` and
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector` for the integer moments: when the
   Mellin transform intertwines the generator with a matrix at a log scale, the vector of moments of
@@ -893,12 +894,6 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis
     hasDerivWithinAt_integral_of_dominated_loc_of_deriv_le (lt_min hδ hε) hconv hτ hmeas
       (Convolution.mellinDisConvergent_def.1 hint) hnorm hb hdiff
 
-/-- A neighbourhood of `τ` is an interval near `τ`: it contains a ball around `τ`. -/
-private theorem exists_ordConnected_inter_ball_of_mem_nhds {T : Set ℝ} {τ : ℝ} (hT : T ∈ nhds τ) :
-    ∃ δ > 0, (T ∩ Metric.ball τ δ).OrdConnected :=
-  (Metric.mem_nhds_iff.1 hT).imp fun δ => And.imp_right fun h => by
-    rw [inter_eq_right.2 h]; exact (convex_ball τ δ).ordConnected
-
 /-- **Differentiation of the Mellin transform under the integral sign.** This is
 `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis` at a log scale `τ` of which the set
 `T` is a neighbourhood: the Mellin transform of `f_i` at `N` is differentiable in the log scale at
@@ -1055,7 +1050,7 @@ generator of `C` with the matrix `γ` at `τ`. Under the measurability, converge
 hypotheses of `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis` for every component, the
 vector of the Mellin transforms at `N` has at `τ` within `T` the derivative `αs(e^τ) / 2π` times `γ`
 applied to itself. -/
-theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_mulVec
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_of_eq_mulVec
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
     {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {N : ℂ}
     {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : ∃ δ > 0, (T ∩ Metric.ball τ δ).OrdConnected) (hτ : τ ∈ T)
@@ -1077,11 +1072,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_mulVec
     hf.hasDerivWithinAt_mellinDis hT hτ (hmeas i) (hint i) hε hb hbd
 
 /-- **The vector of moments of a solution evolves by the matrix of the generator, within a
-set.** This is `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_mulVec` at `N = n + 1`,
-with the measurability, integrability and domination hypotheses stated for the moment integrands
-`x ^ n f_i`. When the Mellin transform at `n + 1` intertwines the generator of `C` with the matrix
-`γ` at `τ`, the `n`-th moment vector `momentVector f n` has at `τ` within `T` the derivative
-`αs(e^τ) / 2π` times `γ` applied to itself. -/
+set.** This is `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_of_eq_mulVec` at
+`N = n + 1`, with the measurability, integrability and domination hypotheses stated for the moment
+integrands `x ^ n f_i`. When the Mellin transform at `n + 1` intertwines the generator of `C` with
+the matrix `γ` at `τ`, the `n`-th moment vector `momentVector f n` has at `τ` within `T` the
+derivative `αs(e^τ) / 2π` times `γ` applied to itself. -/
 theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
     {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ}
@@ -1098,7 +1093,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector
     HasDerivWithinAt (momentVector f n)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) T τ := by
   simpa only [momentVector_eq_mellinDis] using
-    hf.hasDerivWithinAt_mellinDis_mulVec hT hτ
+    hf.hasDerivWithinAt_mellinDis_of_eq_mulVec hT hτ
       (fun i => (hmeas i).mono fun _ =>
         Convolution.aestronglyMeasurable_cpow_natCast_add_one_mul_iff.mpr)
       (fun i => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint i))
@@ -1153,7 +1148,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis
       γ *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) N) :
     IsMomentSolutionOn γ (fun τ => αs (Real.exp τ)) T
       fun τ i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) N :=
-  isMomentSolutionOn_iff.2 fun τ hτ => hf.hasDerivWithinAt_mellinDis_mulVec (hT τ hτ) hτ
+  isMomentSolutionOn_iff.2 fun τ hτ => hf.hasDerivWithinAt_mellinDis_of_eq_mulVec (hT τ hτ) hτ
     (fun j => eventually_mem_nhdsWithin.mono fun s hs =>
       (Convolution.mellinDisConvergent_def.1 (hint j s hs)).aestronglyMeasurable)
     (fun j => hint j τ hτ) (fun i => hbound i τ hτ) (hC τ hτ)

@@ -62,7 +62,7 @@ couplings on the two sides to be matched
 * `vecMul_loMatchingMatrix`: the transpose restricts to the light species and the gluon.
 * `singlet_loMatchingMatrix_mulVec`, `singletGluon_loMatchingMatrix_mulVec`: the quark singlet and
   the gluon are continuous across the threshold.
-* `loMatchingMatrix_trans`: matching at two thresholds is matching along the composite embedding.
+* `loMatchingMatrix_mul_loMatchingMatrix`: matching at two thresholds composes.
 * `convolveKernelMatrix_loMatchingKernelMatrix`,
   `mellinDis_convolveKernelMatrix_loMatchingKernelMatrix`, `mellinDis_eq_loMatchingMatrix_mulVec`,
   `momentVector_eq_loMatchingMatrix_mulVec`: convolution with the matching kernels acts by the
@@ -70,8 +70,8 @@ couplings on the two sides to be matched
   where the integral diverges, and of `momentVector`.
 * `mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff`,
   `mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range`,
-  `forall_mellinDisConvergent_iff_of_ae_eq`: convergence of the Mellin transforms of the matched
-  densities, for one species and for all of them.
+  `forall_mellinDisConvergent_iff_of_ae_eq_convolveKernelMatrix_loMatchingKernelMatrix`:
+  convergence of the Mellin transforms of the matched densities, for one species and for all.
 * `IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec`,
   `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`: the derivative of a moment at the
   matching scale involves only the columns of the anomalous-dimension matrix for the light species
@@ -186,9 +186,8 @@ theorem loMatchingMatrix_mulVec_gluon (v : Species Flavor → R) :
   simpa using loMatchingMatrix_mulVec_map e v gluon
 
 /-- **The heavy species vanish at the matching scale.** The matched vector is zero at every
-species outside the image of `Species.map e`. For a quark or an antiquark of flavour `h` this means
-that `h` is outside the range of `e` (`Species.quark_mem_range_map_iff`,
-`Species.antiquark_mem_range_map_iff`). -/
+species outside the image of `Species.map e`, that is at the quarks and antiquarks of the flavours
+outside the range of `e` (`Species.quark_mem_range_map_iff`). -/
 @[simp]
 theorem loMatchingMatrix_mulVec_eq_zero_of_notMem_range (v : Species Flavor → R)
     {s : Species Flavor'} (hs : s ∉ Set.range (Species.map e)) :
@@ -214,7 +213,7 @@ theorem vecMul_loMatchingMatrix (w : Species Flavor' → R) :
 /-- **Matching at two thresholds composes.** Matching from `Flavor` to `Flavor'` and then from
 `Flavor'` to `Flavor''` is matching along the composite embedding. -/
 @[simp]
-theorem loMatchingMatrix_trans [DecidableEq Flavor''] (e' : Flavor' ↪ Flavor'') :
+theorem loMatchingMatrix_mul_loMatchingMatrix [DecidableEq Flavor''] (e' : Flavor' ↪ Flavor'') :
     (loMatchingMatrix e' : Matrix (Species Flavor'') (Species Flavor') R) *
         (loMatchingMatrix e : Matrix (Species Flavor') (Species Flavor) R) =
       loMatchingMatrix (e.trans e') := by
@@ -240,9 +239,7 @@ theorem singlet_loMatchingMatrix_mulVec (v : Species Flavor → R) :
     singlet (loMatchingMatrix e *ᵥ v) = singlet v := by
   rw [← singletVector_dotProduct, ← singletVector_dotProduct, loMatchingMatrix_mulVec,
     dotProduct_extend_zero (Species.map_injective e.injective)]
-  congr 1
-  funext t
-  exact singletVector_map e t
+  exact congrArg (· ⬝ᵥ v) (funext (singletVector_map e))
 
 /-- The singlet-gluon pair is continuous across the threshold, so the two-dimensional singlet
 system continues with the same initial data. -/
@@ -316,14 +313,14 @@ theorem convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range (f : Species
   simp only [convolveKernelMatrix_apply, loMatchingKernelMatrix_apply, hst, ↓reduceIte,
     convolve_zero, Finset.sum_const_zero]
 
-/-- On `(0, 1]` the matched density of a species agrees with the entry of the matching matrix
-applied to the densities below the threshold. -/
+/-- On `(0, 1]` the matched densities are the extension by zero of those below the threshold. -/
 private theorem convolveKernelMatrix_loMatchingKernelMatrix_ae_eq (f : Species Flavor → ℝ → ℝ)
     (s : Species Flavor') :
     convolveKernelMatrix (loMatchingKernelMatrix e) f s =ᵐ[volume.restrict (Set.Ioc 0 1)]
-      fun x => (loMatchingMatrix e *ᵥ fun t => f t x) s :=
-  (ae_restrict_mem measurableSet_Ioc).mono fun _ hx =>
-    convolveKernelMatrix_loMatchingKernelMatrix e f s hx.2
+      Function.extend (Species.map e) f 0 s :=
+  (ae_restrict_mem measurableSet_Ioc).mono fun x hx => by
+    rw [convolveKernelMatrix_loMatchingKernelMatrix e f s hx.2, loMatchingMatrix_mulVec]
+    exact (Function.apply_extend (fun u : ℝ → ℝ => u x) (Species.map e) 0 s).symm
 
 /-- The Mellin transform of the matched density of a light species or the gluon converges exactly
 where that of its density below the threshold does. -/
@@ -334,8 +331,8 @@ theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff
         (convolveKernelMatrix (loMatchingKernelMatrix e) f (t.map e)) N ↔
       Convolution.MellinDisConvergent (f t) N := by
   rw [Convolution.mellinDisConvergent_congr_ae
-    (convolveKernelMatrix_loMatchingKernelMatrix_ae_eq e f (t.map e))]
-  simp only [loMatchingMatrix_mulVec_map]
+    (convolveKernelMatrix_loMatchingKernelMatrix_ae_eq e f (t.map e)),
+    (Species.map_injective e.injective).extend_apply]
 
 /-- The convergence criterion for a light quark. -/
 @[simp]
@@ -386,22 +383,17 @@ theorem mellinDis_convolveKernelMatrix_loMatchingKernelMatrix (f : Species Flavo
     (s : Species Flavor') :
     Convolution.mellinDis (convolveKernelMatrix (loMatchingKernelMatrix e) f s) N =
       (loMatchingMatrix e *ᵥ fun t => Convolution.mellinDis (f t) N) s := by
-  rw [Convolution.mellinDis_congr_ae (convolveKernelMatrix_loMatchingKernelMatrix_ae_eq e f s)]
-  simp only [loMatchingMatrix_mulVec]
-  have hx (x : ℝ) : Function.extend (Species.map e) (fun t => f t x) 0 s =
-      Function.extend (Species.map e) f 0 s x :=
-    (Function.apply_extend (fun u : ℝ → ℝ => u x) (Species.map e) 0 s).symm
-  have h0 : (fun u => Convolution.mellinDis u N) ∘ (0 : Species Flavor' → ℝ → ℝ) = 0 :=
-    funext fun _ => Convolution.mellinDis_zero N
-  simp only [hx]
-  rw [Function.apply_extend (fun u => Convolution.mellinDis u N), h0, Function.comp_def]
+  rw [Convolution.mellinDis_congr_ae (convolveKernelMatrix_loMatchingKernelMatrix_ae_eq e f s),
+    loMatchingMatrix_mulVec, Function.apply_extend (fun u => Convolution.mellinDis u N)]
+  exact congrArg (Function.extend (Species.map e) _ · s)
+    (funext fun _ => Convolution.mellinDis_zero N)
 
 /-- **The Mellin transforms of matched densities.** If the densities `g` above the threshold agree
 almost everywhere on `(0, 1]` with the convolutions of the matching kernels with the densities `f`
 below it, then at every complex index `N` the vector of the transforms of `g` is
 `loMatchingMatrix e` applied to that of `f`. This is the matching condition of the results on
 evolution across the threshold, between totalized values: for their convergence see
-`forall_mellinDisConvergent_iff_of_ae_eq`. -/
+`forall_mellinDisConvergent_iff_of_ae_eq_convolveKernelMatrix_loMatchingKernelMatrix`. -/
 theorem mellinDis_eq_loMatchingMatrix_mulVec {f : Species Flavor → ℝ → ℝ}
     {g : Species Flavor' → ℝ → ℝ}
     (h : ∀ s, g s =ᵐ[volume.restrict (Set.Ioc 0 1)]
@@ -416,8 +408,8 @@ threshold agree almost everywhere on `(0, 1]` with the convolutions of the match
 densities `f` below it, the Mellin transforms of all components of `g` converge at `N` exactly when
 those of all components of `f` do. At `N = n + 1` this is integrability of the moment integrands, by
 `Convolution.mellinDisConvergent_natCast_add_one_iff`. -/
-theorem forall_mellinDisConvergent_iff_of_ae_eq {f : Species Flavor → ℝ → ℝ}
-    {g : Species Flavor' → ℝ → ℝ}
+theorem forall_mellinDisConvergent_iff_of_ae_eq_convolveKernelMatrix_loMatchingKernelMatrix
+    {f : Species Flavor → ℝ → ℝ} {g : Species Flavor' → ℝ → ℝ}
     (h : ∀ s, g s =ᵐ[volume.restrict (Set.Ioc 0 1)]
       convolveKernelMatrix (loMatchingKernelMatrix e) f s) {N : ℂ} :
     (∀ s, Convolution.MellinDisConvergent (g s) N) ↔
