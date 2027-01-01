@@ -5,9 +5,10 @@ Authors: witeg4
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Fin.VecNotation
@@ -38,9 +39,7 @@ both prescribed pairings.
 
 public section
 
-namespace EpsilonEridani.IsotropicPairings
-
-open LinearMap
+namespace LinearMap.BilinForm
 
 section OrderedField
 
@@ -82,14 +81,6 @@ end OrderedField
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (g : LinearMap.BilinForm ℝ V) {p q : V}
 
-/-- The projected coefficient realizes the prescribed pairing and fits within the square bound.
-When `D = 0`, the bound forces `d = 0`, so the coefficient still realizes the pairing. -/
-private theorem projected_coefficient_of_sq_le {d D b : ℝ} (hD : 0 ≤ D) (hb : 0 ≤ b)
-    (hbound : d ^ 2 ≤ D * b) : d / D * D = d ∧ d ^ 2 / D ≤ b := by
-  refine ⟨div_mul_cancel_of_imp ?_, div_le_of_le_mul₀ hD hb (hbound.trans_eq (mul_comm _ _))⟩
-  intro hzero
-  exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using hbound)
-
 /-- Given a negative direction `w` orthogonal to both `p` and `q`, the squared pairing
 bound suffices for an isotropic vector with pairings `g p ℓ = u` and `g q ℓ = c` for a
 symmetric form with `g p p > 0`. -/
@@ -116,7 +107,8 @@ theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
     rw [g.orthogonalProjectionCompl_pairing, hg.eq q p]
     ring
   have hwp := (hg.eq _ _).trans hpw
-  obtain ⟨hcancel, hprojected_sq⟩ := projected_coefficient_of_sq_le hD (by positivity) hbound
+  obtain ⟨hcancel, hprojected_sq⟩ :=
+    EpsilonEridani.div_mul_cancel_and_sq_div_le_of_sq_le_mul hD (by positivity) hbound
   have hcomponent_sq : (-(d / D)) ^ 2 * -D = -(d ^ 2 / D) := by
     calc
       _ = -((d / D) * (d / D * D)) := by ring
@@ -162,4 +154,4 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerat
       exists_orthogonal_to_pair_apply_self_neg_of_two_lt_finrank g (q := q) hg hnd hdim hp.ne' hneg
     exact exists_isotropic_of_sq_le g hg hp hpw hqw hww h
 
-end EpsilonEridani.IsotropicPairings
+end LinearMap.BilinForm

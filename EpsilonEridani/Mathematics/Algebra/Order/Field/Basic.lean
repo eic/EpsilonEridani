@@ -15,6 +15,8 @@ A quotient `x / y` with `|x| < |y|` lies in `(-1, 1)` (`div_mem_Ioo_neg_one_one_
 domain on which `Real.artanh` inverts `Real.tanh`. In particular, the ratio of the difference of
 two positive elements to their sum is less than one in absolute value
 (`abs_sub_div_add_lt_one`), which bounds a skewness read off two positive plus-components.
+The bound `d ^ 2 ≤ D * b` controls division by a nonnegative `D`, including `D = 0`
+(`EpsilonEridani.div_mul_cancel_and_sq_div_le_of_sq_le_mul`).
 -/
 
 public section
@@ -34,3 +36,16 @@ theorem abs_sub_div_add_lt_one {a b : α} (ha : 0 < a) (hb : 0 < b) :
   abs_lt.mpr (Set.mem_Ioo.mp (div_mem_Ioo_neg_one_one_of_abs_lt_abs
     (by rw [abs_of_pos (add_pos ha hb)]
         exact abs_lt.mpr ⟨by linarith, by linarith⟩)))
+
+namespace EpsilonEridani
+
+/-- If `d ^ 2 ≤ D * b` for nonnegative `D` and `b`, then dividing `d` by `D` and
+multiplying back recovers `d`, and the quotient `d ^ 2 / D` is at most `b`.
+The square bound forces `d = 0` when `D = 0`. -/
+theorem div_mul_cancel_and_sq_div_le_of_sq_le_mul {d D b : α} (hD : 0 ≤ D) (hb : 0 ≤ b)
+    (hbound : d ^ 2 ≤ D * b) : d / D * D = d ∧ d ^ 2 / D ≤ b := by
+  refine ⟨div_mul_cancel_of_imp ?_, div_le_of_le_mul₀ hD hb (hbound.trans_eq (mul_comm _ _))⟩
+  intro hzero
+  exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using hbound)
+
+end EpsilonEridani
