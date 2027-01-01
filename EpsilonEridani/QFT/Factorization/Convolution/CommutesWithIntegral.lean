@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 
 /-!
@@ -34,8 +35,6 @@ module proves it for the three generators and shows that it is preserved by the 
   `φ a 1` is integrable in `a`.
 * `CoefficientFunctional.commutesWithIntegral_ofRegular`: the exchange for a regular kernel `K`,
   when `K z φ a z` is integrable in `(a, z)`.
-* `CoefficientFunctional.integral_const_mul_sub`: the integral of a weighted difference, when the
-  weight times the difference is integrable, as is the function subtracted.
 * `CoefficientFunctional.commutesWithIntegral_plusFunctional`: the exchange for the plus
   distribution `[K]₊`, when `φ a 1` is integrable in `a` and the subtracted integrand
   `K z (φ a z - φ a 1)` is integrable in `(a, z)`.
@@ -134,19 +133,6 @@ theorem commutesWithIntegral_ofRegular
     simp only [ofRegular_apply, ← integral_const_mul]
     exact (integral_integral_swap h).symm
 
-omit [SFinite ν] in
-/-- The integral of a weighted difference `k (u a - v a)`, when it and `v` are integrable: for
-`k ≠ 0` these control `u`. -/
-theorem integral_const_mul_sub (k : ℝ) {u v : κ → ℝ} (hv : Integrable v ν)
-    (h : Integrable (fun a => k * (u a - v a)) ν) :
-    ∫ a, k * (u a - v a) ∂ν = k * (∫ a, u a ∂ν - ∫ a, v a ∂ν) := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp only [zero_mul, integral_zero]
-  have hu : Integrable u ν := by
-    simpa only [Pi.add_def, sub_add_cancel] using
-      ((integrable_const_mul_iff (IsUnit.mk0 _ hk) _).mp h).add hv
-  rw [integral_const_mul, integral_sub hu hv]
-
 /-- The plus distribution `[K]₊` commutes with the integral of a family of test functions whose
 subtracted integrand `K z (φ a z - φ a 1)` is integrable in `(a, z)`, when the values `φ a 1` are
 integrable in `a`. -/
@@ -219,8 +205,7 @@ theorem intervalIntegrable_plusOneMinus_integrand_integral [SFinite ν] {g : κ 
       (mellinTestFunction (fun y => ∫ a, g a y ∂ν) x z - ∫ a, g a x ∂ν)) volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
   refine h.integral_prod_right.congr (h.prod_left_ae.mono fun z hz => ?_)
-  simpa only [mellinTestFunction_integral] using
-    CoefficientFunctional.integral_const_mul_sub _ h1 hz
+  simpa only [mellinTestFunction_integral] using integral_const_mul_sub _ h1 hz
 
 /-- If the test functions at `x ≤ 1` of a family of densities are jointly integrable, then so are
 their products with a kernel that is continuous on `[x, 1]`: the test functions vanish below `x`. -/

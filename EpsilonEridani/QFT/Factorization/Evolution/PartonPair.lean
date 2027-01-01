@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.RealEmission
-import EpsilonEridani.Mathematics.TailIntegral
 
 /-!
 # Pairs of partons from a leading-order splitting
@@ -56,8 +55,6 @@ open MeasureTheory Set QCD Particles.Parton Particles.Parton.Species
 open EpsilonEridani.QFT.Factorization.Convolution
 
 variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
-
-/-! ### The momentum balance -/
 
 /-- On a test function `φ` with `φ 1 = 0`, every entry of the leading-order kernel matrix acts as
 the integral against the unregularised kernel, when `φ z / z` is integrable on `[0, 1]`, as well as
@@ -119,8 +116,6 @@ theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ 
       loKernelMatrix_apply_smul]
   rw [hcancel, sub_sub_cancel, CoefficientFunctional.convolve_def,
     loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1 hψ (.inr hψ₁)]
-
-/-! ### The pair of partons -/
 
 variable [Fintype Flavor]
 
@@ -200,18 +195,18 @@ theorem integrableOn_mul_splittingPairDensity {f : Species Flavor → ℝ → �
     intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul c i j k hx (hf j)
 
 /-- **The momentum of the emitted partons is fixed by the evolution kernels**: at `0 < x ≤ 1`, when
-for `x < 1` the integral of `[1 / (1 - z)]₊` in the convolution with each density converges,
+the test function of each density is integrable and, for `x < 1`, the integral of `[1 / (1 - z)]₊`
+in the convolution with the density `f_i` of the observed parton converges,
 `∑_k ∫₀^{1-x} w G_ik(x, w) dw = (1 - x) ∑_j (P_ij ⊗ f_j)(x) - ∑_j (P_ij ⊗ (1 - y) f_j)(x)`. This is
 eq. (29) of Camici et al. in the form that applies at fixed `x` to arbitrary densities. -/
 theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Species Flavor) {x : ℝ}
-    (hx : x ∈ Ioc (0 : ℝ) 1) (hf : ∀ j, x < 1 → IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (mellinTestFunction (f j) x z - f j x)) volume 0 1) :
+    (hx : x ∈ Ioc (0 : ℝ) 1) (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
+    (hplus : x < 1 → IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (mellinTestFunction (f i) x z - f i x)) volume 0 1) :
     splittingMomentum c f i x = (1 - x) * dglapGenerator (loKernelMatrix c) f i x -
         dglapGenerator (loKernelMatrix c) (fun j y => (1 - y) * f j y) i x := by
-  have hφ (j : Species Flavor) :=
-    intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2 (hf j)
   have hint (j k : Species Flavor) :=
-    intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul c i j k hx.1 (hφ j)
+    intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul c i j k hx.1 (hf j)
   have htail (k : Species Flavor) : ∫ w in 0..1 - x, w * splittingPairDensity c f i k x w =
       ∫ z in Icc x 1, ∑ j, loSplittingFunction c i j k z *
         mellinTestFunction (fun y => (y - x) * f j y) x z := by
@@ -229,7 +224,8 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Speci
   rw [splittingMomentum_apply, Finset.sum_congr rfl fun k _ => hunit k, Finset.sum_comm,
     dglapGenerator_apply, dglapGenerator_apply, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [one_sub_mul_convolve_loKernelMatrix_sub c i j hx (hφ j) fun hx1 => .inr (hf j hx1),
+  rw [one_sub_mul_convolve_loKernelMatrix_sub c i j hx (hf j) fun hx1 => (eq_or_ne i j).elim
+      (fun h => .inr (h ▸ hplus hx1)) fun h => .inl (flavorBlindMatrix_plusCoeff_eq_zero_of_ne c h),
     ← intervalIntegral.integral_finsetSum fun k _ => hint j k]
   simp only [← Finset.sum_mul, sum_loSplittingFunction]
 
@@ -258,7 +254,9 @@ theorem splittingPairDensity_nonneg (k : Species Flavor) {w : ℝ} (hxw : 0 ≤ 
 /-- The partons emitted together with `i` carry positive momentum if the products `P_ij f_j` of the
 unregularised kernels and the densities are non-negative above `x`, one of them is positive on a set
 of positive measure there, and the test function of each density at `x` is integrable. The density
-of `i` itself may vanish, as for a quark that only comes from the splitting of gluons. -/
+of `i` itself may vanish, as for a quark that only comes from the splitting of gluons. For a
+positive `f_i`, `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` and
+`loUnregularizedKernelMatrix_gluon_gluon_pos` give the positive product with `j = i`. -/
 theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
     (h : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ loUnregularizedKernelMatrix c i j (x / y) * f j y)
@@ -283,17 +281,5 @@ theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with w hw
     exact Finset.sum_nonneg fun k _ => mul_nonneg hw.1.le (splittingPairDensity_nonneg c k
       (hx.1.trans (hy hw).1).le fun j => h j _ (hy hw))
-
-/-- The diagonal case of `splittingMomentum_pos`: the product `P_ii f_i` is positive above `x`, as
-for a positive density with `loUnregularizedKernelMatrix_self_pos_of_ne_gluon` or
-`loUnregularizedKernelMatrix_gluon_gluon_pos`. -/
-theorem splittingMomentum_pos_of_self_pos (hx : x ∈ Ioo (0 : ℝ) 1)
-    (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
-    (h : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ loUnregularizedKernelMatrix c i j (x / y) * f j y)
-    (hi : ∀ y ∈ Ioo x 1, 0 < loUnregularizedKernelMatrix c i i (x / y) * f i y) :
-    0 < splittingMomentum c f i x :=
-  splittingMomentum_pos c hx hf h (j := i) <| by
-    rw [sep_eq_self_iff_mem_true.2 hi, Real.volume_Ioo]
-    exact ENNReal.ofReal_pos.2 (sub_pos.2 hx.2)
 
 end EpsilonEridani.QFT.Factorization.Evolution

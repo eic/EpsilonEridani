@@ -28,6 +28,9 @@ probability measure these read `∫ (c - f) dμ = c - ∫ f dμ` and `∫ (f - c
 `C` of a constant `c` therefore has its mean within `C` of `c`
 (`MeasureTheory.norm_const_sub_integral_le`).
 
+A constant factor and a difference leave the integral, `∫ k * (u - v) dμ = k * (∫ u dμ - ∫ v dμ)`,
+when `v` and the weighted difference are integrable (`MeasureTheory.integral_const_mul_sub`).
+
 The integral of the negative part of a real function is at most the integral of its absolute
 value (`MeasureTheory.integral_negPart_le_integral_abs`), the companion of Mathlib's
 `MeasureTheory.abs_integral_le_integral_abs`.
@@ -88,6 +91,18 @@ theorem norm_const_sub_integral_le [IsProbabilityMeasure μ] {c : F} {C : ℝ}
     norm_integral_le_of_norm_le_const hC
 
 end ConstShift
+
+/-- The integral of a weighted difference `k * (u - v)`, when it and `v` are integrable: for `k ≠ 0`
+these control `u`. -/
+theorem integral_const_mul_sub {α 𝕂 : Type*} {mα : MeasurableSpace α} {μ : Measure α} [RCLike 𝕂]
+    (k : 𝕂) {u v : α → 𝕂} (hv : Integrable v μ) (h : Integrable (fun a => k * (u a - v a)) μ) :
+    ∫ a, k * (u a - v a) ∂μ = k * (∫ a, u a ∂μ - ∫ a, v a ∂μ) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp only [zero_mul, integral_zero]
+  have hu : Integrable u μ := by
+    simpa only [Pi.add_def, sub_add_cancel] using
+      ((integrable_const_mul_iff (IsUnit.mk0 _ hk) _).mp h).add hv
+  rw [integral_const_mul, integral_sub hu hv]
 
 section NegPart
 

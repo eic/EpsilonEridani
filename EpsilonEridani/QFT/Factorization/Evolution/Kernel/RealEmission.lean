@@ -24,8 +24,7 @@ evolution of the densities sees the regularised kernels. The splittings are thos
 
 ## Main results
 
-* `loUnregularizedKernelMatrix_self_of_ne_gluon` and the lemmas after it: the entries of the matrix
-  and their signs on `0 < z < 1`.
+* `loUnregularizedKernelMatrix_self_of_ne_gluon` and the lemmas after it: its entries and signs.
 * `sum_loSplittingFunction`, `loSplittingFunction_swap`: the sum over the emitted species gives the
   unregularised kernel, and the exchange of the two daughters is `z ↦ 1 - z`.
 * `intervalIntegrable_loSplittingFunction_mul_mellinTestFunction_sub_mul`: integrability against a
@@ -89,8 +88,9 @@ theorem loUnregularizedKernelMatrix_self_of_ne_gluon {s : Species Flavor} (hs : 
   cases s <;> first | exact (hs rfl).elim | simpa [loUnregularizedKernelMatrix_apply] using h
 
 /-- At leading order `s` is not found in `t` unless `t` splits into `s` and another parton. -/
-theorem loUnregularizedKernelMatrix_eq_zero_of_forall_not {s t : Species Flavor}
-    (h : ∀ k, ¬ IsCollinearSplitting t s k) (z : ℝ) : loUnregularizedKernelMatrix c s t z = 0 := by
+theorem loUnregularizedKernelMatrix_eq_zero_of_forall_not_isCollinearSplitting
+    {s t : Species Flavor} (h : ∀ k, ¬ IsCollinearSplitting t s k) (z : ℝ) :
+    loUnregularizedKernelMatrix c s t z = 0 := by
   rw [loUnregularizedKernelMatrix_apply]
   rcases s with i | i | _ <;> rcases t with j | j | _
   · simp [show i ≠ j by rintro rfl; exact h _ (.quark i)]
@@ -207,7 +207,7 @@ theorem sum_loSplittingFunction [Fintype Flavor] (b a : Species Flavor) (z : ℝ
   · push Not at h
     rw [Finset.sum_eq_zero fun k _ =>
       loSplittingFunction_eq_zero_of_not_isCollinearSplitting c (h k) z,
-      loUnregularizedKernelMatrix_eq_zero_of_forall_not c h]
+      loUnregularizedKernelMatrix_eq_zero_of_forall_not_isCollinearSplitting c h]
 
 /-- **Exchange of the daughters**: on `0 < z < 1` the splitting functions of `a → b(z) + k(1 - z)`
 and of `a → k(1 - z) + b(z)` agree. -/

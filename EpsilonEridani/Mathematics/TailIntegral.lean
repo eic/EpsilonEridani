@@ -86,27 +86,22 @@ theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0
   congr 2
   field_simp
 
-private theorem strictAntiOn_div_sub {x : ℝ} (hx : 0 < x) :
-    StrictAntiOn (fun z => x / z - x) (Ioi 0) :=
-  fun _ ha _ _ hab => sub_lt_sub_right (div_lt_div_of_pos_left hx ha hab) x
+private theorem antitoneOn_div_sub_Icc {x b : ℝ} (hx : 0 < x) :
+    AntitoneOn (fun z => x / z - x) (Icc x b) :=
+  fun _ ha _ _ hab => sub_le_sub_right (div_le_div_of_nonneg_left hx.le (hx.trans_le ha.1) hab) x
 
 /-- The map `z ↦ x / z - x` carries `[x, x / (x + ζ)]` onto `[ζ, 1 - x]`, for `0 < x`, `0 ≤ ζ`. -/
 theorem image_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     (fun z => x / z - x) '' Icc x (x / (x + ζ)) = Icc ζ (1 - x) := by
   have hxζ : 0 < x + ζ := by linarith
   rcases le_or_gt ζ (1 - x) with h | h
-  · have hsub : Icc x (x / (x + ζ)) ⊆ Ioi 0 := fun z hz => hx.trans_le hz.1
-    have hcont : ContinuousOn (fun z => x / z - x) (Icc x (x / (x + ζ))) :=
-      (continuousOn_const.div continuousOn_id fun z hz => (hsub hz).ne').sub continuousOn_const
+  · have hcont : ContinuousOn (fun z => x / z - x) (Icc x (x / (x + ζ))) := (continuousOn_const.div
+      continuousOn_id fun z (hz : z ∈ Icc _ _) => (hx.trans_le hz.1).ne').sub continuousOn_const
     rw [hcont.image_Icc_of_antitoneOn ((le_div_iff₀ hxζ).2 (by nlinarith))
-      ((strictAntiOn_div_sub hx).antitoneOn.mono hsub)]
+      (antitoneOn_div_sub_Icc hx)]
     simp [div_div_cancel₀ hx.ne', hx.ne']
   · rw [Icc_eq_empty (not_le.2 h), Icc_eq_empty (not_le.2 ((div_lt_iff₀ hxζ).2 (by nlinarith))),
       image_empty]
-
-/-- The absolute Jacobian of `z ↦ x / z - x`. -/
-private theorem abs_neg_div_sq {x : ℝ} (hx : 0 < x) (z : ℝ) : |-x / z ^ 2| = x / z ^ 2 := by
-  rw [neg_div, abs_neg, abs_of_nonneg (by positivity)]
 
 private theorem hasDerivWithinAt_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) : ∀ z ∈ Icc x
     (x / (x + ζ)), HasDerivWithinAt (fun z => x / z - x) (-x / z ^ 2) (Icc x (x / (x + ζ))) z :=
@@ -114,27 +109,23 @@ private theorem hasDerivWithinAt_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 
     Icc_subset_Icc_right ((div_le_one (by linarith)).2 (by linarith))
   fun z hz => ((hasDerivWithinAt_div_Icc hx z (hsub hz)).mono hsub).sub_const x
 
-private theorem injOn_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) :
-    InjOn (fun z => x / z - x) (Icc x (x / (x + ζ))) :=
-  (strictAntiOn_div_sub hx).injOn.mono fun _ hz => hx.trans_le hz.1
-
 /-- The substitution `w = x / z - x`: for `0 < x` and `0 ≤ ζ`,
 `∫_{[ζ, 1 - x]} H w dw = ∫_{[x, x / (x + ζ)]} (x / z²) • H (x / z - x) dz`. -/
 theorem setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     ∫ w in Icc ζ (1 - x), H w = ∫ z in Icc x (x / (x + ζ)), (x / z ^ 2) • H (x / z - x) := by
-  rw [← image_div_sub_Icc hx hζ, integral_image_eq_integral_abs_deriv_smul measurableSet_Icc
-    (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx)]
-  simp only [abs_neg_div_sq hx]
+  rw [← image_div_sub_Icc hx hζ, integral_image_eq_integral_deriv_smul_of_antitoneOn
+    measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (antitoneOn_div_sub_Icc hx)]
+  simp only [neg_div, neg_neg]
 
 /-- Integrability is preserved by the substitution `w = x / z - x`, for `0 < x` and `0 ≤ ζ`. -/
 theorem integrableOn_Icc_iff_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     IntegrableOn H (Icc ζ (1 - x)) ↔
       IntegrableOn (fun z => (x / z ^ 2) • H (x / z - x)) (Icc x (x / (x + ζ))) := by
-  rw [← image_div_sub_Icc hx hζ, integrableOn_image_iff_integrableOn_abs_deriv_smul
-    measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx)]
-  simp only [abs_neg_div_sq hx]
+  rw [← image_div_sub_Icc hx hζ, integrableOn_image_iff_integrableOn_deriv_smul_of_antitoneOn
+    measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (antitoneOn_div_sub_Icc hx)]
+  simp only [neg_div, neg_neg]
 
 /-- If `g` vanishes on `(a, x)`, with `a ≤ x` and `a ≤ b`, then its integral over the tail `[x, b]`
 is the integral from `a` to `b`. For `b < x` both sides vanish. -/

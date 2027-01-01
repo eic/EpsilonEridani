@@ -12,9 +12,8 @@ import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 # A solution of the evolution equation that vanishes at one scale vanishes at every scale
 
 On an open interval of log scales with a continuous coupling, a solution of the evolution equation
-that satisfies the regularity hypotheses `IsMomentRegular` and vanishes at one scale vanishes at
-every scale, if the Mellin transform intertwines the generator with a matrix at every moment
-`n ≥ 1`. For the leading-order kernels this is the matrix of anomalous dimensions.
+that is regular (`IsMomentRegular`) and vanishes at one scale vanishes at every scale, if the Mellin
+transform intertwines the generator with a matrix at every moment `n ≥ 1`.
 
 The moments `n ≥ 1` of a solution satisfy linear ordinary differential equations, whose solution
 with zero initial value is zero (`sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero`). The moment
@@ -26,8 +25,7 @@ is integrable, by `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusO
 
 ## Main definitions
 
-* `IsMomentRegular C αs T f`: the integrability and domination hypotheses under which the moments
-  `n ≥ 1` can be differentiated in the scale.
+* `IsMomentRegular C αs T f`: the regularity hypotheses for the moments `n ≥ 1`.
 
 ## Main results
 
@@ -48,8 +46,6 @@ namespace EpsilonEridani.QFT.Factorization.Evolution
 open MeasureTheory Set Matrix QCD Particles.Parton EpsilonEridani.QFT.Factorization.Convolution
 
 variable {αs : RunningCoupling} {T : Set ℝ}
-
-section General
 
 variable {ι : Type} [Fintype ι] {C : Matrix ι ι CoefficientFunctional} {f : PDF.Pdf ι}
 
@@ -137,8 +133,6 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
   rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc] at hae
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioc] with x hx hx01
   exact (mul_eq_zero.1 hx).resolve_left hx01.1.ne'
-
-end General
 
 /-- **A leading-order solution that vanishes at one scale vanishes at every scale**, for almost
 every `x`, on an open interval `T` of log scales on which the coupling is continuous. The solution

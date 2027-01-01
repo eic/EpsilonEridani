@@ -62,6 +62,7 @@ what makes the second momentum identity hold.
   `intervalIntegrable_pgg_regular_mul`: the test functions against which the regular parts of
   `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable;
   `intervalIntegrable_flavorBlindMatrix_regular_mul` for every entry of the matrix on the species.
+  `flavorBlindMatrix_plusCoeff_eq_zero_of_ne`: only its diagonal entries have a plus part.
 * `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
   `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
   integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
@@ -315,6 +316,13 @@ theorem intervalIntegrable_flavorBlindMatrix_regular_mul {Flavor : Type} [Decida
     (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
     (intervalIntegrable_pqg_regular_mul c hφ.of_div_id) (intervalIntegrable_pgq_regular_mul c hφ)
     (intervalIntegrable_pgg_regular_mul c hφ) s t
+
+/-- An off-diagonal entry of the leading-order kernel matrix on the species has no plus part. -/
+theorem flavorBlindMatrix_plusCoeff_eq_zero_of_ne {Flavor : Type} [DecidableEq Flavor]
+    {s t : Particles.Parton.Species Flavor} (h : s ≠ t) :
+    Particles.Parton.Species.flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff
+      (pgq c).plusCoeff (pgg c).plusCoeff s t = 0 := by
+  cases s <;> cases t <;> simp_all [pqg_plusCoeff, pgq_plusCoeff]
 
 /-- The regular part `-C_F (1 + z)` of `P_qq` is continuous, hence locally integrable on the
 whole real line. -/

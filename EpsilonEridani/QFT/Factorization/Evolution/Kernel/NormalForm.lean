@@ -401,8 +401,7 @@ theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Mea
   refine ((CoefficientFunctional.commutesWithIntegral_ofRegular hreg).add ?_).add
     (CoefficientFunctional.commutesWithIntegral_deltaAtOne _ h1)
   rcases hplus with h0 | h
-  · rw [h0, zero_smul]
-    exact CoefficientFunctional.commutesWithIntegral_zero
+  · simpa only [h0, zero_smul] using CoefficientFunctional.commutesWithIntegral_zero
   · rw [funext plusOneMinus_def]
     exact (CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h).smul _
 

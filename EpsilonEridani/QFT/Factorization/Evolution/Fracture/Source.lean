@@ -52,8 +52,6 @@ open EpsilonEridani.QFT.Factorization.Convolution
 
 variable (c : ColorFactors) {Hadron Flavor : Type} [DecidableEq Flavor] [Fintype Flavor]
 
-/-! ### The source term -/
-
 /-- The source term of the evolution of fracture functions,
 `S_h^i(x, ζ, Q²) = ∑_k (G_ik(x, ·) ⊗ D_h^k)(ζ)`: the density of hadrons `h` of momentum fraction `ζ`
 from the partons emitted together with a parton `i` of momentum fraction `x`, per unit of log scale
@@ -77,8 +75,7 @@ theorem fractureSource_eq_zero_of_one_sub_lt {f : PDF.Pdf (Species Flavor)}
     (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
     (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hxζ : 1 - x < ζ) :
     fractureSource c f D h i x ζ Q2 = 0 := by
-  rw [fractureSource_apply]
-  refine Finset.sum_eq_zero fun k _ => ?_
+  refine (fractureSource_apply c f D h i x ζ Q2).trans (Finset.sum_eq_zero fun k _ => ?_)
   by_cases hζ : ζ ∈ Ioc (0 : ℝ) 1
   · rw [mellinConv_apply_of_mem _ _ hζ]
     refine setIntegral_eq_zero_of_forall_eq_zero fun w hw => ?_
@@ -195,8 +192,6 @@ theorem sum_integral_mul_fractureSource [Fintype Hadron] {f : PDF.Pdf (Species F
   rw [Finset.sum_congr rfl fun h _ => integral_mul_fractureSource c h i hx hf1 hf (hD h),
     Finset.sum_comm, splittingMomentum_apply]
   exact Finset.sum_congr rfl fun k _ => by rw [← Finset.mul_sum, hD1 k, mul_one]
-
-/-! ### The leading-order evolution equation -/
 
 /-- The fracture functions `M` solve the **leading-order evolution equation**, with the source from
 the parton densities `f` and the fragmentation functions `D`, at the log scales in `T`. The

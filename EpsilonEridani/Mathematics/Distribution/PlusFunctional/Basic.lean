@@ -247,8 +247,7 @@ theorem intervalIntegrable_of_plusOneMinus_integrand {φ : ℝ → ℝ}
 /-- A family of test functions whose subtracted integrand against `1 / (1 - z)` is integrable in
 `(a, z)`, and whose values at `z = 1` are integrable in `a`, is itself integrable in `(a, z)`. -/
 theorem integrable_of_integrable_plusOneMinus_integrand {κ : Type*} [MeasurableSpace κ]
-    {ν : Measure κ} {φ : κ → ℝ → ℝ}
-    (h1 : Integrable (fun a => φ a 1) ν)
+    {ν : Measure κ} {φ : κ → ℝ → ℝ} (h1 : Integrable (fun a => φ a 1) ν)
     (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (φ p.1 p.2 - φ p.1 1))
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     Integrable (fun p : κ × ℝ => φ p.1 p.2) (ν.prod (volume.restrict (Ioc 0 1))) := by

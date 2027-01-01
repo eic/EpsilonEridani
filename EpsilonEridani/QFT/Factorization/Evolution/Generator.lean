@@ -95,11 +95,10 @@ in `CoefficientFunctional`.
   `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
   `dglapGenerator_loKernelMatrix_gluon`: the rows of the leading-order generator, as convolutions
   with the four kernels.
-* `dglapGenerator_eq_zero_of_forall_mem_Icc`: the generator vanishes at `x > 0` on densities that
-  vanish on `[x, 1]`, when the entries of its row depend only on the test function on `(0, 1]` and
-  send the zero test function to zero. `dglapGenerator_const_mul`: it is homogeneous in the
-  densities when the entries of its row are. `dglapGenerator_loKernelMatrix_const_mul` and
-  `dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc` are the leading-order cases.
+* `dglapGenerator_const_mul`: the generator is homogeneous when the entries of its row are.
+  `dglapGenerator_eq_zero_of_forall_mem_Icc`: it vanishes at `x > 0` on densities that vanish on
+  `[x, 1]`, when the entries of its row depend only on the test function on `(0, 1]` and send the
+  zero test function to zero. Both also in the leading-order case.
 * `convolve_loKernelMatrix_dotProduct`, `commutesWithIntegral_loKernelMatrix`: the convolution with
   a leading-order kernel commutes with finite linear combinations and with integrals of densities,
   where the integrals converge; that of `[1 / (1 - z)]₊` only matters for an entry with a plus part.
@@ -150,6 +149,7 @@ namespace Factorization
 namespace Evolution
 
 open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
+open EpsilonEridani.QFT.Factorization.Convolution
 
 /-! ### The generator of a matrix of coefficient functionals -/
 
@@ -395,10 +395,6 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
-section Density
-
-open EpsilonEridani.QFT.Factorization.Convolution
-
 /-- The convolution with an entry of the leading-order kernel matrix commutes with a finite linear
 combination of densities at `0 < x ≤ 1`, provided that at `x < 1`, for every density of non-zero
 weight, the test function is integrable and the entry has no plus part or the integral of
@@ -468,8 +464,6 @@ theorem dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc [Fintype Flavor]
   dglapGenerator_eq_zero_of_forall_mem_Icc (dependsOn_loKernelMatrix c i)
     (fun j => CoefficientFunctional.apply_zero_of_smul fun a _ => loKernelMatrix_apply_smul c i j a)
     hx hg
-
-end Density
 
 section Rows
 

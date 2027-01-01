@@ -19,8 +19,8 @@ equation of Trentadue and Veneziano,
 on `x, ζ > 0`, `x + ζ < 1`: the spacelike evolution of the parton `i` at a fixed hadron, and a
 source `S` of hadrons from the partons emitted in the evolution. This file states the equation for
 any matrix of coefficient functionals and any source. A functional given by an integral is zero
-where the integral diverges, which the general equation does not exclude; the leading-order equation
-`IsLOFractureEvolutionLogScaleEquation` of `Evolution/Fracture/Source.lean` does.
+where the integral diverges; only `IsLOFractureEvolutionLogScaleEquation`, the leading-order
+equation of `Evolution/Fracture/Source.lean`, excludes this.
 
 ## Main definitions
 
@@ -51,7 +51,7 @@ noncomputable def fractureRhsLogScale (C : Matrix ι ι CoefficientFunctional) (
     αs (Real.exp τ) / (2 * Real.pi) * S h i x ζ (Real.exp τ)
 
 /-- The right-hand side of the fracture evolution equation with the coupling factored out. -/
-theorem fractureRhsLogScale_def (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling)
+theorem fractureRhsLogScale_eq_mul_add (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling)
     (S M : Fracture Hadron ι) (h : Hadron) (i : ι) (x ζ τ : ℝ) :
     fractureRhsLogScale C αs S M h i x ζ τ = αs (Real.exp τ) / (2 * Real.pi) *
       (dglapGenerator C (fun j y => M h j y ζ (Real.exp τ)) i x + S h i x ζ (Real.exp τ)) := by
