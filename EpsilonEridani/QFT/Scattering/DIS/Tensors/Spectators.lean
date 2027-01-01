@@ -8,6 +8,8 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import Mathlib.Algebra.CharP.Invertible
 
 /-!
 # Spectator frames and turns of the spectator plane
@@ -43,6 +45,24 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
   `W(e₁, e₁)` and `W(e₁, e₂)`.
 - `IsProperLorentzCovariant.eq_of_apply_eq`: on a `SpectatorPlane` whose two norms have the same
   sign, a conserved, properly covariant tensor is determined by those three components.
+- `SpectatorPair.exists_add_smul_self_ne_zero`: some `e₁ + c e₂` with `c ≠ 0` is not null, so that
+  the reflection in it mixes the two spectators.
+- `SpectatorPlane.exists_basis_coe_eq`: the frame `p_T`, `q`, `e₁`, `e₂` is a basis, for `p_T` and
+  `q` non-null.
+- `SpectatorPlane.finrank_eq_four`: a space with a `SpectatorPlane` has dimension four, for `p_T`
+  and `q` non-null.
+- `SpectatorPlane.eq_of_isSymm_of_apply_eq`: a conserved symmetric tensor is determined by its six
+  components on `p_T` and the two spectators.
+- `SpectatorPlane.eq_of_isAlt_of_apply_eq`: a conserved alternating tensor is determined by its
+  three components on `p_T` and the two spectators.
+- `SpectatorPlane.nondegenerate`: the form of a space with a `SpectatorPlane` is nondegenerate, for
+  `p_T` and `q` non-null.
+- `nonempty_spectatorPlane`: conversely, a four-dimensional space with a symmetric nondegenerate
+  form has a `SpectatorPlane`, for `p_T` and `q` non-null.
+- `SpectatorPlane.exists_eq_of_apply_p_eq_zero`: the part of `q` orthogonal to `p` and the two
+  spectators span the vectors orthogonal to `p`, for `p` non-null.
+- `IsLorentzCovariant.apply_e₂_e₂_mul_eq_of_spectatorPair`: the diagonal spectator components of a
+  covariant tensor are proportional to the spectator norms.
 -/
 
 public section
@@ -131,12 +151,14 @@ theorem apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal {g : Bilin V}
     A s K.p s = 0 := by
   have hf : IsKinematicStabilizer g K (g.reflection u) :=
     g.isPairStabilizer_reflection hSymm u (by rwa [hSymm.eq]) (by rwa [hSymm.eq])
-  have hfs : g.reflection u s = s :=
-    g.reflection_apply_of_orthogonal u s (by rwa [hSymm.eq])
+  -- The reflection in `u` reverses the axial vector `s`.
+  have hfs : LinearMap.det (g.reflection u) • g.reflection u s = -s := by
+    rw [g.det_reflection hnu, g.reflection_apply_of_orthogonal u s (by rwa [hSymm.eq]),
+      neg_one_smul]
   have h := hcov (g.reflection u) hf K.p s
-  rw [g.det_reflection hnu, hfs, hf.fixes_left, neg_one_smul, map_neg,
-    LinearMap.neg_apply, LinearMap.neg_apply] at h
-  linarith
+  rw [hfs, map_neg, LinearMap.neg_apply, LinearMap.neg_apply] at h
+  exact g.apply_eq_zero_of_neg_apply_reflection_eq two_ne_zero h (by rwa [hSymm.eq])
+    (by rwa [hSymm.eq])
 
 /-!
 ## Spectator pairs and planes
@@ -180,6 +202,50 @@ lemma SpectatorPair.pT_orthogonal_smul_add_smul {g : Bilin V} {K : DisKinematics
     g (pTransverse g K) (c₁ • hP.e₁ + c₂ • hP.e₂) = 0 := by
   simp only [map_add, map_smul, hP.pT_orthogonal_e₁, hP.pT_orthogonal_e₂, smul_zero, add_zero]
 
+/-- The target momentum is `g`-orthogonal to the first spectator direction. -/
+lemma SpectatorPair.p_orthogonal_e₁ {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPair g K) : g K.p hP.e₁ = 0 := by
+  simpa only [pTransverse_pairing, hP.q_orthogonal_e₁, mul_zero, sub_zero] using
+    hP.pT_orthogonal_e₁
+
+/-- The target momentum is `g`-orthogonal to the second spectator direction. -/
+lemma SpectatorPair.p_orthogonal_e₂ {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPair g K) : g K.p hP.e₂ = 0 := by
+  simpa only [pTransverse_pairing, hP.q_orthogonal_e₂, mul_zero, sub_zero] using
+    hP.pT_orthogonal_e₂
+
+/-- The part of the momentum transfer orthogonal to the target momentum is `g`-orthogonal to the
+first spectator direction. -/
+lemma SpectatorPair.orthogonalProjectionCompl_orthogonal_e₁ {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPair g K) : g (g.orthogonalProjectionCompl K.p K.q) hP.e₁ = 0 := by
+  simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₁,
+    hP.p_orthogonal_e₁]
+
+/-- The part of the momentum transfer orthogonal to the target momentum is `g`-orthogonal to the
+second spectator direction. -/
+lemma SpectatorPair.orthogonalProjectionCompl_orthogonal_e₂ {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPair g K) : g (g.orthogonalProjectionCompl K.p K.q) hP.e₂ = 0 := by
+  simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₂,
+    hP.p_orthogonal_e₂]
+
+/-- Some combination `e₁ + c e₂` with `c ≠ 0` of the spectator directions is not null, whatever the
+signs of their norms. The form `g` need not be symmetric. -/
+lemma SpectatorPair.exists_add_smul_self_ne_zero {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPair g K) :
+    ∃ c : ℝ, c ≠ 0 ∧ g (hP.e₁ + c • hP.e₂) (hP.e₁ + c • hP.e₂) ≠ 0 := by
+  have hN (c : ℝ) : g (hP.e₁ + c • hP.e₂) (hP.e₁ + c • hP.e₂) =
+      g hP.e₁ hP.e₁ + c * g hP.e₂ hP.e₁ + c ^ 2 * g hP.e₂ hP.e₂ := by
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+      hP.e₁_orthogonal_e₂]
+    ring
+  -- A quadratic polynomial in `c` that vanishes at `1`, `-1` and `2` is zero.
+  by_contra! h
+  have h₁ := h 1 one_ne_zero
+  have h₂ := h (-1) (by norm_num)
+  have h₃ := h 2 two_ne_zero
+  rw [hN] at h₁ h₂ h₃
+  exact hP.e₂_self_ne_zero (by linear_combination h₃ / 3 - h₁ / 2 + h₂ / 6)
+
 /-- The half-turn of a `SpectatorPair`: a kinematic stabilizer element of determinant one
 reversing both spectator directions (`exists_half_turn` applied to `e₁`, `e₂`). -/
 lemma SpectatorPair.exists_half_turn {g : Bilin V} {K : DisKinematics V}
@@ -209,6 +275,22 @@ lemma IsProperLorentzCovariant.apply_eq_of_spectatorPair {g : Bilin V} {K : DisK
     hright, hT₁, hT₂, h₁T, h₂T]
   ring
 
+/-- The Gram determinant of `p_T`, `q` and the two directions of a `SpectatorPair` does not vanish,
+for `p_T` and `q` non-null. The form `g` need not be symmetric. -/
+private lemma SpectatorPair.det_gram_ne_zero {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPair g K) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
+    (Matrix.of fun i j => g (![pTransverse g K, K.q, hP.e₁, hP.e₂] i)
+      (![pTransverse g K, K.q, hP.e₁, hP.e₂] j)).det ≠ 0 := by
+  -- Each frame vector is orthogonal to the later ones, so the Gram matrix is lower triangular.
+  rw [Matrix.det_of_isLowerTriangular]
+  · simp [Fin.prod_univ_four, hTT, hQ2, hP.e₁_self_ne_zero, hP.e₂_self_ne_zero]
+  · intro i j hij
+    rw [OrderDual.toDual_lt_toDual] at hij
+    fin_cases i <;> fin_cases j <;>
+      simp [pTransverse_orthogonal_q g K hQ2, hP.q_orthogonal_e₁, hP.q_orthogonal_e₂,
+        hP.pT_orthogonal_e₁, hP.pT_orthogonal_e₂, hP.e₁_orthogonal_e₂] at hij ⊢
+
 /-- An adapted frame for the kinematics: a `SpectatorPair` `e₁`, `e₂` such that `p_T`, `q`,
 `e₁`, `e₂` span `V`.
 
@@ -231,6 +313,82 @@ lemma SpectatorPlane.isSpanningWithOrthogonalCompl {g : Bilin V} {K : DisKinemat
     obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
     exact ⟨a, b, c₁ • hP.e₁ + c₂ • hP.e₂, hP.pT_orthogonal_smul_add_smul c₁ c₂,
       hP.q_orthogonal_smul_add_smul c₁ c₂, add_assoc _ _ _⟩
+
+/-- The frame `p_T`, `q`, `e₁`, `e₂` of a `SpectatorPlane` is a basis, for `p_T` and `q` non-null.
+The form `g` need not be symmetric. -/
+theorem SpectatorPlane.exists_basis_coe_eq {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
+    ∃ b : Module.Basis (Fin 4) ℝ V, ⇑b = ![pTransverse g K, K.q, hP.e₁, hP.e₂] := by
+  have hli : LinearIndependent ℝ ![pTransverse g K, K.q, hP.e₁, hP.e₂] :=
+    g.linearIndependent_of_det_ne_zero (hP.det_gram_ne_zero hQ2 hTT)
+  have hspan : ⊤ ≤ Submodule.span ℝ (Set.range ![pTransverse g K, K.q, hP.e₁, hP.e₂]) := by
+    intro v _
+    obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+    exact Submodule.mem_span_range_iff_exists_fun ℝ |>.mpr
+      ⟨![a, b, c₁, c₂], by simp [Fin.sum_univ_four]⟩
+  exact ⟨Module.Basis.mk hli hspan, Module.Basis.coe_mk hli hspan⟩
+
+/-- A space with a `SpectatorPlane` has dimension four: for `p_T` and `q` non-null, the frame `p_T`,
+`q`, `e₁`, `e₂` is a basis. The form `g` need not be symmetric. -/
+theorem SpectatorPlane.finrank_eq_four {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) : Module.finrank ℝ V = 4 := by
+  obtain ⟨b, -⟩ := hP.exists_basis_coe_eq hQ2 hTT
+  rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
+
+/-- The form of a space with a `SpectatorPlane` is nondegenerate, for `p_T` and `q` non-null.
+The form `g` need not be symmetric. -/
+theorem SpectatorPlane.nondegenerate {g : Bilin V} {K : DisKinematics V} (hP : SpectatorPlane g K)
+    (hQ2 : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) : g.Nondegenerate := by
+  obtain ⟨b, hb⟩ := hP.exists_basis_coe_eq hQ2 hTT
+  refine (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).mpr ?_
+  convert hP.det_gram_ne_zero hQ2 hTT using 2
+  ext i j
+  rw [LinearMap.BilinForm.toMatrix_apply, hb, Matrix.of_apply]
+
+/-- **Spectator frames exist.** In a four-dimensional space with a symmetric nondegenerate form
+there is a `SpectatorPlane`, for `p_T` and `q` non-null. Conversely, a `SpectatorPlane` gives the
+dimension and the nondegeneracy (`SpectatorPlane.finrank_eq_four`,
+`SpectatorPlane.nondegenerate`). -/
+theorem nonempty_spectatorPlane {g : Bilin V} {K : DisKinematics V}
+    (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
+    Nonempty (SpectatorPlane g K) := by
+  -- Extend the orthogonal pair `p_T`, `q` to an orthogonal basis; the other two vectors span the
+  -- spectator plane.
+  obtain ⟨b, hb, h0, h1⟩ := hSymm.exists_orthogonal_basis_apply_zero_one_eq hTT hQ2
+    (pTransverse_orthogonal_q g K hQ2) hdim
+  have hself (i : Fin 4) : g (b i) (b i) ≠ 0 :=
+    LinearMap.BilinForm.iIsOrtho.not_isOrtho_basis_self_of_nondegenerate hb hnd i
+  refine ⟨{
+    e₁ := b 2, e₂ := b 3
+    q_orthogonal_e₁ := h1 ▸ hb (by decide), q_orthogonal_e₂ := h1 ▸ hb (by decide)
+    pT_orthogonal_e₁ := h0 ▸ hb (by decide), pT_orthogonal_e₂ := h0 ▸ hb (by decide)
+    e₁_orthogonal_e₂ := hb (by decide)
+    e₁_self_ne_zero := hself 2, e₂_self_ne_zero := hself 3
+    span := fun v => ⟨b.repr v 0, b.repr v 1, b.repr v 2, b.repr v 3, ?_⟩ }⟩
+  rw [← h0, ← h1, ← Fin.sum_univ_four fun i => b.repr v i • b i, b.sum_repr]
+
+/-- A vector orthogonal to the target momentum `p` is a combination of the part of `q` orthogonal to
+`p` and the two spectator directions, for `p` non-null. -/
+lemma SpectatorPlane.exists_eq_of_apply_p_eq_zero {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hM : g K.p K.p ≠ 0) {s : V}
+    (hs : g K.p s = 0) :
+    ∃ b c₁ c₂ : ℝ, s = b • g.orthogonalProjectionCompl K.p K.q + c₁ • hP.e₁ + c₂ • hP.e₂ := by
+  obtain ⟨a, b, c₁, c₂, h⟩ := hP.span s
+  refine ⟨b - a * (g K.p K.q / g K.q K.q), c₁, c₂, ?_⟩
+  -- The projection along `p` fixes `s` and the spectators, and removes `p` from `p_T`.
+  have h' := congrArg (g.orthogonalProjectionCompl K.p) h
+  simp only [pTransverse_eq_sub_smul, map_add, map_sub, map_smul,
+    g.orthogonalProjectionCompl_apply_self hM,
+    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq _ _).trans hs),
+    g.orthogonalProjectionCompl_apply_of_orthogonal
+      ((hSymm.eq _ _).trans hP.p_orthogonal_e₁),
+    g.orthogonalProjectionCompl_apply_of_orthogonal
+      ((hSymm.eq _ _).trans hP.p_orthogonal_e₂)] at h'
+  rw [h']
+  module
 
 /-- The quarter-turn of a `SpectatorPair` whose directions have equal norm: a kinematic
 stabilizer element of determinant one with `e₁ ↦ e₂ ↦ -e₁` (`exists_quarter_turn` applied to
@@ -363,6 +521,78 @@ lemma IsProperLorentzCovariant.eq_of_apply_eq {W W' : Bilin V} (hSymm : g.IsSymm
     SpectatorPair.equalizeNorms_e₁, h₁₁]
 
 end threeComponents
+
+/-!
+## Symmetric conserved tensors on a spectator plane
+-/
+
+/-- Two symmetric conserved tensors that agree on the six components of `p_T` and the two spectator
+directions of a `SpectatorPlane` are equal. No covariance is assumed. -/
+lemma SpectatorPlane.eq_of_isSymm_of_apply_eq {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) {W W' : Bilin V} (hW : W.IsSymm) (hW' : W'.IsSymm)
+    (hq : ∀ v, W K.q v = 0) (hq' : ∀ v, W' K.q v = 0)
+    (hTT : W (pTransverse g K) (pTransverse g K) = W' (pTransverse g K) (pTransverse g K))
+    (hT₁ : W (pTransverse g K) hP.e₁ = W' (pTransverse g K) hP.e₁)
+    (hT₂ : W (pTransverse g K) hP.e₂ = W' (pTransverse g K) hP.e₂)
+    (h₁₁ : W hP.e₁ hP.e₁ = W' hP.e₁ hP.e₁) (h₂₂ : W hP.e₂ hP.e₂ = W' hP.e₂ hP.e₂)
+    (h₁₂ : W hP.e₁ hP.e₂ = W' hP.e₁ hP.e₂) : W = W' := by
+  refine LinearMap.ext₂ fun v w => ?_
+  obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+  obtain ⟨a', b', d₁, d₂, rfl⟩ := hP.span w
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hq, hq',
+    hW.eq _ K.q, hW'.eq _ K.q, hW.eq _ (pTransverse g K), hW'.eq _ (pTransverse g K),
+    hW.eq hP.e₂ hP.e₁, hW'.eq hP.e₂ hP.e₁, hTT, hT₁, hT₂, h₁₁, h₂₂, h₁₂]
+
+/-!
+## Alternating conserved tensors on a spectator plane
+-/
+
+/-- Two alternating conserved tensors that agree on the three pairs formed by `p_T` and the two
+spectator directions of a `SpectatorPlane` are equal. No covariance is assumed. -/
+lemma SpectatorPlane.eq_of_isAlt_of_apply_eq {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) {W W' : Bilin V} (hW : W.IsAlt) (hW' : W'.IsAlt)
+    (hq : ∀ v, W K.q v = 0) (hq' : ∀ v, W' K.q v = 0)
+    (hT₁ : W (pTransverse g K) hP.e₁ = W' (pTransverse g K) hP.e₁)
+    (hT₂ : W (pTransverse g K) hP.e₂ = W' (pTransverse g K) hP.e₂)
+    (h₁₂ : W hP.e₁ hP.e₂ = W' hP.e₁ hP.e₂) : W = W' := by
+  refine LinearMap.ext₂ fun v w => ?_
+  obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+  obtain ⟨a', b', d₁, d₂, rfl⟩ := hP.span w
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hq, hq',
+    ← hW.neg_eq K.q, ← hW'.neg_eq K.q, ← hW.neg_eq (pTransverse g K) hP.e₁,
+    ← hW'.neg_eq (pTransverse g K) hP.e₁, ← hW.neg_eq (pTransverse g K) hP.e₂,
+    ← hW'.neg_eq (pTransverse g K) hP.e₂, ← hW.neg_eq hP.e₁ hP.e₂, ← hW'.neg_eq hP.e₁ hP.e₂,
+    hW.self_eq_zero, hW'.self_eq_zero, hT₁, hT₂, h₁₂]
+
+/-!
+## Covariant tensors on a spectator pair
+-/
+
+/-- The two diagonal spectator components of a covariant tensor are proportional to the
+norms of the spectator directions. The norms may have either sign. -/
+lemma IsLorentzCovariant.apply_e₂_e₂_mul_eq_of_spectatorPair {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hW : IsLorentzCovariant g K W) (hSymm : g.IsSymm) (hP : SpectatorPair g K) :
+    W hP.e₂ hP.e₂ * g hP.e₁ hP.e₁ = W hP.e₁ hP.e₁ * g hP.e₂ hP.e₂ := by
+  have h₂₁ : g hP.e₂ hP.e₁ = 0 := by rw [hSymm.eq, hP.e₁_orthogonal_e₂]
+  have h₁₂ : W hP.e₁ hP.e₂ = 0 :=
+    covariant_spectator_offDiagonal_zero g K W hSymm hW (fun _ => hP.e₁_self_ne_zero)
+      hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.e₁_orthogonal_e₂
+  have h₂₁' : W hP.e₂ hP.e₁ = 0 :=
+    covariant_spectator_offDiagonal_zero g K W hSymm hW (fun _ => hP.e₂_self_ne_zero)
+      hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂ h₂₁
+  -- `W` has no component between `e₁ + c e₂` and the spectator orthogonal to it.
+  obtain ⟨c, hc, hN⟩ := hP.exists_add_smul_self_ne_zero
+  have h := covariant_spectator_offDiagonal_zero g K W hSymm hW (fun _ => hN)
+    (v := (c * g hP.e₂ hP.e₂) • hP.e₁ - g hP.e₁ hP.e₁ • hP.e₂)
+    (by simpa using hP.q_orthogonal_smul_add_smul 1 c)
+    (by simpa using hP.pT_orthogonal_smul_add_smul 1 c)
+    (by
+      simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+        smul_eq_mul, hP.e₁_orthogonal_e₂, h₂₁]
+      ring)
+  simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    smul_eq_mul, h₁₂, h₂₁'] at h
+  exact mul_left_cancel₀ hc (by linear_combination -h)
 
 end Hadronic
 

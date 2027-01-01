@@ -746,7 +746,7 @@ class RealRecording(unittest.TestCase):
     def test_out_writes_the_json_result_for_the_writer(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "lakefile.toml").write_text((Path(__file__).resolve().parents[1] / "lakefile.toml").read_text())
+            (root / "lakefile.toml").write_text((FIXTURES / "lakefile.toml").read_text())
             (root / "lean-toolchain").write_text(lean("v4.34.0") + "\n")
             packages = [{"name": n, "rev": rev, "inherited": False} for n, rev in self.PINS.items()]
             (root / "lake-manifest.json").write_text(json.dumps({"packages": packages}))

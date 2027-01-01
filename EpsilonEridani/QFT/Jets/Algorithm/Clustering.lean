@@ -53,6 +53,11 @@ never paired with itself.
   pseudojet remains, so the states on which no step applies are the terminal ones.
 * `exists_reflTransGen_clusterStep_isTerminal`: from every state a history of steps reaches a
   terminal state.
+* `ClusterStep.le_pairDist_of_beam`: for `y` at most the cut and at most the beam distance of a
+  pseudojet, a step completing it as a jet applies only once every pair distance is at least `y`.
+* `IsMinPairMergeUnique`: all minimizing pairs below the cut give the same recombined state.
+* `clusterStep_cons_cons_iff_of_pairDist_le_of_merge_cons_eq`: a minimizing pair below the cut
+  and every beam distance determines the first step if all tied pairs recombine identically.
 * `ClusterStep.eq_or_join_of_isPairTieFree`, `join_reflTransGen_clusterStep_of_isPairTieFree` and
   `eq_of_reflTransGen_clusterStep_of_isPairTieFree`: when no pair distance below the cut is tied
   with another pair distance or with a beam distance (`IsPairTieFree`) at every state a history
@@ -60,6 +65,8 @@ never paired with itself.
   histories can be continued to a common state, and the terminal state is unique. Ties between
   beam distances are allowed, so this covers a constant beam distance, as in the exclusive
   algorithms above and the Cambridge–Aachen algorithm.
+* `isPairTieFree_map`: a criterion for the absence of ties below a cut among pseudojets labelled by
+  a finite set, comparing each pair only with the pairs that miss one of its labels.
 * `reflTransGen_clusterStep_absSub_tie` and `exists_reflTransGen_clusterStep_jets_card_ne`: with a
   tie between two pair distances the terminal state is not unique, even in its number of jets; the
   tie decides which pair is merged first, and the two choices end with one and with two jets.
@@ -296,27 +303,67 @@ structure IsPairTieFree (m : ClusteringMeasure V) (yCut : WithTop ℝ) (P : Mult
   pairDist_ne_beamDist : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P →
     (m.pairDist a b : WithTop ℝ) < yCut → ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c
 
+/-- Pseudojets without ties below a cut have none below a lower cut. -/
+theorem IsPairTieFree.anti {y : WithTop ℝ} {P : Multiset V} (h : IsPairTieFree m yCut P)
+    (hy : y ≤ yCut) : IsPairTieFree m y P :=
+  ⟨fun a b c d r r' hr hr' hc => h.eq_of_pairDist_eq a b c d r r' hr hr' (hc.trans_le hy),
+    fun a b r hr hc => h.pairDist_ne_beamDist a b r hr (hc.trans_le hy)⟩
+
+/-- Pseudojets `f A`, labelled by the elements `A` of a finite set, have no ties below the cut if
+every distance of a pair of labels `A ≠ B` that is below the cut differs from that of every pair
+`C ≠ D` not containing `A`, and from every beam distance. -/
+theorem isPairTieFree_map {β : Type*} {s : Finset β} {f : β → V}
+    (hpair : ∀ A ∈ s, ∀ B ∈ s, ∀ C ∈ s, ∀ D ∈ s, A ≠ B → C ≠ D → A ≠ C → A ≠ D →
+      (m.pairDist (f A) (f B) : WithTop ℝ) < yCut →
+        m.pairDist (f A) (f B) ≠ m.pairDist (f C) (f D))
+    (hbeam : ∀ A ∈ s, ∀ B ∈ s, ∀ C ∈ s, A ≠ B →
+      (m.pairDist (f A) (f B) : WithTop ℝ) < yCut →
+        m.pairDist (f A) (f B) ≠ m.beamDist (f C)) :
+    IsPairTieFree m yCut (s.val.map f) := by
+  -- a pair of pseudojets has two different labels
+  have hlabel {a b : V} {r : Multiset V} (h : a ::ₘ b ::ₘ r = s.val.map f) :
+      ∃ A ∈ s, ∃ B ∈ s, A ≠ B ∧ f A = a ∧ f B = b := by
+    obtain ⟨A, B, T, hT, hA, hB, -⟩ := Multiset.exists_cons_cons_eq_of_cons_cons_eq_map h
+    have hnd := hT ▸ s.nodup
+    refine ⟨A, ?_, B, ?_, ?_, hA, hB⟩
+    · rw [← Finset.mem_val, ← hT]; simp
+    · rw [← Finset.mem_val, ← hT]; simp
+    · rintro rfl
+      simp at hnd
+  refine ⟨fun a b c d r r' hr hr' hcut heq => ?_, fun a b r hr hcut c hc => ?_⟩
+  · obtain ⟨A, hA, B, hB, hAB, rfl, rfl⟩ := hlabel hr
+    obtain ⟨C, hC, D, hD, hCD, rfl, rfl⟩ := hlabel hr'
+    by_cases hA' : A = C ∨ A = D
+    · by_cases hB' : B = C ∨ B = D
+      · -- both labels agree, in one order or the other
+        rcases hA' with rfl | rfl <;> rcases hB' with rfl | rfl
+        · exact absurd rfl hAB
+        · rfl
+        · exact Sym2.eq_swap
+        · exact absurd rfl hAB
+      · obtain ⟨hBC, hBD⟩ := not_or.1 hB'
+        rw [m.pairDist_comm] at heq hcut
+        exact absurd heq (hpair B hB A hA C hC D hD hAB.symm hCD hBC hBD hcut)
+    · obtain ⟨hAC, hAD⟩ := not_or.1 hA'
+      exact absurd heq (hpair A hA B hB C hC D hD hAB hCD hAC hAD hcut)
+  · obtain ⟨A, hA, B, hB, hAB, rfl, rfl⟩ := hlabel hr
+    obtain ⟨C, hC, rfl⟩ := Multiset.mem_map.1 hc
+    exact hbeam A hA B hB C hC hAB hcut
+
 /-- At most two pseudojets form at most one unordered pair, so no two pair distances can be tied
 and only a tie of a pair distance below the cut with a beam distance remains to be excluded. -/
 theorem isPairTieFree_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2)
     (h : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
       ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c) :
-    IsPairTieFree m yCut P := by
-  refine ⟨fun a b c d r r' hr hr' _ _ => ?_, h⟩
-  have hr0 : r = 0 := Multiset.card_eq_zero.1 <| by
-    have := congrArg Multiset.card hr; simp at this; omega
-  subst hr0
-  exact (Multiset.cons_cons_eq_cons_singleton_iff.1 (hr'.trans hr.symm)).2.symm
+    IsPairTieFree m yCut P :=
+  ⟨fun _ _ _ _ _ _ hr hr' _ _ => sym2_eq_of_cons_cons_eq_of_card_le_two hP hr hr', h⟩
 
 /-- The only pair at two distinct positions of a two-element multiset `a ::ₘ {b}` is `a`, `b` in
 one order or the other, so its pair distance is `m.pairDist a b`. -/
 theorem ClusteringMeasure.pairDist_eq_of_cons_cons_eq_cons_singleton (m : ClusteringMeasure V)
     {a b c d : V} {r : Multiset V} (h : c ::ₘ d ::ₘ r = a ::ₘ {b}) :
-    m.pairDist c d = m.pairDist a b := by
-  rcases Sym2.eq_iff.1 (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2 with
-    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · exact m.pairDist_comm _ _
+    m.pairDist c d = m.pairDist a b :=
+  m.pairDist_eq_of_sym2_eq (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2
 
 /-- When no pair distance is tied and the pair `a`, `b` meets the merge conditions, the beam
 condition of a member `c` fails on that pair, so a merge of `a` with `b` and a beam step on `c` do
@@ -340,9 +387,33 @@ theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Mu
     (hac : m.beamDist a = m.beamDist c) :
     ClusterStep m R yCut ⟨c ::ₘ rest, jets⟩ ⟨rest, c ::ₘ jets⟩ := by
   rw [hac] at hbeam hpair
-  refine .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
-    fun e f r he => hpair e f (a ::ₘ r) ?_
-  rw [← he, Multiset.cons_swap a e, Multiset.cons_swap a f]
+  exact .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
+    (Multiset.forall_cons_cons_eq_of_le (Multiset.le_cons_self _ _) hpair)
+
+/-- For `y` at most the cut and at most the beam distance of `a`, a step completing the jet `a`
+applies only once every pair distance of the pseudojets is at least `y`: a pair below `y` is below
+both the cut and the beam distance of `a`, and is merged first. -/
+theorem ClusterStep.le_pairDist_of_beam {a : V} {y : WithTop ℝ}
+    (hb : y ≤ (m.beamDist a : WithTop ℝ)) (hy : y ≤ yCut)
+    {rest jets : Multiset V} (h : ClusterStep m R yCut ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩)
+    {c d : V} {r : Multiset V} (hr : c ::ₘ d ::ₘ r = a ::ₘ rest) :
+    y ≤ (m.pairDist c d : WithTop ℝ) := by
+  generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s at h
+  generalize ht : (⟨rest, a ::ₘ jets⟩ : ClusterState V) = t at h
+  cases h with
+  | merge a' b' rest' jets' =>
+    -- a merge keeps the completed jets, which a step completing `a` does not
+    simp only [ClusterState.mk.injEq] at hs ht
+    obtain ⟨-, rfl⟩ := hs
+    exact absurd (congrArg Multiset.card ht.2) (by simp)
+  | beam a' rest' jets' _ hpair =>
+    simp only [ClusterState.mk.injEq] at hs ht
+    obtain ⟨hs, rfl⟩ := hs
+    obtain ⟨rfl, hj⟩ := ht
+    obtain rfl := (Multiset.cons_inj_left jets).1 hj
+    rcases hpair c d r (hr.trans hs) with h | h
+    · exact hb.trans (WithTop.coe_le_coe.2 h)
+    · exact hy.trans h
 
 /-- A single remaining pseudojet `a` is declared a completed jet: there is no other pseudojet to
 compare its beam distance with and no pair to merge. -/
@@ -362,6 +433,68 @@ theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : Recombinati
     rw [hs]
   · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
     rw [hs, R.merge_comm]
+
+/-- All pairs attaining the minimum pair distance below the cut produce the same multiset
+after recombination. Ties at larger distances do not affect the choice of merge. -/
+def IsMinPairMergeUnique (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
+    (P : Multiset V) : Prop :=
+  ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
+    (∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist a b ≤ m.pairDist c d) →
+    ∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist c d = m.pairDist a b →
+      R.merge c d ::ₘ r' = R.merge a b ::ₘ r
+
+theorem isMinPairMergeUnique_def {P : Multiset V} :
+    IsMinPairMergeUnique m R yCut P ↔
+    ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
+      (∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist a b ≤ m.pairDist c d) →
+      ∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist c d = m.pairDist a b →
+        R.merge c d ::ₘ r' = R.merge a b ::ₘ r :=
+  Iff.rfl
+
+/-- With at most two pseudojets, any minimizing pair is the same unordered pair, so its
+recombination is unique. -/
+theorem isMinPairMergeUnique_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2) :
+    IsMinPairMergeUnique m R yCut P :=
+  isMinPairMergeUnique_def.2 fun _ _ _ hr _ _ _ _ _ hr' _ =>
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (sym2_eq_of_cons_cons_eq_of_card_le_two hP hr' hr)
+
+/-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
+theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :
+    IsMinPairMergeUnique m R yCut P :=
+  isMinPairMergeUnique_def.2 fun a b r hr hcut _ c d r' hr' heq =>
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (h.eq_of_pairDist_eq a b c d r r' hr hr' hcut heq.symm).symm
+
+-- This generalizes the strict closest-pair proof `clusterStep_cons_cons_iff_of_pairDist_lt`
+-- from the previous `CollinearSafety.lean`.
+-- https://github.com/eic/EpsilonEridani/blob/77453a27094999af741aeffc1f61b65e3130ea9e/EpsilonEridani/QFT/Jets/Algorithm/CollinearSafety.lean#L62-L88
+/-- If the designated pair is minimal, every pair tied with it gives the same recombined
+pseudojets, and the distance is below every beam distance and the cut, the only possible first
+step goes to that recombined state. -/
+theorem clusterStep_cons_cons_iff_of_pairDist_le_of_merge_cons_eq
+    {a b : V} {rest jets : Multiset V}
+    (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
+      m.pairDist a b ≤ m.pairDist c d)
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
+      m.pairDist c d = m.pairDist a b → R.merge c d ::ₘ r = R.merge a b ::ₘ rest)
+    (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
+    (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
+    ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ t ↔ t = ⟨R.merge a b ::ₘ rest, jets⟩ := by
+  refine ⟨fun h => ?_, ?_⟩
+  swap
+  · rintro rfl
+    exact .merge a b rest jets hmin (fun c hc => (hbeam c hc).le) hcut
+  generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h
+  cases h with
+  | merge c d r J hp _ _ =>
+    obtain ⟨hpseudo, rfl⟩ := ClusterState.mk.inj hs
+    rw [hmerge c d r hpseudo.symm (le_antisymm (hp a b rest hpseudo) (hmin c d r hpseudo.symm))]
+  | beam c r J _ hp =>
+    have hpseudo : a ::ₘ b ::ₘ rest = c ::ₘ r := congrArg ClusterState.pseudojets hs
+    rcases hp a b rest hpseudo with h | h
+    · exact ((hbeam c (hpseudo.symm ▸ Multiset.mem_cons_self c r)).not_ge h).elim
+    · exact (hcut.not_ge h).elim
 
 /-- The local confluence of the clustering when no pair distance below the cut is tied: two steps
 from a state whose pair distances below the cut are not tied either agree or are joined by one

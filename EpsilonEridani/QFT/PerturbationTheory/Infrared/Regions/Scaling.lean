@@ -21,8 +21,9 @@ order `Q (lam ^ a, lam ^ b, lam ^ c)`. The words "hard", "collinear", "soft", "u
 that depends on which soft scaling is meant has to say so: in the literature "soft" denotes
 `(1, 1, 1)` in some places and `(2, 2, 2)` in others.
 
-The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`, so that
-`k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part is measured by its square
+The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`. For a reflexive
+form (`B.IsRefl`), they satisfy `k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part
+is measured by its square
 `k_T · k_T`, of order `Q ^ 2 lam ^ (2 c)`; for Minkowski space `k_T · k_T = -|k_T|²` is minus the
 Euclidean square of the transverse components, so this is the statement `|k_T| ≍ Q lam ^ c`.
 The results on transverse scalar products and on sums of momenta (the Cauchy–Schwarz bound, the
@@ -31,10 +32,13 @@ negative semidefinite on the transverse subspace (`B.IsSymm` and `∀ w ∈ L.tr
 as the Minkowski product is; on an indefinite transverse subspace the transverse square of a sum
 is not bounded by those of its terms.
 
-The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
-bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
-named scalings all lie on the boundary `a + b = 2 c`, where the two terms can cancel, so for them
-the exponent is only an upper bound.
+The *virtuality exponent* is `virtExp (a, b, c) = min (a + b) (2 c)`. Under `HasScalingLE` and
+`B.IsRefl`, the virtuality is `O(Q ^ 2 * lam ^ virtExp s)`. Under `HasScaling` and `B.IsRefl`, it
+is `Θ(Q ^ 2 * lam ^ virtExp s)` when `a + b ≠ 2 c`. The named scalings lie on the boundary
+`a + b = 2 c`, where the two terms can cancel. For a reflexive form, see
+`LightConeBasis/Asymptotics.lean` for the `Θ` comparison when the two terms divided by
+`Q ^ 2 * lam ^ virtExp s` have limits with nonzero sum.
+The comparison determines an exact power of `lam` when `Q ≠ 0`.
 
 ## Main definitions
 
@@ -56,15 +60,15 @@ the exponent is only an upper bound.
 * `Scaling.virtExp_hard`, `Scaling.virtExp_collinearPlus`, `Scaling.virtExp_collinearMinus`,
   `Scaling.virtExp_soft`, `Scaling.virtExp_ultrasoft`, `Scaling.virtExp_of_mem_glauber`: the
   table of virtuality exponents, `0, 2, 2, 2, 4` and `2` on the Glauber set.
-* `HasScalingLE.isBigO_bilinForm_self`: `k² = O(Q ^ 2 lam ^ virtExp s)`.
+* `HasScalingLE.isBigO_bilinForm_self`: for a reflexive form, `k² = O(Q ^ 2 lam ^ virtExp s)`.
 * `bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO`,
   `bilinForm_self_isEquivalent_transverseProj_self_of_isBigO`: when `a + b < 2 c` the virtuality
   is asymptotic to `2 k⁺ k⁻`, and when `2 c < a + b` to `k_T · k_T`, given only an upper bound on
   the subleading term and a lower bound on the dominant one; the `HasScaling` forms
   `HasScaling.bilinForm_self_isEquivalent_two_mul_plus_mul_minus` and
   `HasScaling.bilinForm_self_isEquivalent_transverseProj_self` follow.
-* `HasScaling.isTheta_bilinForm_self`: when `a + b ≠ 2 c` the bound is attained,
-  `k² ≍ Q ^ 2 lam ^ virtExp s`.
+* `HasScaling.isTheta_bilinForm_self`: under `HasScaling` and `B.IsRefl`, if `a + b ≠ 2 c`,
+  then `k² ≍ Q ^ 2 lam ^ virtExp s`. This determines an exact power when `Q ≠ 0`.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.
@@ -77,8 +81,16 @@ the exponent is only an upper bound.
   `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality.
 * `HasScalingLE.add`, `HasScalingLE.sub`, `HasScalingLE.sum`: under the same hypothesis on `B`,
   the sum of momenta bounded by `s` and `t` is bounded by the componentwise minimum `s ⊓ t`.
-* `HasScaling.inf'_erase_le_of_sum_eq_zero`: under the same hypothesis on `B` and for `Q ≠ 0`,
-  when momenta sum to zero, as at a vertex of a graph, and there is at least one other momentum
+* `Scaling.inf'_plus`, `Scaling.inf'_minus`, `Scaling.inf'_transverse`: each component of a
+  finite nonempty infimum is the minimum of the corresponding components.
+* `Scaling.apply_inf'_eq_of_strict_min`: a component with a strict minimizer takes that value
+  on the infimum.
+* `Scaling.isTheta_projected_sum_nhdsGT_zero_of_strict_min`: the exact order of a projected sum
+  comes from its unique dominant term.
+* `HasScaling.sum_of_strict_min`: if each component has a unique dominant summand, the bound
+  on the sum is attained.
+* `HasScaling.inf'_erase_le_of_eventually_sum_eq_zero`: under the same hypothesis on `B` and for
+  `Q ≠ 0`, when momenta eventually sum to zero and there is at least one other momentum
   (the erased set is nonempty), the scaling of each is at least the componentwise minimum of the
   scalings of the others.
 
@@ -342,6 +354,36 @@ instance : Lattice Scaling :=
     .rfl (lt_iff_le_not_ge.trans (and_congr .rfl (not_congr .rfl))) (fun _ _ => rfl)
     (fun _ _ => rfl)
 
+/-- The plus exponent of an infimum is the minimum of the plus exponents. -/
+@[simp]
+theorem inf'_plus {ι : Type*} {S : Finset ι} (hne : S.Nonempty) (σ : ι → Scaling) :
+    (S.inf' hne σ).plus = S.inf' hne (fun i => (σ i).plus) :=
+  Finset.apply_inf'_eq_inf'_comp hne Scaling.plus inf_plus
+
+/-- The minus exponent of an infimum is the minimum of the minus exponents. -/
+@[simp]
+theorem inf'_minus {ι : Type*} {S : Finset ι} (hne : S.Nonempty) (σ : ι → Scaling) :
+    (S.inf' hne σ).minus = S.inf' hne (fun i => (σ i).minus) :=
+  Finset.apply_inf'_eq_inf'_comp hne Scaling.minus inf_minus
+
+/-- The transverse exponent of an infimum is the minimum of the transverse exponents. -/
+@[simp]
+theorem inf'_transverse {ι : Type*} {S : Finset ι} (hne : S.Nonempty) (σ : ι → Scaling) :
+    (S.inf' hne σ).transverse = S.inf' hne (fun i => (σ i).transverse) :=
+  Finset.apply_inf'_eq_inf'_comp hne Scaling.transverse inf_transverse
+
+/-- A projection that preserves infima takes the value of its strict minimizer on a finite
+infimum of scalings. -/
+theorem apply_inf'_eq_of_strict_min {ι : Type*} {S : Finset ι} (hne : S.Nonempty)
+    {σ : ι → Scaling} (f : Scaling → ℝ) (hf : ∀ s t, f (s ⊓ t) = min (f s) (f t))
+    {i : ι} (hi : i ∈ S) (hlt : ∀ j ∈ S, j ≠ i → f (σ i) < f (σ j)) :
+    f (S.inf' hne σ) = f (σ i) := by
+  rw [Finset.apply_inf'_eq_inf'_comp hne f hf]
+  refine le_antisymm (Finset.inf'_le _ hi) (Finset.le_inf' _ _ fun j hj => ?_)
+  rcases eq_or_ne j i with rfl | hji
+  · exact le_rfl
+  · exact (hlt j hj hji).le
+
 end Scaling
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
@@ -396,6 +438,33 @@ theorem HasScalingLE.neg (h : HasScalingLE L s Q k) : HasScalingLE L s Q (-k) wh
   minus := by simpa using h.minus.neg_left
   transverse := by simpa using h.transverse
 
+/-- Reversing the momentum preserves its scaling. -/
+theorem HasScaling.neg (h : HasScaling L s Q k) : HasScaling L s Q (-k) where
+  plus := by simpa [IsTheta] using h.plus
+  minus := by simpa [IsTheta] using h.minus
+  transverse := by simpa using h.transverse
+
+/-- Multiplication by a nonzero constant preserves exact scaling. -/
+theorem HasScaling.const_smul (h : HasScaling L s Q k) {c : ℝ} (hc : c ≠ 0) :
+    HasScaling L s Q (c • k) where
+  plus := by simpa using h.plus.const_mul_left hc
+  minus := by simpa using h.minus.const_mul_left hc
+  transverse := by
+    simpa [pow_two, mul_assoc] using h.transverse.const_mul_left (mul_ne_zero hc hc)
+
+/-- An eventual equality of momentum families preserves an upper scaling bound. -/
+theorem HasScalingLE.congr' (h : HasScalingLE L s Q k) (he : k =ᶠ[𝓝[>] 0] p) :
+    HasScalingLE L s Q p :=
+  ⟨h.plus.congr' (he.fun_comp L.plus) .rfl, h.minus.congr' (he.fun_comp L.minus) .rfl,
+    h.transverse.congr' (he.fun_comp fun x => B (L.transverseProj x) (L.transverseProj x)) .rfl⟩
+
+/-- An eventual equality of momentum families preserves exact scaling. -/
+theorem HasScaling.congr' (h : HasScaling L s Q k) (he : k =ᶠ[𝓝[>] 0] p) : HasScaling L s Q p :=
+  ⟨(he.fun_comp L.plus).symm.trans_isTheta h.plus,
+    (he.fun_comp L.minus).symm.trans_isTheta h.minus,
+    (he.fun_comp fun x => B (L.transverseProj x) (L.transverseProj x)).symm.trans_isTheta
+      h.transverse⟩
+
 /-- **A lower bound fixes the exponents.** If the momentum `k` has scaling `s` and is bounded by
 the scaling `t`, then `t ≤ s`, provided `Q ≠ 0`: each component of order `lam ^ e` is bounded by
 `lam ^ e'` only if `e' ≤ e`. -/
@@ -410,6 +479,15 @@ theorem HasScalingLE.le_of_hasScaling (h' : HasScalingLE L t Q k) (h : HasScalin
       (pow_ne_zero 2 hQ) (pow_ne_zero 2 hQ)).1
       (h.transverse.symm.isBigO.trans h'.transverse)
     linarith
+
+/-- A family that vanishes eventually has no exact scaling at a nonzero hard scale. -/
+theorem HasScaling.not_eventuallyEq_zero (h : HasScaling L s Q k) (hQ : Q ≠ 0) :
+    ¬ k =ᶠ[𝓝[>] 0] 0 := by
+  intro he
+  have hzero : HasScalingLE L ⟨s.plus + 1, s.minus, s.transverse⟩ Q k :=
+    hasScalingLE_zero.congr' he.symm
+  have hle := Scaling.le_def.mp (hzero.le_of_hasScaling h hQ)
+  linarith [hle.1]
 
 /-- The scalings by which a momentum of scaling `s` is bounded are exactly those below `s`,
 provided `Q ≠ 0`. -/
@@ -628,22 +706,112 @@ theorem HasScalingLE.sum {ι : Type*} {S : Finset ι} (hS : S.Nonempty) {σ : ι
     exact (h a (Finset.mem_cons_self a S)).add hB htr
       (ih fun i hi => h i (Finset.mem_cons_of_mem hi))
 
-/-- **Momentum conservation constrains the scalings.** If the momenta `k j`, `j ∈ S`, sum to
-zero, the momentum `k i` has scaling `σ i` and every other `k j` is bounded by `σ j`, then
+/-- A subleading transverse component leaves the order of the dominant transverse square
+unchanged. The longitudinal orders do not enter this comparison. -/
+theorem HasScaling.isTheta_bilinForm_transverseProj_add_of_lt (hk : HasScaling L s Q k)
+    (hp : HasScalingLE L t Q p) (hst : s.transverse < t.transverse) :
+    (fun lam => B (L.transverseProj (k lam + p lam)) (L.transverseProj (k lam + p lam))) =Θ[𝓝[>] 0]
+      fun lam => Q ^ 2 * lam ^ (2 * s.transverse) := by
+  have hcross := hk.hasScalingLE.isBigO_bilinForm_transverseProj hB htr hp
+  have hcross' := hcross.trans_isLittleO
+    (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt (Q ^ 2)
+      (by linarith : 2 * s.transverse < s.transverse + t.transverse))
+  have hp' := hp.transverse.trans_isLittleO
+    (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt (Q ^ 2)
+      (by linarith : 2 * s.transverse < 2 * t.transverse))
+  refine Filter.EventuallyEq.trans_isTheta (.of_forall fun lam => ?_)
+    (hk.transverse.add_isLittleO ((hcross'.const_mul_left 2).add hp'))
+  simp only [map_add, LinearMap.add_apply, Pi.add_apply,
+    hB.eq (L.transverseProj (p lam)) (L.transverseProj (k lam))]
+  ring
+
+omit hB htr in
+/-- The order of a projected sum is the order of its unique dominant projected term. -/
+theorem Scaling.isTheta_projected_sum_nhdsGT_zero_of_strict_min {ι : Type*} {S : Finset ι}
+    (hne : S.Nonempty) {σ : ι → Scaling} {k : ι → ℝ → V}
+    (proj : V →ₗ[ℝ] ℝ) (exponent : Scaling → ℝ)
+    (hinf : ∀ s t, exponent (s ⊓ t) = min (exponent s) (exponent t))
+    (hproj : ∀ i ∈ S, (fun lam => proj (k i lam)) =Θ[𝓝[>] 0]
+      fun lam => Q * lam ^ exponent (σ i))
+    (hstrict : ∃ i ∈ S, ∀ j ∈ S, j ≠ i → exponent (σ i) < exponent (σ j)) :
+    (fun lam => proj (∑ j ∈ S, k j lam)) =Θ[𝓝[>] 0]
+      fun lam => Q * lam ^ exponent (S.inf' hne σ) := by
+  classical
+  obtain ⟨i, hi, hlt⟩ := hstrict
+  rw [Scaling.apply_inf'_eq_of_strict_min hne exponent hinf hi hlt]
+  let f (j : ι) (lam : ℝ) := proj (k j lam)
+  have hsmall : (∑ j ∈ S.erase i, f j) =o[𝓝[>] 0] fun lam => Q * lam ^ exponent (σ i) :=
+    IsLittleO.sum fun j hj =>
+      let ⟨hji, hjS⟩ := Finset.mem_erase.mp hj
+      (hproj j hjS).isBigO.trans_isLittleO
+        (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt Q (hlt j hjS hji))
+  refine Filter.EventuallyEq.trans_isTheta (.of_forall fun lam => ?_)
+    ((hproj i hi).add_isLittleO hsmall)
+  simpa only [Finset.sum_apply, Pi.add_apply, f, map_sum] using
+    (Finset.add_sum_erase S (fun j => proj (k j lam)) hi).symm
+
+/-- The order bound on a sum is sharp when each component has a unique dominant summand.
+The dominant terms for the plus, minus and transverse components may be different. -/
+theorem HasScaling.sum_of_strict_min {ι : Type*} {S : Finset ι}
+    (hne : S.Nonempty) {σ : ι → Scaling} {k : ι → ℝ → V}
+    (h : ∀ i ∈ S, HasScaling L (σ i) Q (k i))
+    (hplus : ∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).plus < (σ j).plus)
+    (hminus : ∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).minus < (σ j).minus)
+    (htrans : ∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).transverse < (σ j).transverse) :
+    HasScaling L (S.inf' hne σ) Q (fun lam => ∑ j ∈ S, k j lam) := by
+  classical
+  refine ⟨Scaling.isTheta_projected_sum_nhdsGT_zero_of_strict_min hne L.plus
+    Scaling.plus Scaling.inf_plus (fun i hi => (h i hi).plus) hplus,
+    Scaling.isTheta_projected_sum_nhdsGT_zero_of_strict_min hne L.minus
+      Scaling.minus Scaling.inf_minus (fun i hi => (h i hi).minus) hminus, ?_⟩
+  -- For the transverse square, compare the dominant momentum with the sum of the others.
+  obtain ⟨e, he, hte⟩ := htrans
+  rw [Scaling.apply_inf'_eq_of_strict_min hne Scaling.transverse Scaling.inf_transverse he hte]
+  by_cases hr : (S.erase e).Nonempty
+  · have hlt : (σ e).transverse < ((S.erase e).inf' hr σ).transverse := by
+      rw [Scaling.inf'_transverse, Finset.lt_inf'_iff]
+      intro j hj
+      exact hte j (Finset.mem_of_mem_erase hj) (Finset.ne_of_mem_erase hj)
+    have hrest := HasScalingLE.sum hB htr hr fun l hl =>
+      (h l (Finset.mem_of_mem_erase hl)).hasScalingLE
+    refine Filter.EventuallyEq.trans_isTheta (.of_forall fun lam => ?_)
+      ((h e he).isTheta_bilinForm_transverseProj_add_of_lt hB htr hrest hlt)
+    simp only [Finset.sum_apply]
+    rw [Finset.add_sum_erase S (fun j => k j lam) he]
+  · have hS : S = {e} := by
+      simpa [Finset.not_nonempty_iff_eq_empty.mp hr] using (Finset.insert_erase he).symm
+    simpa [hS] using (h e he).transverse
+
+omit hB htr in
+/-- A finite sum that eventually vanishes and contains a momentum with exact scaling at a nonzero
+hard scale must contain at least one other term. -/
+theorem HasScaling.nonempty_erase_of_eventually_sum_eq_zero {ι : Type*} [DecidableEq ι]
+    {S : Finset ι} {k : ι → ℝ → V} {i : ι} (hi : HasScaling L s Q (k i)) (hiS : i ∈ S)
+    (hsum : (fun lam => ∑ j ∈ S, k j lam) =ᶠ[𝓝[>] 0] 0) (hQ : Q ≠ 0) :
+    (S.erase i).Nonempty := by
+  by_contra h
+  have hS : S = {i} := by
+    simpa [Finset.not_nonempty_iff_eq_empty.mp h] using (Finset.insert_erase hiS).symm
+  exact hi.not_eventuallyEq_zero hQ (by simpa [hS] using hsum)
+
+/-- **Momentum conservation constrains the scalings.** If the momenta `k j`, `j ∈ S`, eventually
+sum to zero, the momentum `k i` has scaling `σ i` and every other `k j` is bounded by `σ j`, then
 `σ i` is at least the componentwise minimum of the other `σ j` (provided `Q ≠ 0` and `S` contains
 at least one index other than `i`, i.e. `S.erase i` is nonempty): no light-cone
 component of one momentum can be parametrically larger than the same component of all the others.
 This is the condition momentum conservation imposes on the scalings of the lines at a vertex. -/
-theorem HasScaling.inf'_erase_le_of_sum_eq_zero {ι : Type*} [DecidableEq ι] {S : Finset ι}
+theorem HasScaling.inf'_erase_le_of_eventually_sum_eq_zero {ι : Type*} [DecidableEq ι]
+    {S : Finset ι}
     {σ : ι → Scaling} {k : ι → ℝ → V} {i : ι} (hi : HasScaling L (σ i) Q (k i)) (hiS : i ∈ S)
     (hne : (S.erase i).Nonempty) (h : ∀ j ∈ S.erase i, HasScalingLE L (σ j) Q (k j))
-    (hsum : ∑ j ∈ S, k j = 0) (hQ : Q ≠ 0) :
+    (hsum : (fun lam => ∑ j ∈ S, k j lam) =ᶠ[𝓝[>] 0] 0) (hQ : Q ≠ 0) :
     (S.erase i).inf' hne σ ≤ σ i := by
-  have hki : -∑ j ∈ S.erase i, k j = k i := by
-    rw [neg_eq_iff_add_eq_zero, add_comm, Finset.add_sum_erase S k hiS, hsum]
-  have hsum' := (HasScalingLE.sum hB htr hne h).neg
-  rw [hki] at hsum'
-  exact hsum'.le_of_hasScaling hi hQ
+  have hki : -∑ j ∈ S.erase i, k j =ᶠ[𝓝[>] 0] k i := by
+    filter_upwards [hsum] with lam hlam
+    rw [Pi.neg_apply, Finset.sum_apply, neg_eq_iff_add_eq_zero, add_comm, Finset.add_sum_erase S
+      (fun j => k j lam) hiS]
+    exact hlam
+  exact ((HasScalingLE.sum hB htr hne h).neg.congr' hki).le_of_hasScaling hi hQ
 
 end IsSymm
 

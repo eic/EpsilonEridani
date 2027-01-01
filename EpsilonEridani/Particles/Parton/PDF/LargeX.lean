@@ -49,6 +49,7 @@ has exponent one.
 ## Main results
 
 * `PDF.hasLargeXExponent_iff_exists_isEquivalent`: the exponent as an asymptotic equivalence.
+* `PDF.HasLargeXExponent.isTheta`: a function with exponent `β` is of exact order `(1 - x)^β`.
 * `PDF.HasLargeXExponent.tendsto_div_one_sub_rpow_nhds_zero`: a function with exponent `β`
   divided by `(1 - x)^γ` with `γ < β` vanishes as `x → 1⁻`.
 * `PDF.HasLargeXExponent.unique`: the large-`x` exponent of a function is unique.
@@ -75,6 +76,7 @@ public section
 noncomputable section
 
 open Filter Topology
+open scoped Asymptotics
 
 namespace EpsilonEridani
 namespace Particles
@@ -116,6 +118,12 @@ theorem hasLargeXExponent_iff_exists_isEquivalent :
     exact h'.congr fun x => by
       simp only [Pi.div_apply]
       field_simp
+
+/-- A function with large-`x` exponent `β` is of exact order `(1 - x)^β` as `x → 1⁻`. -/
+theorem HasLargeXExponent.isTheta (h : HasLargeXExponent g β) :
+    g =Θ[𝓝[<] 1] fun x => (1 - x) ^ β := by
+  obtain ⟨c, hc, hgc⟩ := hasLargeXExponent_iff_exists_isEquivalent.1 h
+  exact hgc.isTheta.trans ((Asymptotics.isTheta_refl _ _).const_mul_left hc.ne')
 
 /-- **A function is negligible at the endpoint against a power below its exponent**: if `g` has
 large-`x` exponent `β` and `γ < β`, then `g x / (1 - x)^γ → 0` as `x → 1⁻`. -/

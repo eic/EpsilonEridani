@@ -1,0 +1,489 @@
+name: physlib-search-index
+
+# Builds a LeanExplore search index of the pinned Physlib and publishes it to the cache bucket.
+# See docs/cache-infrastructure.md, "The Physlib search index".
+#
+# The index is built by https://github.com/eic/lean-explore at the commit pinned below, with no
+# language model: each declaration is described by its own docstring, and the embeddings are
+# computed on the runner. One index exists per Physlib commit, so the workflow runs when
+# lake-manifest.json changes on main and does nothing when the index of the pinned Physlib
+# commit is already public.
+#
+# Dormant unless the repository variable PHYSLIB_SEARCH_INDEX is 'true'. With it set, the build
+# is skipped when LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC is unset; a missing upload endpoint or
+# LAKE_CACHE_KEY (the variable and secret ci.yml's publication uses) skips only the final upload.
+#
+# Temporary home: the same workflow lives in eic/lean-explore, which has no bucket key of its
+# own yet. The object names are the ones that workflow uses, so it can take over unchanged.
+#
+# Three jobs. `resolve` reads the pin and looks for its index. `index` runs third-party code
+# (LeanExplore, its Python dependencies, the sources it indexes) and holds no secret. `publish`
+# runs on a fresh runner, checks out nothing, and in the step that holds LAKE_CACHE_KEY runs
+# only curl.
+#
+# Objects, under <artifact endpoint>/eic/lean-explore/physlib-index/:
+#   <Physlib commit>.tar.gz   one index
+#   <Physlib commit>.json     {"physlib_ref", "sha256", "size"} of that index
+#   latest.json               a copy of the newest index's .json
+#
+# A second scope, `project`, is built when project-search-index.yml calls this workflow: the
+# same index with the project's own declarations at the pushed commit of main added to it.
+# Dormant unless the repository variable PROJECT_SEARCH_INDEX is 'true'. Only the newest is
+# kept, under <artifact endpoint>/eic/lean-explore/project-index/:
+#   main.tar.gz               the index
+#   main.json                 {"commit", "physlib_ref", "tauceti_ref", "sha256", "size"} of it
+# It also holds the part of the pinned TauCeti that the project builds on: see TAUCETI_MODULES.
+#
+# A third scope, `mathlib`, is built when mathlib-search-index.yml calls this workflow: an
+# index of Mathlib alone at the commit lake-manifest.json pins, with objects named as for
+# Physlib, under <artifact endpoint>/eic/lean-explore/mathlib-index/ ("mathlib_ref" in place
+# of "physlib_ref"). Dormant unless the repository variable MATHLIB_SEARCH_INDEX is 'true'.
+# scripts/physlib_search_index.py says what each scope holds and how its objects are named.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - lake-manifest.json
+      - .github/workflows/physlib-search-index.yml
+      - scripts/physlib_search_index.py
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if an index of the pinned Physlib commit exists
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      scope:
+        description: physlib, project or mathlib (scripts/physlib_search_index.py)
+        type: string
+        default: physlib
+      force:
+        type: boolean
+        default: false
+    secrets:
+      LAKE_CACHE_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+# One at a time per scope: a second run would embed everything the first has not published yet.
+# Of the runs that wait, GitHub keeps the newest, so a burst of pushes builds one index.
+concurrency:
+  group: search-index-${{ inputs.scope || 'physlib' }}
+  cancel-in-progress: false
+
+env:
+  # The LeanExplore commit that builds the index. A consumer reads the index with the same one.
+  LEAN_EXPLORE_REPOSITORY: https://github.com/eic/lean-explore.git
+  LEAN_EXPLORE_REV: d26da61614fbb61cc3b262f3790fca81c7124b94
+  BUCKET_PREFIX: eic/lean-explore/physlib-index
+  PROJECT_BUCKET_PREFIX: eic/lean-explore/project-index
+  MATHLIB_BUCKET_PREFIX: eic/lean-explore/mathlib-index
+  # How much of TauCeti the project scope indexes. Always the modules that a file of the
+  # project imports itself, and those that at least TAUCETI_MIN_IMPORTERS of them import:
+  # through other TauCeti modules too (transitive) or themselves only (direct). With
+  # transitive and 1 that is every TauCeti module the project's build reads. `none` leaves
+  # TauCeti out. docs/cache-infrastructure.md has the sizes.
+  TAUCETI_MODULES: transitive
+  TAUCETI_MIN_IMPORTERS: 1
+  SCOPE: ${{ inputs.scope || 'physlib' }}
+
+jobs:
+  resolve:
+    # The project's index is named after main, so it is built from main only.
+    if: >-
+      ${{ (inputs.scope || 'physlib') == 'physlib' && vars.PHYSLIB_SEARCH_INDEX == 'true'
+          || inputs.scope == 'project' && vars.PROJECT_SEARCH_INDEX == 'true'
+             && github.ref == 'refs/heads/main'
+          || inputs.scope == 'mathlib' && vars.MATHLIB_SEARCH_INDEX == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.resolve.outputs.name }}
+      prefix: ${{ steps.resolve.outputs.prefix }}
+      subject: ${{ steps.resolve.outputs.subject }}
+      identity: ${{ steps.resolve.outputs.identity }}
+      registry: ${{ steps.resolve.outputs.registry }}
+      build: ${{ steps.resolve.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: |
+            lake-manifest.json
+            scripts/physlib_search_index.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Say what to build and look for its index
+        id: resolve
+        env:
+          FORCE: ${{ inputs.force == true }}
+          PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
+          REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The reader of an index (scripts/physlib-search-setup.sh) names it the same way.
+          python3 scripts/physlib_search_index.py plan "$SCOPE" lake-manifest.json "$GITHUB_SHA" \
+            "$REPOSITORY" "$TAUCETI_MODULES" "$TAUCETI_MIN_IMPORTERS" > plan
+          cat plan >> "$GITHUB_OUTPUT"
+          value() { sed -n "s/^$1=//p" plan; }
+          name="$(value name)"; subject="$(value subject)"
+          prefix="$BUCKET_PREFIX"
+          [ "$SCOPE" != project ] || prefix="$PROJECT_BUCKET_PREFIX"
+          [ "$SCOPE" != mathlib ] || prefix="$MATHLIB_BUCKET_PREFIX"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          if [ -z "$PUBLIC_ENDPOINT" ]; then
+            echo "::notice::the public artifact endpoint is not configured; nothing to publish to"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Fail open, as ci.yml's probe does: only a description that was read, and is of
+          # this very index, skips the build.
+          code="$(curl -sS -o published.json -w '%{http_code}' --connect-timeout 15 --max-time 60 \
+            "${PUBLIC_ENDPOINT%/}/$prefix/$name.json" || true)"
+          if [ "$code" = 200 ] && [ "$FORCE" != true ] \
+              && python3 scripts/physlib_search_index.py same published.json "$(value identity)"; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::the index of $subject is already public"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::building the index of $subject (HTTP $code; force=$FORCE)"
+          fi
+
+  index:
+    needs: resolve
+    if: ${{ needs.resolve.outputs.build == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    outputs:
+      packed: ${{ steps.pack.outputs.packed }}
+    env:
+      NAME: ${{ needs.resolve.outputs.name }}
+      PREFIX: ${{ needs.resolve.outputs.prefix }}
+      REGISTRY: ${{ needs.resolve.outputs.registry }}
+      LEAN_EXPLORE_DATA_DIR: ${{ github.workspace }}/data
+      HF_HUB_DISABLE_XET: "1"
+    steps:
+      # Nothing of this repository is checked out: the workspace is LeanExplore at the pin.
+      - name: Check out LeanExplore at the pinned commit
+        run: |
+          set -euo pipefail
+          # When this job began. The Embed step measures its budget from here, so that its
+          # deadline counts the steps before it and still leaves the job time to save.
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+          [[ "$NAME" =~ ^([0-9a-f]{40}|main)$ ]]
+          git init -q .
+          git fetch -q --depth 1 "$LEAN_EXPLORE_REPOSITORY" "$LEAN_EXPLORE_REV"
+          git checkout -q --detach FETCH_HEAD
+          [ "$(git rev-parse HEAD)" = "$LEAN_EXPLORE_REV" ]
+
+      - name: Install
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          python3 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          python --version
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[extract]"
+          pip install ./src/lean_explore/parser/crates/lean-source-py
+
+      - name: Write the registry
+        run: printf '%s\n' "$REGISTRY" > registry.json
+
+      # Embeddings of a run that was stopped or failed, if there is one (saved below).
+      - name: Restore an unfinished run
+        uses: actions/cache/restore@v6
+        with:
+          path: data
+          key: ${{ env.SCOPE }}-search-index-${{ env.NAME }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ env.SCOPE }}-search-index-${{ env.NAME }}-
+            ${{ env.SCOPE }}-search-index-
+
+      # And the newest published index, beside it: LeanExplore reuses the embeddings of every
+      # extraction under data/, and either store may hold what the other lacks. A save outlives
+      # the run that completed its work, so it can be older than the published index. The newest
+      # of this scope, or else of Physlib alone, so that the first index of the project does not
+      # embed Physlib again; for Mathlib, only its own. Any failure here only means that more
+      # docstrings are embedded again.
+      - name: Restore the published index
+        env:
+          PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
+        run: |
+          [ -n "$PUBLIC_ENDPOINT" ] || { echo "no public endpoint configured"; exit 0; }
+          fetch() { curl -sSf --connect-timeout 15 --retry 3 --max-time "$1" "$2" -o "$3"; }
+          restore() {  # <prefix> <the description that names the newest index>
+            local base="${PUBLIC_ENDPOINT%/}/$1" object sha
+            fetch 60 "$base/$2" newest.json || { echo "no published index under $1"; return 1; }
+            # A pointer names its archive by the library's commit; a description is beside it.
+            read -r object sha <<< "$(python - "${2%.json}" "$SCOPE" <<'PY'
+          import json, re, sys
+          newest = json.load(open("newest.json"))
+          object, sha = sys.argv[1], newest["sha256"]
+          if object == "latest":
+              object = newest["mathlib_ref" if sys.argv[2] == "mathlib" else "physlib_ref"]
+          assert re.fullmatch(r"[0-9a-f]{40}|main", object) and re.fullmatch(r"[0-9a-f]{64}", sha)
+          print(object, sha)
+          PY
+            )" || { echo "::warning::$1/$2 is not in the expected form"; return 1; }
+            fetch 1800 "$base/$object.tar.gz" published.tar.gz \
+              || { echo "::warning::could not download $1/$object.tar.gz"; return 1; }
+            echo "$sha  published.tar.gz" | sha256sum -c - \
+              || { echo "::warning::$1/$object.tar.gz does not match $2"; return 1; }
+            # Only plain files and directories below the target directory.
+            if tar -tzvf published.tar.gz | awk '{print substr($1,1,1), $NF}' \
+                | grep -Ev '^[-d] \./[A-Za-z0-9._/-]*$' | grep -v '^[-d] \./$' | grep -q . \
+                || tar -tzf published.tar.gz | grep -q '\.\.'; then
+              echo "::warning::$1/$object.tar.gz holds an unexpected entry"; return 1
+            fi
+            rm -rf data/00000000_000000  # the index that an unfinished run had restored
+            mkdir -p data/00000000_000000
+            tar -C data/00000000_000000 --no-same-owner -xzf published.tar.gz
+            rm published.tar.gz
+            echo "restored $1/$object.tar.gz"
+          }
+          if [ "$SCOPE" = mathlib ]; then restore "$MATHLIB_BUCKET_PREFIX" latest.json || true; exit 0; fi
+          if [ "$SCOPE" = project ] && restore "$PROJECT_BUCKET_PREFIX" main.json; then exit 0; fi
+          restore "$BUCKET_PREFIX" latest.json || true
+
+      # Every package of the registry is read from its sources. For such packages
+      # --run-doc-gen4 only fetches the sources: doc-gen4 is not run and nothing is built.
+      - name: Parse
+        run: |
+          python -m lean_explore.extract --registry registry.json \
+            --run-doc-gen4 --parse-docs --no-informalize --no-embeddings --no-index
+
+      # The index lists a name once, for the first package of the registry that declares it.
+      # LeanExplore writes the others to name_clashes.json, which is packed with the index.
+      # Names from the sources are printed only if they are plain module names.
+      - name: Report the names that two packages declare
+        run: |
+          newest="$(ls -d data/*/ | sort | tail -1)"
+          python3 - "${newest}name_clashes.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, json, re, sys
+          clashes = json.load(open(sys.argv[1], encoding="utf-8"))["clashes"]
+          plain = re.compile(r"[A-Za-z0-9_.]{1,200}\Z")
+          pairs = collections.Counter(
+              (clash["package"], clash["module"], clash["kept_package"], clash["kept_module"])
+              for clash in clashes)
+          print(f"### {len(clashes)} declarations are not in the index: another package has the name\n")
+          print("Two modules that declare one name can generally not be imported together. The "
+                "pairs with the most such names; `name_clashes.json` of the index has all.\n")
+          if pairs:
+              print("| Declarations | Left out | Listed instead |\n|---|---|---|")
+          for (package, module, kept_package, kept_module), count in pairs.most_common(60):
+              if all(plain.match(text) for text in (package, module, kept_package, kept_module)):
+                  print(f"| {count} | `{module}` ({package}) | `{kept_module}` ({kept_package}) |")
+          if len(pairs) > 60:
+              print(f"\nand {len(pairs) - 60} more pairs of modules, in `name_clashes.json` of the index")
+          PY
+
+      - name: Describe from docstrings
+        run: |
+          python -m lean_explore.extract --registry registry.json \
+            --no-parse-docs --informalize --informalize-provider docstring \
+            --no-embeddings --no-index
+
+      # The model's own precision (bfloat16) is fast only on processors with native support,
+      # and runners differ. Time both on a small sample and embed with the faster one.
+      - name: Choose the embedding precision
+        run: |
+          grep -m1 "model name" /proc/cpuinfo
+          python - <<'PY'
+          import os, time, torch
+          from sentence_transformers import SentenceTransformer
+          from lean_explore.util.embedding_client import model_revision
+          model_id = "Qwen/Qwen3-Embedding-0.6B"
+          print("model revision", model_revision(model_id))
+          flags = open("/proc/cpuinfo").read()
+          print("threads", torch.get_num_threads())
+          print("cpu features", [f for f in ("avx2", "avx512f", "avx512_bf16", "amx_tile") if f in flags])
+          texts = [" ".join(f"word{i}" for i in range(60))] * 8
+          rates = {}
+          for name, kwargs in (("default", {}), ("float32", {"model_kwargs": {"torch_dtype": torch.float32}})):
+              model = SentenceTransformer(model_id, device="cpu", revision=model_revision(model_id), **kwargs)
+              model.max_seq_length = 512
+              model.encode(texts[:1], batch_size=8)
+              start = time.time()
+              model.encode(texts, batch_size=8)
+              rates[name] = len(texts) / (time.time() - start)
+              print(f"{name}: {next(model.parameters()).dtype}, {rates[name]:.2f} texts/s")
+              del model
+          if rates["float32"] > rates["default"]:
+              with open(os.environ["GITHUB_ENV"], "a") as env:
+                  env.write("LEAN_EXPLORE_EMBEDDING_DTYPE=float32\n")
+              print("embedding in float32")
+          PY
+
+      # In batches, each committed to the database, with the time each took: a run that is stopped
+      # keeps what it embedded (saved below), and the log shows the rate. The step stops itself
+      # before a batch that, at the rate of the last, would run the job past EMBED_MINUTES of
+      # its start (JOB_START, written by the job's first step); counting from the job, not from
+      # this step, leaves the rest of the job's 240 minutes for the save below, which a job
+      # that GitHub stops at its limit may never reach. The next run continues from what was
+      # saved.
+      - name: Embed
+        env:
+          EMBED_MINUTES: 180
+        run: |
+          nproc; free -g | sed -n 2p
+          deadline=$(( JOB_START + EMBED_MINUTES * 60 ))
+          left() {
+            python - <<'PY'
+          import glob, sqlite3
+          db = sorted(glob.glob("data/*/lean_explore.db"))[-1]
+          print(sqlite3.connect(db).execute(
+              "select count(*) from declarations where informalization is not null"
+              " and informalization_embedding is null").fetchone()[0])
+          PY
+          }
+          batch=0  # the seconds the last batch took; the next is expected to take as many
+          while n="$(left)"; [ "$n" -gt 0 ]; do
+            if [ $(( $(date +%s) + batch )) -gt "$deadline" ]; then
+              echo "::error::$n docstrings are left: the next batch would run the job past $EMBED_MINUTES minutes; they are saved, and the next run of this workflow continues from them"
+              exit 1
+            fi
+            start=$(date +%s)
+            python -m lean_explore.extract --registry registry.json \
+              --no-parse-docs --no-informalize --embeddings --embedding-limit 2000 --no-index \
+              2>&1 | grep -E "Applied|Generated|Error|error" || true
+            batch=$(( $(date +%s) - start ))
+            echo "left before this batch: $n; batch took $batch s"
+            [ "$(left)" -lt "$n" ] || { echo "no progress"; exit 1; }
+          done
+
+
+      # Kept only when the run did not finish, so that the next one does not start over.
+      - name: Save the embeddings of an unfinished run
+        if: ${{ failure() || cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: data
+          key: ${{ env.SCOPE }}-search-index-${{ env.NAME }}-${{ github.run_id }}
+
+      - name: Build the indices
+        run: |
+          python -m lean_explore.extract --registry registry.json \
+            --no-parse-docs --no-informalize --no-embeddings --index
+
+      - name: Keep and pack the newest extraction
+        id: pack
+        run: |
+          newest="$(ls -d data/*/ | sort | tail -1)"
+          for directory in data/*/; do
+            [ "$directory" = "$newest" ] || rm -rf "$directory"
+          done
+          du -sh "$newest"* | sort -h
+          tar -C "$newest" --exclude=.lock -czf search-index.tar.gz .
+          ls -l search-index.tar.gz
+          echo "packed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the index to the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.SCOPE }}-search-index
+          path: search-index.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that holds the upload key. It checks out nothing and runs nothing from the
+  # archive: it checks the one file the index job produced, then uploads it with curl.
+  publish:
+    needs: [resolve, index]
+    if: ${{ needs.index.outputs.packed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NAME: ${{ needs.resolve.outputs.name }}
+      PREFIX: ${{ needs.resolve.outputs.prefix }}
+      SUBJECT: ${{ needs.resolve.outputs.subject }}
+      IDENTITY: ${{ needs.resolve.outputs.identity }}
+    steps:
+      - name: Download the index
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.SCOPE }}-search-index
+          path: staging
+
+      - name: Check the file and describe it
+        id: check
+        run: |
+          set -euo pipefail
+          echo "$NAME" | grep -Eq '^([0-9a-f]{40}|main)$'
+          echo "$PREFIX" | grep -Eq '^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$'
+          [ "$(find staging -mindepth 1 | wc -l)" = 1 ] && [ -f staging/search-index.tar.gz ] \
+            && [ ! -L staging/search-index.tar.gz ] \
+            || { echo "::error::expected exactly one regular file, search-index.tar.gz"; exit 1; }
+          size="$(stat -c %s staging/search-index.tar.gz)"
+          [ "$size" -gt 1000000 ] && [ "$size" -lt 4000000000 ] \
+            || { echo "::error::unexpected archive size $size"; exit 1; }
+          gzip -t staging/search-index.tar.gz
+          sha="$(sha256sum staging/search-index.tar.gz | cut -d' ' -f1)"
+          # The fields that identify the index (commits only), then the archive's own.
+          python3 - "$sha" "$size" > description.json <<'PY'
+          import json, os, re, sys
+          identity = json.loads(os.environ["IDENTITY"])
+          assert identity and all(re.fullmatch(r"[a-z_]+", key) and re.fullmatch(r"[0-9a-f]{40}", value)
+                                  for key, value in identity.items()), identity
+          print(json.dumps(identity | {"sha256": sys.argv[1], "size": int(sys.argv[2])}))
+          PY
+          cat description.json
+
+      - name: Publish to the bucket
+        id: upload
+        env:
+          S3_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT }}
+          KEY_RAW: ${{ secrets.LAKE_CACHE_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$S3_ENDPOINT" ] || { echo "::notice::no upload endpoint configured; not published"; exit 0; }
+          SECRET="${KEY_RAW%"${KEY_RAW##*[![:space:]]}"}"
+          [ -n "$SECRET" ] || { echo "::notice::no LAKE_CACHE_KEY secret; not published"; exit 0; }
+          echo "::add-mask::$SECRET"
+          base="${S3_ENDPOINT%/}/$PREFIX"
+          put() {  # <file> <content type> <url> <max seconds>
+            local attempt code
+            for attempt in 1 2 3 4 5 6; do
+              code="$(curl -sS -o /dev/null -w '%{http_code}' --http1.1 \
+                --connect-timeout 15 --speed-limit 1024 --speed-time 60 --max-time "$4" \
+                --aws-sigv4 aws:amz:auto:s3 --user "$SECRET" \
+                -X PUT -T "$1" -H "Content-Type: $2" "$3")" || code="$code, curl exit $?"
+              [ "$code" = 200 ] && return 0
+              echo "::warning::PUT ${1##*/} got $code (attempt $attempt of 6)"
+              [ "$attempt" = 6 ] || sleep $((5 * attempt))
+            done
+            echo "::error::PUT ${1##*/} failed 6 times"
+            return 1
+          }
+          # The archive first, then its own description, which is what marks the commit as
+          # indexed, then the pointer: neither ever names an archive that is not there. The
+          # project's index replaces the one before it under the same name, so between the
+          # first two requests its description is of the archive that was replaced; a reader
+          # sees a checksum that does not match, and reads both again.
+          put staging/search-index.tar.gz application/gzip "$base/$NAME.tar.gz" 3600
+          put description.json application/json "$base/$NAME.json" 120
+          [ "$SCOPE" = project ] || put description.json application/json "$base/latest.json" 120
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
+
+      - name: Confirm the description on the public endpoint
+        if: ${{ steps.upload.outputs.uploaded == 'true' }}
+        env:
+          PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
+        run: |
+          [ -n "$PUBLIC_ENDPOINT" ] || { echo "::warning::no public endpoint configured; not confirmed"; exit 0; }
+          for attempt in 1 2 3 4 5 6; do
+            if curl -sSf --connect-timeout 15 --max-time 60 \
+                "${PUBLIC_ENDPOINT%/}/$PREFIX/$NAME.json" -o public.json \
+                && cmp -s public.json description.json; then
+              echo "::notice::published the index of $SUBJECT"; exit 0
+            fi
+            [ "$attempt" = 6 ] || sleep 10
+          done
+          echo "::error::$NAME.json did not become publicly readable; check the bucket policy for $PREFIX"
+          exit 1

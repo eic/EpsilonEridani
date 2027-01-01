@@ -61,6 +61,13 @@ class GateContract(unittest.TestCase):
         self.check("awaiting-CI", statuses={"build": "success"})
         self.check("merge-check-failed", statuses=dict(STATUSES, scope="failure"))
 
+    def test_failed_size_status_is_the_authors_whatever_else_holds(self):
+        red = dict(STATUSES, scope="failure", size="failure")
+        self.check("awaiting-author", statuses=red)
+        self.check("awaiting-author", statuses=dict(red, build="pending"))
+        self.check("awaiting-author", comments=[], statuses=red)
+        self.check("ready-to-merge", statuses=dict(STATUSES, size="success"))
+
     def test_pin_requires_bump_guard(self):
         paths = ["lake-manifest.json"]
         self.check("awaiting-CI", statuses=dict(STATUSES, **{"bump-guard": ""}), paths=paths)

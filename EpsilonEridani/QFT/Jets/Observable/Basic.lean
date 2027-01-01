@@ -200,14 +200,22 @@ theorem IsCollinearSafe.map {O : Multiset V → X} (f : X → Y) (hO : IsColline
     IsCollinearSafe (f ∘ O) :=
   fun s p z hz => congrArg f (hO s p z hz)
 
+/-- Pulling a collinear-safe observable back along a positively homogeneous map on momenta,
+`f (c • a) = c • f a` for `0 ≤ c`, preserves collinear safety. -/
+theorem IsCollinearSafe.comp_multisetMap_of_smul {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {O : Multiset W → X} (hO : IsCollinearSafe O) {f : V → W}
+    (hf : ∀ c : ℝ, 0 ≤ c → ∀ a, f (c • a) = c • f a) :
+    IsCollinearSafe (fun s => O (s.map f)) :=
+  isCollinearSafe_def.mpr fun s p z hz => by
+    simpa only [Multiset.map_cons, hf z hz.1, hf (1 - z) (sub_nonneg.2 hz.2)] using
+      isCollinearSafe_def.mp hO (s.map f) (f p) z hz
+
 /-- Pulling a collinear-safe observable back along a linear map on momenta preserves
 collinear safety. -/
 theorem IsCollinearSafe.comp_multisetMap {W : Type*} [AddCommGroup W] [Module ℝ W]
     {O : Multiset W → X} (hO : IsCollinearSafe O)
     (f : V →ₗ[ℝ] W) : IsCollinearSafe (fun s => O (s.map f)) :=
-  isCollinearSafe_def.mpr fun s p z hz => by
-    simpa only [Multiset.map_cons, map_smul] using
-      isCollinearSafe_def.mp hO (s.map f) (f p) z hz
+  hO.comp_multisetMap_of_smul fun c _ a => map_smul f c a
 
 theorem IsCollinearSafe.prodMk {O₁ : Multiset V → X} {O₂ : Multiset V → Y}
     (h₁ : IsCollinearSafe O₁) (h₂ : IsCollinearSafe O₂) :

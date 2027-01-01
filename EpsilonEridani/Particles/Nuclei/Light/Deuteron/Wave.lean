@@ -75,7 +75,7 @@ potential, whose ground state fixes the interior.
 * `DeuteronWave.sStateProbability_add_dStateProbability`, `DeuteronWave.dStateProbability_mem_Icc`.
 * `DeuteronWave.dStateProbability_eq_zero_iff`: `P_D = 0` iff `uD = 0` almost everywhere.
 * `DeuteronWave.quadrupoleMoment_eq_zero_of_dStateProbability_eq_zero`.
-* `DeuteronWave.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero`,
+* `DeuteronWave.J_eq_one_and_orbitalParity_eq_one_of_channelAmplitude_ne_zero`,
   `DeuteronWave.pauliAllowed_zero_of_channelAmplitude_ne_zero`,
   `DeuteronWave.not_pauliAllowed_one_of_channelAmplitude_ne_zero`: a deuteron wave function has
   amplitude only in channels of total angular momentum `1`, positive parity and isospin `0`.
@@ -293,7 +293,7 @@ theorem dStateProbability_pos_of_quadrupoleMoment_ne_zero (h : ψ.quadrupoleMome
 /-- The radial amplitude of `ψ` in the two-nucleon channel `c`: `uS` in `³S₁`, `uD` in `³D₁`,
 and `0` in every other channel. A deuteron wave function has amplitude only in channels of total
 angular momentum `1`, positive parity and isospin `0`
-(`DeuteronWave.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero`,
+(`DeuteronWave.J_eq_one_and_orbitalParity_eq_one_of_channelAmplitude_ne_zero`,
 `DeuteronWave.pauliAllowed_zero_of_channelAmplitude_ne_zero`). -/
 def channelAmplitude (c : ChannelLabel) : ℝ → ℝ :=
   if c = .tripletS1 then ψ.uS else if c = .tripletD1 then ψ.uD else 0
@@ -311,8 +311,8 @@ theorem channelAmplitude_eq_zero {c : ChannelLabel} (hS : c ≠ .tripletS1) (hD 
 
 /-- A channel in which a deuteron wave function has an amplitude has total angular momentum `1`
 and positive parity. -/
-theorem J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero {c : ChannelLabel}
-    (h : ψ.channelAmplitude c ≠ 0) : c.J = 1 ∧ c.parity = 1 := by
+theorem J_eq_one_and_orbitalParity_eq_one_of_channelAmplitude_ne_zero {c : ChannelLabel}
+    (h : ψ.channelAmplitude c ≠ 0) : c.J = 1 ∧ c.orbitalParity = 1 := by
   refine ChannelLabel.eq_tripletS1_or_eq_tripletD1_iff.1 ?_
   by_contra! hc
   exact h (ψ.channelAmplitude_eq_zero hc.1 hc.2)
@@ -321,8 +321,8 @@ theorem J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero {c : ChannelLabel
 principle in isospin `0`, the isospin of the deuteron. -/
 theorem pauliAllowed_zero_of_channelAmplitude_ne_zero {c : ChannelLabel}
     (h : ψ.channelAmplitude c ≠ 0) : c.PauliAllowed 0 := by
-  obtain ⟨hJ, hP⟩ := ψ.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero h
-  exact (ChannelLabel.pauliAllowed_iff_isospin_eq_zero_of_J_eq_one_of_parity_eq_one hJ hP
+  obtain ⟨hJ, hP⟩ := ψ.J_eq_one_and_orbitalParity_eq_one_of_channelAmplitude_ne_zero h
+  exact (ChannelLabel.pauliAllowed_iff_isospin_eq_zero_of_J_eq_one_of_orbitalParity_eq_one hJ hP
     zero_le_one).2 rfl
 
 /-- A channel in which a deuteron wave function has an amplitude is forbidden by the Pauli
@@ -330,8 +330,9 @@ principle in isospin `1`: there is no proton-proton or neutron-neutron state wit
 spin and parity. -/
 theorem not_pauliAllowed_one_of_channelAmplitude_ne_zero {c : ChannelLabel}
     (h : ψ.channelAmplitude c ≠ 0) : ¬c.PauliAllowed 1 := by
-  obtain ⟨hJ, hP⟩ := ψ.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero h
-  rw [ChannelLabel.pauliAllowed_iff_isospin_eq_zero_of_J_eq_one_of_parity_eq_one hJ hP le_rfl]
+  obtain ⟨hJ, hP⟩ := ψ.J_eq_one_and_orbitalParity_eq_one_of_channelAmplitude_ne_zero h
+  rw [ChannelLabel.pauliAllowed_iff_isospin_eq_zero_of_J_eq_one_of_orbitalParity_eq_one hJ hP
+    le_rfl]
   exact one_ne_zero
 
 /-- The channel weights of a deuteron wave function add up to one. -/

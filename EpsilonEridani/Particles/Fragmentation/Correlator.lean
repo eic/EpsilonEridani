@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -21,8 +22,9 @@ A vacuum-to-final-state quark matrix element in the fragmentation channel has to
 `ω = (P_h + P_X) · n = 1/z`. The spectrum condition on `P_X` gives `ω ≥ 1`, hence `0 < z ≤ 1`.
 The time orientation of the spectrum condition matters in addition to the invariant mass square.
 
-We use matrix elements of the gauge-dressed, good-component quark field as input. They are
-indexed by the hadron, flavour, scale and link path in `FragCorrelator`. The link path is an
+We use matrix elements of the gauge-dressed, good-component quark field as input. For a gluon the
+transverse components of the field strength take the place of the quark field. The matrix elements
+are indexed by the hadron, flavour, scale and link path in `FragCorrelator`. The link path is an
 unconstrained label here. The future-pointing staple is the TMD fragmentation choice, while
 the collinear link is the straight light-like line, since all three paths agree for separations
 along the light-cone direction
@@ -62,7 +64,7 @@ is normalized with respect to the observed hadron momentum, and the gauge-link p
 structure FragCorrelator (Hadron Flavor : Type*) where
   /-- Observed hadron species. -/
   hadron : Hadron
-  /-- Fragmenting quark flavour. -/
+  /-- Label of the fragmenting parton: a quark flavour, or a species that may be the gluon. -/
   flavor : Flavor
   /-- Renormalisation scale squared. -/
   scaleSq : ℝ
@@ -83,21 +85,22 @@ structure FragCorrelator (Hadron Flavor : Type*) where
 
 variable {Hadron Flavor : Type*}
 
-/-- Matrix elements of the projected, gauge-dressed quark field, evaluated on the final states
-at the separated field point. The field is a linear map on the state space with values in the
-space of projected spin and colour amplitudes. -/
-def quarkAmplitudeOfField {H X E : Type*} [AddCommGroup H] [Module ℂ H]
+/-- Matrix elements of a projected, gauge-dressed parton field, evaluated on the final states at the
+separated field point. The field is a linear map on the state space with values in the space of
+projected spin and colour amplitudes. It consists of the good components of the quark field for a
+quark and of the transverse components of the field strength for a gluon. -/
+def amplitudeOfField {H X E : Type*} [AddCommGroup H] [Module ℂ H]
     [AddCommGroup E] [Module ℂ E]
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
     (K : FragCorrelator Hadron Flavor) (s : ℝ) (x : X) : E :=
   ψ K (s • K.lightConeDirection) (u x)
 
 @[simp]
-theorem quarkAmplitudeOfField_apply {H X E : Type*} [AddCommGroup H] [Module ℂ H]
+theorem amplitudeOfField_apply {H X E : Type*} [AddCommGroup H] [Module ℂ H]
     [AddCommGroup E] [Module ℂ E]
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
     (K : FragCorrelator Hadron Flavor) (s : ℝ) (x : X) :
-    quarkAmplitudeOfField ψ u K s x = ψ K (s • K.lightConeDirection) (u x) := (rfl)
+    amplitudeOfField ψ u K s x = ψ K (s • K.lightConeDirection) (u x) := (rfl)
 
 namespace FragCorrelator
 
@@ -158,9 +161,34 @@ theorem fraction_mem_Ioc {r : Lorentz.Vector} (hr : causallyFollows 0 r) :
   have h := K.one_le_frequency hr
   exact ⟨inv_pos.mpr (by linarith), inv_le_one_of_one_le₀ h⟩
 
+/-- The momentum fraction does not depend on the frame or on the normalization of the light-cone
+direction. If a Lorentz transformation `Λ` takes the momenta `p` of a hadron and `k` of the full
+final state to the observed momentum `P_h` and the total momentum `P_h + r`, and `n` to a nonzero
+multiple of the light-cone direction of the correlator, then the fraction is `(p · n) / (k · n)`. -/
+theorem fraction_eq_div_of_lorentz {p k n r : Lorentz.Vector} (Λ : LorentzGroup 3) {c : ℝ}
+    (hc : c ≠ 0) (hp : Λ • p = K.momentum) (hk : Λ • k = K.momentum + r)
+    (hn : Λ • n = c • K.lightConeDirection) :
+    K.fraction r = ⟪p, n⟫ₘ / ⟪k, n⟫ₘ := by
+  rw [fraction_def, frequency_def, ← minkowskiProduct_invariant p n Λ,
+    ← minkowskiProduct_invariant k n Λ, hp, hk, hn]
+  simp only [map_smul, smul_eq_mul, K.lightConeDirection_normalized]
+  field_simp
+
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
   (μ : Measure X) (r : X → Lorentz.Vector)
   (A : FragCorrelator Hadron Flavor → ℝ → X → E)
+
+/-- Weighting an integrable function on the final states by a power of the momentum fraction
+preserves integrability, since the fraction of every physical final state lies in `(0, 1]`. -/
+theorem integrable_fraction_pow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    {g : X → F} (hg : Integrable g μ) (n : ℕ) :
+    Integrable (fun x => K.fraction (r x) ^ n • g x) μ := by
+  refine hg.bdd_smul 1 ((K.measurable_fraction_comp hr).pow_const n).aestronglyMeasurable ?_
+  filter_upwards [hX] with x hx
+  have hz := K.fraction_mem_Ioc hx
+  rw [norm_pow, Real.norm_of_nonneg hz.1.le]
+  exact pow_le_one₀ hz.1.le hz.2
 
 /-- The nonnegative spin- and colour-summed weight of a final state. -/
 def stateWeight (x : X) : ℝ≥0 := ‖A K 0 x‖₊ ^ 2
@@ -180,12 +208,32 @@ theorem measurable_stateWeight [MeasurableSpace E] [OpensMeasurableSpace E]
   rw [funext (K.stateWeight_def A)]
   exact hA.nnNorm.pow_const 2
 
+/-- An almost everywhere strongly measurable origin amplitude gives almost everywhere measurable
+final-state weights. -/
+@[fun_prop]
+theorem aemeasurable_stateWeight (hA : AEStronglyMeasurable (A K 0) μ) :
+    AEMeasurable (K.stateWeight A) μ := by
+  rw [funext (K.stateWeight_def A)]
+  exact hA.nnNorm.aemeasurable.pow_const 2
+
 /-- The spectral weight grouped by light-cone Fourier frequency. -/
 def spectralMeasure : Measure ℝ :=
   (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.frequency (r x))
 
 theorem spectralMeasure_def : K.spectralMeasure μ r A =
     (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.frequency (r x)) := (rfl)
+
+/-- The spectrum depends on the amplitude only through the weights of almost all final states. The
+two amplitudes may take values in different spaces. -/
+theorem spectralMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
+    (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
+    K.spectralMeasure μ r A = K.spectralMeasure μ r A' := by
+  rw [spectralMeasure_def, spectralMeasure_def]
+  congr 1
+  refine withDensity_congr_ae ?_
+  filter_upwards [h] with x hx
+  rw [hx]
 
 /-- The weight of a measurable set of frequencies is the final-state sum restricted to that
 set of frequencies. -/
@@ -294,19 +342,19 @@ theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] 
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
     (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
     (hr : Measurable fun x => K.frequency (r x))
-    (hA : AEMeasurable (K.stateWeight (quarkAmplitudeOfField ψ fun x => (v x).val)) μ)
+    (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ fun x => (v x).val)) μ)
     (s : ℝ)
     (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
       (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) :
-    K.lightConeProfile μ (quarkAmplitudeOfField ψ fun x => (v x).val) s =
-      charFun (K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val)) (-s) := by
+    K.lightConeProfile μ (amplitudeOfField ψ fun x => (v x).val) s =
+      charFun (K.spectralMeasure μ r (amplitudeOfField ψ fun x => (v x).val)) (-s) := by
   apply K.lightConeProfile_eq_charFun μ r _ hr hA s
   filter_upwards [htranslate] with x hx
   rw [(v x).property, map_smul] at hx
   have he : ⟪K.momentum + r x, s • K.lightConeDirection⟫ₘ = s * K.frequency (r x) := by
     simp [frequency_def]
   rw [he] at hx
-  simpa only [quarkAmplitudeOfField_apply, zero_smul, neg_mul, Complex.ofReal_neg,
+  simpa only [amplitudeOfField_apply, zero_smul, neg_mul, Complex.ofReal_neg,
     Complex.exp_neg] using (eq_inv_smul_iff₀ (Complex.exp_ne_zero _)).2 hx
 
 /-- For a translation-covariant field with a σ-finite, absolutely continuous spectrum, the
@@ -317,14 +365,14 @@ theorem lightConeProfile_eq_integral_rnDeriv_smul_of_translation
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
     (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
     (hr : Measurable fun x => K.frequency (r x))
-    [SigmaFinite (K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val))]
-    (hac : K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val) ≪ volume)
-    (hB : AEMeasurable (K.stateWeight (quarkAmplitudeOfField ψ fun x => (v x).val)) μ)
+    [SigmaFinite (K.spectralMeasure μ r (amplitudeOfField ψ fun x => (v x).val))]
+    (hac : K.spectralMeasure μ r (amplitudeOfField ψ fun x => (v x).val) ≪ volume)
+    (hB : AEMeasurable (K.stateWeight (amplitudeOfField ψ fun x => (v x).val)) μ)
     (s : ℝ)
     (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
       (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) :
-    K.lightConeProfile μ (quarkAmplitudeOfField ψ fun x => (v x).val) s =
-      ∫ ω, ((K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val)).rnDeriv
+    K.lightConeProfile μ (amplitudeOfField ψ fun x => (v x).val) s =
+      ∫ ω, ((K.spectralMeasure μ r (amplitudeOfField ψ fun x => (v x).val)).rnDeriv
         volume ω).toReal • Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I) := by
   rw [K.lightConeProfile_eq_charFun_of_translation μ r ψ v hr hB s htranslate,
     charFun_apply_real]
@@ -350,6 +398,14 @@ def fractionMeasure : Measure ℝ := (K.spectralMeasure μ r A).map (fun ω : �
 theorem fractionMeasure_def : K.fractionMeasure μ r A =
     (K.spectralMeasure μ r A).map (fun ω : ℝ => ω⁻¹) := (rfl)
 
+/-- The fraction spectrum depends on the amplitude only through the weights of almost all final
+states. The two amplitudes may take values in different spaces. -/
+theorem fractionMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
+    (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
+    K.fractionMeasure μ r A = K.fractionMeasure μ r A' := by
+  rw [fractionMeasure_def, fractionMeasure_def, K.spectralMeasure_congr_stateWeight μ r h]
+
 /-- The direct pushforward from the final states to the fraction is the same as the successive
 pushforwards via the Fourier frequency and its reciprocal. -/
 theorem fractionMeasure_eq_map (hr : Measurable fun x => K.frequency (r x)) :
@@ -372,6 +428,13 @@ theorem fractionMeasure_apply (hr : Measurable fun x => K.frequency (r x))
 theorem isFiniteMeasure_fractionMeasure_iff :
     IsFiniteMeasure (K.fractionMeasure μ r A) ↔ IsFiniteMeasure (K.spectralMeasure μ r A) := by
   rw [fractionMeasure_def, Measure.isFiniteMeasure_map_iff measurable_inv.aemeasurable]
+
+/-- A square-integrable origin amplitude has a finite fraction spectrum. -/
+theorem isFiniteMeasure_fractionMeasure_of_memLp (hr : Measurable fun x => K.frequency (r x))
+    (hA : MemLp (A K 0) 2 μ) : IsFiniteMeasure (K.fractionMeasure μ r A) := by
+  rw [isFiniteMeasure_fractionMeasure_iff, K.isFiniteMeasure_spectralMeasure_iff μ r A hr]
+  simpa only [← coe_stateWeight, ENNReal.ofReal_coe_nnreal] using
+    hA.norm.integrable_sq.lintegral_lt_top
 
 /-- The fraction spectrum inherits σ-finiteness from the frequency spectrum. -/
 instance instSigmaFiniteFractionMeasure [SigmaFinite (K.spectralMeasure μ r A)] :

@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Basic
-public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
+public import EpsilonEridani.QFT.Factorization.Convolution.Strip
 public import EpsilonEridani.QFT.Scattering.DIS.CrossSection
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
 
@@ -43,6 +43,8 @@ weight `xⁿ` it is the DIS Mellin transform `Factorization.Convolution.mellinDi
 * `momentF_congr`, `momentF_const_mul`, `momentF_add`, `momentF_sub`: the weighted moment is
   determined by its integrand on `(0, 1]` and is linear under integrability;
   `momentF_weight_one`: with weight `1` it is the integral over `[0, 1]`.
+* `intervalIntegrable_div_of_isBigO_rpow`: a positive small-`x` power bound on a locally
+  integrable numerator suffices for convergence of its `1/x` moment.
 * `momentF_f2LO_pow`: for integrable moment integrands, `∫₀¹ xⁿ F₂ = Σᵢ eᵢ² ∫₀¹ x^(n+1) qᵢ`, the
   structure-function moment as a charge-weighted sum of `PDF.mellinMoment`s, and
   `momentF_f2LO_pow_of_regularity`: the same for a regular density.
@@ -61,7 +63,9 @@ namespace DIS
 namespace Inclusive
 
 open Particles.Parton.PDF (Pdf Regularity mellinMoment mellinMoment_eq_intervalIntegral)
-open Factorization.Convolution (mellinDis mellinDis_natCast_add_one_eq_ofReal)
+open Factorization.Convolution (mellinDis mellinDis_natCast_add_one_eq_ofReal
+  mellinDisConvergent_of_isBigO_rpow mellinDisConvergent_iff_integrableOn_rpow_mul)
+open scoped Asymptotics Topology
 
 /-- **The weighted moment of a structure function**, `∫₀¹ dx w(x) F(x, Q²)`, at the scale `Q2`.
 It is the interval integral, so it is `0` when the integrand is not integrable; the statements
@@ -79,6 +83,19 @@ theorem momentF_eq_zero_of_not_intervalIntegrable {F : ℝ → ℝ → ℝ} {w :
     (h : ¬ IntervalIntegrable (fun x => w x * F x Q2) MeasureTheory.volume 0 1) :
     momentF F w Q2 = 0 :=
   intervalIntegral.integral_undef h
+
+/-- The `1/x` moment on the unit interval converges when its numerator is locally integrable on
+`(0, 1]` and is `O(x ^ δ)` as `x → 0⁺` for `δ > 0`. In the Adler and Gottfried sum rules the
+numerator is the difference of the structure functions. -/
+theorem intervalIntegrable_div_of_isBigO_rpow {f : ℝ → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (hloc : MeasureTheory.LocallyIntegrableOn f (Set.Ioc 0 1) MeasureTheory.volume)
+    (h : f =O[𝓝[>] 0] fun x => x ^ δ) :
+    IntervalIntegrable (fun x => f x / x) MeasureTheory.volume 0 1 := by
+  have hmoment := mellinDisConvergent_iff_integrableOn_rpow_mul.mp
+    (mellinDisConvergent_of_isBigO_rpow (b := -δ) (N := 0) hloc
+      (by simpa only [neg_neg] using h) (by simpa using hδ))
+  exact (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 (by
+    simpa only [Complex.zero_re, zero_sub, Real.rpow_neg_one, div_eq_inv_mul] using hmoment)
 
 /-- Two weighted moments agree when their weighted integrands agree on `(0, 1]`: the point `0`,
 where a `1/x` weight is singular, does not matter. -/
@@ -112,6 +129,22 @@ theorem momentF_sub {F G : ℝ → ℝ → ℝ} {w : ℝ → ℝ} {Q2 : ℝ}
   simp only [momentF_def, mul_sub]
   exact intervalIntegral.integral_sub hF hG
 
+private theorem pow_mul_f2LO {ι : Type} [Fintype ι] (e : ι → ℝ) (q : Pdf ι)
+    (n : ℕ) (x Q2 : ℝ) :
+    x ^ n * f2LO e q x Q2 = ∑ i, e i ^ 2 * (x ^ (n + 1) * q i x Q2) := by
+  simp only [f2LO_def, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- The `xⁿ`-weighted leading-order `F₂` integrand is interval integrable on `[0, 1]` when the
+`x^(n+1)`-weighted density integrands are. -/
+theorem intervalIntegrable_pow_mul_f2LO {ι : Type} [Fintype ι] {q : Pdf ι} {n : ℕ} {Q2 : ℝ}
+    (h : ∀ i, IntervalIntegrable (fun x => x ^ (n + 1) * q i x Q2) MeasureTheory.volume 0 1)
+    (e : ι → ℝ) :
+    IntervalIntegrable (fun x => x ^ n * f2LO e q x Q2) MeasureTheory.volume 0 1 := by
+  refine (IntervalIntegrable.sum (s := Finset.univ) fun i _ => (h i).const_mul (e i ^ 2)).congr ?_
+  intro x _
+  simpa only [Finset.sum_apply] using (pow_mul_f2LO e q n x Q2).symm
+
 /-- **The moments of `F₂` are the Mellin moments of the densities.** For the quark charges `e`
 and a density `q` whose `(n + 1)`-th moment integrands are integrable on the unit interval (every
 regular density, by `PDF.Regularity.momentIntegrable`), the `xⁿ`-weighted moment of the
@@ -122,9 +155,7 @@ theorem momentF_f2LO_pow {ι : Type} [Fintype ι] {q : Pdf ι} {n : ℕ} {Q2 : �
     momentF (f2LO e q) (fun x => x ^ n) Q2 = ∑ i, e i ^ 2 * mellinMoment q (n + 1) i Q2 := by
   simp only [momentF_def, mellinMoment_eq_intervalIntegral, ← intervalIntegral.integral_const_mul]
   rw [← intervalIntegral.integral_finsetSum fun i _ => (h i).const_mul _]
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  simp only [f2LO_def, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  exact intervalIntegral.integral_congr fun x _ => pow_mul_f2LO e q n x Q2
 
 /-- `momentF_f2LO_pow` for a regular density, whose moment integrands are all integrable. -/
 theorem momentF_f2LO_pow_of_regularity {ι : Type} [Fintype ι] {q : Pdf ι} (h : Regularity q)

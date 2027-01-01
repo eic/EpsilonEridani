@@ -58,6 +58,8 @@ jobs:
           PYTHONPATH=scripts python3 scripts/test_loc_graph.py
           PYTHONPATH=scripts python3 scripts/test_loc_roadmap_graph.py
           PYTHONPATH=scripts python3 scripts/test_module_graph.py
+          PYTHONPATH=scripts python3 scripts/test_decl_leads.py
+          PYTHONPATH=scripts python3 scripts/test_decl_graph.py
           PYTHONPATH=scripts python3 scripts/test_roadmap_progress.py
           PYTHONPATH=scripts python3 scripts/test_participant_graph.py
           PYTHONPATH=scripts python3 scripts/test_pr_stats_graphs.py
@@ -82,7 +84,10 @@ jobs:
           python3 scripts/test_attest_pr_config.py
           python3 scripts/test_profile_workflow.py
           python3 scripts/test_lake_cache_probe.py
+          python3 scripts/test_physlib_search.py
           python3 scripts/test_lake_cache_get.py
+          python3 scripts/test_loogle_index.py
+          python3 scripts/test_loogle_mcp.py
           python3 scripts/test_lake_cache_reuse.py
           PYTHONPATH=. python3 scripts/perf/test_perf.py
           python3 scripts/test_lint_dot_notation.py
@@ -253,7 +258,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0; v1 ignores permission-* inputs
         id: app-token
         with:
           client-id: ${{ secrets.APP_CLIENT_ID }}

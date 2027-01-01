@@ -6,6 +6,8 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 /-!
 
 # The Two-Scale Renormalization Group of a TMD and the Collins-Soper Kernel

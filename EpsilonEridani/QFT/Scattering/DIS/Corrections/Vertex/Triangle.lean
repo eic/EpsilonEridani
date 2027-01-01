@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.OnShellTriangle
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Artanh
 
@@ -20,13 +20,13 @@ mass `lam` has Feynman denominator `m²(x+y)² + Q2*x*y + lam²(1-x-y)` on the s
 the Jacobian is `s`. This is the scalar denominator in the on-shell QED vertex form factors
 (see Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §§6.3–6.4).
 
-The radial integral in `s` separates a logarithm and a remainder tending to zero. This
-isolates the infrared divergence at finite lepton mass, including its finite part, without
-requiring the dilogarithmic evaluation of the full vertex. The triangle is stripped of the
-loop normalization and numerator coefficients. The coefficient is evaluated using
-`Real.integral_one_sub_sq_inv_eq_artanh` from TauCeti, then compared to the angular average of
-`SoftEmission.Basic` to identify the weighted scalar-triangle coefficient needed for infrared
-cancellation.
+The infrared asymptotics is the instance `A(t) = m² + Q2*t*(1-t)` of
+`tendsto_onShellTriangleIntegral_sub_log`. This isolates the infrared divergence at finite
+lepton mass, including its finite part, without requiring the dilogarithmic evaluation of the
+full vertex. The triangle is stripped of the loop normalization and numerator coefficients.
+The coefficient is evaluated using `Real.integral_one_sub_sq_inv_eq_artanh` from TauCeti, then
+compared to the angular average of `SoftEmission.Basic` to identify the weighted scalar-triangle
+coefficient needed for infrared cancellation.
 -/
 
 public section
@@ -61,11 +61,6 @@ lemma vertexParameterMassSq_pos {m Q2 t : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
     Continuous (vertexParameterMassSq m Q2) := by
   unfold vertexParameterMassSq
   fun_prop
-
-lemma intervalIntegrable_inv_vertexParameterMassSq {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    IntervalIntegrable (fun t => (vertexParameterMassSq m Q2 t)⁻¹) volume 0 1 :=
-  ((continuous_vertexParameterMassSq m Q2).continuousOn.inv₀
-    (fun _ ht => (vertexParameterMassSq_pos hm hQ ht).ne')).intervalIntegrable_of_Icc zero_le_one
 
 /-- The denominator of the triangle in square Feynman coordinates `(t,s)`. -/
 def vertexDenominator (m Q2 lam : ℝ) (u : ℝ × ℝ) : ℝ :=
@@ -128,38 +123,44 @@ lemma vertexDenominator_ratio_bounds {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m �
 /-- The reduced scalar vertex triangle in square Feynman-parameter coordinates, with a
 photon mass regulator. The physical domain is `m ≠ 0`, `Q2 ≥ 0`, `lam > 0`. -/
 def vertexTriangleIntegral (m Q2 lam : ℝ) : ℝ :=
-  ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
-    s / vertexDenominator m Q2 lam (t, s)
+  onShellTriangleIntegral (vertexParameterMassSq m Q2) lam
+
+/-- The vertex triangle is the on-shell triangle with the equal-mass profile. -/
+lemma vertexTriangleIntegral_eq_onShellTriangleIntegral (m Q2 lam : ℝ) :
+    vertexTriangleIntegral m Q2 lam =
+      onShellTriangleIntegral (vertexParameterMassSq m Q2) lam := (rfl)
 
 lemma vertexTriangleIntegral_def (m Q2 lam : ℝ) : vertexTriangleIntegral m Q2 lam =
     ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
       s / (vertexParameterMassSq m Q2 t * s ^ 2 + lam ^ 2 * (1 - s)) := by
-  simp only [vertexTriangleIntegral, vertexDenominator_def]
+  rw [vertexTriangleIntegral_eq_onShellTriangleIntegral, onShellTriangleIntegral_def]
 
 /-- Coefficient of `log (1/lam)` in the scalar vertex triangle. -/
 def vertexTriangleLogCoefficient (m Q2 : ℝ) : ℝ :=
-  ∫ t in (0 : ℝ)..1, (vertexParameterMassSq m Q2 t)⁻¹
+  onShellTriangleLogCoefficient (vertexParameterMassSq m Q2)
+
+/-- The logarithmic coefficient of the vertex triangle is that of the on-shell triangle with the
+equal-mass profile. -/
+lemma vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient (m Q2 : ℝ) :
+    vertexTriangleLogCoefficient m Q2 =
+      onShellTriangleLogCoefficient (vertexParameterMassSq m Q2) := (rfl)
 
 lemma vertexTriangleLogCoefficient_def (m Q2 : ℝ) : vertexTriangleLogCoefficient m Q2 =
-    ∫ t in (0 : ℝ)..1, (vertexParameterMassSq m Q2 t)⁻¹ := (rfl)
+    ∫ t in (0 : ℝ)..1, (vertexParameterMassSq m Q2 t)⁻¹ := by
+  rw [vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
+    onShellTriangleLogCoefficient_def]
 
 @[simp] lemma vertexTriangleLogCoefficient_zero_transfer (m : ℝ) :
     vertexTriangleLogCoefficient m 0 = (m ^ 2)⁻¹ := by
-  simp [vertexTriangleLogCoefficient_def]
-
-private lemma radialDenominator_pos {a lam s : ℝ} (ha : 0 < a) (hlam : lam ≠ 0)
-    (hs : s ∈ Icc 0 1) : 0 < a * s ^ 2 + lam ^ 2 * (1 - s) := by
-  rcases hs.1.eq_or_lt with h | h
-  · simp [← h, sq_pos_of_ne_zero hlam]
-  · exact add_pos_of_pos_of_nonneg (mul_pos ha (sq_pos_of_pos h))
-      (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hs.2))
+  rw [vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
+    funext (vertexParameterMassSq_zero_transfer m), onShellTriangleLogCoefficient_const]
 
 /-- With a nonzero photon mass the vertex denominator is positive on the whole square. -/
 lemma vertexDenominator_pos_of_regulator_ne_zero {m Q2 lam : ℝ} {u : ℝ × ℝ}
     (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hlam : lam ≠ 0)
     (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) : 0 < vertexDenominator m Q2 lam u := by
   rw [vertexDenominator_def]
-  exact radialDenominator_pos (vertexParameterMassSq_pos hm hQ hu.1) hlam hu.2
+  exact mul_sq_add_sq_mul_one_sub_pos (vertexParameterMassSq_pos hm hQ hu.1) hlam hu.2
 
 /-- The iterated scalar triangle integral is the integral over the square Feynman parameters. -/
 theorem vertexTriangleIntegral_eq_integral_prod {m Q2 lam : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
@@ -182,175 +183,26 @@ theorem vertexTriangleIntegral_eq_integral_prod {m Q2 lam : ℝ} (hm : m ≠ 0) 
   exact Eventually.of_forall fun t => by
     simp only [intervalIntegral.integral_of_le zero_le_one, vertexDenominator_def]
 
-private def radialRemainderIntegrand (a lam s : ℝ) : ℝ :=
-  lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s)))
-
-private def radialRemainder (a lam : ℝ) : ℝ :=
-  ∫ s in (0 : ℝ)..1, radialRemainderIntegrand a lam s
-
-private lemma radialIntegral_eq {a lam : ℝ} (ha : 0 < a) (hlam : lam ≠ 0) :
-    (∫ s in (0 : ℝ)..1, s / (a * s ^ 2 + lam ^ 2 * (1 - s))) =
-      Real.log (a / lam ^ 2) / (2 * a) + radialRemainder a lam := by
-  let D : ℝ → ℝ := fun s => a * s ^ 2 + lam ^ 2 * (1 - s)
-  have hD (s : ℝ) (hs : s ∈ uIcc (0 : ℝ) 1) : 0 < D s :=
-    radialDenominator_pos ha hlam (by simpa only [uIcc_of_le zero_le_one] using hs)
-  have hDeriv (s : ℝ) (hs : s ∈ uIcc (0 : ℝ) 1) :
-      HasDerivAt (fun s => Real.log (D s) / (2 * a))
-        ((2 * a * s - lam ^ 2) / (2 * a * D s)) s := by
-    have hd : HasDerivAt D (2 * a * s - lam ^ 2) s := by
-      dsimp only [D]
-      convert (((hasDerivAt_id s).pow 2).const_mul a).add
-        (((hasDerivAt_const s (1 : ℝ)).sub (hasDerivAt_id s)).const_mul (lam ^ 2)) using 1
-      · rfl
-      · simp only [id, mul_one]
-        ring
-    convert (hd.log (hD s hs).ne').div_const (2 * a) using 1
-    rw [div_div, mul_comm (D s)]
-  have hJ : IntervalIntegrable (fun s => (2 * a * s - lam ^ 2) / (2 * a * D s))
-      volume 0 1 :=
-    (ContinuousOn.div (by fun_prop) (by fun_prop) fun s hs =>
-      mul_ne_zero (by positivity) (hD s hs).ne').intervalIntegrable
-  have hR : IntervalIntegrable (radialRemainderIntegrand a lam) volume 0 1 := by
-    unfold radialRemainderIntegrand
-    exact (ContinuousOn.div continuousOn_const (by fun_prop) fun s hs =>
-      mul_ne_zero (by positivity) (hD s hs).ne').intervalIntegrable
-  calc
-    _ = ∫ s in (0 : ℝ)..1,
-        ((2 * a * s - lam ^ 2) / (2 * a * D s) + radialRemainderIntegrand a lam s) := by
-      apply integral_congr
-      intro s hs
-      dsimp only [D, radialRemainderIntegrand]
-      field_simp [ha.ne', (hD s hs).ne']
-      ring
-    _ = _ := by
-      rw [intervalIntegral.integral_add hJ hR, integral_eq_sub_of_hasDerivAt hDeriv hJ,
-        radialRemainder]
-      have hD₁ : D 1 = a := by simp [D]
-      have hD₀ : D 0 = lam ^ 2 := by simp [D]
-      rw [hD₁, hD₀, Real.log_div ha.ne' (pow_ne_zero _ hlam)]
-      ring
-
-private lemma radialRemainderIntegrand_nonneg_le {a lam s : ℝ} (ha : 0 < a)
-    (hlam : lam ≠ 0) (hsmall : lam ^ 2 ≤ a) (hs : s ∈ Ioc 0 1) :
-    0 ≤ radialRemainderIntegrand a lam s ∧ radialRemainderIntegrand a lam s ≤ 2 / a := by
-  unfold radialRemainderIntegrand
-  have hd := radialDenominator_pos ha hlam (Ioc_subset_Icc_self hs)
-  refine ⟨by positivity, (div_le_div_iff₀ (by positivity) ha).2 ?_⟩
-  suffices lam ^ 2 ≤ 4 * (a * s ^ 2 + lam ^ 2 * (1 - s)) by
-    nlinarith [mul_le_mul_of_nonneg_right this ha.le]
-  by_cases h : s ≤ 1 / 2
-  · nlinarith [mul_nonneg ha.le (sq_nonneg s), mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr h)]
-  · have hs' : 1 / 4 ≤ s ^ 2 := by nlinarith [sq_nonneg (s - 1 / 2)]
-    nlinarith [mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr hs.2),
-      mul_le_mul_of_nonneg_left hs' ha.le]
-
-private lemma tendsto_radialRemainder {a : ℝ} (ha : 0 < a) :
-    Tendsto (radialRemainder a) (𝓝[>] 0) (𝓝 0) := by
-  unfold radialRemainder
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ a :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using ha)
-  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-    (μ := volume) (a := 0) (b := 1) (l := 𝓝[>] (0 : ℝ))
-    (F := fun lam => radialRemainderIntegrand a lam)
-    (f := fun _ => (0 : ℝ)) (fun _ => 2 / a)
-    (Eventually.of_forall fun _ => by
-      unfold radialRemainderIntegrand
-      exact (Measurable.div (by fun_prop) (by fun_prop)).aestronglyMeasurable)
-    ?_ intervalIntegrable_const ?_
-  · simpa only [intervalIntegral.integral_zero] using h
-  · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
-    refine Eventually.of_forall fun s hs => ?_
-    rw [uIoc_of_le zero_le_one] at hs
-    obtain ⟨h₁, h₂⟩ := radialRemainderIntegrand_nonneg_le ha (ne_of_gt hlam) hl hs
-    rwa [Real.norm_of_nonneg h₁]
-  · refine Eventually.of_forall fun s hs => ?_
-    rw [uIoc_of_le zero_le_one] at hs
-    have hc : ContinuousAt (fun lam => radialRemainderIntegrand a lam s) 0 := by
-      unfold radialRemainderIntegrand
-      apply ContinuousAt.div (by fun_prop) (by fun_prop)
-      simp [ha.ne', hs.1.ne']
-    convert hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0)) using 1
-    simp [radialRemainderIntegrand]
-
 /-- The finite part of the scalar triangle in the photon-mass scheme after subtracting the
 logarithm in the same mass units as `lam`. -/
 def vertexTriangleFinitePart (m Q2 : ℝ) : ℝ :=
-  ∫ t in (0 : ℝ)..1, Real.log (vertexParameterMassSq m Q2 t) /
-    (2 * vertexParameterMassSq m Q2 t)
+  onShellTriangleFinitePart (vertexParameterMassSq m Q2)
+
+/-- The finite part of the vertex triangle is that of the on-shell triangle with the equal-mass
+profile. -/
+lemma vertexTriangleFinitePart_eq_onShellTriangleFinitePart (m Q2 : ℝ) :
+    vertexTriangleFinitePart m Q2 =
+      onShellTriangleFinitePart (vertexParameterMassSq m Q2) := (rfl)
 
 lemma vertexTriangleFinitePart_def (m Q2 : ℝ) : vertexTriangleFinitePart m Q2 =
     ∫ t in (0 : ℝ)..1, Real.log (vertexParameterMassSq m Q2 t) /
-      (2 * vertexParameterMassSq m Q2 t) := (rfl)
+      (2 * vertexParameterMassSq m Q2 t) := by
+  rw [vertexTriangleFinitePart_eq_onShellTriangleFinitePart, onShellTriangleFinitePart_def]
 
 @[simp] lemma vertexTriangleFinitePart_zero_transfer (m : ℝ) :
     vertexTriangleFinitePart m 0 = Real.log (m ^ 2) / (2 * m ^ 2) := by
-  simp [vertexTriangleFinitePart_def]
-
-private def vertexRadialRemainder (m Q2 lam t : ℝ) : ℝ :=
-  radialRemainder (vertexParameterMassSq m Q2 t) lam
-
-private lemma vertexRadialRemainder_def (m Q2 lam t : ℝ) :
-    vertexRadialRemainder m Q2 lam t = radialRemainder (vertexParameterMassSq m Q2 t) lam :=
-  rfl
-
-private lemma stronglyMeasurable_vertexRadialRemainder (m Q2 lam : ℝ) :
-    StronglyMeasurable (vertexRadialRemainder m Q2 lam) := by
-  unfold vertexRadialRemainder radialRemainder
-  simp only [intervalIntegral.integral_of_le zero_le_one]
-  apply StronglyMeasurable.integral_prod_right
-  unfold radialRemainderIntegrand
-  exact (Measurable.div (by fun_prop) (by fun_prop)).stronglyMeasurable
-
--- The residual radial integral has a uniform bound because A(t) ≥ m².
-private lemma norm_vertexRadialRemainder_le {m Q2 lam t : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
-    (hlam : lam ≠ 0) (hsmall : lam ^ 2 ≤ m ^ 2) (ht : t ∈ Ioc 0 1) :
-    ‖vertexRadialRemainder m Q2 lam t‖ ≤ 2 / m ^ 2 := by
-  let A := vertexParameterMassSq m Q2 t
-  have ht' := Ioc_subset_Icc_self ht
-  have hle := sq_le_vertexParameterMassSq (m := m) hQ ht'
-  calc
-    _ ≤ 2 / A := by
-      rw [vertexRadialRemainder_def, radialRemainder]
-      simpa only [sub_zero, abs_one, mul_one] using
-        (norm_integral_le_of_norm_le_const (a := 0) (b := 1)
-          (C := 2 / A)
-          (f := radialRemainderIntegrand A lam) fun s hs => by
-          rw [uIoc_of_le zero_le_one] at hs
-          obtain ⟨h₁, h₂⟩ := radialRemainderIntegrand_nonneg_le
-            (vertexParameterMassSq_pos hm hQ ht') hlam (hsmall.trans hle) hs
-          rwa [Real.norm_of_nonneg h₁])
-    _ ≤ _ := div_le_div_of_nonneg_left (by norm_num) (sq_pos_of_ne_zero hm) hle
-
-private lemma intervalIntegrable_vertexRadialRemainder {m Q2 lam : ℝ} (hm : m ≠ 0)
-    (hQ : 0 ≤ Q2) (hlam : lam ≠ 0) (hsmall : lam ^ 2 ≤ m ^ 2) :
-    IntervalIntegrable (vertexRadialRemainder m Q2 lam) volume 0 1 := by
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  apply (integrable_const (2 / m ^ 2) : Integrable _ (volume.restrict (Ioc (0 : ℝ) 1))).mono'
-    (stronglyMeasurable_vertexRadialRemainder m Q2 lam).aestronglyMeasurable
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-  exact norm_vertexRadialRemainder_le hm hQ hlam hsmall ht
-
-private lemma tendsto_integral_vertexRadialRemainder {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    Tendsto (fun lam => ∫ t in (0 : ℝ)..1, vertexRadialRemainder m Q2 lam t)
-      (𝓝[>] 0) (𝓝 0) := by
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ m ^ 2 :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const
-      (by simpa using sq_pos_of_ne_zero hm)
-  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-    (μ := volume) (a := 0) (b := 1) (l := 𝓝[>] (0 : ℝ))
-    (F := vertexRadialRemainder m Q2) (f := fun _ => (0 : ℝ)) (fun _ => 2 / m ^ 2)
-    (Eventually.of_forall fun lam =>
-      (stronglyMeasurable_vertexRadialRemainder m Q2 lam).aestronglyMeasurable)
-    ?_ intervalIntegrable_const ?_
-  · simpa only [intervalIntegral.integral_zero] using h
-  · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
-    refine Eventually.of_forall fun t ht => ?_
-    rw [uIoc_of_le zero_le_one] at ht
-    exact norm_vertexRadialRemainder_le hm hQ (ne_of_gt hlam) hl ht
-  · refine Eventually.of_forall fun t ht => ?_
-    rw [uIoc_of_le zero_le_one] at ht
-    simpa only [vertexRadialRemainder_def] using
-      tendsto_radialRemainder (vertexParameterMassSq_pos hm hQ (Ioc_subset_Icc_self ht))
+  rw [vertexTriangleFinitePart_eq_onShellTriangleFinitePart,
+    funext (vertexParameterMassSq_zero_transfer m), onShellTriangleFinitePart_const]
 
 /-- At fixed nonzero lepton mass and spacelike transfer the scalar triangle has exactly a
 logarithmic infrared singularity, with a finite remainder given by a one-dimensional integral. -/
@@ -358,39 +210,11 @@ theorem tendsto_vertexTriangleIntegral_sub_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ :
     Tendsto (fun lam => vertexTriangleIntegral m Q2 lam -
       Real.log lam⁻¹ * vertexTriangleLogCoefficient m Q2) (𝓝[>] 0)
       (𝓝 (vertexTriangleFinitePart m Q2)) := by
-  let A := vertexParameterMassSq m Q2
-  have hlog : IntervalIntegrable (fun t => Real.log (A t) / (2 * A t)) volume 0 1 := by
-    apply ContinuousOn.intervalIntegrable_of_Icc zero_le_one
-    exact ((continuous_vertexParameterMassSq m Q2).continuousOn.log
-      (fun t ht => (vertexParameterMassSq_pos hm hQ ht).ne')).div (by fun_prop)
-      fun t ht => mul_ne_zero (by norm_num) (vertexParameterMassSq_pos hm hQ ht).ne'
-  have hinv := intervalIntegrable_inv_vertexParameterMassSq hm hQ
-  have hlim := (tendsto_integral_vertexRadialRemainder hm hQ).const_add
-    (vertexTriangleFinitePart m Q2)
-  rw [add_zero] at hlim
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ m ^ 2 :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const
-      (by simpa using sq_pos_of_ne_zero hm)
-  refine hlim.congr' ?_
-  filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
-  have hRi := intervalIntegrable_vertexRadialRemainder hm hQ (ne_of_gt hlam) hl
-  rw [vertexTriangleIntegral_def, vertexTriangleLogCoefficient_def, vertexTriangleFinitePart_def]
-  have hEq : (∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
-      s / (A t * s ^ 2 + lam ^ 2 * (1 - s))) =
-      ∫ t in (0 : ℝ)..1,
-        (Real.log (A t) / (2 * A t) + Real.log lam⁻¹ * (A t)⁻¹) +
-          vertexRadialRemainder m Q2 lam t := by
-    apply integral_congr
-    intro t ht
-    have ht' : t ∈ Icc 0 1 := by simpa only [uIcc_of_le zero_le_one] using ht
-    have hA := vertexParameterMassSq_pos hm hQ ht'
-    dsimp only [A]
-    rw [radialIntegral_eq hA (ne_of_gt hlam), Real.log_div hA.ne' (pow_ne_zero _ (ne_of_gt hlam)),
-      Real.log_pow, Real.log_inv, vertexRadialRemainder_def]
-    ring
-  rw [hEq, intervalIntegral.integral_add (hlog.add (hinv.const_mul _)) hRi,
-    intervalIntegral.integral_add hlog (hinv.const_mul _), intervalIntegral.integral_const_mul]
-  ring
+  simp only [vertexTriangleIntegral_eq_onShellTriangleIntegral,
+    vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
+    vertexTriangleFinitePart_eq_onShellTriangleFinitePart]
+  exact tendsto_onShellTriangleIntegral_sub_log (continuous_vertexParameterMassSq m Q2).continuousOn
+    fun _ ht => vertexParameterMassSq_pos hm hQ ht
 
 /-- The triangle logarithm coefficient in terms of the half-rapidity parameter `ρ`, whose
 square is `Q2 / (4*m² + Q2)`. -/

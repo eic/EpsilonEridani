@@ -12,6 +12,8 @@ public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.On
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Topology.Instances.Complex
+import EpsilonEridani.Mathematics.Analysis.Complex.Asymptotics
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
 
 /-!
 # Feynman diagram extensions
@@ -90,8 +92,14 @@ def spatialNormSq (k : Momentum) : ℝ :=
   ⟪Lorentz.Vector.spatialPart k, Lorentz.Vector.spatialPart k⟫_ℝ
 
 /-- Minkowski momentum square with $(+,-,-,-)$ signature. -/
-def minkowskiSquare (k : Momentum) : ℝ :=
+@[no_expose] def minkowskiSquare (k : Momentum) : ℝ :=
   ⟪k, k⟫ₘ
+
+/-- The Minkowski momentum square is the Minkowski bilinear form evaluated on the momentum
+twice. -/
+lemma minkowskiSquare_eq_minkowskiProduct_toBilinForm (k : Momentum) :
+    minkowskiSquare k = (Lorentz.Vector.minkowskiProduct (d := 3)).toBilinForm k k := by
+  simp only [minkowskiSquare, ContinuousLinearMap.toBilinForm_apply]
 
 /-- Mass-shell polynomial $k^2 - m^2$. -/
 def massShellPolynomial (k : Momentum) (mass : ℝ) : ℝ :=
@@ -101,16 +109,66 @@ def massShellPolynomial (k : Momentum) (mass : ℝ) : ℝ :=
 def regularizedDenominator (x ε : ℝ) : ℂ :=
   (x : ℂ) + Complex.I * (ε : ℂ)
 
+/-- The real part of the regularized denominator is its real input. -/
+@[simp] lemma regularizedDenominator_re (x ε : ℝ) : (regularizedDenominator x ε).re = x := by
+  simp [regularizedDenominator]
+
+/-- The imaginary part of the regularized denominator is the regulator. -/
+@[simp] lemma regularizedDenominator_im (x ε : ℝ) : (regularizedDenominator x ε).im = ε := by
+  simp [regularizedDenominator]
+
+open Asymptotics in
+/-- Along any filter, the regularized denominator is of the same asymptotic order as the
+pair of its real input and regulator. It is `O(g)` exactly when both components are. -/
+theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε : α → ℝ) :
+    (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] fun a ↦ (x a, ε a) := by
+  simpa only [regularizedDenominator_re, regularizedDenominator_im] using
+    isTheta_complex_re_im l (fun a ↦ regularizedDenominator (x a) (ε a))
+
+open Asymptotics in
+/-- If the real input is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
+regulator is `O(g)`. -/
+theorem isTheta_regularizedDenominator_iff_of_isTheta_re {α E : Type*}
+    [Norm E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
+    (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ ε =O[l] g := by
+  simpa only [regularizedDenominator_im] using
+    isTheta_complex_iff_of_isTheta_re (f := fun a ↦ regularizedDenominator (x a) (ε a))
+      (by simpa only [regularizedDenominator_re] using hx)
+
+open Asymptotics in
+/-- If the regulator is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
+real input is `O(g)`. -/
+theorem isTheta_regularizedDenominator_iff_of_isTheta_im {α E : Type*}
+    [Norm E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hε : ε =Θ[l] g) :
+    (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ x =O[l] g := by
+  simpa only [regularizedDenominator_re] using
+    isTheta_complex_iff_of_isTheta_im (f := fun a ↦ regularizedDenominator (x a) (ε a))
+      (by simpa only [regularizedDenominator_im] using hε)
+
+open Asymptotics Topology in
+/-- As `lam → 0⁺`, if the real input and regulator have orders `Θ(c * lam ^ a)` and
+`Θ(c * lam ^ r)`, the denominator has order `Θ(c * lam ^ min a r)`. -/
+theorem isTheta_regularizedDenominator_rpow {x ε : ℝ → ℝ} {c a r : ℝ}
+    (hx : x =Θ[𝓝[>] 0] fun lam ↦ c * lam ^ a)
+    (hε : ε =Θ[𝓝[>] 0] fun lam ↦ c * lam ^ r) :
+    (fun lam ↦ regularizedDenominator (x lam) (ε lam)) =Θ[𝓝[>] 0]
+      fun lam ↦ c * lam ^ min a r := by
+  rcases le_total r a with hr | hr
+  · rw [min_eq_right hr]
+    exact (isTheta_regularizedDenominator_iff_of_isTheta_im hε).mpr
+      (hx.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
+  · rw [min_eq_left hr]
+    exact (isTheta_regularizedDenominator_iff_of_isTheta_re hx).mpr
+      (hε.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
+
 /-- The $+i\varepsilon$ denominator is nonzero for all $\varepsilon > 0$. -/
 lemma regularizedDenominator_ne_zero (x ε : ℝ) (hε : 0 < ε) :
     regularizedDenominator x ε ≠ 0 := by
   intro h
-  have him : (regularizedDenominator x ε).im = ε := by
-    simp [regularizedDenominator]
   have hz : (regularizedDenominator x ε).im = 0 := by
     simp [h]
   have hε0 : ε = 0 := by
-    simpa [him] using hz
+    simpa only [regularizedDenominator_im] using hz
   exact hε.ne' hε0
 
 /-- The massless denominator for gluon/ghost lines is nonzero for $\varepsilon > 0$. -/
@@ -165,15 +223,15 @@ lemma advancedDenominator_conj (x ε : ℝ) :
     star (advancedDenominator x ε) = regularizedDenominator x ε := by
   simp [regularizedDenominator, advancedDenominator]
 
-/-- The real parts of the $\pm i\varepsilon$ denominators coincide. -/
-lemma regularizedDenominator_re_eq_advanced_re (x ε : ℝ) :
-    (regularizedDenominator x ε).re = (advancedDenominator x ε).re := by
-  simp [regularizedDenominator, advancedDenominator]
+/-- The real part of the advanced denominator is its real input. -/
+@[simp] lemma advancedDenominator_re (x ε : ℝ) : (advancedDenominator x ε).re = x := by
+  rw [← regularizedDenominator_conj]
+  simp only [Complex.star_def, Complex.conj_re, regularizedDenominator_re]
 
-/-- The imaginary parts differ by a sign between retarded and advanced prescriptions. -/
-lemma regularizedDenominator_im_eq_neg_advanced_im (x ε : ℝ) :
-    (regularizedDenominator x ε).im = - (advancedDenominator x ε).im := by
-  simp [regularizedDenominator, advancedDenominator]
+/-- The imaginary part of the advanced denominator is the negated regulator. -/
+@[simp] lemma advancedDenominator_im (x ε : ℝ) : (advancedDenominator x ε).im = -ε := by
+  rw [← regularizedDenominator_conj]
+  simp only [Complex.star_def, Complex.conj_im, regularizedDenominator_im]
 
 /-- Placeholder for gluon propagator in momentum space with gauge-choice data.
     In covariant gauges: D_μν(k) = -g_μν / (k² + iε) + gauge-dependent term.

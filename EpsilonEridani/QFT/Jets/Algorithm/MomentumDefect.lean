@@ -130,8 +130,7 @@ theorem energy_pSchemeJetMomentum_le (hg : g.IsSymm)
   rw [energy_pSchemeJetMomentum]
   split_ifs with h
   · calc
-      F.spatialNorm B.sum ≤ (B.map F.spatialNorm).sum :=
-        Multiset.le_sum_of_subadditive F.spatialNorm (by simp) (F.spatialNorm_add_le hg hs) B
+      F.spatialNorm B.sum ≤ (B.map F.spatialNorm).sum := F.spatialNorm_sum_le hg hs B
       _ ≤ (B.map F.energy).sum := Multiset.sum_map_le_sum_map _ _ hB
       _ = F.energy B.sum := (map_multiset_sum F.energy B).symm
   · rfl

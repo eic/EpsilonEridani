@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.Graph.Simple
 import TauCeti.Combinatorics.Graph.Orientation.OfSimpleGraph
 import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # The weighted Laplacian matrix of a multigraph
@@ -40,11 +41,16 @@ to it, and parallel edges contribute the sum of their weights.
   over a field.
 * `Graph.Orientation.weightedLapMatrix_ofSimpleGraph`: for a simple graph with unit weights, the
   weighted Laplacian is `SimpleGraph.lapMatrix`.
+* `Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`: Cramer's rule for the potential of a
+  unit current between two vertices, in terms of principal minors of the weighted Laplacian.
 
 ## References
 
 * R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 4.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach, 1971, Chapter 2.
+* TauCeti, `TauCeti.Combinatorics.ElectricalNetwork.SpanningTree`, the simple-graph case with
+  conductances, whose proof of Kirchhoff's formula by Cramer's rule is followed in
+  `Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`.
 -/
 
 public section
@@ -91,6 +97,17 @@ theorem sum_weightedLapMatrix_apply [NonAssocRing K] [Fintype V(G)] (tail head :
   simp_rw [weightedLapMatrix_apply]
   rw [sum_comm]
   simp [← mul_sum]
+
+/-- The weighted Laplacian of a function on the vertices is the boundary of its differential along
+the edges multiplied by the weights. -/
+theorem weightedLapMatrix_mulVec [Ring K] [Fintype V(G)] (tail head : E(G) → V(G))
+    (x : E(G) → K) (f : V(G) → K) :
+    weightedLapMatrix tail head x *ᵥ f =
+      boundaryLinear K tail head (fun e => x e * edgeDifferential tail head f e) := by
+  classical
+  rw [weightedLapMatrix_eq_mul, ← mulVec_mulVec, ← mulVec_mulVec,
+    signedIncMatrix_mulVec_eq_edgeDifferential, transpose_signedIncMatrix_mulVec_eq_boundaryLinear]
+  exact congrArg _ (funext fun e => mulVec_diagonal ..)
 
 /-- The weighted Laplacian does not depend on the orientation. -/
 theorem Orientation.weightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orientation) (x : E(G) → K) :
@@ -207,5 +224,49 @@ theorem Orientation.reducedWeightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orien
     (x : E(G) → K) (R : Set V(G)) :
     reducedWeightedLapMatrix o.tail o.head x R = reducedWeightedLapMatrix o'.tail o'.head x R := by
   rw [reducedWeightedLapMatrix_def, o.weightedLapMatrix_eq o', reducedWeightedLapMatrix_def]
+
+/-- **Cramer's rule for a potential with one source and one sink.** If the weighted Laplacian of `f`
+is `1` at `v`, `-1` at `w` and `0` elsewhere, the difference `f v - f w` times the principal minor
+off `w` is the principal minor off `v` and `w`. With conductances as weights, `f` is the potential
+of a unit current from `v` to `w`, and `f v - f w` is the effective resistance. -/
+theorem det_reducedWeightedLapMatrix_singleton_mul_sub_eq [CommRing K] [Fintype V(G)]
+    {tail head : E(G) → V(G)} {x : E(G) → K} {f : V(G) → K} {v w : V(G)} (hvw : v ≠ w)
+    [Fintype {u : V(G) // u ∉ ({w} : Set V(G))}] [Fintype {u : V(G) // u ∉ ({v, w} : Set V(G))}]
+    (hf : weightedLapMatrix tail head x *ᵥ f = Pi.single v 1 - Pi.single w 1) :
+    (reducedWeightedLapMatrix tail head x {w}).det * (f v - f w) =
+      (reducedWeightedLapMatrix tail head x {v, w}).det := by
+  classical
+  let v' : {u : V(G) // u ∉ ({w} : Set V(G))} := ⟨v, by simpa using hvw⟩
+  let g : {u : V(G) // u ∉ ({w} : Set V(G))} → K := fun u => f u - f w
+  -- The Laplacian does not see the constant `f w`, and `f - f w` vanishes at the deleted vertex.
+  have hg : reducedWeightedLapMatrix tail head x {w} *ᵥ g = Pi.single v' 1 := by
+    ext u
+    have hu : u.val ≠ w := by simpa using u.property
+    calc
+      _ = ∑ i : {i : V(G) // i ∉ ({w} : Set V(G))}, weightedLapMatrix tail head x u i *
+          (f i - f w) := by
+        simp only [mulVec, dotProduct, reducedWeightedLapMatrix_apply, g]
+      _ = ∑ i, weightedLapMatrix tail head x u i * (f i - f w) := by
+        rw [← sum_subtype (univ.erase w) (by simp)
+          fun i => weightedLapMatrix tail head x u i * (f i - f w)]
+        exact sum_erase _ (by simp)
+      _ = (weightedLapMatrix tail head x *ᵥ f) u := by
+        simp only [mul_sub, sum_sub_distrib, ← sum_mul, sum_weightedLapMatrix_apply, zero_mul,
+          sub_zero, mulVec, dotProduct]
+      _ = _ := by
+        rw [hf]
+        simp [Pi.single_apply, hu, v', Subtype.ext_iff]
+  have hadj := congrFun (congrArg ((reducedWeightedLapMatrix tail head x {w}).adjugate *ᵥ ·) hg) v'
+  simp only [mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec, Pi.smul_apply, smul_eq_mul,
+    mulVec_single_one, col_apply, adjugate_apply_self_eq_det_submatrix] at hadj
+  refine hadj.trans ?_
+  -- The vertices off `{v, w}` are those off `{w}` other than `v`.
+  let e : {u : V(G) // u ∉ ({v, w} : Set V(G))} ≃ {u // u ≠ v'} :=
+    ((Equiv.subtypeSubtypeEquivSubtypeExists (· ∉ ({w} : Set V(G))) (· ≠ v')).trans
+      (Equiv.subtypeEquivRight fun u => by simp [v', Subtype.ext_iff, not_or, and_comm])).symm
+  have he (i) : ((e i).val : V(G)) = i := by simp [e]
+  rw [← det_submatrix_equiv_self e]
+  refine congrArg det (Matrix.ext fun i j => ?_)
+  simp only [submatrix_apply, reducedWeightedLapMatrix_apply, he]
 
 end Graph

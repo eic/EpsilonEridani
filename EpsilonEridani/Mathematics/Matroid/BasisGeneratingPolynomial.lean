@@ -10,6 +10,8 @@ public import Mathlib.Combinatorics.Matroid.Map
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.GroupWithZero.Indicator
 public import Mathlib.Algebra.MvPolynomial.Rename
+import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
 
 /-!
 # The basis generating polynomial of a matroid
@@ -106,18 +108,10 @@ otherwise: the bases are recorded as distinct squarefree monomials. -/
 theorem coeff_basisGeneratingPolynomial [M.Finite] (n : α →₀ ℕ) :
     (M.basisGeneratingPolynomial R).coeff n =
       if ∃ B, M.IsBase B ∧ ⇑n = B.indicator 1 then 1 else 0 := by
-  -- The monomial of a base `B` has coefficient `1` exactly at the indicator function of `B`.
-  have hcoeff : ∀ B, M.IsBase B →
-      (∏ᶠ e ∈ B, (X e : MvPolynomial α R)).coeff n = if ⇑n = B.indicator 1 then 1 else 0 := by
-    intro B hB
-    have hBf := hB.finite
-    have hcoeffB := coeff_prod_X_pow (R := R) n (fun _ => 1) hBf.toFinset
-    simp only [pow_one] at hcoeffB
-    rw [finprod_mem_eq_finite_toFinset_prod _ hBf, hcoeffB]
-    refine if_congr ?_ rfl rfl
-    simp [DFunLike.ext_iff, funext_iff, Finsupp.indicator_apply, Set.indicator_apply]
   rw [basisGeneratingPolynomial_eq_sum, coeff_sum, Finset.sum_congr rfl fun B hB =>
-    hcoeff B (finite_setOfPred_isBase.mem_toFinset.mp hB), Finset.sum_ite_zero]
+    EpsilonEridani.MvPolynomial.coeff_finprod_X B
+      (finite_setOfPred_isBase.mem_toFinset.mp hB).finite n,
+    Finset.sum_ite_zero]
   · simp
   · exact fun B _ B' _ hB hB' => Set.indicator_one_inj ℕ (hB.symm.trans hB')
 
@@ -174,11 +168,9 @@ theorem eval_basisGeneratingPolynomial_dual {K : Type*} [Semifield K] [M.Finite]
     eval_basisGeneratingPolynomial, mul_finsum_mem' _ _ finite_setOfPred_isBase]
   refine finsum_mem_congr rfl fun B hB => ?_
   -- On a base `B`, the product over `M.E` splits into the products over `B` and `M.E \ B`.
-  have hE := M.ground_finite
-  have hone : ∏ᶠ e ∈ B, x e * x⁻¹ e = 1 := finprod_mem_eq_one_of_forall_eq_one fun e he => by
-    rw [Pi.inv_apply, mul_inv_cancel₀ (hx e (hB.indep.isNonloop_of_mem he))]
-  rw [← finprod_mem_mul_sdiff hB.subset_ground hE, mul_right_comm,
-    ← finprod_mem_mul_distrib hB.finite, hone, one_mul]
+  simp only [Pi.inv_apply]
+  exact (finprod_mem_mul_finprod_mem_inv hB.subset_ground M.ground_finite
+    fun e he => hx e (hB.indep.isNonloop_of_mem he)).symm
 
 /-- **Relabelling.** Mapping a matroid along a function `f` injective on its ground set renames
 the variables of its basis generating polynomial along `f`. -/

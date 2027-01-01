@@ -37,43 +37,27 @@ theorem symanzikU_union_of_subsingleton_inter_vertexSet [Finite V(G)] [Finite V(
     [Finite E(G)] [Finite E(H)] (hE : Disjoint E(G) E(H))
     (hV : (V(G) ∩ V(H)).Subsingleton) :
     symanzikU R (Compatible.of_disjoint_edgeSet hE).union = symanzikU R G * symanzikU R H := by
-  classical
   let h := Compatible.of_disjoint_edgeSet hE
-  -- A forest of the union determines its two pieces by intersection with their edge sets.
-  have hparts (F T : Set β) (hFG : F ⊆ E(G)) (hTH : T ⊆ E(H)) :
-      (F ∪ T) ∩ E(G) = F ∧ (F ∪ T) ∩ E(H) = T := by
-    constructor
-    · rw [union_inter_distrib_right, inter_eq_left.mpr hFG,
-        disjoint_iff_inter_eq_empty.mp (hE.symm.mono_left hTH), union_empty]
-    · rw [union_inter_distrib_right, inter_eq_left.mpr hTH,
-        disjoint_iff_inter_eq_empty.mp (hE.mono_left hFG), empty_union]
-  simp only [symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest]
-  rw [Finset.sum_mul_sum, ← Finset.sum_product']
-  refine Finset.sum_nbij' (fun F => (F ∩ E(G), F ∩ E(H))) (fun p => p.1 ∪ p.2) ?_ ?_ ?_ ?_ ?_
-  · intro F hF
-    simp only [Finite.mem_toFinset, mem_ofPred_eq, Finset.mem_product] at hF ⊢
-    exact (isSpanningForest_union_iff_of_subsingleton_inter_vertexSet hE hV
-      (by simpa using hF.subset_edgeSet)).mp hF
-  · intro p hp
-    simp only [Finset.mem_product, Finite.mem_toFinset, mem_ofPred_eq] at hp ⊢
-    have hp' := hparts p.1 p.2 hp.1.subset_edgeSet hp.2.subset_edgeSet
-    apply (isSpanningForest_union_iff_of_subsingleton_inter_vertexSet hE hV
-      (union_subset (hp.1.subset_edgeSet.trans subset_union_left)
-        (hp.2.subset_edgeSet.trans subset_union_right))).mpr
-    rw [hp'.1, hp'.2]
-    exact hp
-  · intro F hF
-    simp only [Finite.mem_toFinset, mem_ofPred_eq] at hF
-    rw [← inter_union_distrib_left, inter_eq_left.mpr (by simpa using hF.subset_edgeSet)]
-  · intro p hp
-    simp only [Finset.mem_product, Finite.mem_toFinset, mem_ofPred_eq] at hp
-    have hp' := hparts p.1 p.2 hp.1.subset_edgeSet hp.2.subset_edgeSet
-    exact Prod.ext hp'.1 hp'.2
-  · intro F _
-    -- The complementary edge monomial factors into products on disjoint edge sets.
-    rw [h.edgeSet_union, union_sdiff_distrib,
-      finprod_mem_union (hE.mono sdiff_subset sdiff_subset) (toFinite _) (toFinite _)]
-    simp only [sdiff_inter_self_eq_sdiff]
+  -- Inside `E(G) ∪ E(H)`, the edges outside `E(G)` are those of `H`.
+  have hdiff (T : Set β) (hT : T ⊆ E(G) ∪ E(H)) : T \ E(G) = T ∩ E(H) := by
+    ext e
+    exact ⟨fun he => ⟨he.1, (hT he.1).resolve_left he.2⟩,
+      fun he => ⟨he.1, fun heG => disjoint_left.mp hE heG he.2⟩⟩
+  have h₁ : E(G) = E(h.union) ∩ E(G) := by rw [h.edgeSet_union, union_inter_cancel_left]
+  have h₂ : E(H) = E(h.union) \ E(G) := by
+    rw [h.edgeSet_union, union_sdiff_left, hE.symm.sdiff_eq_left]
+  -- A forest of the union is a forest of each piece on its edges, and conversely.
+  have hP (T : Set β) : h.union.IsSpanningForest T ↔
+      T ⊆ E(h.union) ∧ G.IsSpanningForest (T ∩ E(G)) ∧ H.IsSpanningForest (T \ E(G)) := by
+    refine ⟨fun hT => ?_, fun ⟨hT, hT₁, hT₂⟩ => ?_⟩
+    · have hsub : T ⊆ E(G) ∪ E(H) := h.edgeSet_union ▸ hT.subset_edgeSet
+      have := (isSpanningForest_union_iff_of_subsingleton_inter_vertexSet hE hV hsub).mp hT
+      exact ⟨hT.subset_edgeSet, this.1, hdiff T hsub ▸ this.2⟩
+    · have hsub : T ⊆ E(G) ∪ E(H) := h.edgeSet_union ▸ hT
+      exact (isSpanningForest_union_iff_of_subsingleton_inter_vertexSet hE hV hsub).mpr
+        ⟨hT₁, hdiff T hsub ▸ hT₂⟩
+  rw [symanzikU_def]
+  exact (symanzikU_mul_symanzikU_eq_finsum h₁ h₂ hP).symm
 
 /-- Disjoint unions multiply first Symanzik polynomials. -/
 theorem symanzikU_union_of_disjoint [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]

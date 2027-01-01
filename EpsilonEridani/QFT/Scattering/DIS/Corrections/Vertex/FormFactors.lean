@@ -368,24 +368,12 @@ theorem tendsto_two_mul_vertexDiracCorrection_add_chargedLineSoftRelativeCorrect
       (𝓝 (2 * vertexDiracFinitePart α m Q2 + α / Real.pi *
         (softRadialRemainder (chargedLineAngularAverage β) +
           chargedLineAngularAverage β 1 * Real.log ω₀))) := by
-  dsimp only
-  let β := vertexRelativeSpeed m Q2
-  have hd := (tendsto_vertexDiracCorrection_add_log α hm hQ).const_mul 2
-  have hs := tendsto_chargedLineSoftRelativeCorrection_sub_log α 1
-    (abs_vertexRelativeSpeed_lt_one hm hQ) hω
-  simp only [one_pow, mul_one] at hs
-  have hlim := (hd.add hs).add_const (α / Real.pi * (chargedLineAngularAverage β 1 * Real.log ω₀))
-  have heq : 2 * vertexDiracFinitePart α m Q2 +
-      α / Real.pi * softRadialRemainder (chargedLineAngularAverage β) +
-      α / Real.pi * (chargedLineAngularAverage β 1 * Real.log ω₀) =
-      2 * vertexDiracFinitePart α m Q2 + α / Real.pi *
-        (softRadialRemainder (chargedLineAngularAverage β) +
-          chargedLineAngularAverage β 1 * Real.log ω₀) := by ring
-  rw [← heq]
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with lam hlam
-  rw [Real.log_div hω.ne' (ne_of_gt hlam), Real.log_inv]
-  dsimp only [β]
-  ring
+  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage
+    (abs_vertexRelativeSpeed_lt_one hm hQ)
+  simp only [chargedLineSoftRelativeCorrection_def, one_pow, mul_one]
+  refine tendsto_add_softRadialIntegral_of_tendsto_add_log
+    (hK.mono (Icc_subset_Icc_left (by norm_num)))
+    (((tendsto_vertexDiracCorrection_add_log α hm hQ).const_mul 2).congr fun lam => ?_) hω
+  field_simp
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections

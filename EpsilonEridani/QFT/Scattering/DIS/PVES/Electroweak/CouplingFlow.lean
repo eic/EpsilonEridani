@@ -10,6 +10,8 @@ public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Mixing
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Add
 
 /-!
 # The one-loop flow of the electroweak couplings and the running mixing angle

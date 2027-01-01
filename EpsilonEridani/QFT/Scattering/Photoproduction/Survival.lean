@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Nuclei.Density.Overlap
+import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 
 /-!
 # The hadronic survival factor of an ultra-peripheral collision
@@ -28,11 +29,13 @@ one is at most the mean number of collisions, and that it tends to one at large 
 nuclei of bounded thickness vanishing at infinity. For two radially decreasing densities the
 survival factor increases with separation, because the nuclear overlap decreases. It also defines
 the *black-disk* approximation `blackDiskSurvival R`, the indicator of the separations
-`R < ‖bSep‖`, as a
-separate object: at separations beyond `R` the two differ by at most `σ_NN T_AB(bSep)`, and for
-two hard spheres of radii `R_A` and `R_B` the survival factor is exactly one beyond `R_A + R_B`,
-so that there the black disk of radius `R_A + R_B` differs from it only on the disc
-`‖bSep‖ ≤ R_A + R_B`, where it discards the surviving fraction `P_surv(bSep)`.
+`R < ‖bSep‖`, as a separate object: at separations beyond `R` the two differ by at most
+`σ_NN T_AB(bSep)`, while within the disc they differ by the surviving fraction `P_surv(bSep)`, which
+is small where the overlap is large. Integrated over the transverse plane this bounds the difference
+by the overlap beyond `R` and the least overlap on the disc. For two hard spheres of radii `R_A`
+and `R_B` the survival factor is exactly one beyond `R_A + R_B`, so that there the black disk of
+radius `R_A + R_B` differs from it only on the disc `‖bSep‖ ≤ R_A + R_B`, where it discards the
+surviving fraction `P_surv(bSep)`.
 
 ## Main definitions
 
@@ -52,6 +55,13 @@ so that there the black disk of radius `R_A + R_B` differs from it only on the d
 * `tendsto_survivalFactor_cocompact`: the survival factor tends to one at large separation.
 * `abs_survivalFactor_sub_blackDiskSurvival_le`: beyond the black-disk radius the two
   definitions differ by at most `σ_NN T_AB(bSep)`.
+* `integral_abs_survivalFactor_sub_blackDiskSurvival_le`: integrated over the transverse plane, the
+  two definitions differ by at most the overlap integral beyond the black-disk radius, times
+  `σ_NN`, plus the area of the disc times the largest survival probability on it. For radially
+  decreasing densities that is the survival probability at the edge
+  (`integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le`), and
+  `woodsSaxon_integral_abs_survivalFactor_sub_blackDiskSurvival_le` is the case of two
+  Woods–Saxon profiles of any positive diffuseness.
 * `hardSphere_survivalFactor_sub_blackDiskSurvival`: for two hard spheres the difference is
   supported on the disc of radius `R_A + R_B`, where it is the survival factor itself.
 
@@ -74,7 +84,7 @@ namespace QFT
 namespace Scattering
 namespace Photoproduction
 
-open Real Set Filter Topology Metric
+open Real Set Filter Topology Metric MeasureTheory
 open Particles.Nuclei Particles.Nuclei.Nucleus
 
 variable {nucA nucB : Nucleus} {σNN : ℝ}
@@ -101,6 +111,26 @@ theorem survivalFactor_pos (bSep : Space 2) : 0 < survivalFactor σNN ρA ρB bS
 theorem survivalFactor_le_one (hσ : 0 ≤ σNN) (bSep : Space 2) :
     survivalFactor σNN ρA ρB bSep ≤ 1 :=
   exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hσ (ρA.overlap_nonneg ρB bSep)))
+
+/-- The survival factor is at most one in absolute value, for a non-negative cross section. -/
+theorem abs_survivalFactor_le_one (hσ : 0 ≤ σNN) (bSep : Space 2) :
+    |survivalFactor σNN ρA ρB bSep| ≤ 1 := by
+  rw [abs_of_pos (survivalFactor_pos ρA ρB bSep)]
+  exact survivalFactor_le_one ρA ρB hσ bSep
+
+/-- The survival factor is almost everywhere strongly measurable in the separation. -/
+@[fun_prop]
+theorem aestronglyMeasurable_survivalFactor :
+    AEStronglyMeasurable (survivalFactor σNN ρA ρB) := by
+  rw [show survivalFactor σNN ρA ρB = _ from funext (survivalFactor_def σNN ρA ρB)]
+  exact continuous_exp.comp_aestronglyMeasurable
+    ((ρA.integrable_overlap ρB).aestronglyMeasurable.const_mul σNN).neg
+
+/-- Where the overlap is at least `τ`, the survival factor is at most `exp(-σ_NN τ)`. -/
+theorem survivalFactor_le_exp_neg (hσ : 0 ≤ σNN) {τ : ℝ} {bSep : Space 2}
+    (hτ : τ ≤ ρA.overlap ρB bSep) : survivalFactor σNN ρA ρB bSep ≤ exp (-(σNN * τ)) := by
+  rw [survivalFactor_def]
+  gcongr
 
 /-- For radially decreasing densities and a non-negative inelastic cross section, the survival
 probability is non-decreasing with the separation of the two nuclear centres. -/
@@ -181,6 +211,78 @@ theorem abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0 ≤ σNN) {R : ℝ}
   rw [blackDiskSurvival_of_lt h, abs_sub_comm,
     abs_of_nonneg (sub_nonneg.2 (survivalFactor_le_one ρA ρB hσ bSep))]
   exact one_sub_survivalFactor_le ρA ρB bSep
+
+/-- The black-disk approximation is measurable in the separation. -/
+@[fun_prop]
+theorem measurable_blackDiskSurvival (R : ℝ) : Measurable (blackDiskSurvival R) := by
+  rw [blackDiskSurvival_def]
+  exact measurable_one.indicator (measurableSet_lt measurable_const measurable_norm)
+
+/-- The pointwise bound on the difference between the survival factor and the black disk whose
+integral over the transverse plane is
+`integral_abs_survivalFactor_sub_blackDiskSurvival_le`. -/
+private theorem abs_survivalFactor_sub_blackDiskSurvival_le_indicator (hσ : 0 ≤ σNN) {R τ : ℝ}
+    (hτ : ∀ b : Space 2, ‖b‖ ≤ R → τ ≤ ρA.overlap ρB b) (bSep : Space 2) :
+    |survivalFactor σNN ρA ρB bSep - blackDiskSurvival R bSep| ≤
+      (closedBall 0 R).indicator (fun _ => exp (-(σNN * τ))) bSep +
+        {b : Space 2 | R < ‖b‖}.indicator (fun b => σNN * ρA.overlap ρB b) bSep := by
+  rcases le_or_gt ‖bSep‖ R with h | h
+  · rw [blackDiskSurvival_of_le h, sub_zero, abs_of_pos (survivalFactor_pos ρA ρB bSep),
+      indicator_of_mem (by simpa using h), indicator_of_notMem (by simpa using h), add_zero]
+    exact survivalFactor_le_exp_neg ρA ρB hσ (hτ bSep h)
+  · rw [indicator_of_notMem (by simpa using h), indicator_of_mem (by simpa using h), zero_add]
+    exact abs_survivalFactor_sub_blackDiskSurvival_le ρA ρB hσ h
+
+/-- **The error of the black-disk approximation.** Integrated over the transverse plane, the
+survival factor and the black disk of radius `R` differ by at most the overlap integral over the
+separations beyond `R`, times `σ_NN`, plus the area of the disc times `exp(-σ_NN τ)`, where `τ` is a
+lower bound for the overlap on the disc. The first term is the hadronic interactions the black
+disk ignores outside it, the second the survivals it ignores inside. -/
+theorem integral_abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0 ≤ σNN) {R τ : ℝ}
+    (hR : 0 ≤ R) (hτ : ∀ b : Space 2, ‖b‖ ≤ R → τ ≤ ρA.overlap ρB b) :
+    ∫ b, |survivalFactor σNN ρA ρB b - blackDiskSurvival R b| ≤
+      π * R ^ 2 * exp (-(σNN * τ)) + σNN * ∫ b in {b | R < ‖b‖}, ρA.overlap ρB b := by
+  have hout : MeasurableSet {b : Space 2 | R < ‖b‖} :=
+    measurableSet_lt measurable_const measurable_norm
+  have h₁ : Integrable ((closedBall (0 : Space 2) R).indicator fun _ => exp (-(σNN * τ))) :=
+    (integrable_indicator_iff measurableSet_closedBall).2
+      (integrableOn_const measure_closedBall_lt_top.ne)
+  have h₂ : Integrable ({b : Space 2 | R < ‖b‖}.indicator fun b => σNN * ρA.overlap ρB b) :=
+    ((ρA.integrable_overlap ρB).const_mul σNN).indicator hout
+  refine (integral_mono_of_nonneg (.of_forall fun _ => abs_nonneg _) (h₁.add h₂)
+    (.of_forall (abs_survivalFactor_sub_blackDiskSurvival_le_indicator ρA ρB hσ hτ))).trans_eq ?_
+  simp only [Pi.add_apply]
+  rw [integral_add h₁ h₂, integral_indicator measurableSet_closedBall, integral_indicator hout,
+    setIntegral_const, Space.volume_real_closedBall_two _ hR, smul_eq_mul, integral_const_mul]
+
+/-- **The error of the black-disk approximation for radially decreasing densities.** The black-disk
+radius is the length of the separation `b₀`. The least overlap on the disc is then its value
+`T_AB(b₀)` at the edge, so the survivals ignored inside the disc contribute at most its area times
+the survival factor at `b₀`. -/
+theorem integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le (hσ : 0 ≤ σNN)
+    (hA : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρA.density y ≤ ρA.density x)
+    (hB : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρB.density y ≤ ρB.density x) (b₀ : Space 2) :
+    ∫ b, |survivalFactor σNN ρA ρB b - blackDiskSurvival ‖b₀‖ b| ≤
+      π * ‖b₀‖ ^ 2 * survivalFactor σNN ρA ρB b₀ +
+        σNN * ∫ b in {b | ‖b₀‖ < ‖b‖}, ρA.overlap ρB b := by
+  rw [survivalFactor_def _ _ _ b₀]
+  exact integral_abs_survivalFactor_sub_blackDiskSurvival_le ρA ρB hσ (norm_nonneg b₀)
+    fun _ => ρA.overlap_le_of_norm_le ρB hA hB
+
+/-- **The error of the black-disk approximation for Woods–Saxon nuclei**, at any positive
+diffuseness of the two surfaces: the case of two Woods–Saxon profiles of
+`integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le`. -/
+theorem woodsSaxon_integral_abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0 ≤ σNN)
+    (RA RB : ℝ) {aA aB : ℝ} (haA : 0 < aA) (haB : 0 < aB) (b₀ : Space 2) :
+    ∫ b, |survivalFactor σNN (DensityProfile.woodsSaxon nucA RA aA haA)
+        (DensityProfile.woodsSaxon nucB RB aB haB) b - blackDiskSurvival ‖b₀‖ b| ≤
+      π * ‖b₀‖ ^ 2 * survivalFactor σNN (DensityProfile.woodsSaxon nucA RA aA haA)
+          (DensityProfile.woodsSaxon nucB RB aB haB) b₀ +
+        σNN * ∫ b in {b | ‖b₀‖ < ‖b‖}, (DensityProfile.woodsSaxon nucA RA aA haA).overlap
+          (DensityProfile.woodsSaxon nucB RB aB haB) b :=
+  integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le _ _ hσ
+    (DensityProfile.woodsSaxon_density_le_of_norm_le _ RA aA haA)
+    (DensityProfile.woodsSaxon_density_le_of_norm_le _ RB aB haB) b₀
 
 /-- For two hard spheres of radii `R_A` and `R_B`, the survival factor and the black-disk
 approximation of radius `R_A + R_B` agree outside the disc `‖bSep‖ ≤ R_A + R_B`; on the disc,

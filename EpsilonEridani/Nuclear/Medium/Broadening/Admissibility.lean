@@ -58,8 +58,13 @@ maps probability measures to probability measures.
 ## Main results
 
 * `IsAdmissibleDipoleCrossSection.isCondNegDef`, `IsAdmissibleDipoleCrossSection.even`,
-  `IsAdmissibleDipoleCrossSection.apply_zero`, `IsAdmissibleDipoleCrossSection.continuous`: the
-  properties an admissible dipole cross section must have.
+  `IsAdmissibleDipoleCrossSection.apply_zero`, `IsAdmissibleDipoleCrossSection.nonneg`,
+  `IsAdmissibleDipoleCrossSection.continuous`: the properties an admissible dipole cross section
+  must have.
+* `forall_isProbabilityMeasure_iff_apply_zero_eq_zero`: measures with characteristic function
+  `exp (-t σDip)` at every path length `t ≥ 0` are all probability measures if and only if
+  `σDip 0 = 0`. In general they are finite (`isFiniteMeasure_of_charFun_eq`), with total mass
+  `exp (-t σDip 0)` (`measureReal_univ_of_charFun_eq`).
 * `isAdmissibleDipoleCrossSection_iff_isCondNegDef`: on a finite-dimensional space, a continuous
   even dipole cross section vanishing at zero size is admissible if and only if it is
   conditionally negative definite.
@@ -113,15 +118,43 @@ theorem isAdmissibleDipoleCrossSection_def :
         charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ) :=
   Iff.rfl
 
+/-- The total mass of a measure with characteristic function `exp (-t σDip)` is
+`exp (-t σDip 0)`, the dipole S-matrix at zero size. -/
+theorem measureReal_univ_of_charFun_eq {t : ℝ} {μ : Measure V}
+    (hμ : charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)) :
+    μ.real Set.univ = Real.exp (-t * σDip 0) := by
+  have h0 := congrFun hμ 0
+  rw [charFun_zero] at h0
+  exact_mod_cast h0
+
+/-- A measure with characteristic function `exp (-t σDip)` is finite: its total mass, as a real
+number, is not zero, whereas an infinite measure has real mass zero by convention. -/
+theorem isFiniteMeasure_of_charFun_eq {t : ℝ} {μ : Measure V}
+    (hμ : charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)) :
+    IsFiniteMeasure μ := by
+  have hne : μ.real Set.univ ≠ 0 := measureReal_univ_of_charFun_eq hμ ▸ (Real.exp_pos _).ne'
+  exact ⟨(ENNReal.toReal_ne_zero.1 hne).2.lt_top⟩
+
 /-- An admissible dipole cross section vanishes at zero size: the total probability
 `exp (-t σDip 0)` of the transverse-momentum law is one. -/
 theorem IsAdmissibleDipoleCrossSection.apply_zero (h : IsAdmissibleDipoleCrossSection σDip) :
     σDip 0 = 0 := by
   obtain ⟨μ, hμ, hchar⟩ := h 1 zero_le_one
-  have h0 := congrFun hchar 0
-  rw [charFun_zero, probReal_univ] at h0
-  have h1 : Real.exp (-1 * σDip 0) = 1 := by exact_mod_cast h0.symm
-  simpa using h1
+  have h1 := measureReal_univ_of_charFun_eq hchar
+  rwa [probReal_univ, eq_comm, Real.exp_eq_one_iff, neg_one_mul, neg_eq_zero] at h1
+
+/-- **Broadening conserves probability if and only if the dipole cross section vanishes at zero
+size.** Here `law t` is a measure with characteristic function `exp (-t σDip)` at every path length
+`t ≥ 0`. -/
+theorem forall_isProbabilityMeasure_iff_apply_zero_eq_zero {law : ℝ → Measure V}
+    (hlaw : ∀ t : ℝ, 0 ≤ t →
+      charFun (law t) = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)) :
+    (∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (law t)) ↔ σDip 0 = 0 := by
+  refine ⟨fun h => ?_, fun h t ht => ?_⟩
+  · exact (isAdmissibleDipoleCrossSection_def.2 fun t ht =>
+      ⟨law t, h t ht, hlaw t ht⟩).apply_zero
+  · rw [isProbabilityMeasure_iff_real, measureReal_univ_of_charFun_eq (hlaw t ht), h]
+    simp
 
 /-- An admissible dipole cross section is even: a real characteristic function is even. -/
 theorem IsAdmissibleDipoleCrossSection.even (h : IsAdmissibleDipoleCrossSection σDip) :
@@ -156,6 +189,19 @@ theorem IsAdmissibleDipoleCrossSection.isCondNegDef (h : IsAdmissibleDipoleCross
   refine (isCondNegDef_iff_forall_isPositiveDefiniteSub_exp h.even).2 fun t ht => ?_
   obtain ⟨μ, -, hchar⟩ := h t ht.le
   exact hchar ▸ isPositiveDefiniteSub_charFun
+
+/-- An admissible dipole cross section is nonnegative, as an even conditionally negative definite
+function vanishing at zero. Equivalently, the dipole S-matrix `exp (-t σDip)` is at most one. -/
+theorem IsAdmissibleDipoleCrossSection.nonneg (h : IsAdmissibleDipoleCrossSection σDip) (r : V) :
+    0 ≤ σDip r :=
+  h.isCondNegDef.nonneg h.even h.apply_zero r
+
+/-- The vanishing dipole cross section of the vacuum is admissible: at every path length the
+transverse-momentum law is the point mass at zero. -/
+@[simp]
+theorem isAdmissibleDipoleCrossSection_zero :
+    IsAdmissibleDipoleCrossSection (0 : V → ℝ) := fun _ _ =>
+  ⟨Measure.dirac 0, inferInstance, by ext; simp⟩
 
 end OpensMeasurable
 

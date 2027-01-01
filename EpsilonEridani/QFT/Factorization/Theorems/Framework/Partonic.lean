@@ -5,7 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.QFT.Factorization.Theorems.Framework.Collinear
+import EpsilonEridani.Mathematics.Logic.Function.DependsOn
 
 /-!
 # Partonic collinear factorisation and the uniqueness of coefficient functionals
@@ -36,6 +37,11 @@ coefficient functionals are finite at the physical dimension and are the same on
 in the hadronic formula `FactorizesToAllOrders`. What is proved here is that no other choice is
 possible.
 
+The last section connects the partonic sum with the hadronic formula. Folded with a density `g` of
+the parton `j`, which may be off shell, the partonic sum is the collinear sum `orderConvolution`
+with the densities `D l i j ⊗ g`. Observables that are exactly partonic sums therefore factorise
+uniformly in the target.
+
 ## Main definitions
 
 * `partonicOrderConvolution C D n j`: the order-`n` Cauchy sum
@@ -57,6 +63,14 @@ possible.
   partonic observables and the scheme.
 * `partonicOrderConvolution_partonicCoefficient`: existence, when the observables and the
   densities of positive order vanish on the zero test function.
+* `partonicCoefficient_induction`: an induction principle for the coefficient functionals, from
+  which `partonicCoefficient_apply_zero` and `dependsOn_partonicCoefficient` (the coefficient
+  functionals inherit the locality of the observables in the test function) follow.
+* `convolve_partonicOrderConvolution`: the convolution of the partonic sum with a density `g` of the
+  parton `j` is the collinear sum `orderConvolution` with the densities `D l i j ⊗ g`, under the
+  support and homogeneity conditions of `CoefficientFunctional.convolve_conv`.
+* `factorizesUniformly_partonicOrderConvolution`: under the same conditions, partonic observables
+  that are exactly the partonic sums factorise uniformly in the target, without remainder.
 
 ## Implementation notes
 
@@ -70,10 +84,13 @@ partonic sums. For the same reason `conv` is additive only in its left factor, s
 coefficient series do not form a power-series ring and the inversion of power series with
 invertible constant term does not apply; the recursion is written out instead.
 
-Only the order of the perturbative expansion is indexed here. The hard scale, the
+In the recursion and the uniqueness results only the order of the perturbative expansion is indexed.
+The hard scale, the
 factorisation scale and the kinematic variables are held fixed. A family depending on them, such
 as the coefficient functionals `C k i Q` of `FactorizesToAllOrders`, is treated at each value of
-them separately.
+them separately. The last section takes families depending on `Q`, with densities `D a` that may
+also depend on the state `a` of the target, because `orderConvolution` and `FactorizesUniformly`
+are statements about such families.
 
 ## References
 
@@ -248,20 +265,48 @@ theorem partonicCoefficient_one_order (F : ℕ → Flavor → CoefficientFunctio
     partonicCoefficient F D 1 j = F 1 j - ∑ i, conv (F 0 i) (D 1 i j) := by
   simp [partonicCoefficient_def F D 1 j]
 
+/-- **Induction principle for `partonicCoefficient`.** A property of coefficient functionals
+that holds for the partonic observables, is closed under subtraction, and passes from `C` to its
+product `conv C (D (l + 1) i j)` with every density of positive order, holds for every coefficient
+functional `partonicCoefficient F D n j`. Such a property holds for `0 = F 0 j - F 0 j` and is
+closed under addition, `C + C' = C - (0 - C')`, so these need not be assumed. -/
+theorem partonicCoefficient_induction (p : CoefficientFunctional → Prop) (hF : ∀ n j, p (F n j))
+    (hsub : ∀ C C', p C → p C' → p (C - C'))
+    (hconv : ∀ C l i j, p C → p (conv C (D (l + 1) i j))) (n : ℕ) (j : Flavor) :
+    p (partonicCoefficient F D n j) := by
+  have hzero : p 0 := by simpa only [sub_self] using hsub _ _ (hF 0 j) (hF 0 j)
+  have hadd : ∀ C C', p C → p C' → p (C + C') := fun C C' hC hC' => by
+    simpa only [zero_sub, sub_neg_eq_add] using hsub _ _ hC (hsub _ _ hzero hC')
+  induction n using Nat.strong_induction_on generalizing j with
+  | _ n ih =>
+    rw [partonicCoefficient_def]
+    refine hsub _ _ (hF n j) (sum_induction _ p hadd hzero fun k hk =>
+      sum_induction _ p hadd hzero fun i _ => ?_)
+    have hkn := mem_range.mp hk
+    obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
+    rw [hl]
+    exact hconv _ l i j (ih k hkn i)
+
 /-- If the partonic observables and the partonic densities of positive order vanish on the zero
 test function, so do the coefficient functionals they determine. -/
 theorem partonicCoefficient_apply_zero (hF : ∀ n j, F n j 0 = 0)
     (hD : ∀ l i j, D (l + 1) i j 0 = 0) (n : ℕ) (j : Flavor) :
-    partonicCoefficient F D n j 0 = 0 := by
-  induction n using Nat.strong_induction_on generalizing j with
-  | _ n ih =>
-    rw [partonicCoefficient_def, Pi.sub_apply, hF, zero_sub, neg_eq_zero]
-    simp only [Finset.sum_apply]
-    refine sum_eq_zero fun k hk => sum_eq_zero fun i _ => ?_
-    have hkn := mem_range.mp hk
-    obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
-    rw [hl]
-    exact conv_apply_zero_of_apply_zero (ih k hkn i) (hD _ _ _)
+    partonicCoefficient F D n j 0 = 0 :=
+  partonicCoefficient_induction (fun C => C 0 = 0) hF
+    (fun _ _ hC hC' => by rw [Pi.sub_apply, hC, hC', sub_zero])
+    (fun _ l i j hC => conv_apply_zero_of_apply_zero hC (hD l i j)) n j
+
+/-- If the partonic observables depend only on the values of the test function on `s`, and the
+partonic densities of positive order only on its values on `t`, where `z * w ∈ s` for `z ∈ s` and
+`w ∈ t`, then the coefficient functionals they determine depend only on its values on `s`. For
+instance `s = (0, ∞)` and `t = (0, 1]`, the support of `ofRegular K`, `deltaAtOne c` and the plus
+distributions. -/
+theorem dependsOn_partonicCoefficient {s t : Set ℝ} (hF : ∀ n j, DependsOn (F n j) s)
+    (hD : ∀ l i j, DependsOn (D (l + 1) i j) t) (hst : ∀ z ∈ s, ∀ w ∈ t, z * w ∈ s) (n : ℕ)
+    (j : Flavor) : DependsOn (partonicCoefficient F D n j) s :=
+  partonicCoefficient_induction (fun C => DependsOn C s) hF
+    (fun _ _ hC hC' => (hC.sub hC').mono (Set.union_self s).le)
+    (fun _ l i j hC => dependsOn_conv hC (hD l i j) hst) n j
 
 /-- **The partonic observables determine the coefficient functionals.** Let the order-zero
 density of parton `i` in parton `j` be `δᵢⱼ δ(1 - z)`, and let the coefficient functionals of
@@ -338,5 +383,45 @@ theorem partonicOrderConvolution_partonicCoefficient [DecidableEq Flavor]
     (hD : ∀ l i j, D (l + 1) i j 0 = 0) (n : ℕ) (j : Flavor) :
     partonicOrderConvolution (partonicCoefficient F D) D n j = F n j :=
   (forall_partonicOrderConvolution_eq_iff hD0 (partonicCoefficient_apply_zero hF hD)).mpr rfl n j
+
+/-! ## Partonic factorisation with densities of a parton in a parton -/
+
+section FoldedDensity
+
+variable {κ : Type*} {C : ℕ → Flavor → ℝ → CoefficientFunctional}
+
+/-- The convolution of the partonic Cauchy sum with a density `g` of the parton `j` is the collinear
+sum with the densities `D l i j ⊗ g`: the density of `i` in `j`, folded with the density of `j`. The
+hypotheses are those of `CoefficientFunctional.convolve_conv`. -/
+theorem convolve_partonicOrderConvolution {D : ℕ → Flavor → Flavor → ℝ → CoefficientFunctional}
+    {Q : ℝ} (hC : ∀ k i, DependsOn (C k i Q) (Set.Ioi 0))
+    (hD : ∀ l i j, DependsOn (D l i j Q) (Set.Iic 1))
+    (hDsmul : ∀ l i j, ∀ c : ℝ, 0 < c → ∀ φ, D l i j Q (c • φ) = c * D l i j Q φ)
+    (g : ℝ → ℝ) (n : ℕ) (j : Flavor) (x : ℝ) :
+    convolve (partonicOrderConvolution (fun k i => C k i Q) (fun l i j => D l i j Q) n j) g x =
+      orderConvolution C (fun l i y Q => convolve (D l i j Q) g y) n x Q := by
+  simp only [partonicOrderConvolution_def, orderConvolution_def, convolve_sum,
+    convolve_conv (hC _ _) (hD _ _ _) (hDsmul _ _ _)]
+
+/-- **Exact partonic factorisation is uniform.** Let the observable on the parton `j a` in the state
+`a` be the partonic Cauchy sum of `C` with parton-in-parton densities `D a`, and let `g a` be the
+momentum-fraction density of that parton. Suppose, as in `CoefficientFunctional.convolve_conv`, that
+`C k i Q` depends only on the values of the test function on `(0, ∞)`, that `D a l i j Q` depends
+only on its values on `(-∞, 1]`, and that `D a l i j Q` is positively homogeneous. Then the
+observables folded with `g a` factorise uniformly, for every scale, weight and power. -/
+theorem factorizesUniformly_partonicOrderConvolution
+    {D : κ → ℕ → Flavor → Flavor → ℝ → CoefficientFunctional}
+    (hC : ∀ k i Q, DependsOn (C k i Q) (Set.Ioi 0))
+    (hD : ∀ a l i j Q, DependsOn (D a l i j Q) (Set.Iic 1))
+    (hDsmul : ∀ a l i j Q, ∀ c : ℝ, 0 < c → ∀ φ, D a l i j Q (c • φ) = c * D a l i j Q φ)
+    (j : κ → Flavor) (g : κ → ℝ → ℝ) (μ w : κ → ℝ) (p : ℝ) :
+    FactorizesUniformly
+      (fun a n x Q => convolve
+        (partonicOrderConvolution (fun k i => C k i Q) (fun l i j => D a l i j Q) n (j a)) (g a) x)
+      C (fun a l i y Q => convolve (D a l i (j a) Q) (g a) y) μ w p :=
+  .of_eq fun a n x _ Q => convolve_partonicOrderConvolution (fun k i => hC k i Q)
+    (fun l i j => hD a l i j Q) (fun l i j => hDsmul a l i j Q) (g a) n (j a) x
+
+end FoldedDensity
 
 end EpsilonEridani.QFT.Factorization

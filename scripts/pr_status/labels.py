@@ -26,7 +26,7 @@ LABELS = {
     # Distinct colours on purpose: telling a red build apart from a changes request AT A GLANCE in
     # the PR list is the whole reason these are two labels rather than one.
     "ci-failed":          ("d93f0b", "The build failed on the latest commit; author action needed"),
-    "awaiting-author":    ("e99695", "A review requested changes; author action needed"),
+    "awaiting-author":    ("e99695", "Review changes, a conflict or a failed size check; author action needed"),
     "merge-check-failed": ("d93f0b", "A scope or pin-validation check failed; the build itself may be green"),
     "needs-human-review": ("8b5cf6", "Approved PR changes human-owned files; human review and merge needed"),
     "awaiting-dependency": ("c5def5", "PR targets a stacked branch rather than main"),

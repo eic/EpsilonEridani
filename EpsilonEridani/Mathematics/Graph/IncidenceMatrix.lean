@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import TauCeti.LinearAlgebra.Pi.Coordinates
 import EpsilonEridani.Mathematics.Algebra.BigOperators.GroupWithZero.ActionExtensions
+import EpsilonEridani.Mathematics.Algebra.Module.BigOperatorsExtensions
 
 /-!
 # Incidence matrices and the cycle space of multigraphs
@@ -27,8 +28,10 @@ cochains over a field. The equality `cycleSpace_eq_harmonicCochains` relates the
 For finitely many vertices, the rank is the vertex count minus the connected-component
 count over commutative rings satisfying the strong rank condition. Over such rings,
 the cycle space has dimension the loop number. Over a commutative ring, the cycle and cut spaces
-are mutual orthogonal complements, and for a finite vertex set a vertex source is a
-boundary exactly when its sum on each component is zero.
+are mutual orthogonal complements. More generally, edge coefficients with values in a module
+are the differential of a vertex potential exactly when their signed sums around all cycles
+vanish. For a finite vertex set, a vertex source is a boundary exactly when its sum on each
+component is zero.
 The coordinates outside a spanning forest give a fundamental cycle basis for momentum
 routing. Total unimodularity of the incidence matrix is useful for integral edge momenta
 and the matrix-tree theorem.
@@ -73,6 +76,16 @@ theorem Orientation.isNonloopAt_iff {G : Graph α β} (o : G.Orientation) (e : E
     exacts [.inl ⟨ht, hy⟩, .inr ⟨hy, hh⟩]
   · rintro (⟨ht, hh⟩ | ⟨ht, hh⟩)
     exacts [⟨_, hh, .inl ⟨ht, rfl⟩⟩, ⟨_, ht, .inr ⟨rfl, hh⟩⟩]
+
+/-- Any two orientations differ by a reversal: reversing the edges on which the tails of `o` and
+`o'` disagree turns `o` into `o'`. -/
+theorem Orientation.reverseOn_tail_ne_eq {G : Graph α β} (o o' : G.Orientation)
+    [DecidablePred fun e => o.tail e ≠ o'.tail e] :
+    o.reverseOn (fun e => o.tail e ≠ o'.tail e) = o' := by
+  ext e
+  rcases o.tail_eq_and_head_eq_or_tail_eq_and_head_eq o' e with h | h
+  · simp [h.1]
+  · by_cases ht : o.tail e = o'.tail e <;> simp [ht, h.2]
 
 section Entries
 
@@ -131,6 +144,14 @@ theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] [Finite V(
     simp only [mulVec, dotProduct, submatrix_apply, row_apply, Function.comp_apply]
   rw [hrow, ← dotProduct_extend_zero hc, signedIncMatrix_row, sub_dotProduct,
     single_one_dotProduct, single_one_dotProduct, Function.comp_apply, edgeDifferential_apply]
+
+/-- The signed incidence matrix acts on functions on the vertices as the differential along the
+edges. -/
+theorem signedIncMatrix_mulVec_eq_edgeDifferential (R : Type*) [NonAssocRing R] [Fintype V(G)]
+    (tail head : E(G) → V(G)) (f : V(G) → R) :
+    signedIncMatrix R tail head *ᵥ f = edgeDifferential tail head f := by
+  simpa only [submatrix_id_id, Function.extend_id, Function.comp_id] using
+    submatrix_signedIncMatrix_mulVec R tail head id Function.injective_id f
 
 /-- The signed incidence matrix is totally unimodular over any commutative ring, including
 when some of its edge rows are zero. -/
@@ -236,6 +257,18 @@ theorem sum_edgeDifferential_smul_eq_sum_smul_boundaryLinear [Ring R] [Module R 
   simp only [boundaryLinear_apply, edgeDifferential_apply, smul_sub, sub_smul, sum_sub_distrib]
   rw [sum_smul_sum_fiberwise_of_maps_to (fun e _ => ht e),
     sum_smul_sum_fiberwise_of_maps_to (fun e _ => hh e)]
+
+/-- **Summation by parts.** Summing scalar edge coefficients against the differential of a
+module-valued function `f` on the vertices equals summing their boundary against `f`, over any
+finite set containing all edge endpoints. -/
+theorem sum_smul_edgeDifferential_eq_sum_boundaryLinear_smul [Ring R] [Module R M]
+    (tail head : E(G) → V(G)) (f : V(G) → M) (z : E(G) → R) (s : Finset V(G))
+    (ht : ∀ e, tail e ∈ s) (hh : ∀ e, head e ∈ s) :
+    ∑ e, z e • edgeDifferential tail head f e =
+      ∑ v ∈ s, boundaryLinear R tail head z v • f v := by
+  simp only [boundaryLinear_apply, edgeDifferential_apply, smul_sub, sub_smul, sum_sub_distrib]
+  rw [sum_sum_fiberwise_smul_of_maps_to (fun e _ => ht e),
+    sum_sum_fiberwise_smul_of_maps_to (fun e _ => hh e)]
 
 /-- If the boundary of module-valued edge coefficients is the source with the elements `x i` at the
 vertices `g i`, then summing the coefficients against the differential of a function `f` on the
@@ -515,15 +548,22 @@ theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
   obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp h
   exact hw p x.property y.property
 
+/-- **Summation by parts on a cycle.** The differential of a module-valued vertex potential sums to
+zero against every cycle. -/
+theorem sum_smul_edgeDifferential_eq_zero {M : Type*} [AddCommGroup M] [Module R M]
+    (f : V(G) → M) {z : E(G) → R} (hz : z ∈ cycleSpace R o) :
+    ∑ e, z e • edgeDifferential o.tail o.head f e = 0 := by
+  classical
+  rw [mem_cycleSpace_iff, transpose_signedIncMatrix_mulVec_eq_boundaryLinear] at hz
+  let s := univ.image o.tail ∪ univ.image o.head
+  rw [sum_smul_edgeDifferential_eq_sum_boundaryLinear_smul R o.tail o.head f z s
+    (by simp [s]) (by simp [s]), hz]
+  simp
+
 private theorem edgeDifferential_dotProduct_eq_zero (f : V(G) → R) {z : E(G) → R}
     (hz : z ∈ cycleSpace R o) : edgeDifferential o.tail o.head f ⬝ᵥ z = 0 := by
-  classical
-  let s := univ.image o.tail ∪ univ.image o.head
-  rw [edgeDifferential_dotProduct_eq_sum R o.tail o.head f z s
-    (fun e => mem_union_left _ (mem_image_of_mem _ (mem_univ e)))
-    (fun e => mem_union_right _ (mem_image_of_mem _ (mem_univ e))),
-    (mem_cycleSpace_iff R o z).mp hz]
-  simp
+  rw [dotProduct_comm]
+  simpa only [dotProduct, smul_eq_mul] using sum_smul_edgeDifferential_eq_zero R o f hz
 
 /-- A cycle supported on an edge set vanishes at every bridge of the restricted graph. -/
 theorem apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict
@@ -692,6 +732,24 @@ theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
   rw [cycleChordCoordinates_apply, cycleBasis_apply_chord hF R o e _ d.property.2]
   simp [Pi.single_apply, Subtype.ext_iff]
 
+/-- The fundamental cycles over a commutative ring are the images of the integral ones. -/
+@[simp]
+theorem intCast_cycleBasis_apply (e : (E(G) \ F : Set β)) (d : E(G)) :
+    ((cycleBasis hF ℤ o e).val d : R) = (cycleBasis hF R o e).val d := by
+  classical
+  have hc : (fun d => ((cycleBasis hF ℤ o e).val d : R)) ∈ cycleSpace R o := by
+    rw [mem_cycleSpace_iff_forall_vertex]
+    intro v
+    have h := (mem_cycleSpace_iff_forall_vertex ℤ o _).mp (cycleBasis hF ℤ o e).property v
+    simpa only [Int.cast_sum] using congrArg (Int.cast (R := R)) h
+  -- Both cycles have the same coefficients outside the forest.
+  have h : (⟨_, hc⟩ : cycleSpace R o) = cycleBasis hF R o e :=
+    (cycleChordCoordinates_bijective hF R o).injective <| funext fun j => by
+      simp only [cycleChordCoordinates_apply,
+        cycleBasis_apply_chord hF _ o e ⟨j.val, j.property.1⟩ j.property.2]
+      simp [Pi.single_apply]
+  exact congrFun (congrArg Subtype.val h) d
+
 end IsSpanningForest
 
 /-- The dimension of the cycle space equals the number of independent loops. -/
@@ -768,18 +826,19 @@ theorem mem_cycleSpace_iff_forall_mem_exactCochains_dotProduct_eq_zero (z : E(G)
       (by simp [s]) (by simp [s])] at hv
     simpa [f, Pi.single_apply, s] using hv
 
-/-- The cut space consists of precisely the edge coefficients orthogonal to the cycle space
-for the bilinear dot product. -/
-theorem mem_exactCochains_iff_forall_mem_cycleSpace_dotProduct_eq_zero (c : E(G) → R) :
-    c ∈ exactCochains R o.tail o.head ↔ ∀ z ∈ cycleSpace R o, c ⬝ᵥ z = 0 := by
+/-- **Module-valued exact cochains.** Edge coefficients with values in a module are the differential
+of a vertex potential exactly when their signed sum around every cycle vanishes. -/
+theorem mem_exactCochains_iff_forall_mem_cycleSpace_sum_smul_eq_zero {M : Type*} [AddCommGroup M]
+    [Module R M] (c : E(G) → M) :
+    c ∈ exactCochains R o.tail o.head ↔ ∀ z ∈ cycleSpace R o, ∑ e, z e • c e = 0 := by
   classical
   rw [mem_exactCochains_iff]
   constructor
   · rintro ⟨f, rfl⟩ z hz
-    exact edgeDifferential_dotProduct_eq_zero R o f hz
+    exact sum_smul_edgeDifferential_eq_zero R o f hz
   · intro h
     obtain ⟨r, a, ha⟩ := exists_component_chains R o
-    refine ⟨fun v => c ⬝ᵥ a v, ?_⟩
+    refine ⟨fun v => ∑ d, a v d • c d, ?_⟩
     funext e
     have hroot : r (G.toSimpleGraph.connectedComponentMk (o.tail e)) =
         r (G.toSimpleGraph.connectedComponentMk (o.head e)) :=
@@ -790,9 +849,17 @@ theorem mem_exactCochains_iff_forall_mem_cycleSpace_dotProduct_eq_zero (c : E(G)
       simp only [z, map_sub, ha, hroot, transpose_signedIncMatrix_mulVecLin_single]
       abel
     have hc := h z hz
-    simp only [z, dotProduct_sub, dotProduct_single_one] at hc
+    simp only [z, Pi.sub_apply, sub_smul, sum_sub_distrib, Pi.single_apply, ite_smul, one_smul,
+      zero_smul, sum_ite_eq', mem_univ, ite_true] at hc
     rw [edgeDifferential_apply]
     exact sub_eq_zero.mp hc
+
+/-- The cut space consists of precisely the edge coefficients orthogonal to the cycle space
+for the bilinear dot product. -/
+theorem mem_exactCochains_iff_forall_mem_cycleSpace_dotProduct_eq_zero (c : E(G) → R) :
+    c ∈ exactCochains R o.tail o.head ↔ ∀ z ∈ cycleSpace R o, c ⬝ᵥ z = 0 := by
+  simp only [mem_exactCochains_iff_forall_mem_cycleSpace_sum_smul_eq_zero, dotProduct, smul_eq_mul,
+    mul_comm (c _)]
 
 /-- **Module-valued sources that are boundaries.** Attach finitely many elements `x i` of a module
 to the vertices `g i`. The resulting vertex source is the boundary of edge coefficients exactly when

@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Physlib.SpaceAndTime.Space.Integrals.Basic
+public import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -20,6 +21,10 @@ half-chord `√(R² - ‖b‖²)` of the ball of radius `R` over the plane.
 
 ## Main statements
 
+* `Space.integrable_indicator_closedBall_slice_symm`: a constant restricted to a chord is
+  integrable for measures finite on compact sets.
+* `Space.integral_indicator_closedBall_slice_symm`: integrates a constant along the chord
+  with respect to Lebesgue measure for `R ≥ 0`.
 * `Space.volume_real_closedBall_three`: `volume.real (closedBall x R) = 4 / 3 * π * R ^ 3`.
 * `Space.volume_real_closedBall_two`: `volume.real (closedBall x R) = π * R ^ 2` in `Space 2`.
 * `Space.integral_sqrt_sq_sub_norm_sq_pow`: in polar coordinates on `Space 2`,
@@ -28,9 +33,40 @@ half-chord `√(R² - ‖b‖²)` of the ball of radius `R` over the plane.
 
 public section
 
-open MeasureTheory Metric Real
+open MeasureTheory Metric Real Set
 
 namespace Space
+
+/-- A constant restricted to the part of a coordinate line inside a closed ball is integrable
+for any measure finite on compact sets. -/
+@[fun_prop]
+lemma integrable_indicator_closedBall_slice_symm {E : Type*} [NormedAddCommGroup E]
+    {μ : Measure ℝ} [IsFiniteMeasureOnCompacts μ] {d : ℕ}
+    (i : Fin d.succ) (R : ℝ) (b : Space d) (c : E) :
+    Integrable (fun z : ℝ => (Metric.closedBall 0 R).indicator (fun _ => c)
+      ((slice i).symm (z, b))) μ := by
+  rcases le_or_gt ‖b‖ R with hb | hb
+  · rw [indicator_closedBall_slice_symm i hb]
+    exact (integrableOn_const isCompact_Icc.measure_lt_top.ne).integrable_indicator
+      measurableSet_Icc
+  · simp [slice_symm_notMem_closedBall i hb]
+
+/-- For `R ≥ 0`, the Lebesgue integral of a constant on the part of a coordinate line inside
+the closed ball of radius `R` is the constant scaled by the chord length. For a line that misses
+the ball, the integral is zero. -/
+@[simp]
+lemma integral_indicator_closedBall_slice_symm {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {d : ℕ} (i : Fin d.succ) {R : ℝ}
+    (hR : 0 ≤ R) (b : Space d) (c : E) :
+    (∫ z : ℝ, (Metric.closedBall 0 R).indicator (fun _ => c) ((slice i).symm (z, b))) =
+      (2 * √(R ^ 2 - ‖b‖ ^ 2)) • c := by
+  rcases le_or_gt ‖b‖ R with hb | hb
+  · have hs : -√(R ^ 2 - ‖b‖ ^ 2) ≤ √(R ^ 2 - ‖b‖ ^ 2) := by
+      linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
+    rw [indicator_closedBall_slice_symm i hb, integral_indicator_const _ measurableSet_Icc,
+      volume_real_Icc_of_le hs, sub_neg_eq_add, ← two_mul]
+  · have hneg : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith
+    simp [slice_symm_notMem_closedBall i hb, sqrt_eq_zero'.2 hneg]
 
 /-- The closed ball of radius `R ≥ 0` about any point of `Space` has volume `4/3 π R³`. -/
 @[simp]
@@ -46,7 +82,6 @@ lemma volume_real_closedBall_two (x : Space 2) {R : ℝ} (hR : 0 ≤ R) :
   simp [Measure.addHaar_real_closedBall _ _ hR, finrank_eq_dim, volume_metricBall_two_real]
   ring
 
-open Set in
 /-- The plane integral of a power of the half-chord: for `0 ≤ R`,
 `∫ √(R² - ‖b‖²)^(m+1) d²b = 2π R^(m+3) / (m + 3)` over `Space 2`. The integrand vanishes outside
 the disc `‖b‖ ≤ R`, where `2 √(R² - ‖b‖²)` is the length of the chord of the ball of radius `R`

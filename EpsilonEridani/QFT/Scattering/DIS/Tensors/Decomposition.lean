@@ -53,6 +53,9 @@ orthogonal basis of it qualifies.
 
 ## Main results
 
+- `Assumptions.eq_fromF1F2_projected_of_spectatorPlane`: on a `SpectatorPlane` a conserved,
+  covariant and symmetric tensor is `fromF1F2`, for `p_T` and `q` non-null and whatever the signs of
+  the two spectator norms.
 - `IsProperLorentzCovariant.eq_fromF1F2_add_div_smul`, `exists_eq_fromF1F2_add_smul`: every
   conserved, properly covariant `W` is `fromF1F2 g K F₁ F₂ + c • A` for a fixed non-zero
   parity-odd `A`, with the coefficients read off on `(p_T, p_T)`, `(e₁, e₁)` and `(e₁, e₂)`.
@@ -117,6 +120,49 @@ lemma fromF1F2F3_apply (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
       + (F3 / g K.p K.q) * A v w := by
   simp only [fromF1F2F3_def, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
     fromF1F2_apply]
+
+/-!
+## The unpolarized tensor on a spectator plane
+-/
+
+/-- **Exhaustion of the transverse basis on a spectator plane.** A hadronic tensor satisfying
+`Assumptions` is `fromF1F2` with the coefficients projected on the first spectator direction. Here a
+`SpectatorPlane` with `p_T` non-null takes the place of the `SpectatorAssumptions` of
+`exists_isF1F2Decomposition`, and the two spectator norms may have either sign. -/
+theorem Assumptions.eq_fromF1F2_projected_of_spectatorPlane {W : Bilin V} (hA : Assumptions g K W)
+    (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
+    W = fromF1F2 g K (projectedF1 g hP.e₁ W) (projectedF2Coeff g K hP.e₁ W) := by
+  have h₁ := hP.e₁_self_ne_zero
+  have h₂ := hP.e₂_self_ne_zero
+  have hdec := fromF1F2_isDecomposition g K (projectedF1 g hP.e₁ W) (projectedF2Coeff g K hP.e₁ W)
+  have hcov := fromF1F2_isLorentzCovariant g K (projectedF1 g hP.e₁ W)
+    (projectedF2Coeff g K hP.e₁ W)
+  have hsymm := fromF1F2_isSymm g K hSymm (projectedF1 g hP.e₁ W) (projectedF2Coeff g K hP.e₁ W)
+  -- A covariant tensor has no component between orthogonal vectors, one a non-null spectator.
+  have hoff₁ {T : Bilin V} (hT : IsLorentzCovariant g K T) {v : V} (hv : g hP.e₁ v = 0) :
+      T hP.e₁ v = 0 := covariant_spectator_offDiagonal_zero g K T hSymm hT (fun _ => h₁)
+    hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hv
+  have hoff₂ {T : Bilin V} (hT : IsLorentzCovariant g K T) {v : V} (hv : g hP.e₂ v = 0) :
+      T hP.e₂ v = 0 := covariant_spectator_offDiagonal_zero g K T hSymm hT (fun _ => h₂)
+    hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂ hv
+  have hT₁ : g hP.e₁ (pTransverse g K) = 0 := by rw [hSymm.eq, hP.pT_orthogonal_e₁]
+  have hT₂ : g hP.e₂ (pTransverse g K) = 0 := by rw [hSymm.eq, hP.pT_orthogonal_e₂]
+  refine hP.eq_of_isSymm_of_apply_eq hA.symm hsymm hA.conserved_left
+    (fromF1F2_conserved_left g K hQ2 _ _) ?_ ?_ ?_ ?_ ?_ ?_
+  · rw [apply_pTransverse_self g K _ hSymm hQ2 _ _ hdec, projectedF2Coeff_apply]
+    field_simp
+    ring
+  · rw [hA.symm.eq, hsymm.eq, hoff₁ hA.covariant hT₁, hoff₁ hcov hT₁]
+  · rw [hA.symm.eq, hsymm.eq, hoff₂ hA.covariant hT₂, hoff₂ hcov hT₂]
+  · rw [apply_self_of_isF1F2Decomposition_of_spectator g K hdec hP.q_orthogonal_e₁
+      hP.pT_orthogonal_e₁, projectedF1_apply]
+    field_simp
+  · rw [apply_self_of_isF1F2Decomposition_of_spectator g K hdec hP.q_orthogonal_e₂
+      hP.pT_orthogonal_e₂, projectedF1_apply]
+    field_simp
+    linear_combination hA.covariant.apply_e₂_e₂_mul_eq_of_spectatorPair hSymm hP.toSpectatorPair
+  · rw [hoff₁ hA.covariant hP.e₁_orthogonal_e₂, hoff₁ hcov hP.e₁_orthogonal_e₂]
 
 /-!
 ## The transverse pair plus a parity-odd structure

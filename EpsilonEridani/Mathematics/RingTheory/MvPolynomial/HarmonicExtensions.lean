@@ -44,6 +44,14 @@ of the harmonic homogeneous polynomials of degree `l` in three variables.
   stated for a single polynomial.
 * `MvPolynomial.finrank_harmonicSubmodule_of_card_eq_three`: in three variables the harmonic
   homogeneous polynomials of degree `l` form a space of dimension `2 l + 1`.
+* `MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule`: in `n` variables the
+  traceless quadratics `n Xᵢ Xⱼ - δᵢⱼ r²` are harmonic, from `Δ (Xᵢ Xⱼ) = 2 δᵢⱼ`
+  (`MvPolynomial.laplacian_X_mul_X`); `MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq`
+  evaluates them, and `MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq` evaluates them
+  at the image of a point under a ring hom.
+
+* `EpsilonEridani.X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne`: powers of an isotropic
+  linear form in two distinct variables are harmonic.
 
 ## References
 
@@ -156,4 +164,66 @@ theorem finrank_harmonicSubmodule_of_card_eq_three {K : Type*} [Field K] [CharZe
     rw [finrank_harmonicSubmodule_add_two, h3]
     omega
 
+/-- The Laplacian of a product of two variables: `Δ (Xᵢ Xⱼ) = 2 δᵢⱼ`. -/
+@[simp]
+theorem laplacian_X_mul_X [DecidableEq σ] (i j : σ) :
+    laplacian (X i * X j : MvPolynomial σ R) = if i = j then 2 else 0 := by
+  split_ifs with h <;> simp [laplacian_mul, Pi.single_apply, h]
+
+/-- The traceless quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n` variables is a harmonic homogeneous
+polynomial of degree two. -/
+theorem card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule {R : Type*} [CommRing R]
+    [DecidableEq σ] (i j : σ) :
+    Fintype.card σ • (X i * X j) - (if i = j then normSq σ R else 0) ∈
+      harmonicSubmodule σ R 2 := by
+  refine mem_harmonicSubmodule_iff.2 ⟨?_, ?_⟩
+  · rw [← mem_homogeneousSubmodule]
+    refine Submodule.sub_mem _ (Submodule.smul_of_tower_mem _ _
+      ((mem_homogeneousSubmodule 2 _).2 ((isHomogeneous_X R i).mul (isHomogeneous_X R j)))) ?_
+    split_ifs
+    · exact (mem_homogeneousSubmodule 2 _).2 (isHomogeneous_normSq σ R)
+    · exact Submodule.zero_mem _
+  · rw [map_sub, map_nsmul, laplacian_X_mul_X]
+    split_ifs <;> simp [laplacian_normSq, nsmul_eq_mul, mul_comm]
+
+/-- The traceless quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n` variables evaluates at `f` to
+`n fᵢ fⱼ - δᵢⱼ ∑ₖ fₖ²`. -/
+theorem eval_card_nsmul_X_mul_X_sub_ite_normSq {R : Type*} [CommRing R] [DecidableEq σ]
+    (f : σ → R) (i j : σ) :
+    eval f (Fintype.card σ • (X i * X j) - (if i = j then normSq σ R else 0)) =
+      Fintype.card σ * f i * f j - if i = j then ∑ k, f k ^ 2 else 0 := by
+  split_ifs <;> simp [eval_normSq, nsmul_eq_mul, mul_assoc]
+
+/-- At the image `f ∘ a` of a point `a : σ → S` under a ring hom `f : S →+* R`, the traceless
+quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n = |σ|` variables evaluates to `f (n aᵢ aⱼ - δᵢⱼ a ⬝ a)`. -/
+theorem eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq {S R : Type*} [CommRing S] [CommRing R]
+    [DecidableEq σ] (f : S →+* R) (a : σ → S) (i j : σ) :
+    eval (fun k ↦ f (a k))
+      (Fintype.card σ • (X i * X j) - (if i = j then normSq σ R else 0)) =
+      f (Fintype.card σ * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
+  rw [eval_card_nsmul_X_mul_X_sub_ite_normSq]
+  split_ifs <;> simp [dotProduct, sq]
+
 end MvPolynomial
+
+namespace EpsilonEridani
+
+open MvPolynomial
+
+/-- If `a ^ 2 = -1`, every power of the linear form `X i + C a * X j` in distinct variables is
+harmonic and homogeneous of the corresponding degree. -/
+theorem X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne {σ R : Type*} [Fintype σ] [CommRing R]
+    {a : R} (ha : a ^ 2 = -1) {i j : σ} (hij : i ≠ j) (n : ℕ) :
+    (X i + C a * X j) ^ n ∈ harmonicSubmodule σ R n := by
+  let e : Fin 2 → σ := ![i, j]
+  have he : Function.Injective e := by
+    intro x y hxy
+    fin_cases x <;> fin_cases y <;> simp_all [e, Ne.symm hij]
+  obtain ⟨hdeg, hΔ⟩ := mem_harmonicSubmodule_iff.mp
+    (X_add_C_mul_X_pow_mem_harmonicSubmodule ha n)
+  have hrename : (X i + C a * X j) ^ n = rename e ((X 0 + C a * X 1) ^ n) := by
+    simp [e]
+  rw [hrename, mem_harmonicSubmodule_iff]
+  exact ⟨hdeg.rename_isHomogeneous, by rw [laplacian_rename he, hΔ, map_zero]⟩
+
+end EpsilonEridani

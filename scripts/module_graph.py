@@ -74,13 +74,15 @@ PACKAGES = {
     "PhyslibAlpha": ("PhyslibAlpha", "Physlib"),
     "QuantumInfo": ("QuantumInfo", "Physlib"),
     "TauCeti": ("TauCeti", "TauCeti"),
+    "PhyslibFrontier": ("PhyslibFrontier", "PhyslibFrontier"),
     "Batteries": ("Batteries", "batteries"),
     "Aesop": ("Aesop", "aesop"),
     "Qq": ("Qq", "Qq"),
     "Plausible": ("Plausible", "plausible"),
     "ProofWidgets": ("ProofWidgets", "proofwidgets"),
 }
-PACKAGE_ORDER = ["Mathlib", "Physlib", "PhyslibAlpha", "QuantumInfo", "TauCeti"]
+PACKAGE_ORDER = [
+    "Mathlib", "Physlib", "PhyslibAlpha", "QuantumInfo", "PhyslibFrontier", "TauCeti"]
 
 IMPORT_RE = re.compile(
     r"^(?:(?:public|private)\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.'«»]+)\s*$")
@@ -461,16 +463,19 @@ def to_dot(graph: dict) -> str:
 
 
 def to_html(graph: dict, static_dir: pathlib.Path) -> str:
-    """A local preview: the committed viewer with the data and the site's stylesheet inlined,
-    so it opens from `file://`, where the viewer could not fetch `module-graph.json`."""
+    """A local preview: the committed viewer with the data, the site's stylesheet and
+    `decl-graph.js` inlined, so it opens from `file://`, where the viewer could not fetch `module-graph.json`."""
     viewer = (static_dir / "module-graph.html").read_text(encoding="utf-8")
     css = (static_dir / "style.css").read_text(encoding="utf-8")
     data = json.dumps(graph, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     link = '<link rel="stylesheet" href="style.css">'
-    if viewer.count(link) != 1:
-        raise ValueError(f"expected one {link} in the viewer")
-    return viewer.replace(link, f"<style>\n{css}</style>\n"
-                                f"<script>window.MODULE_GRAPH = {data};</script>")
+    script = '<script src="decl-graph.js"></script>'
+    for tag in (link, script):
+        if viewer.count(tag) != 1:
+            raise ValueError(f"expected one {tag} in the viewer")
+    analyses = (static_dir / "decl-graph.js").read_text(encoding="utf-8")
+    return viewer.replace(script, f"<script>\n{analyses}</script>").replace(
+        link, f"<style>\n{css}</style>\n<script>window.MODULE_GRAPH = {data};</script>")
 
 
 def main(argv=None) -> int:

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
+import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 
 /-!
 # The leading-order transversity splitting kernel

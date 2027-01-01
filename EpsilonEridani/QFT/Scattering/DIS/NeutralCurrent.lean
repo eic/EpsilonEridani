@@ -75,7 +75,7 @@ namespace DIS
 open Particles.Parton (Species)
 open Particles.Parton.Species (quark antiquark)
 open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply quarkAddAntiquark
-  quarkAddAntiquark_apply quarkAddAntiquark_chargeConj)
+  quarkAddAntiquark_apply quarkAddAntiquark_chargeConj quarkSubAntiquark quarkSubAntiquark_apply)
 open Tensors.Longitudinal (IsCallanGross isCallanGross_iff)
 open Inclusive (IsHelicityMatrixOf)
 
@@ -129,6 +129,13 @@ def xf3NCLO (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x Q2 : ℝ) : ℝ
 theorem xf3NCLO_def (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     xf3NCLO v a f x Q2 = x * ∑ i, 2 * v i * a i * (f (quark i) x Q2 - f (antiquark i) x Q2) :=
   (rfl)
+
+/-- `x F₃` is `2 x` times the sum of quark–antiquark density differences weighted by the
+products of the vector and axial couplings. -/
+theorem xf3NCLO_eq_two_mul_mul_sum (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    xf3NCLO v a f x Q2 = 2 * x * ∑ i, v i * a i * quarkSubAntiquark f i x Q2 := by
+  rw [xf3NCLO_def, mul_comm (2 : ℝ) x, mul_assoc x 2, Finset.mul_sum _ _ (2 : ℝ)]
+  simp only [quarkSubAntiquark_apply, mul_assoc]
 
 /-- **`x F₃` changes sign under charge conjugation of the target.** -/
 @[simp]

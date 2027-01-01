@@ -49,6 +49,9 @@ on:
       - 'scripts/roadmap_topics.json'
       - 'scripts/roadmap_coverage.json'
       - 'scripts/roadmap_links.json'
+      - 'scripts/DeclGraph.lean'
+      - 'scripts/decl_graph.py'
+      - 'scripts/decl_leads.py'
       - '.github/workflows/pages.yml'
   schedule:
     - cron: "23 */3 * * *"   # Every three hours (UTC): refresh the charts and API docs
@@ -134,6 +137,17 @@ jobs:
           # the newest previous set.
           key: site-data-v1-${{ github.run_id }}
           restore-keys: site-data-v1-
+
+      # The cache holds the whole directory, so the restore also puts back the previous run's copy
+      # of the front end committed there (module-graph.html, style.css, ...). The generators must
+      # read this commit's.
+      - name: Put the committed front end back
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          python3 scripts/generated_assets.py | sed 's#^#web/static_files/#' > "$RUNNER_TEMP/generated"
+          git ls-files -- web/static_files | grep -vxFf "$RUNNER_TEMP/generated" \
+            | git checkout HEAD --pathspec-from-file=-
 
       - name: Clone the roadmap repository (full history, for its chart)
         working-directory: ${{ github.workspace }}
@@ -650,13 +664,14 @@ jobs:
       #
       # The database is therefore built in two phases. Phase 1 indexes Mathlib's closure only, and
       # that state is cached under a key naming everything it depends on: the toolchain, the locked
-      # revisions of every docs dependency except EpsilonEridani and the two packages outside
-      # Mathlib's closure (Physlib, TauCeti), and the docs project's own sources (doc-gen4 reads
-      # its references from docbuild/docs). Mathlib moves far less often than this workflow runs,
-      # so phase 1 is normally a restore plus a no-op build. Phase 2 then adds EpsilonEridani and
-      # Physlib on top. The snapshot is saved between the phases, so it never holds EpsilonEridani
-      # rows and pages of deleted modules cannot linger through it. Correctness does not rest on
-      # the key: Lake re-runs any module whose marker trace does not match.
+      # revisions of every docs dependency except EpsilonEridani and the packages outside
+      # Mathlib's closure (Physlib, TauCeti, PhyslibFrontier), and the docs project's own sources
+      # (doc-gen4 reads its references from docbuild/docs). Mathlib moves far less often than this
+      # workflow runs, so phase 1 is normally a restore plus a no-op build. Phase 2 then adds
+      # EpsilonEridani and the packages outside Mathlib's closure on top. The snapshot is saved
+      # between the phases, so it never holds EpsilonEridani rows and pages of deleted modules
+      # cannot linger through it. Correctness does not rest on the key: Lake re-runs any module
+      # whose marker trace does not match.
       - name: Compute the Mathlib doc-database cache key
         id: docdb-key
         if: steps.docs-root.outcome == 'success'
@@ -667,7 +682,8 @@ jobs:
         run: |
           set -euo pipefail
           pins=$(jq -r '.packages[]
-                          | select(.name != "EpsilonEridani" and .name != "Physlib" and .name != "TauCeti")
+                          | select(.name != "EpsilonEridani" and .name != "Physlib" and .name != "TauCeti"
+                                  and .name != "PhyslibFrontier")
                           | "\(.name)@\(.rev // "")"' docbuild/lake-manifest.json | sort)
           echo "Pins in the key:"; echo "$pins"
           hash=$(printf '%s\n%s\n%s\n' "$(cat lean-toolchain)" "$pins" "$DOCS_HASH" | sha256sum | cut -d' ' -f1)
@@ -738,6 +754,47 @@ jobs:
           # The restore above placed what this needs, so do not reach for a remote cache.
           LAKE_NO_CACHE: "true"
         run: bash ../scripts/run-with-memory-sampler.sh docs lake build EpsilonEridaniDocs:docs
+
+      # The declaration graph (scripts/decl_graph.py), which the module graph page analyses in the
+      # browser, and the pairs of definitions that no theorem connects yet, ranked
+      # (scripts/decl_leads.py). Both need the oleans the docs build just produced, so they belong
+      # here: no other scheduled job that deploys the site has them. They go INTO the doc tree, as
+      # /docs/decl-graph.json and /docs/decl-leads.json, so that they are cached, restored on
+      # web-only runs and stamped with SOURCE_SHA together with the docs of the same commit.
+      # Extraction takes 20 to 50 s, writing the graph about 5 s and ranking about 15 s.
+      - name: Restore the pull-request snapshot (roadmap labels for the leads)
+        if: steps.docs-render.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/pr-snapshot.json
+          key: pr-snapshot-${{ github.run_id }}
+          restore-keys: pr-snapshot-
+
+      - name: Extract the declaration graph and rank the definitions no theorem connects
+        if: steps.docs-render.outcome == 'success'
+        # A report must not be able to break the deploy.
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: docbuild
+        run: |
+          set -euo pipefail
+          # Shared, fail-closed module discovery; it lists EpsilonEridani/ under the current directory.
+          (cd .. && . scripts/source-modules.sh &&
+            epsiloneridani_source_modules "$RUNNER_TEMP/src-files" "$RUNNER_TEMP/src-modules")
+          mapfile -t modules < "$RUNNER_TEMP/src-modules"
+          lake env lean --run ../scripts/DeclGraph.lean "$RUNNER_TEMP/decl-graph.jsonl" \
+            EpsilonEridani "${modules[@]}"
+          python3 ../scripts/decl_graph.py "$RUNNER_TEMP/decl-graph.jsonl" --root .. \
+            --out "$RUNNER_TEMP/decl-graph.json"
+          mv "$RUNNER_TEMP/decl-graph.json" .lake/build/doc/decl-graph.json
+          pr_data=()
+          if [ -s "$RUNNER_TEMP/pr-snapshot.json" ]; then
+            pr_data=(--pr-data "$RUNNER_TEMP/pr-snapshot.json")
+          fi
+          python3 ../scripts/decl_leads.py "$RUNNER_TEMP/decl-graph.jsonl" --root .. \
+            "${pr_data[@]}" --out "$RUNNER_TEMP/decl-leads.json"
+          mv "$RUNNER_TEMP/decl-leads.json" .lake/build/doc/decl-leads.json
 
       - name: Save Physlib's oleans
         if: steps.docs-render.outcome == 'success' && steps.physlib-cache.outputs.cache-hit != 'true'

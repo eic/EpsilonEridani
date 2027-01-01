@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.PadicValNat
 public import Mathlib.Order.Setoid.Basic
+import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -74,7 +75,14 @@ structure Decimal where
   mantissa : ℤ
   /-- The power of ten multiplying the mantissa. -/
   exponent : ℤ
-deriving DecidableEq, Repr
+deriving Repr
+
+-- Expose the decision procedure so that importing modules can decide concrete equalities.
+@[expose] section
+
+deriving instance DecidableEq for Decimal
+
+end
 
 namespace Decimal
 
@@ -89,6 +97,11 @@ theorem toRat_mk (m e : ℤ) : (⟨m, e⟩ : Decimal).toRat = m * (10 : ℚ) ^ e
 @[simp]
 theorem toRat_eq_zero_iff {d : Decimal} : d.toRat = 0 ↔ d.mantissa = 0 := by
   simp [toRat, zpow_ne_zero _ (by norm_num : (10 : ℚ) ≠ 0)]
+
+/-- A decimal has nonnegative value exactly when its mantissa is nonnegative. -/
+@[simp]
+theorem toRat_nonneg_iff {d : Decimal} : 0 ≤ d.toRat ↔ 0 ≤ d.mantissa := by
+  rw [toRat, mul_nonneg_iff_of_pos_right (zpow_pos (by norm_num) _), Int.cast_nonneg_iff]
 
 /-- Two decimals are equivalent when they have the same value: the equivalence relation on
 decimals is the kernel of `Decimal.toRat`. -/
@@ -215,6 +228,18 @@ theorem exponent_neg (d : Decimal) : (-d).exponent = d.exponent := rfl
 @[simp]
 theorem toRat_neg (d : Decimal) : (-d).toRat = -d.toRat := by
   simp [toRat]
+
+/-- A decimal with a nonnegative mantissa is the decimal with the absolute value of its mantissa
+and the same exponent. -/
+theorem mk_natAbs_of_nonneg {d : Decimal} (h : 0 ≤ d.mantissa) :
+    (⟨d.mantissa.natAbs, d.exponent⟩ : Decimal) = d :=
+  Decimal.ext (Int.natAbs_of_nonneg h) rfl
+
+/-- A decimal with a negative mantissa is the negative of the decimal with the absolute value of
+its mantissa and the same exponent. -/
+theorem neg_mk_natAbs_of_neg {d : Decimal} (h : d.mantissa < 0) :
+    -(⟨d.mantissa.natAbs, d.exponent⟩ : Decimal) = d :=
+  Decimal.ext (by rw [mantissa_neg]; dsimp only; omega) rfl
 
 /-! ### Decimal literals -/
 

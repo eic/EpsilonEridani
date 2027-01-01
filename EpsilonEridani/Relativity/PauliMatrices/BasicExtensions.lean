@@ -9,6 +9,7 @@ public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
+import Physlib.Relativity.PauliMatrices.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
 /-!
@@ -36,8 +37,13 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.sum_pauliMatrix_inr_mul_self`: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`.
 * `PauliMatrix.vectorMatrix_add`, `PauliMatrix.vectorMatrix_smul`: `a · σ` is real-linear in `a`.
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
+* `EpsilonEridani.vectorMatrix_mul_vectorMatrix_mul_self`: the product of `b · σ` with
+  `a · σ` on both sides is a linear combination of the two Pauli vectors.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
+* `PauliMatrix.trace_half_smul_one_add_vectorMatrix`,
+  `PauliMatrix.trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix`: the matrix `(1 + a · σ) / 2`
+  has trace one, and its trace against `σᵢ` is `aᵢ`.
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
   self-adjoint operator.
@@ -109,6 +115,22 @@ theorem vectorMatrix_single (i : Fin 3) :
     vectorMatrix (Pi.single i 1) = pauliMatrix (Sum.inr i) := by
   simp [vectorMatrix, Pi.single_apply]
 
+/-- The product of `b · σ` with `a · σ` on both sides is
+`2(a · b)(a · σ) - (a · a)(b · σ)`. -/
+theorem _root_.EpsilonEridani.vectorMatrix_mul_vectorMatrix_mul_self (a b : Fin 3 → ℝ) :
+    vectorMatrix a * vectorMatrix b * vectorMatrix a =
+      ((2 * (a ⬝ᵥ b) : ℝ) : ℂ) • vectorMatrix a -
+        ((a ⬝ᵥ a : ℝ) : ℂ) • vectorMatrix b := by
+  calc
+    _ = vectorMatrix a * (vectorMatrix a * vectorMatrix b + vectorMatrix b * vectorMatrix a) -
+        (vectorMatrix a * vectorMatrix a) * vectorMatrix b := by
+      simp only [mul_add, mul_assoc]
+      abel
+    _ = _ := by
+      rw [vectorMatrix_anticommutator, vectorMatrix_sq, mul_smul_comm, smul_mul_assoc,
+        mul_one, one_mul]
+      simp only [dotProduct, pow_two, Complex.coe_smul]
+
 /-- The Pauli vector of `-a` is `-(a · σ)`. -/
 @[simp]
 theorem vectorMatrix_neg (a : Fin 3 → ℝ) : vectorMatrix (-a) = -vectorMatrix a := by
@@ -130,6 +152,22 @@ theorem conjTranspose_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a)ᴴ = v
 @[simp]
 theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) = 0 := by
   simp [vectorMatrix, Fin.sum_univ_three]
+
+/-- The matrix `(1 + a · σ) / 2`, the density matrix of a spin-half state of spin vector `a` when
+`a · a ≤ 1`, has trace one. -/
+theorem trace_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ) :
+    trace ((1 / 2 : ℂ) • (1 + vectorMatrix a)) = 1 := by
+  simp
+
+/-- The trace of `σᵢ` against the matrix `(1 + a · σ) / 2` is the component `aᵢ` of the spin
+vector. -/
+theorem trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ) (i : Fin 3) :
+    trace (pauliMatrix (Sum.inr i) * ((1 / 2 : ℂ) • (1 + vectorMatrix a))) = (a i : ℂ) := by
+  have h0 : trace (pauliMatrix (Sum.inr i)) = 0 := by
+    simpa [vectorMatrix_single] using trace_vectorMatrix (Pi.single i 1)
+  simp [Matrix.mul_add, vectorMatrix, Matrix.mul_sum, Matrix.trace_sum,
+    trace_pauliMatrix_mul_pauliMatrix, h0, KroneckerDelta.kroneckerDelta]
+  ring
 
 /-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
 @[simp]

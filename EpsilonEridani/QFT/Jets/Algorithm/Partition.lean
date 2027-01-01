@@ -16,7 +16,10 @@ Every completed jet is the result of a binary tree of recombinations. The leaves
 output trees together are exactly the input multiset, including repeated momenta. Labelling
 particles before clustering makes it possible to distinguish occurrences of equal momenta.
 In the `E` scheme each output momentum is the sum of its constituents, and for a finite set of
-labels the constituents form a `Finpartition` of that set.
+labels the constituents form a `Finpartition` of that set. At an intermediate state the pseudojets
+are the sums over the blocks of a `Finpartition` of a subset of the labels, and the completed jets
+those over the blocks of a `Finpartition` of its complement
+(`exists_finpartition_pseudojets_jets_of_reflTransGen_clusterStep_eScheme`).
 
 The trees use Mathlib's `FreeAddMagma` to retain the order of recombinations even for schemes
 whose merge operation is not associative. The construction follows the merge and beam steps
@@ -30,7 +33,7 @@ namespace EpsilonEridani.QFT.Jets
 open EpsilonEridani Relation
 open FreeAddMagma (treeConstituents)
 
-variable {α V : Type*}
+variable {α W V : Type*}
 
 namespace RecombinationScheme
 
@@ -58,6 +61,16 @@ theorem RecombinationScheme.evalTree_eScheme [AddCommMonoid V] (p : α → V)
   | ih1 i => simp
   | ih2 A B hA hB => simp [hA, hB]
 
+/-- Evaluating a recombination tree in a product scheme evaluates it in each component. -/
+@[simp]
+theorem RecombinationScheme.evalTree_prod (R₁ : RecombinationScheme W)
+    (R₂ : RecombinationScheme V) (p : α → W × V) (T : FreeAddMagma α) :
+    (R₁.prod R₂).evalTree p T =
+      (R₁.evalTree (fun i => (p i).1) T, R₂.evalTree (fun i => (p i).2) T) := by
+  induction T using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 A B hA hB => simp [hA, hB]
+
 variable {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop ℝ}
   {s t : ClusterState V}
 
@@ -73,14 +86,11 @@ private theorem ClusterStep.exists_evalTree (h : ClusterStep m R yCut s t) (p : 
   classical
   cases h with
   | merge a b rest jets hpair hbeam hcut =>
-    obtain ⟨A, hA, hAa, hrest⟩ := (Multiset.map_eq_cons _ _ _ _).2 hP
-    obtain ⟨B, hB, hBb, hrest'⟩ := (Multiset.map_eq_cons _ _ _ _).2 hrest
-    have hsplit : A ::ₘ B ::ₘ ((P.erase A).erase B) = P := by
-      rw [Multiset.cons_erase hB, Multiset.cons_erase hA]
-    refine ⟨(A + B) ::ₘ ((P.erase A).erase B), J, ?_, hJ, ?_⟩
-    · simp [hAa, hBb, hrest']
-    · conv_rhs => rw [← hsplit]
-      simp [add_assoc]
+    obtain ⟨A, B, T, rfl, hAa, hBb, hrest⟩ :=
+      Multiset.exists_cons_cons_eq_of_cons_cons_eq_map hP.symm
+    refine ⟨(A + B) ::ₘ T, J, ?_, hJ, ?_⟩
+    · simp [hAa, hBb, hrest]
+    · simp [add_assoc]
   | beam a rest jets hbeam hpair =>
     obtain ⟨A, hA, hAa, hrest⟩ := (Multiset.map_eq_cons _ _ _ _).2 hP
     refine ⟨P.erase A, A ::ₘ J, hrest, ?_, ?_⟩
@@ -104,6 +114,39 @@ theorem exists_recombinationTrees_of_reflTransGen_clusterStep {I : Multiset α} 
     obtain ⟨P, J, hP, hJ, hI⟩ := ih
     obtain ⟨P', J', hP', hJ', heq⟩ := ht.exists_evalTree p P J hP hJ
     exact ⟨P', J', hP', hJ', heq.trans hI⟩
+
+open Classical in
+/-- Recombination trees whose leaves together are the elements of a finite set, each once, give a
+partition of this set, and their `E`-scheme values are the sums over its blocks. -/
+private theorem exists_finpartition_map_sum_eq_map_evalTree_eScheme [AddCommMonoid V] {I : Finset α}
+    (p : α → V) {T : Multiset (FreeAddMagma α)} (hT : T.bind treeConstituents = I.val) :
+    ∃ P : Finpartition I,
+      P.parts.val.map (fun B => ∑ i ∈ B, p i) = T.map ((eScheme V).evalTree p) := by
+  obtain ⟨P, hP, hN⟩ :=
+    Multiset.exists_finpartition_of_bind hT (fun A _ => A.treeConstituents_ne_zero)
+  refine ⟨P, ?_⟩
+  rw [hP, Multiset.map_map]
+  refine Multiset.map_congr rfl fun A hA => ?_
+  simp only [Function.comp_apply, Finset.sum_eq_multiset_sum, Multiset.toFinset_val,
+    Multiset.dedup_eq_self.2 (hN A hA), RecombinationScheme.evalTree_eScheme]
+
+open Classical in
+/-- In the `E` scheme the pseudojets and the completed jets of every reachable state are the sums
+over the blocks of two partitions, one of a subset of the input labels and one of its complement. -/
+theorem exists_finpartition_pseudojets_jets_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V]
+    {I : Finset α} (p : α → V)
+    (h : ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (I.val.map p)) t) :
+    ∃ I' ⊆ I, ∃ (P : Finpartition I') (Q : Finpartition (I \ I')),
+      P.parts.val.map (fun B => ∑ i ∈ B, p i) = t.pseudojets ∧
+      Q.parts.val.map (fun B => ∑ i ∈ B, p i) = t.jets := by
+  obtain ⟨T, J, hT, hJ, hI⟩ := exists_recombinationTrees_of_reflTransGen_clusterStep p h
+  have hle : T.bind treeConstituents ≤ I.val := hI ▸ Multiset.le_add_right _ _
+  let I' : Finset α := ⟨T.bind treeConstituents, Multiset.nodup_of_le hle I.nodup⟩
+  have hJ' : J.bind treeConstituents = (I \ I').val := by
+    rw [Finset.sdiff_val, ← hI, add_tsub_cancel_left]
+  obtain ⟨P, hP⟩ := exists_finpartition_map_sum_eq_map_evalTree_eScheme p (I := I') rfl
+  obtain ⟨Q, hQ⟩ := exists_finpartition_map_sum_eq_map_evalTree_eScheme p hJ'
+  exact ⟨I', Finset.val_le_iff.1 hle, P, Q, hP.trans hT, hQ.trans hJ⟩
 
 /-- The partition property for an arbitrary recombination scheme: the completed output jets
 are evaluations of recombination trees whose leaves, counted with multiplicity, are exactly
@@ -171,14 +214,13 @@ theorem exists_finpartition_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V
     (h : ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (I.val.map p)) t)
     (ht : t.IsTerminal) :
     ∃ P : Finpartition I, P.parts.val.map (fun B => ∑ i ∈ B, p i) = t.jets := by
-  classical
-  obtain ⟨J, P, hJ, hP, hN⟩ := exists_finpartition_of_reflTransGen_clusterStep p h ht
-  refine ⟨P, ?_⟩
-  rw [hP, Multiset.map_map, ← hJ]
-  apply Multiset.map_congr rfl
-  intro T hT
-  simp only [Function.comp_apply, Finset.sum_eq_multiset_sum, Multiset.toFinset_val,
-    Multiset.dedup_eq_self.2 (hN T hT),
-    RecombinationScheme.evalTree_eScheme]
+  obtain ⟨I', -, P, Q, hP, hQ⟩ :=
+    exists_finpartition_pseudojets_jets_of_reflTransGen_clusterStep_eScheme p h
+  -- a terminal state has no pseudojets, so all labels belong to completed jets
+  have hP0 : P.parts = ∅ :=
+    Finset.val_eq_zero.1 (Multiset.map_eq_zero.1 (hP.trans (ClusterState.isTerminal_def.1 ht)))
+  have hI' : I \ I' = I := by
+    rw [P.parts_eq_empty_iff.1 hP0, Finset.bot_eq_empty, Finset.sdiff_empty]
+  exact hI' ▸ ⟨Q, hQ⟩
 
 end EpsilonEridani.QFT.Jets

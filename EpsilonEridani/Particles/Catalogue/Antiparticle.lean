@@ -23,6 +23,8 @@ are:
 
 * `QuantumRecord.antiparticle_involutive`: the antiparticle map is an involution;
 * `QuantumRecord.isWellFormed_antiparticle_iff`: it preserves and reflects well-formedness;
+* `QuantumRecord.sameMultipletQuantumNumbers_antiparticle_iff`: it preserves and reflects having the
+  same multiplet quantum numbers;
 * `QuantumRecord.isFixedPt_antiparticle_iff`: a record is its own antiparticle exactly when all
   its additive quantum numbers vanish and its spin is integral or its parity is not recorded;
 * `QuantumRecord.IsWellFormed.isFixedPt_antiparticle_iff`: a well-formed record is its own
@@ -256,6 +258,18 @@ theorem isWellFormed_antiparticle_iff : q.antiparticle.IsWellFormed ↔ q.IsWell
 theorem IsWellFormed.antiparticle {q : QuantumRecord} (h : q.IsWellFormed) :
     q.antiparticle.IsWellFormed :=
   (isWellFormed_antiparticle_iff q).mpr h
+
+/-- Two records have the same multiplet quantum numbers exactly when their antiparticle records
+do. -/
+@[simp]
+theorem sameMultipletQuantumNumbers_antiparticle_iff {q r : QuantumRecord} :
+    q.antiparticle.SameMultipletQuantumNumbers r.antiparticle ↔
+      q.SameMultipletQuantumNumbers r := by
+  have key : ∀ {q r : QuantumRecord}, q.SameMultipletQuantumNumbers r →
+      q.antiparticle.SameMultipletQuantumNumbers r.antiparticle := fun h => by
+    simp [sameMultipletQuantumNumbers_iff, h.twoJ_eq, h.parity_eq, h.twoI_eq, h.baryon3_eq,
+      h.lepton_eq, h.strangeness_eq, h.charm_eq, h.bottomness_eq, h.topness_eq]
+  exact ⟨fun h => by simpa using key h, key⟩
 
 /-- A record that is its own antiparticle has vanishing additive quantum numbers. -/
 theorem isAllZero_of_isFixedPt_antiparticle {q : QuantumRecord}

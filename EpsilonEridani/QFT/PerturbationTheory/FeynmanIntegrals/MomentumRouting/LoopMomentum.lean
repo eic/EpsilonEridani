@@ -32,6 +32,8 @@ weighted by the Schwinger parameters is `loopMatrix`.
 ## Main definitions
 
 * `loopRouting`: the linear map from loop momenta to edge momenta.
+* `loopBasisCoefficient`: the signed coefficient of a loop or external momentum at an internal edge.
+* `loopBasisSupport`: the loop and external momenta with nonzero coefficient at each internal edge.
 * `treeRouting`: the linear map from external momenta to edge momenta supported on a set of edges.
   For a spanning forest it gives a routing whenever one exists.
 
@@ -39,8 +41,12 @@ weighted by the Schwinger parameters is `loopMatrix`.
 
 * `eq_loopRouting_add_treeRouting`: every routing is the sum of the routings of its loop momenta
   and of the external momenta.
+* `eq_sum_loopBasisSupport`: an edge momentum is the sum of the signed loop and external
+  momenta in its routing support.
 * `loopRouting_add_treeRouting_mem_momentumRoutings`: conversely, when a routing exists, every
   choice of loop momenta gives one.
+* `treeRouting_apply_eq_sum_smul`: the routing of the external momenta through the forest is a sum
+  of scalar flows, one for each leg.
 * `finrank_direction_momentumRoutings`: the dimension of the direction of the space of routings,
   when a routing exists.
 * `apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings`: the momentum of a bridge.
@@ -101,6 +107,19 @@ theorem treeRouting_comp_inclusion :
 
 end TreeRouting
 
+/-- The tree routing carries the external momentum of each leg `l` along a scalar flow, the tree
+routing of a unit external momentum at `l`. -/
+theorem treeRouting_apply_eq_sum_smul [Fintype L] [DecidableEq L] [Ring R] [AddCommGroup M]
+    [Module R M] (o : G.Orientation) (a : L → V(G)) (p : L → M) (e : E(G)) :
+    treeRouting R M T o a p e = ∑ l, treeRouting R R T o a (Pi.single l 1) e • p l := by
+  classical
+  by_cases he : e.val ∈ T
+  · simp only [treeRouting_apply_of_mem he, sum_filter, Pi.single_apply, neg_smul, sum_neg_distrib]
+    refine congrArg _ (sum_congr rfl fun l _ => ?_)
+    rw [sum_eq_single l (by simp +contextual) (by simp)]
+    simp
+  · simp [he]
+
 variable [DecidableEq V(G)] [Fintype E(G)] [Fintype (E(G) \ T : Set β)] [Ring R] [AddCommGroup M]
   [Module R M]
 
@@ -124,10 +143,10 @@ theorem loopRouting_apply_of_notMem (ℓ : (E(G) \ T : Set β) → M) {e : E(G)}
     loopRouting R M o hT ℓ e = ℓ ⟨e.val, e.property, he⟩ := by
   classical
   rw [loopRouting_apply, Fintype.sum_eq_single ⟨e.val, e.property, he⟩]
-  · simp [he]
+  · simp [-fundamentalCycleMatrix_apply, fundamentalCycleMatrix_apply_of_notMem o hT he]
   · intro i hi
-    have : (⟨i.val, i.property.1⟩ : E(G)) ≠ e := fun h => hi (by simpa [Subtype.ext_iff] using h)
-    simp [he, Pi.single_eq_of_ne this.symm]
+    rw [fundamentalCycleMatrix_apply_of_notMem o hT he, ite_eq_right fun h => hi (Subtype.ext h),
+      zero_smul]
 
 /-- Reading off the momenta of the edges outside the forest gives back the loop momenta. -/
 @[simp]
@@ -187,6 +206,30 @@ theorem loopRouting_add_treeRouting_mem_momentumRoutings
     mem_direction_momentumRoutings_iff ⟨k, hk⟩]
   exact loopRouting_mem_momentumRoutings_zero hT _
 
+include hT in
+omit [Fintype (E(G) \ T : Set β)] in
+/-- When a routing of the external momenta exists, the routing through a spanning forest is one. -/
+theorem treeRouting_mem_momentumRoutings
+    (h : (momentumRoutings R o a p : Set (E(G) → M)).Nonempty) :
+    treeRouting R M T o a p ∈ momentumRoutings R o a p := by
+  have := Fintype.ofFinite (E(G) \ T : Set β)
+  simpa using loopRouting_add_treeRouting_mem_momentumRoutings hT h 0
+
+omit [Fintype (E(G) \ T : Set β)] in
+/-- On a connected graph, the tree routings of a unit external momentum at the legs `l'` and `l`
+differ by a unit flow from the vertex of `l` to the vertex of `l'`. -/
+theorem boundaryLinear_treeRouting_single_sub_single [DecidableEq L] (hG : G.Connected)
+    (hT : G.IsSpanningForest T) (a : L → V(G)) (l l' : L) :
+    boundaryLinear R o.tail o.head
+        (treeRouting R R T o a (Pi.single l' 1) - treeRouting R R T o a (Pi.single l 1)) =
+      Pi.single (a l) 1 - Pi.single (a l') 1 := by
+  have h := treeRouting_mem_momentumRoutings (R := R) (o := o) (a := a)
+    (p := (Pi.single l' 1 - Pi.single l 1 : L → R)) hT
+    ((nonempty_momentumRoutings_iff_of_connected hG).mpr (by simp))
+  rw [← map_sub, mem_momentumRoutings_iff_boundaryLinear_eq.mp h]
+  ext v
+  simp [Pi.single_apply, eq_comm]
+
 /-- When a routing exists, the direction of the space of routings is the image of the loop
 momenta. -/
 theorem direction_momentumRoutings_eq_range_loopRouting
@@ -235,5 +278,77 @@ theorem loopRouting_apply_of_isBridge (ℓ : (E(G) \ T : Set β) → M) {e : E(G
   rw [fundamentalCycleMatrix_apply, apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict ℤ o
     (F := E(G)) (by simpa using he) (hT.cycleBasis ℤ o i).property
     fun d hd => (hd d.property).elim, zero_smul]
+
+section LoopBasisSupport
+
+variable {α β L N : Type*} {G : Graph α β} {T : Set β}
+variable [DecidableEq V(G)] [Fintype E(G)]
+variable (o : G.Orientation) (hT : G.IsSpanningForest T) (a : L → V(G))
+
+/-- The coefficient of a loop or external momentum in an internal edge's momentum. External
+momenta are outgoing, so their tree coefficients are minus one on the tail side of the cut. -/
+noncomputable def loopBasisCoefficient (e : E(G)) : (E(G) \ T : Set β) ⊕ L → ℤ := by
+  classical
+  exact Sum.elim (fun i => fundamentalCycleMatrix o hT i e) fun l =>
+    if e.val ∈ T ∧ (G.restrict (T \ {e.val})).Reachable (o.tail e) (a l) then -1 else 0
+
+@[simp]
+theorem loopBasisCoefficient_inl (e : E(G)) (i : (E(G) \ T : Set β)) :
+    loopBasisCoefficient o hT a e (.inl i) = fundamentalCycleMatrix o hT i e := (rfl)
+
+@[simp]
+theorem loopBasisCoefficient_inr (e : E(G)) (l : L) :
+    loopBasisCoefficient o hT a e (.inr l) =
+      open Classical in
+      if e.val ∈ T ∧ (G.restrict (T \ {e.val})).Reachable (o.tail e) (a l) then -1 else 0 := (rfl)
+
+variable [Fintype (E(G) \ T : Set β)] [Fintype L]
+
+/-- The loop and external momenta that contribute to an internal edge. -/
+noncomputable def loopBasisSupport (e : E(G)) : Finset ((E(G) \ T : Set β) ⊕ L) := by
+  classical
+  exact univ.filter fun i => loopBasisCoefficient o hT a e i ≠ 0
+
+@[simp]
+theorem mem_loopBasisSupport {e : E(G)} {i : (E(G) \ T : Set β) ⊕ L} :
+    i ∈ loopBasisSupport o hT a e ↔ loopBasisCoefficient o hT a e i ≠ 0 := by
+  simp [loopBasisSupport]
+
+/-- An edge outside the forest uses its own loop momentum alone. -/
+@[simp]
+theorem loopBasisSupport_chord (i : (E(G) \ T : Set β)) :
+    loopBasisSupport o hT a (Set.inclusion Set.sdiff_subset i) = {Sum.inl i} := by
+  classical
+  ext j
+  rw [mem_loopBasisSupport, Finset.mem_singleton]
+  cases j with
+  | inl j =>
+    rw [loopBasisCoefficient_inl, fundamentalCycleMatrix_apply_of_notMem o hT i.property.2]
+    simp [Subtype.ext_iff]
+  | inr l => simp [i.property.2]
+
+variable {o hT a} [AddCommGroup N]
+
+/-- Express an internal momentum as a sum over the loop and external momenta with nonzero
+coefficients in its routing. -/
+theorem eq_sum_loopBasisSupport {q : E(G) → N} {p₀ : L → N}
+    (hq : q ∈ momentumRoutings ℤ o a p₀) (e : E(G)) :
+    q e = ∑ i ∈ loopBasisSupport o hT a e, loopBasisCoefficient o hT a e i •
+      Sum.elim (q ∘ Set.inclusion Set.sdiff_subset) p₀ i := by
+  classical
+  rw [loopBasisSupport, Finset.sum_subset (Finset.filter_subset _ _)]
+  · rw [Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, loopBasisCoefficient_inl, loopBasisCoefficient_inr]
+    have h := congrFun (eq_loopRouting_add_treeRouting hT hq) e
+    simp only [Pi.add_apply, loopRouting_apply] at h
+    by_cases he : e.val ∈ T
+    · rw [treeRouting_apply_of_mem he, ← sum_neg_distrib, Finset.sum_filter] at h
+      simpa [he, ite_smul] using h
+    · simpa [he] using h
+  · intro i _ hi
+    have hc : loopBasisCoefficient o hT a e i = 0 := by simpa using hi
+    simp [hc]
+
+end LoopBasisSupport
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

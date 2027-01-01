@@ -46,17 +46,30 @@ in `(0, 1]`, and the two round trips are the identity.
 * `NuclearPdf.perNucleus`: the per-nucleus densities `A² f_i^A(A x_A, Q²)`.
 * `NuclearPdf.ofPerNucleus`: the per-nucleon densities determined by per-nucleus densities
   supported in `(0, 1]`.
+* `NuclearPdf.ofFreeNucleon`: the free-nucleon densities, extended by zero to `(0, A]`, as
+  per-nucleon densities of a nucleus.
+* `AddCommGroup (NuclearPdf nuc Flavor)` and `Module ℝ (NuclearPdf nuc Flavor)`: the densities of
+  one nucleus form a real vector space under pointwise operations, since the support condition is
+  linear. Each operation has a lemma in each convention, `NuclearPdf.perNucleon_add` and
+  `NuclearPdf.perNucleus_add` and likewise for `zero`, `neg`, `sub` and `smul`: passing between the
+  conventions is linear.
 
 ## Main statements
 
+* `NuclearPdf.mem_Ioc_of_perNucleon_ne_zero`: a per-nucleon density that does not vanish at `x` has
+  `x` in `(0, A]`.
 * `NuclearPdf.perNucleus_eq_zero_of_notMem`: the per-nucleus densities vanish outside `(0, 1]`.
 * `NuclearPdf.perNucleus_ofPerNucleus`, `NuclearPdf.ofPerNucleus_perNucleus`,
   `NuclearPdf.perNucleus_injective`: the two conventions determine each other.
+* `NuclearPdf.perNucleon_injective`: densities are determined by their per-nucleon function.
 * `NuclearPdf.integral_comp_mul_mul_perNucleus`: the rescaling lemma for an arbitrary weight.
 * `NuclearPdf.pow_mul_mellinMoment_perNucleus`: the Mellin moments of the per-nucleus densities
   in terms of the per-nucleon moment integrals over `(0, A]`.
 * `NuclearPdf.mellinMoment_zero_perNucleus`, `NuclearPdf.mellinMoment_one_perNucleus`: the
   number and momentum moments in the two conventions.
+* `NuclearPdf.perNucleus_ofFreeNucleon_of_massNumber_eq_one`,
+  `NuclearPdf.perNucleus_ofFreeNucleon_proton`: for `A = 1` the per-nucleus densities of
+  `ofFreeNucleon` are the free-nucleon densities.
 * `NuclearPdf.perNucleus_eq_perNucleon_of_massNumber_eq_one`: for a free nucleon the two
   conventions coincide.
 
@@ -92,6 +105,11 @@ structure NuclearPdf (nuc : Nucleus) (Flavor : Type) where
 namespace NuclearPdf
 
 variable {Flavor : Type} {nuc : Nucleus} (f : NuclearPdf nuc Flavor)
+
+/-- A momentum fraction at which a per-nucleon density does not vanish lies in `(0, A]`. -/
+theorem mem_Ioc_of_perNucleon_ne_zero {i : Flavor} {x Q2 : ℝ} (h : f.perNucleon i x Q2 ≠ 0) :
+    x ∈ Ioc (0 : ℝ) nuc.massNumber :=
+  not_imp_comm.1 (f.perNucleon_eq_zero_of_notMem i x Q2) h
 
 /-- The per-nucleus densities `F_i^A(x_A, Q²) = A² f_i^A(A x_A, Q²)` of a nucleus with mass number
 `A`: the number density of partons in the whole nucleus, in the momentum fraction `x_A = x / A`
@@ -171,6 +189,143 @@ theorem perNucleus_injective :
 @[simp]
 theorem perNucleus_inj {g : NuclearPdf nuc Flavor} : f.perNucleus = g.perNucleus ↔ f = g :=
   perNucleus_injective.eq_iff
+
+/-! ### The free nucleon in the variables of a nucleus -/
+
+/-- The free-nucleon densities `fN`, vanishing outside `(0, 1]`, read as per-nucleon densities of
+the nucleus `nuc`, zero for `1 < x ≤ A`. This is the reference against which the modification of
+the densities of `nuc` is measured. -/
+def ofFreeNucleon (nuc : Nucleus) (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) : NuclearPdf nuc Flavor where
+  perNucleon := fN
+  perNucleon_eq_zero_of_notMem i x Q2 hx :=
+    hfN i x Q2 fun h => hx ⟨h.1, h.2.trans nuc.one_le_cast_massNumber⟩
+
+@[simp]
+lemma ofFreeNucleon_perNucleon (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon nuc fN hfN).perNucleon = fN :=
+  (rfl)
+
+/-- For a nucleus with `A = 1` the free-nucleon densities are also the per-nucleus ones. A
+free nucleon is thereby an instance of every statement about nuclei. -/
+theorem perNucleus_ofFreeNucleon_of_massNumber_eq_one (h : nuc.massNumber = 1) (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon nuc fN hfN).perNucleus = fN := by
+  rw [perNucleus_eq_perNucleon_of_massNumber_eq_one _ h, ofFreeNucleon_perNucleon]
+
+/-- The per-nucleus densities of the proton, taken as the free nucleon, are the free-nucleon
+ones. -/
+@[simp]
+theorem perNucleus_ofFreeNucleon_proton (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon Nucleus.proton fN hfN).perNucleus = fN :=
+  perNucleus_ofFreeNucleon_of_massNumber_eq_one Nucleus.proton_massNumber fN hfN
+
+/-! ### The vector space of densities
+
+The operations are pointwise on the per-nucleon densities, and the vector space structure is
+pulled back along the injection `perNucleon`. -/
+
+/-- Densities are determined by their per-nucleon function: the support condition is a
+proposition. -/
+theorem perNucleon_injective :
+    Function.Injective (perNucleon : NuclearPdf nuc Flavor → Pdf Flavor) :=
+  fun _ _ => NuclearPdf.ext
+
+/-- The densities that vanish identically. -/
+instance : Zero (NuclearPdf nuc Flavor) where
+  zero :=
+    { perNucleon := 0
+      perNucleon_eq_zero_of_notMem := fun _ _ _ _ => rfl }
+
+/-- The sum of two families of densities of the same nucleus. -/
+instance : Add (NuclearPdf nuc Flavor) where
+  add f g :=
+    { perNucleon := f.perNucleon + g.perNucleon
+      perNucleon_eq_zero_of_notMem := fun i x Q2 hx => by
+        simp [f.perNucleon_eq_zero_of_notMem i x Q2 hx, g.perNucleon_eq_zero_of_notMem i x Q2 hx] }
+
+/-- The negative of a family of densities. -/
+instance : Neg (NuclearPdf nuc Flavor) where
+  neg f :=
+    { perNucleon := -f.perNucleon
+      perNucleon_eq_zero_of_notMem := fun i x Q2 hx => by
+        simp [f.perNucleon_eq_zero_of_notMem i x Q2 hx] }
+
+/-- The difference of two families of densities of the same nucleus. With the free nucleon as
+subtrahend, `f - ofFreeNucleon nuc fN hfN` is the nuclear modification `δf_i^A = f_i^A - f_i^N`. -/
+instance : Sub (NuclearPdf nuc Flavor) where
+  sub f g :=
+    { perNucleon := f.perNucleon - g.perNucleon
+      perNucleon_eq_zero_of_notMem := fun i x Q2 hx => by
+        simp [f.perNucleon_eq_zero_of_notMem i x Q2 hx, g.perNucleon_eq_zero_of_notMem i x Q2 hx] }
+
+/-- The scalar multiple of a family of densities. The scalars are general so that one instance
+covers the real multiples and the natural and integer multiples of the additive group. -/
+instance {R : Type*} [SMulZeroClass R ℝ] : SMul R (NuclearPdf nuc Flavor) where
+  smul c f :=
+    { perNucleon := c • f.perNucleon
+      perNucleon_eq_zero_of_notMem := fun i x Q2 hx => by
+        simp [f.perNucleon_eq_zero_of_notMem i x Q2 hx] }
+
+@[simp]
+lemma perNucleon_zero : (0 : NuclearPdf nuc Flavor).perNucleon = 0 :=
+  (rfl)
+
+@[simp]
+lemma perNucleon_add (f g : NuclearPdf nuc Flavor) :
+    (f + g).perNucleon = f.perNucleon + g.perNucleon :=
+  (rfl)
+
+@[simp]
+lemma perNucleon_neg (f : NuclearPdf nuc Flavor) : (-f).perNucleon = -f.perNucleon :=
+  (rfl)
+
+@[simp]
+lemma perNucleon_sub (f g : NuclearPdf nuc Flavor) :
+    (f - g).perNucleon = f.perNucleon - g.perNucleon :=
+  (rfl)
+
+@[simp]
+lemma perNucleon_smul {R : Type*} [SMulZeroClass R ℝ] (c : R) (f : NuclearPdf nuc Flavor) :
+    (c • f).perNucleon = c • f.perNucleon :=
+  (rfl)
+
+instance : AddCommGroup (NuclearPdf nuc Flavor) :=
+  perNucleon_injective.addCommGroup _ perNucleon_zero perNucleon_add perNucleon_neg perNucleon_sub
+    (fun f n => perNucleon_smul n f) fun f n => perNucleon_smul n f
+
+instance {R : Type*} [Semiring R] [Module R ℝ] : Module R (NuclearPdf nuc Flavor) :=
+  perNucleon_injective.module R ⟨⟨perNucleon, perNucleon_zero⟩, perNucleon_add⟩ perNucleon_smul
+
+@[simp]
+lemma perNucleus_zero : (0 : NuclearPdf nuc Flavor).perNucleus = 0 := by
+  funext i xA Q2
+  simp
+
+@[simp]
+lemma perNucleus_add (f g : NuclearPdf nuc Flavor) :
+    (f + g).perNucleus = f.perNucleus + g.perNucleus := by
+  funext i xA Q2
+  simp [mul_add]
+
+@[simp]
+lemma perNucleus_neg (f : NuclearPdf nuc Flavor) : (-f).perNucleus = -f.perNucleus := by
+  funext i xA Q2
+  simp
+
+@[simp]
+lemma perNucleus_sub (f g : NuclearPdf nuc Flavor) :
+    (f - g).perNucleus = f.perNucleus - g.perNucleus := by
+  funext i xA Q2
+  simp [mul_sub]
+
+@[simp]
+lemma perNucleus_smul {R : Type*} [SMulZeroClass R ℝ] [SMulCommClass R ℝ ℝ] (c : R)
+    (f : NuclearPdf nuc Flavor) : (c • f).perNucleus = c • f.perNucleus := by
+  funext i xA Q2
+  simp [mul_smul_comm]
 
 /-! ### The rescaling lemma -/
 

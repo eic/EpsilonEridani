@@ -8,6 +8,10 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
+import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.Calculus.Deriv.Prod
 /-!
 
 # DGLAP Evolution in Moment Space
@@ -44,6 +48,8 @@ here.
 - `momentSolution_exists_unique` is well-posedness: a unique global solution for each initial
   condition, and `IsMomentSolution.eq_momentEvolution_mulVec` identifies every solution with
   the evolution operator applied to its value at a reference scale.
+- `eq_exp_mulVec_of_hasDerivAt_smul_mulVec` is the same closed form on an open interval of log
+  scales on which the coupling is continuous, such as the scales above a Landau pole.
 - `IsMomentSolution.apply_eq_exp_mul_of_gamma_row_apply_eq_zero_of_ne` is the closed form for a
   channel whose evolution receives no contribution from any other channel (row `i` of `γ(N)` has
   no off-diagonal entries): it evolves by the scalar exponential of the integrated coupling
@@ -63,6 +69,8 @@ here.
   vanishing row sums make it fix the constant vector one (`momentEvolution_mulVec_one`), so a
   family of solutions summing to one at one scale sums to one at every scale
   (`sum_eq_one_of_isMomentSolution_of_sum_eq_zero`).
+- `sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero` is the corresponding statement on an open
+  interval of log scales on which the coupling is continuous, for any right null vector.
 - `isMomentSolution_momentVector` reduces an `x`-space solution to a moment-space one,
   under the assumption bundle `MomentReductionAssumptions`.
 
@@ -357,6 +365,26 @@ theorem IsMomentSolution.eq_momentEvolution_mulVec {S : DglapMomentSystem ι} {N
   momentSolution_unique S N hF (isMomentSolution_momentEvolution_mulVec S N τ₀ (F τ₀)) τ₀
     (by rw [momentEvolution_self, Matrix.one_mulVec]) τ
 
+/-- **The closed form on an open interval.** Let `F` solve the linear system
+`F' = (a(τ) / 2π) γ F` on an open interval `T` of log scales, stated as an open preconnected set,
+with a log-scale coupling `a` continuous on `T`. Then `F` at `τ ∈ T` is the exponential of the
+integrated coupling from `τ₀ ∈ T` to `τ` times `γ`, applied to `F` at `τ₀`. For a coupling
+continuous at all log scales this is `IsMomentSolution.eq_momentEvolution_mulVec`. -/
+theorem eq_exp_mulVec_of_hasDerivAt_smul_mulVec {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ}
+    (hTo : IsOpen T) (hTc : IsPreconnected T) (ha : ContinuousOn a T) {F : ℝ → ι → ℂ}
+    (hF : ∀ τ ∈ T, HasDerivAt F (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ F τ)) τ) {τ₀ τ : ℝ}
+    (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
+    F τ = NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) *ᵥ F τ₀ := by
+  -- Both sides solve the same linear system and agree at `τ₀`.
+  refine hTo.eqOn_of_hasDerivAt_clm_apply hTc
+    (A := fun s => (a s / (2 * Real.pi)) • (Matrix.mulVecCLM γ).restrictScalars ℝ)
+    (w := fun s => NormedSpace.exp ((integratedCouplingLogScale a τ₀ s : ℂ) • γ) *ᵥ F τ₀)
+    ((ha.div_const _).smul continuousOn_const)
+    (fun s hs => by simpa [-Complex.ofReal_div] using hF s hs) (fun s hs => ?_) hτ₀ (by simp) hτ
+  have ht := hasDerivAt_integratedCouplingLogScale_of_continuousOn hTo hTc ha hτ₀ hs
+  simpa [-Complex.ofReal_div, Matrix.smul_mulVec, Matrix.mulVec_mulVec] using
+    (ht.ofReal_comp.matrix_exp_smul_const' γ).mulVec_const (F τ₀)
+
 /-- **The evolution operator of an unmixed channel.** If the off-diagonal entries of row `i` of
 the anomalous-dimension matrix at `N` vanish, row `i` of the evolution operator is the scalar
 exponential of the integrated coupling times `γ i i`, placed on the diagonal. -/
@@ -472,10 +500,18 @@ theorem sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N
 same sum rule sits at `N = 2`. -/
 def momentumMomentIndex : ℂ := 1
 
+/-- The value of `momentumMomentIndex`, for rewriting without unfolding the definition. -/
+theorem momentumMomentIndex_eq_one : momentumMomentIndex = 1 :=
+  (rfl)
+
 /-- The Mellin index carrying the valence (number) sum rules, in the convention of
 `EpsilonEridani.Particles.Parton.PDF.mellinMoment`, namely `n = 0`. In the literature's convention
 the same sum rules sit at `N = 1`. -/
 def valenceMomentIndex : ℂ := 0
+
+/-- The value of `valenceMomentIndex`, for rewriting without unfolding the definition. -/
+theorem valenceMomentIndex_eq_zero : valenceMomentIndex = 0 :=
+  (rfl)
 
 /-- **Momentum sum-rule conservation.** If the anomalous dimensions have vanishing column
 sums at the momentum index, the total momentum fraction carried by the partons is
@@ -487,7 +523,8 @@ This is the moment-space counterpart of the `momentum` field of
 assertion can hold at every scale at once, namely that the DGLAP flow preserves the total
 first moment. Connecting the two literally — turning `∑ i, F τ i` into
 `∑ i, mellinMoment f 1 i (exp τ)` — needs the reduction of section D together with the
-Mellin convolution theorem of task `task/e1-mellin-convolution`. -/
+Mellin convolution theorem. For the generator form of the equation that reduction is
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`. -/
 theorem momentum_sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι)
     (hcol : ∀ j, ∑ i, S.gamma momentumMomentIndex i j = 0)
     (F : ℝ → ι → ℂ) (hF : IsMomentSolution S momentumMomentIndex F) (τ₁ τ₂ : ℝ) :
@@ -569,6 +606,25 @@ theorem momentEvolution_mulVec_one (S : DglapMomentSystem ι) (N : ℂ)
 
 end Evolution
 
+/-- **A right null vector is conserved on an open interval.** Let each member of a finite family
+`F h` solve the linear system `F' = a(τ) γ F` on an open interval `T` of log scales, stated as an
+open preconnected set, with a coefficient `a` continuous on `T`. If `γ *ᵥ u = 0` and the family sum
+`∑ h, F h τ` equals `u` at one log scale in `T`, then it equals `u` at every log scale in `T`. -/
+theorem sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero [Fintype ι] {H : Type*} [Fintype H]
+    {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ} (hTo : IsOpen T) (hTc : IsPreconnected T)
+    (ha : ContinuousOn a T) {F : H → ℝ → ι → ℂ}
+    (hF : ∀ h, ∀ τ ∈ T, HasDerivAt (F h) (((a τ : ℝ) : ℂ) • (γ *ᵥ F h τ)) τ) {u : ι → ℂ}
+    (hu : γ *ᵥ u = 0) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) (h₀ : ∑ h, F h τ₀ = u) :
+    ∑ h, F h τ = u :=
+  -- The family sum and the constant `u` solve the same linear system, so they agree by uniqueness.
+  hTo.eqOn_of_hasDerivAt_clm_apply hTc
+    (A := fun τ => a τ • (Matrix.mulVecCLM γ).restrictScalars ℝ)
+    (v := fun τ => ∑ h, F h τ) (w := fun _ => u) (ha.smul continuousOn_const)
+    (fun τ hτ => by
+      simpa [Matrix.mulVec_sum, Finset.smul_sum] using
+        HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) => hF h τ hτ)
+    (fun τ _ => by simpa [hu] using hasDerivAt_const τ u) hτ₀ h₀ hτ
+
 /-- **Sum-rule conservation for row sums.** If the anomalous-dimension matrix has vanishing row
 sums at `N` and each member of a finite family `F τ h` solves the moment-space system, then the
 family sum `∑ h, F τ h` equals the constant vector one at every scale once it does at one scale.
@@ -580,10 +636,12 @@ theorem sum_eq_one_of_isMomentSolution_of_sum_eq_zero [Fintype ι] {H : Type*} [
     {F : ℝ → H → ι → ℂ} (hF : ∀ h, IsMomentSolution S N fun τ => F τ h) {τ₀ : ℝ}
     (h₀ : ∑ h, F τ₀ h = 1) (τ : ℝ) :
     ∑ h, F τ h = 1 := by
-  classical
-  calc ∑ h, F τ h = ∑ h, momentEvolution S N τ₀ τ *ᵥ F τ₀ h :=
-        Finset.sum_congr rfl fun h _ => (hF h).eq_momentEvolution_mulVec τ₀ τ
-    _ = 1 := by rw [← Matrix.mulVec_sum, h₀, momentEvolution_mulVec_one S N hrow]
+  refine sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (F := fun h τ => F τ h) isOpen_univ
+    isPreconnected_univ (S.alphaSLogScale_continuous.div_const (2 * Real.pi)).continuousOn
+    (fun h τ _ => hasDerivAt_pi.2 fun i => by
+      simpa only [momentRhs_eq_smul_mulVec] using hF h i τ)
+    ?_ (Set.mem_univ τ₀) (Set.mem_univ τ) h₀
+  exact funext fun i => by simpa [Matrix.mulVec, dotProduct] using hrow i
 
 end Transpose
 
@@ -595,15 +653,27 @@ def momentVector (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) 
     (i : Flavor) : ℂ :=
   ((EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp τ) : ℝ) : ℂ)
 
+/-- The entries of `momentVector`: the `n`-th Mellin moments at the squared scale `e^τ`. -/
+@[simp]
+theorem momentVector_apply (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) (τ : ℝ)
+    (i : Flavor) :
+    momentVector f n τ i =
+      ((EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp τ) : ℝ) : ℂ) :=
+  (rfl)
+
 /-- Assumptions reducing an `x`-space DGLAP solution to the moment-space linear system at
 index `n`, with real anomalous dimensions `γ`.
 
 Neither field is an opaque proposition: `derivMoment` is the interchange of the
-`τ`-derivative with the moment integral (differentiation under the integral sign, which
-needs dominated-convergence hypotheses not available in this development), and
-`mellinFactorization` is the Mellin convolution theorem for the collinear kernel, which is
-the target of task `task/e1-mellin-convolution`. Once that task lands, both become
-derivable from integrability assumptions on `f` and `P` rather than assumed. -/
+`τ`-derivative with the moment integral (differentiation under the integral sign), and
+`mellinFactorization` is the Mellin convolution theorem for the collinear kernel. For the
+generator form of the equation, `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`
+reaches the conclusion of `isMomentSolution_momentVector` without this structure: it derives the
+counterpart of `derivMoment` from integrability and domination hypotheses, but still takes the
+counterpart of `mellinFactorization`, the Mellin intertwining of the generator, as its hypothesis
+`hC`. For a flavour-blind matrix of kernels in normal form, and so for the leading-order spacelike
+kernels, that hypothesis is discharged by `mellinDis_dglapGenerator_flavorBlindMatrix`, and for
+the leading-order timelike kernels by `mellinDis_dglapGenerator_loTimelikeKernelMatrix`. -/
 structure MomentReductionAssumptions [Fintype Flavor]
     (P : SplittingKernel Flavor) (αs : RunningCoupling)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)

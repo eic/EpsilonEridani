@@ -19,6 +19,10 @@ property of a scheme that a safety proof for an algorithm consumes.
 * `RecombinationScheme V` carries the merge map and its symmetry, symmetry being structural
   because the pair an algorithm selects is unordered.
 * `eScheme V` is the `E` scheme, which merges by adding momenta.
+* `RecombinationScheme.prod R₁ R₂` recombines pairs componentwise, for example a label by `R₁` and
+  a momentum by `R₂`. The product of two `E` schemes is the `E` scheme (`eScheme_prod_eScheme`),
+  and a product is unital, additive, positively homogeneous or collinear exact exactly when both
+  factors are (`RecombinationScheme.isUnital_prod_iff` and its analogues).
 * `RecombinationScheme.IsAdditive`, `.IsPosHomogeneous` and `.IsUnital` are additivity of the
   merge map in the pair, positive homogeneity of degree one, and the normalisation that merging a
   vanishing momentum changes nothing. Additivity and homogeneity together say exactly that the
@@ -76,7 +80,7 @@ namespace EpsilonEridani.QFT.Jets
 
 open Filter Topology
 
-variable {V X : Type*}
+variable {W V X : Type*}
 
 /-- A recombination scheme: the rule by which a jet algorithm merges two pseudojets into one.
 The merged momentum does not depend on the order of the pair, because the pair a
@@ -371,7 +375,69 @@ theorem isCollinearExact_eScheme : (eScheme V).IsCollinearExact := fun p z _ => 
 
 end ESchemeModule
 
+/-! ### Products of schemes -/
+
+/-- The recombination scheme on pairs that recombines the first components by `R₁` and the second
+components by `R₂`. -/
+def RecombinationScheme.prod (R₁ : RecombinationScheme W) (R₂ : RecombinationScheme V) :
+    RecombinationScheme (W × V) where
+  merge a b := (R₁.merge a.1 b.1, R₂.merge a.2 b.2)
+  merge_comm _ _ := Prod.ext (R₁.merge_comm _ _) (R₂.merge_comm _ _)
+
+@[simp]
+theorem RecombinationScheme.prod_merge (R₁ : RecombinationScheme W) (R₂ : RecombinationScheme V)
+    (a b : W × V) : (R₁.prod R₂).merge a b = (R₁.merge a.1 b.1, R₂.merge a.2 b.2) :=
+  (rfl)
+
+/-- The componentwise `E` scheme is the `E` scheme of the product. -/
+@[simp]
+theorem eScheme_prod_eScheme [AddCommMonoid W] [AddCommMonoid V] :
+    (eScheme W).prod (eScheme V) = eScheme (W × V) := by
+  ext a b <;> simp
+
 namespace RecombinationScheme
+
+section Prod
+
+variable {R₁ : RecombinationScheme W} {R₂ : RecombinationScheme V}
+
+/-- A product scheme is unital exactly when both factors are. -/
+@[simp]
+theorem isUnital_prod_iff [Zero W] [Zero V] :
+    (R₁.prod R₂).IsUnital ↔ R₁.IsUnital ∧ R₂.IsUnital := by
+  simp only [isUnital_def, prod_merge, Prod.forall, Prod.mk.injEq, Prod.fst_zero, Prod.snd_zero]
+  exact ⟨fun h => ⟨fun a => (h a 0).1, fun b => (h 0 b).2⟩, fun h a b => ⟨h.1 a, h.2 b⟩⟩
+
+/-- A product scheme is additive exactly when both factors are. -/
+@[simp]
+theorem isAdditive_prod_iff [AddCommMonoid W] [AddCommMonoid V] :
+    (R₁.prod R₂).IsAdditive ↔ R₁.IsAdditive ∧ R₂.IsAdditive := by
+  refine ⟨fun h => ⟨fun a₁ a₂ b₁ b₂ => ?_, fun a₁ a₂ b₁ b₂ => ?_⟩, fun h a₁ a₂ b₁ b₂ => ?_⟩
+  · simpa using congrArg Prod.fst (h.merge_add_add (a₁, 0) (a₂, 0) (b₁, 0) (b₂, 0))
+  · simpa using congrArg Prod.snd (h.merge_add_add (0, a₁) (0, a₂) (0, b₁) (0, b₂))
+  · simp [h.1.merge_add_add, h.2.merge_add_add]
+
+variable [AddCommGroup W] [Module ℝ W] [AddCommGroup V] [Module ℝ V]
+
+/-- A product scheme is positively homogeneous of degree one exactly when both factors are. -/
+@[simp]
+theorem isPosHomogeneous_prod_iff :
+    (R₁.prod R₂).IsPosHomogeneous ↔ R₁.IsPosHomogeneous ∧ R₂.IsPosHomogeneous := by
+  refine ⟨fun h => ⟨fun c hc a b => ?_, fun c hc a b => ?_⟩, fun h c hc a b => ?_⟩
+  · simpa using congrArg Prod.fst (h.merge_smul_smul hc (a, 0) (b, 0))
+  · simpa using congrArg Prod.snd (h.merge_smul_smul hc (0, a) (0, b))
+  · simp [h.1.merge_smul_smul hc, h.2.merge_smul_smul hc]
+
+/-- A product scheme is collinear exact exactly when both factors are. -/
+@[simp]
+theorem isCollinearExact_prod_iff :
+    (R₁.prod R₂).IsCollinearExact ↔ R₁.IsCollinearExact ∧ R₂.IsCollinearExact := by
+  refine ⟨fun h => ⟨fun p z hz => ?_, fun p z hz => ?_⟩, fun h p z hz => ?_⟩
+  · simpa using congrArg Prod.fst (h.merge_smul_one_sub_smul (p, 0) z hz)
+  · simpa using congrArg Prod.snd (h.merge_smul_one_sub_smul (0, p) z hz)
+  · simp [h.1.merge_smul_one_sub_smul _ z hz, h.2.merge_smul_one_sub_smul _ z hz]
+
+end Prod
 
 section Rigidity
 

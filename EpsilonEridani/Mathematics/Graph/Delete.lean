@@ -12,10 +12,11 @@ public import Mathlib.Data.Set.Finite.Basic
 # Finiteness of graphs under edge restriction and deletion
 
 Restricting or deleting edges preserves finiteness of the vertex and edge sets, restricting to
-a set of edges of the graph keeps exactly those edges, and deleting edges from a restriction is
-again a restriction, as is restricting a graph with edges deleted; restricting to edges disjoint
-from the deleted ones undoes the deletion. Each edge has finitely many ends, and inducing on a set
-of vertices that contains every end of every edge keeps every edge.
+a set of edges of the graph keeps exactly those edges, a subgraph lies in the restriction of the
+graph to its edges, restricting to the complement of a set of edges deletes the set, and deleting
+edges from a restriction is again a restriction, as is restricting a graph with edges deleted;
+restricting to edges disjoint from the deleted ones undoes the deletion. Each edge has finitely many
+ends, and inducing on a set of vertices that contains every end of every edge keeps every edge.
 -/
 
 public section
@@ -44,6 +45,10 @@ instance [Finite E(G)] : Finite E(G.deleteEdges F) :=
 theorem edgeSet_restrict_of_subset (h : F ⊆ E(G)) : E(G.restrict F) = F := by
   rw [edgeSet_restrict, inter_eq_right.mpr h]
 
+/-- A subgraph lies in the spanning subgraph of the graph on the edges of the subgraph. -/
+theorem le_restrict_edgeSet {H : Graph α β} (h : H ≤ G) : H ≤ G.restrict E(H) := by
+  simpa using restrict_mono_left h E(H)
+
 /-- Each edge has finitely many ends. -/
 theorem finite_setOf_inc (G : Graph α β) (e : β) : {x | G.Inc e x}.Finite := by
   by_cases he : e ∈ E(G)
@@ -58,6 +63,11 @@ theorem edgeSet_induce_of_forall_inc {X : Set α} (h : ∀ ⦃e x⦄, G.Inc e x 
   refine Subset.antisymm (fun _ ⟨_, _, he, _⟩ => he.edge_mem) fun e he => ?_
   obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet he
   exact ⟨a, b, hab, h hab.inc_left, h hab.inc_right⟩
+
+/-- Restricting to the complement of a set of edges deletes the set. -/
+@[simp]
+theorem restrict_compl (G : Graph α β) (F : Set β) : G.restrict Fᶜ = G.deleteEdges F := by
+  rw [← restrict_edgeSet_sdiff_eq_deleteEdges, sdiff_eq, restrict_edgeSet_inter]
 
 /-- Deleting edges from a restriction restricts to the remaining edges. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
 
 /-!
 # Logarithmic limits and bounds
@@ -17,7 +18,8 @@ small-argument estimates compare against, such as those for the modified Bessel 
 of a large scale measured in units of a fixed one, such as the hard scale over a hadronic scale
 in `EpsilonEridani.QFT.Factorization.Theorems.Framework.PowerSuppressed`.
 An interval around `log x⁻¹` can also be inverted to an interval for `x`
-(`mem_Icc_log_inv_iff`).
+(`mem_Icc_log_inv_iff`). The exponential of a half-log ratio recovers the first argument
+when multiplied by the geometric mean (`sqrt_mul_exp_half_log_div`).
 -/
 
 public section
@@ -47,5 +49,11 @@ theorem mem_Icc_log_inv_iff {x : ℝ} (hx : 0 < x) (η c₁ c₂ : ℝ) :
       x ∈ Set.Icc (exp (-η - c₁)) (exp (c₂ - η)) := by
   rw [Set.mem_Icc, Set.mem_Icc, log_inv, ← le_log_iff_exp_le hx, ← log_le_iff_le_exp hx]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+
+/-- For positive `a` and `b`, multiplying their geometric mean by
+`exp (log (a / b) / 2)` recovers `a`. -/
+theorem sqrt_mul_exp_half_log_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    √(a * b) * exp (log (a / b) / 2) = a := by
+  rw [exp_half, exp_log (div_pos ha hb), sqrt_div ha.le, sqrt_mul_mul_sqrt_div_sqrt ha.le hb]
 
 end EpsilonEridani

@@ -103,20 +103,27 @@ variable {c : ColorFactors}
 
 /-! ### Reflection symmetries -/
 
+/-- Reflecting the test function across `1 / 2` preserves its integral against the regular
+quark-in-gluon kernel. -/
+theorem integral_pqg_regular_mul_comp_one_sub (φ : ℝ → ℝ) :
+    (∫ z in (0 : ℝ)..1, (pqg c).regular z * φ (1 - z)) =
+      ∫ z in (0 : ℝ)..1, (pqg c).regular z * φ z := by
+  have hsub := intervalIntegral.integral_comp_sub_left
+    (fun u => c.tF * (u ^ 2 + (1 - u) ^ 2) * φ u) (a := (0 : ℝ)) (b := 1) 1
+  simp only [sub_sub_cancel, sub_self, sub_zero] at hsub
+  simp only [pqg_regular]
+  rw [← hsub]
+  congr 1 with z
+  ring
+
 /-- **`P_qg(z) = P_qg(1 - z)`.** The quark-in-gluon kernel is symmetric under the exchange
 `z ↦ 1 - z` of the momentum fractions of the quark and the antiquark: `⟨P_qg, φ(1 - ·)⟩ =
 ⟨P_qg, φ⟩` for every `φ`. Since `P_qg` has neither a plus nor a delta part, this holds as
 distributions on the closed interval `[0, 1]`, without any condition on `φ`. -/
 theorem pairing_pqg_comp_one_sub (φ : ℝ → ℝ) :
     (pqg c).pairing (fun z => φ (1 - z)) = (pqg c).pairing φ := by
-  have hsub := intervalIntegral.integral_comp_sub_left
-    (fun u => c.tF * (u ^ 2 + (1 - u) ^ 2) * φ u) (a := (0 : ℝ)) (b := 1) 1
-  simp only [sub_sub_cancel, sub_self, sub_zero] at hsub
-  simp only [KernelForm.pairing_def, pqg_regular, pqg_plusCoeff, pqg_deltaCoeff, zero_mul,
-    add_zero]
-  rw [← hsub]
-  congr 1 with z
-  ring
+  simpa only [KernelForm.pairing_def, pqg_plusCoeff, pqg_deltaCoeff, zero_mul, add_zero] using
+    integral_pqg_regular_mul_comp_one_sub (c := c) φ
 
 /-- **`P_gg(z) = P_gg(1 - z)` on the open interval.** Away from the endpoints the gluon-to-gluon
 kernel is the function `2 C_A [z / (1 - z) + (1 - z) / z + z (1 - z)]`, which is symmetric under

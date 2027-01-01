@@ -23,7 +23,7 @@ those of the channels of its wave function. The two-nucleon channels with `J = 1
 parity are exactly `³S₁` and `³D₁` (`ChannelLabel.eq_tripletS1_or_eq_tripletD1_iff`), and they
 are allowed by the Pauli principle exactly in isospin `0`; so the amplitude
 `DeuteronWave.channelAmplitude` of the wave function vanishes in every channel without these
-quantum numbers (`DeuteronWave.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero`,
+quantum numbers (`DeuteronWave.J_eq_one_and_orbitalParity_eq_one_of_channelAmplitude_ne_zero`,
 `DeuteronWave.pauliAllowed_zero_of_channelAmplitude_ne_zero`,
 `DeuteronWave.not_pauliAllowed_one_of_channelAmplitude_ne_zero`). Whether a given
 nucleon-nucleon interaction has such a bound state, and only one, is a property of the

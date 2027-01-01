@@ -6,6 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.Fermions.Dirac.Basic
+public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Extensions of the Dirac fermions
@@ -15,7 +19,8 @@ Physlib's chiral basis `Fermion.Dirac.chiralBasis`, and has dimension four (`fin
 Exposing this as an instance lets the
 `finrank` and `trace` API of Mathlib apply to Dirac spinors and their endomorphisms without
 re-deriving it. The chiral basis also gives the coordinate formula and two conjugate-linear
-equivalences on Dirac endomorphisms: the adjoint and the entrywise complex conjugation.
+equivalences on Dirac endomorphisms: the adjoint and the entrywise complex conjugation. The latter
+is the entrywise complex conjugation in the Dirac representation too (`endEquivMatrix_chiralConj`).
 -/
 
 public section
@@ -38,6 +43,27 @@ end Fermion
 namespace EpsilonEridani
 
 open Fermion Fermion.Dirac Matrix
+
+/-- The matrix of a Dirac endomorphism in the Dirac representation has rank equal to the
+dimension of its image. -/
+theorem rank_endEquivMatrix (f : Module.End ℂ Dirac) :
+    (endEquivMatrix f).rank = Module.finrank ℂ (LinearMap.range f) := by
+  rw [endEquivMatrix, AlgEquiv.trans_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    LinearMap.rank_toMatrix]
+  rw [LinearEquiv.conjAlgEquiv_apply, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply,
+    LinearEquiv.range_conj, LinearEquiv.finrank_map_eq]
+
+/-- The Weyl decomposition exhibits a nonzero space of Dirac spinors. -/
+instance : Nontrivial Dirac :=
+  decomposeEquiv.nontrivial
+
+/-- The Weyl decomposition sends a Dirac constructor to the pair of its components. -/
+@[simp] theorem decomposeLinEquiv_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
+    decomposeLinEquiv ⟨l, r⟩ = (l, r) := rfl
+
+/-- The inverse Weyl decomposition assembles the two components into a Dirac spinor. -/
+@[simp] theorem decomposeLinEquiv_symm_apply (p : LeftHandedWeyl × DualRightHandedWeyl) :
+    decomposeLinEquiv.symm p = ⟨p.1, p.2⟩ := rfl
 
 /-- The chiral coordinate of a Dirac endomorphism is the corresponding row of its matrix. -/
 theorem _root_.Module.End.chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
@@ -102,6 +128,18 @@ theorem _root_.Module.End.toMatrix_chiralConj (A : Module.End ℂ Dirac) :
       (LinearMap.toMatrix chiralBasis chiralBasis A).map (starRingEnd ℂ) := by
   ext i j
   simp [chiralConj]
+
+/-- The change from the chiral to the Dirac basis is real, so the complex conjugation of
+endomorphisms in the chiral basis is the entrywise conjugation in the Dirac representation. -/
+theorem endEquivMatrix_chiralConj (A : Module.End ℂ Dirac) :
+    endEquivMatrix (chiralConj A) = (endEquivMatrix A).map (starRingEnd ℂ) := by
+  rw [endEquivMatrix_apply, endEquivMatrix_apply, Module.End.toMatrix_chiralConj,
+    Matrix.map_mul, Matrix.map_mul]
+  congr 1
+  on_goal 1 => congr 1
+  all_goals
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Complex.ext_iff]
 
 /-- The chiral conjugation is involutive. -/
 @[simp]

@@ -7,6 +7,8 @@ module
 
 public import PhyslibAlpha.Relativity.PauliMatrices.SelfAdjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.LinearAlgebra.Complex.Module
+import Physlib.Relativity.PauliMatrices.SelfAdjoint
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
@@ -44,6 +46,9 @@ therefore opposite.
   `Σᵢ σᵢ ⊗ σᵢ = 2 P₁₂ - 1` on `ℂ² ⊗ ℂ²`.
 * `PauliMatrix.tensorProductMap_toEuclideanLin_vectorMatrix_mul_one_sub_comm`:
   `((a · σ) ⊗ (a · σ)) (1 - P₁₂) = -(a · a) (1 - P₁₂)` on `ℂ² ⊗ ℂ²`.
+* `PauliMatrix.linearMap_ext`, `PauliMatrix.linearMap_ext_spinDensity`: a linear map on the `2 × 2`
+  matrices is determined by its values on the Pauli matrices, and by its values on the spin-density
+  matrices `½ (1 + a · σ)`.
 
 ## References
 
@@ -104,5 +109,33 @@ theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_one_sub_comm (a : Fin 3
         (EuclideanSpace ℂ (Fin 2))).toLinearMap) := by
   rw [TensorProduct.map_self_mul_one_sub_comm finrank_euclideanSpace_fin, LinearMap.det_toLpLin,
     det_vectorMatrix]
+
+/-- A linear map on the `2 × 2` matrices is determined by its values on the Pauli matrices. -/
+theorem linearMap_ext {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {φ φ' : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] V}
+    (h : ∀ μ, φ (pauliMatrix μ) = φ' (pauliMatrix μ)) : φ = φ' := by
+  have hsa (A : selfAdjoint (Matrix (Fin 2) (Fin 2) ℂ)) : φ A = φ' A := by
+    rw [← sum_pauliCoeff A]
+    simp only [AddSubgroup.val_finsetSum, selfAdjoint.val_smul, pauliSelfAdjoint, map_sum,
+      LinearMap.map_smul_of_tower, h]
+  exact LinearMap.ext_on span_selfAdjoint fun A hA => hsa ⟨A, hA⟩
+
+/-- A linear map on the `2 × 2` matrices is determined by its values on the spin-density matrices
+`½ (1 + a · σ)`. -/
+theorem linearMap_ext_spinDensity {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {φ φ' : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] V}
+    (h : ∀ a, φ ((1 / 2 : ℂ) • (1 + vectorMatrix a)) = φ' ((1 / 2 : ℂ) • (1 + vectorMatrix a))) :
+    φ = φ' := by
+  have h' (a : Fin 3 → ℝ) : φ 1 + φ (vectorMatrix a) = φ' 1 + φ' (vectorMatrix a) := by
+    have := h a
+    simp only [map_smul, map_add] at this
+    exact (smul_right_injective V (by norm_num : (1 / 2 : ℂ) ≠ 0)) this
+  have h1 : φ 1 = φ' 1 := by simpa [vectorMatrix] using h' 0
+  refine linearMap_ext fun μ => ?_
+  rcases μ with μ | i
+  · rw [Subsingleton.elim μ 0, pauliMatrix_inl_zero_eq_one, h1]
+  · have := h' (Pi.single i 1)
+    rw [h1, add_right_inj] at this
+    simpa [vectorMatrix, Pi.single_apply] using this
 
 end PauliMatrix

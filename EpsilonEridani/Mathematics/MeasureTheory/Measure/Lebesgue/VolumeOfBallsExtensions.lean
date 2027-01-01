@@ -7,9 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
+import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 /-!
-# Radial integrals in the plane
+# Radial integrals in the plane, and the total mass of the unit circle and sphere
 
 The specialisation to the Euclidean plane of the polar-coordinate formulas over a set of radii
 `MeasureTheory.setIntegral_preimage_norm_fun_norm_addHaar` and
@@ -20,11 +21,38 @@ circle (`EuclideanSpace.setIntegral_preimage_norm_fun_norm_fin_two`), and the ra
 `EuclideanSpace.setIntegral_lt_norm_fun_norm_fin_two` and
 `EuclideanSpace.integrableOn_lt_norm_fun_norm_fin_two`, and the integral over a disc centred at
 the origin is `EuclideanSpace.setIntegral_ball_fun_norm_fin_two`.
+
+In two dimensions, the measure `volume.toSphere` on the unit circle has total mass `2π`
+(`InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_two`).
+
+In three dimensions, the sphere measure `volume.toSphere` on the unit sphere has total mass `4π`.
+This is `InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_three` for every real inner
+product space, and `EuclideanSpace.volume_toSphere_real_univ_fin_three` for `ℝ³`.
 -/
 
 public section
 
 open Set MeasureTheory Real
+
+/-- The sphere measure `volume.toSphere` of the unit circle in a two-dimensional real inner product
+space has total mass `2π`. -/
+theorem InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_two {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (hE : Module.finrank ℝ E = 2) :
+    (volume : Measure E).toSphere.real univ = 2 * π := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by simp [hE])
+  rw [Measure.toSphere_real_apply_univ, TauCeti.finrank_mul_volume_real_ball_eq_roundSphereVolume]
+  simp [hE]
+
+/-- The sphere measure `volume.toSphere` of the unit sphere in a three-dimensional real inner
+product space has total mass `4π`. -/
+theorem InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_three {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (hE : Module.finrank ℝ E = 3) :
+    (volume : Measure E).toSphere.real univ = 4 * π := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by simp [hE])
+  rw [Measure.toSphere_real_apply_univ, TauCeti.finrank_mul_volume_real_ball_eq_roundSphereVolume]
+  simp [hE]
 
 namespace EuclideanSpace
 
@@ -75,5 +103,10 @@ theorem integrableOn_lt_norm_fun_norm_fin_two {f : ℝ → F} {R : ℝ} (hR : 0 
       IntegrableOn (fun r ↦ r • f r) (Ioi R) := by
   have h := integrableOn_preimage_norm_fun_norm_fin_two (f := f) (measurableSet_Ioi (a := R))
   rwa [Ioi_inter_Ioi, max_eq_right hR] at h
+
+/-- The sphere measure `volume.toSphere` of the unit sphere in `ℝ³` has total mass `4π`. -/
+theorem volume_toSphere_real_univ_fin_three :
+    (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere.real univ = 4 * π :=
+  InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_three finrank_euclideanSpace_fin
 
 end EuclideanSpace

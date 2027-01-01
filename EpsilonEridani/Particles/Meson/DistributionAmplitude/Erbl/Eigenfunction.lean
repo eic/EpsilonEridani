@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Algebra.Polynomial.Comp.OneSubXExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import TauCeti.NumberTheory.Harmonic.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 
 /-!
 # Gegenbauer eigenfunctions of the leading-order ERBL operator
@@ -22,9 +22,10 @@ is the moment `γ_qq(n + 1) = ∫₀¹ zⁿ P_qq(z) dz` of the leading-order non
   `V[u (1 - u) C_n^{(3/2)}(2u - 1)] = γ_qq(n + 1) u (1 - u) C_n^{(3/2)}(2u - 1)` on `[0, 1]`,
   `γ_qq(n + 1) = C_F [3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))]`.
 
-Once the leading-order evolution is constructed, this makes the `n`-th Gegenbauer coefficient of an
-amplitude evolve with the same exponent as the `(n + 1)`-th Mellin moment of a non-singlet parton
-density; that evolution is not constructed here. The ERBL anomalous dimension of degree `n` is the
+Under the leading-order evolution, constructed in
+`EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Semigroup`, the `n`-th Gegenbauer
+moment of an amplitude therefore evolves with the same exponent as the `(n + 1)`-th Mellin moment
+of a non-singlet parton density. The ERBL anomalous dimension of degree `n` is the
 negated eigenvalue `γ_n = -γ_qq(n + 1)` (`erblAnomalousDimension`). It is `0` at `n = 0`, so the
 asymptotic amplitude `6 u (1 - u)` is a zero mode of the operator, and for `C_F > 0` it is
 strictly positive for `n ≥ 1` and strictly increasing in `n`.
@@ -44,10 +45,13 @@ The proof has three steps.
 * **It is triangular, and symmetric.** `erblPolynomial` does not raise the degree, and its
   diagonal entry on degree `n` is `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`
   (`natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`): the leading terms of the
-  two regions cancel, and the next ones are read off from the coefficients of `p(1 - X)`. Detailed
-  balance makes it symmetric for the pairing `∫₀¹ p(u) q(u) u (1 - u) du`
-  (`integral_eval_mul_eval_erblPolynomial_comm`), by exchanging the two variables of the
-  integrable integrand on the unit square.
+  two regions cancel, and the next ones are read off from the coefficients of `p(1 - X)`. It is the
+  transpose of the plus-prescription convolution with `V₀`,
+  `∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`
+  (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`, a case of
+  `integral_mul_plusConvolveAt`), so that `C_F erblPolynomial` is the transpose of the ERBL
+  operator. For `φ(u) = u (1 - u) p(u)` this makes it symmetric for the pairing
+  `∫₀¹ p(u) q(u) u (1 - u) du` (`integral_eval_mul_eval_erblPolynomial_comm`).
 * **Hence the orthogonal polynomials are eigenvectors.** The polynomials `C_n^{(3/2)}(2u - 1)` are
   orthogonal for that pairing, and a symmetric operator that does not raise the degree maps
   `C_n^{(3/2)}(2u - 1)` into the span of `C_0^{(3/2)}(2u - 1), …, C_n^{(3/2)}(2u - 1)` orthogonally
@@ -65,10 +69,12 @@ The proof has three steps.
 
 ## Main statements
 
-* `setIntegral_erblKernel_mul_sub_eq_eval`, `erbl_mul_mul_one_sub_eval`: the ERBL operator on
+* `plusTranspose_erblKernel_eval`, `erbl_mul_mul_one_sub_eval`: the ERBL operator on
   `v (1 - v) p(v)` is `C_F u (1 - u) (erblPolynomial p)(u)`.
 * `natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`: `erblPolynomial` is
   triangular in the monomial basis, with diagonal `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`.
+* `setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`: `erblPolynomial` is the transpose of the
+  plus-prescription convolution `[V₀]₊ ⊗`, the ERBL operator without its factor `C_F`.
 * `integral_eval_mul_eval_erblPolynomial_comm`: `erblPolynomial` is symmetric for the weight
   `u (1 - u)`.
 * `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are eigenvectors
@@ -80,9 +86,9 @@ The proof has three steps.
 * `erblAnomalousDimension_zero`, `erblAnomalousDimension_add_one_pos`,
   `erblAnomalousDimension_strictMono`: the zeroth anomalous dimension vanishes, and for `C_F > 0`
   every later one is strictly positive and they increase strictly with the degree.
-* `erblAnomalousDimension_one`, `erblAnomalousDimension_monotone`: `γ_1 = (4/3) C_F`, and for
-  `C_F ≥ 0` the anomalous dimensions are monotone, so every one of positive degree is at least
-  `γ_1`.
+* `erblAnomalousDimension_one`, `erblAnomalousDimension_nonneg`, `erblAnomalousDimension_monotone`:
+  `γ_1 = (4/3) C_F`, and for `C_F ≥ 0` the anomalous dimensions are nonnegative and monotone, so
+  every one of positive degree is at least `γ_1`.
 
 ## References
 
@@ -101,7 +107,8 @@ namespace EpsilonEridani
 namespace Particles
 namespace Meson
 
-open MeasureTheory Set Polynomial QFT.QCD QFT.Factorization.Evolution
+open MeasureTheory Set Polynomial QFT.QCD QFT.Factorization.Convolution
+  QFT.Factorization.Evolution
 
 variable {u : ℝ}
 
@@ -136,10 +143,14 @@ private theorem erblKernel_mul_pow_sub_pow {v : ℝ} (n : ℕ) (hv : v < u) (hu 
   field_simp
   ring
 
-private theorem lower_monomial (n : ℕ) (hu : 0 < u) :
+private theorem lower_monomial (n : ℕ) (hu : 0 ≤ u) :
     IntervalIntegrable (fun v => erblKernel v u * (v ^ n - u ^ n)) volume 0 u ∧
       ∫ v in (0 : ℝ)..u, erblKernel v u * (v ^ n - u ^ n) =
         (1 / ((n : ℝ) + 2) - 1 / 2) * u ^ (n + 1) - ((harmonic (n + 1) : ℝ) - 1) * u ^ n := by
+  rcases hu.eq_or_lt with rfl | hu
+  · -- At `u = 0` the region is empty, and the right-hand side vanishes.
+    refine ⟨IntervalIntegrable.refl, ?_⟩
+    cases n <;> simp
   set f : ℝ → ℝ := fun v =>
     (v ^ (n + 1) - v * u ^ n) / u - ∑ i ∈ Finset.range n, v ^ (i + 1) * (u ^ (n - 1 - i) / u)
   have hf : Continuous f := by fun_prop
@@ -175,7 +186,7 @@ private theorem lower_monomial (n : ℕ) (hu : 0 < u) :
   field_simp
   ring
 
-private theorem lower (p : ℝ[X]) (hu : 0 < u) :
+private theorem lower (p : ℝ[X]) (hu : 0 ≤ u) :
     IntervalIntegrable (fun v => erblKernel v u * (p.eval v - p.eval u)) volume 0 u ∧
       ∫ v in (0 : ℝ)..u, erblKernel v u * (p.eval v - p.eval u) = (erblLower p).eval u := by
   induction p using Polynomial.induction_on' with
@@ -200,17 +211,17 @@ private theorem lower (p : ℝ[X]) (hu : 0 < u) :
       smul_eq_mul]
 
 /-- The region `u < v` is the reflection of the region `v < u` under `u ↦ 1 - u`. -/
-private theorem upper (p : ℝ[X]) (hu : u < 1) :
+private theorem upper (p : ℝ[X]) (hu : u ≤ 1) :
     IntervalIntegrable (fun v => erblKernel v u * (p.eval v - p.eval u)) volume u 1 ∧
       ∫ v in u..1, erblKernel v u * (p.eval v - p.eval u) =
         (erblLower (p.comp (1 - X))).eval (1 - u) := by
-  obtain ⟨hi, he⟩ := lower (p.comp (1 - X)) (sub_pos.2 hu)
+  obtain ⟨hi, he⟩ := lower (p.comp (1 - X)) (sub_nonneg.2 hu)
   set g : ℝ → ℝ := fun v =>
     erblKernel v (1 - u) * ((p.comp (1 - X)).eval v - (p.comp (1 - X)).eval (1 - u))
   have heq : EqOn (fun v => g (1 - v)) (fun v => erblKernel v u * (p.eval v - p.eval u))
       (uIoo u 1) := by
     intro v hv
-    rw [uIoo_of_le hu.le] at hv
+    rw [uIoo_of_le hu] at hv
     simp only [g, eval_comp, eval_sub, eval_one, eval_X, sub_sub_cancel]
     rw [erblKernel_one_sub_one_sub_of_ne hv.1.ne']
   have hi' : IntervalIntegrable (fun v => g (1 - v)) volume u 1 := by
@@ -224,7 +235,7 @@ private theorem upper (p : ℝ[X]) (hu : u < 1) :
 /-- The **ERBL operator on weighted polynomials**: the linear map `p ↦ q` of real polynomials for
 which the leading-order ERBL operator sends `v (1 - v) p(v)` to `C_F u (1 - u) q(u)` on the unit
 interval (`erbl_mul_mul_one_sub_eval`). It is assembled from the region `v < u` of the integral and
-its reflection under `u ↦ 1 - u`, and is characterised by `setIntegral_erblKernel_mul_sub_eq_eval`.
+its reflection under `u ↦ 1 - u`, and is characterised by `plusTranspose_erblKernel_eval`.
 -/
 def erblPolynomial : ℝ[X] →ₗ[ℝ] ℝ[X] :=
   erblLower + (aeval (1 - X : ℝ[X])).toLinearMap ∘ₗ erblLower ∘ₗ (aeval (1 - X : ℝ[X])).toLinearMap
@@ -233,13 +244,15 @@ private theorem erblPolynomial_apply (p : ℝ[X]) :
     erblPolynomial p = erblLower p + (erblLower (p.comp (1 - X))).comp (1 - X) := by
   simp [erblPolynomial, comp_eq_aeval]
 
-/-- For a polynomial `p` and `u ∈ (0, 1)`,
+/-- For a polynomial `p` and `u ∈ [0, 1]`,
 `∫₀¹ V₀(v, u) (p(v) - p(u)) dv = (erblPolynomial p)(u)`. -/
-theorem setIntegral_erblKernel_mul_sub_eq_eval (p : ℝ[X]) (hu : u ∈ Ioo (0 : ℝ) 1) :
-    ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (p.eval v - p.eval u) = (erblPolynomial p).eval u := by
+theorem plusTranspose_erblKernel_eval (p : ℝ[X]) (hu : u ∈ Icc (0 : ℝ) 1) :
+    plusTranspose (volume.restrict (Icc 0 1)) erblKernel (p.eval ·) u =
+      (erblPolynomial p).eval u := by
   obtain ⟨hl, hl'⟩ := lower p hu.1
   obtain ⟨hr, hr'⟩ := upper p hu.2
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+  rw [plusTranspose_def, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le zero_le_one,
     ← intervalIntegral.integral_add_adjacent_intervals hl hr, hl', hr', erblPolynomial_apply,
     eval_add, eval_comp]
   simp
@@ -249,11 +262,7 @@ theorem setIntegral_erblKernel_mul_sub_eq_eval (p : ℝ[X]) (hu : u ∈ Ioo (0 :
 theorem erbl_mul_mul_one_sub_eval (c : ColorFactors) (p : ℝ[X]) (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * p.eval v) u =
       c.cF * (u * (1 - u) * (erblPolynomial p).eval u) := by
-  rw [erbl_mul_mul_one_sub c _ hu]
-  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hu with rfl | rfl | hu'
-  · simp
-  · simp
-  · rw [setIntegral_erblKernel_mul_sub_eq_eval p hu']
+  rw [erbl_mul_mul_one_sub c _ hu, plusTranspose_erblKernel_eval p hu]
 
 /-! ### Degree and diagonal coefficient -/
 
@@ -357,32 +366,56 @@ private theorem integrable_erblKernel_mul_sub_erblKernel_mul_eval (p : ℝ[X]) :
   rw [h] at hC
   exact integrable_erblKernel_mul_sub_erblKernel_mul hC.holderOnWith one_pos
 
-/-- The integrand of the previous lemma, multiplied by the bounded function `q(u)`. -/
-private theorem integrable_eval_fst_mul_erblKernel_mul_sub_erblKernel_mul_eval (p q : ℝ[X]) :
-    Integrable (fun z : ℝ × ℝ => q.eval z.1 * (erblKernel z.1 z.2 * (z.2 * (1 - z.2) * p.eval z.2) -
-      erblKernel z.2 z.1 * (z.1 * (1 - z.1) * p.eval z.1)))
-      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn (q.continuous (R := ℝ)).continuousOn
-  exact (integrable_erblKernel_mul_sub_erblKernel_mul_eval p).bdd_mul (f := fun z => q.eval z.1)
-    (q.continuous.comp continuous_fst).aestronglyMeasurable
-    (Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc) |>.mono
-      fun z hz => hM z.1 hz)
+/-- For a polynomial `q`, the zero of `q(v) - q(u)` on the diagonal cancels the singularity of
+`V₀(v, u)`: the product is bounded on the unit square. -/
+private theorem exists_forall_abs_erblKernel_mul_eval_sub_eval_le (q : ℝ[X]) :
+    ∃ C : ℝ, ∀ u ∈ Icc (0 : ℝ) 1, ∀ v ∈ Icc (0 : ℝ) 1,
+      |erblKernel v u * (q.eval v - q.eval u)| ≤ C := by
+  obtain ⟨L, hL⟩ := ((q.contDiff_aeval (𝕜 := ℝ) 1).contDiffOn
+    (s := Icc 0 1)).exists_lipschitzOnWith one_ne_zero (convex_Icc 0 1) isCompact_Icc
+  refine ⟨L * 2, fun u hu v hv => ?_⟩
+  have hq : |q.eval v - q.eval u| ≤ L * |v - u| := by
+    simpa only [Real.dist_eq, coe_aeval_eq_eval] using hL.dist_le_mul v hv u hu
+  calc |erblKernel v u * (q.eval v - q.eval u)|
+      = |erblKernel v u| * |q.eval v - q.eval u| := abs_mul _ _
+    _ ≤ |erblKernel v u| * (L * |v - u|) := by gcongr
+    _ = L * (|erblKernel v u| * |v - u|) := by ring
+    _ ≤ L * 2 := by gcongr; exact abs_erblKernel_mul_abs_sub_le hv hu
 
-/-- The pairing of `q` with `erblPolynomial p` as an integral over the unit square. -/
-private theorem integral_eval_mul_eval_erblPolynomial_eq_integral_prod (p q : ℝ[X]) :
-    ∫ u, q.eval u * (erblPolynomial p).eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-      ∫ z, q.eval z.1 * (erblKernel z.1 z.2 * (z.2 * (1 - z.2) * p.eval z.2) -
-        erblKernel z.2 z.1 * (z.1 * (1 - z.1) * p.eval z.1))
-        ∂(volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-    ← integral_Icc_eq_integral_Ioc,
-    integral_prod _ (integrable_eval_fst_mul_erblKernel_mul_sub_erblKernel_mul_eval p q)]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
-  rw [integral_const_mul, setIntegral_congr_fun measurableSet_Icc fun v hv =>
-    erblKernel_mul_sub_erblKernel_mul_eq (fun v => p.eval v) (Ioo_subset_Icc_self hu) hv,
-    integral_const_mul, setIntegral_erblKernel_mul_sub_eq_eval p hu, smul_eq_mul]
-  ring
+/-- **The transpose of `[V₀]₊ ⊗` on polynomials.** The polynomial operator `erblPolynomial` is the
+transpose of the plus-prescription convolution with `V₀`, so `C_F erblPolynomial` is the transpose
+of the ERBL operator `C_F [V₀]₊ ⊗`. For a polynomial `q` and a function `φ`
+integrable on the unit interval whose plus-prescription integrand is integrable on the unit square,
+`∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`. -/
+theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : ℝ → ℝ}
+    (hφ : IntegrableOn φ (Icc 0 1))
+    (hint : Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 - erblKernel p.2 p.1 * φ p.1)
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    ∫ u in Icc (0 : ℝ) 1,
+        q.eval u * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel φ u =
+      ∫ u in Icc (0 : ℝ) 1, φ u * (erblPolynomial q).eval u := by
+  set μ := volume.restrict (Icc (0 : ℝ) 1) with hμ
+  have hfst : ∀ᵐ z ∂μ.prod μ, z.1 ∈ Icc (0 : ℝ) 1 :=
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc)
+  have hsnd : ∀ᵐ z ∂μ.prod μ, z.2 ∈ Icc (0 : ℝ) 1 :=
+    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Icc)
+  have hF : Integrable (fun z : ℝ × ℝ => q.eval z.1 *
+      (erblKernel z.1 z.2 * φ z.2 - erblKernel z.2 z.1 * φ z.1)) (μ.prod μ) := by
+    obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+      (q.continuous (R := ℝ)).continuousOn
+    exact hint.bdd_mul (f := fun z => q.eval z.1)
+      (q.continuous.comp continuous_fst).aestronglyMeasurable (hfst.mono fun z hz => hM z.1 hz)
+  have hR : Integrable (fun z : ℝ × ℝ => φ z.1 *
+      (erblKernel z.2 z.1 * (q.eval z.2 - q.eval z.1))) (μ.prod μ) := by
+    obtain ⟨C, hC⟩ := exists_forall_abs_erblKernel_mul_eval_sub_eval_le q
+    refine (hφ.comp_fst μ).mul_bdd (c := C) ?_ ?_
+    · exact ((measurable_uncurry_erblKernel.comp measurable_swap).mul
+        ((q.continuous.measurable.comp measurable_snd).sub
+          (q.continuous.measurable.comp measurable_fst))).aestronglyMeasurable
+    · filter_upwards [hfst, hsnd] with z h₁ h₂ using hC z.1 h₁ z.2 h₂
+  rw [integral_mul_plusConvolveAt hF hR, hμ]
+  refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
+  simp only [plusTranspose_erblKernel_eval q hu]
 
 /-- **Symmetry.** `erblPolynomial` is symmetric for the pairing
 `∫₀¹ p(u) q(u) u (1 - u) du` of `gegenbauerThreeHalvesUnitIntervalMeasure`; this is the symmetry
@@ -390,27 +423,20 @@ of the ERBL operator on the space weighted by `1 / (u (1 - u))`. -/
 theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
     ∫ u, q.eval u * (erblPolynomial p).eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u, p.eval u * (erblPolynomial q).eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  rw [integral_eval_mul_eval_erblPolynomial_eq_integral_prod,
-    integral_eval_mul_eval_erblPolynomial_eq_integral_prod, ← sub_eq_zero]
-  set μ := volume.restrict (Icc (0 : ℝ) 1)
-  set F : ℝ[X] → ℝ × ℝ → ℝ := fun p z => erblKernel z.1 z.2 * (z.2 * (1 - z.2) * p.eval z.2) -
-    erblKernel z.2 z.1 * (z.1 * (1 - z.1) * p.eval z.1)
-  set G : ℝ × ℝ → ℝ := fun z => q.eval z.1 * F p z - p.eval z.1 * F q z
-  have hint : ∀ p q : ℝ[X], Integrable (fun z => q.eval z.1 * F p z) (μ.prod μ) := fun p q =>
-    integrable_eval_fst_mul_erblKernel_mul_sub_erblKernel_mul_eval p q
-  rw [← integral_sub (hint p q) (hint q p)]
-  -- Exchanging the two variables preserves the product measure and negates `G` on the square.
-  have hswap : ∫ z, G z ∂μ.prod μ = -∫ z, G z ∂μ.prod μ :=
-    calc ∫ z, G z ∂μ.prod μ = ∫ z, G z.swap ∂μ.prod μ := (integral_prod_swap G).symm
-      _ = ∫ z, -G z ∂μ.prod μ := integral_congr_ae <| by
-          filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc),
-            Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Icc)]
-            with z h1 h2
-          simp only [G, F, Prod.fst_swap, Prod.snd_swap]
-          linear_combination (q.eval z.1 * p.eval z.2 - p.eval z.1 * q.eval z.2) *
-            erblKernel_mul_mul_one_sub_comm h1 h2
-      _ = -∫ z, G z ∂μ.prod μ := integral_neg G
-  linarith
+  simp_rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    ← integral_Icc_eq_integral_Ioc, smul_eq_mul]
+  have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q
+    (φ := fun v => v * (1 - v) * p.eval v) (by fun_prop : Continuous _).integrableOn_Icc
+    (integrable_erblKernel_mul_sub_erblKernel_mul_eval p)
+  calc _ = ∫ u in Icc (0 : ℝ) 1,
+        q.eval u * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel
+          (fun v => v * (1 - v) * p.eval v) u := by
+        refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
+        simp only [plusConvolveAt_erblKernel_mul_mul_one_sub _ hu,
+          plusTranspose_erblKernel_eval p hu]
+        ring
+    _ = _ := h
+    _ = _ := by simp_rw [mul_assoc]
 
 /-! ### The Gegenbauer eigenfunctions -/
 
@@ -490,6 +516,11 @@ theorem erblAnomalousDimension_one (c : ColorFactors) :
 theorem erblAnomalousDimension_monotone {c : ColorFactors} (hc : 0 ≤ c.cF) :
     Monotone (erblAnomalousDimension c) := fun _ _ h => by
   simpa only [erblAnomalousDimension_def, neg_le_neg_iff] using moment_pqq_antitone c hc h
+
+/-- For `C_F ≥ 0`, the ERBL anomalous dimensions are nonnegative. -/
+theorem erblAnomalousDimension_nonneg {c : ColorFactors} (hc : 0 ≤ c.cF) (n : ℕ) :
+    0 ≤ erblAnomalousDimension c n :=
+  (erblAnomalousDimension_zero c).ge.trans (erblAnomalousDimension_monotone hc n.zero_le)
 
 /-- For `C_F > 0`, every ERBL anomalous dimension of positive degree is strictly positive. -/
 theorem erblAnomalousDimension_add_one_pos {c : ColorFactors} (hc : 0 < c.cF) (n : ℕ) :

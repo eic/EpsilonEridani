@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
 import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -46,7 +47,11 @@ argument, `photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺` for
 (`isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero`), so the low-energy spectrum does not
 depend on the cutoff to leading order. The charge enters only through the overall `Z²`, so two
 sources with the same Lorentz factor have spectra in the ratio of their squared charges
-(`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`).
+(`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`). At nonnegative coupling the spectrum is
+nonnegative (`ChargedSource.photonFlux_nonneg`) and decreases as `b_min` is raised
+(`ChargedSource.antitoneOn_photonFlux`), so a photon-energy integral that converges with the
+spectrum at one `b_min` converges at every larger one
+(`ChargedSource.integrable_photonFlux_mul_of_le`).
 
 The charge radius carried by `ChargedSource` plays no role here: this is the point-source
 spectrum, and `b_min` is an external cutoff on the impact parameter rather than a property of the
@@ -336,6 +341,46 @@ theorem photonFlux_pos (hZ : s.charge ≠ 0) (hγ : 0 < s.gamma) (hα : 0 < α)
     div_pos (div_pos (mul_pos (mul_pos two_pos hZ') hα) pi_pos) hk
   rw [photonFlux_def]
   exact mul_pos hnum (photonFluxProfile_pos hξ)
+
+/-- The flux is nonnegative at nonnegative coupling and photon energy. -/
+theorem photonFlux_nonneg (hα : 0 ≤ α) (hk : 0 ≤ k) : 0 ≤ s.photonFlux α bMin k := by
+  rw [photonFlux_def]
+  have := photonFluxProfile_nonneg (k * bMin / s.gamma)
+  positivity
+
+/-- At nonnegative coupling the flux is antitone in the minimum separation on `(0, ∞)`: raising the
+cutoff on the impact parameter discards photons. -/
+theorem antitoneOn_photonFlux (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hk : 0 < k) :
+    AntitoneOn (fun bMin ↦ s.photonFlux α bMin k) (Ioi 0) := by
+  intro a (ha : 0 < a) b (hb : 0 < b) hab
+  beta_reduce
+  rw [photonFlux_def, photonFlux_def]
+  have hle : photonFluxProfile (k * b / s.gamma) ≤ photonFluxProfile (k * a / s.gamma) :=
+    strictAntiOn_photonFluxProfile.antitoneOn (show 0 < k * a / s.gamma by positivity)
+      (show 0 < k * b / s.gamma by positivity) (by gcongr)
+  gcongr
+
+/-- The flux is jointly measurable in the minimum separation and the photon energy. -/
+theorem measurable_photonFlux : Measurable fun p : ℝ × ℝ ↦ s.photonFlux α p.1 p.2 := by
+  simp only [photonFlux_def, photonFluxProfile_def]
+  have := measurable_besselK 0
+  have := measurable_besselK 1
+  fun_prop
+
+/-- If the flux with minimum separation `bMin` has an integrable product with a function `σγ` of
+the photon energy, such as a real-photon cross section, then so does the flux with any larger
+minimum separation `R`. -/
+theorem integrable_photonFlux_mul_of_le {R : ℝ} {σγ : ℝ → ℝ} {μ : Measure ℝ} (hα : 0 ≤ α)
+    (hγ : 0 < s.gamma) (hb : 0 < bMin) (hbR : bMin ≤ R) (hμ : ∀ᵐ k ∂μ, 0 < k)
+    (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σγ k) μ) :
+    Integrable (fun k ↦ s.photonFlux α R k * σγ k) μ := by
+  have hflux (b : ℝ) : AEStronglyMeasurable (s.photonFlux α b) μ :=
+    (measurable_photonFlux.comp measurable_prodMk_left).aestronglyMeasurable
+  refine hint.mul_of_norm_le_mul_norm (C := 1) (hflux R) (hflux bMin) ?_
+  filter_upwards [hμ] with k hk
+  rw [one_mul, norm_of_nonneg (photonFlux_nonneg hα hk.le),
+    norm_of_nonneg (photonFlux_nonneg hα hk.le)]
+  exact antitoneOn_photonFlux hα hγ hk hb (hb.trans_le hbR) hbR
 
 /-- The flux is continuous in the photon energy on `(0, ∞)`. -/
 theorem continuousOn_photonFlux (hγ : 0 < s.gamma) (hb : 0 < bMin) :

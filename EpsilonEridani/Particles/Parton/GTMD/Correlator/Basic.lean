@@ -12,6 +12,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -72,6 +73,7 @@ helicities gives the correlator as a matrix in the helicity indices,
   the correlator and its helicity matrix are gauge invariant along every link path.
 * `GTMD.regularQuarkCorrelator_endLift`, `GTMD.regularQuarkCorrelatorMatrix_endLift`: acting by a
   spin endomorphism `S` on both fields turns the insertion `A` into `S† A S`.
+* `GTMD.regularQuarkCorrelator_forward`: for equal hadron momenta `p` the parton has `k⁺ = x p⁺`.
 * `GTMD.regularQuarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k`
   with no transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse
   part of `k`.
@@ -131,6 +133,15 @@ theorem quarkBilocalOfLinkPath_eq_sum (n : Lorentz.Vector) (Λ : ℝ) (a b : Lor
         ⟪ψ f a v (chiralBasis.coord i),
           ρ (W.pathLink (L.cutoffPath n Λ a b)) (ψ f b u (chiralBasis.coord j))⟫_ℂ :=
   GPD.quarkBilocalOfLink_eq_sum ρ ψ A f _ a b v u
+
+/-- The elementary chiral spin insertion selects one color pairing of the bilocal. -/
+theorem quarkBilocalOfLinkPath_single (i j : Fin 4) (n : Lorentz.Vector) (Λ : ℝ)
+    (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLinkPath W ρ ψ
+        (Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))) f L n Λ a b v u =
+      ⟪ψ f a v (chiralBasis.coord i),
+        ρ (W.pathLink (L.cutoffPath n Λ a b)) (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
+  simp [quarkBilocalOfLinkPath_eq_sum, Matrix.single_apply, ite_and]
 
 /-- Rescaling the spin insertion rescales the bilocal. -/
 @[simp]
@@ -231,8 +242,7 @@ theorem quarkLightFrontProfile_single (i j : Fin 4) (z : ℝ × Transverse) :
           (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
           (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))))
           (ψ f (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) u.val (chiralBasis.coord j))⟫_ℂ := by
-  simp [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_eq_sum,
-    Matrix.single_apply, ite_and]
+  rw [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_single]
 
 /-- Expand an arbitrary spin insertion into elementary chiral matrix insertions. -/
 theorem quarkLightFrontProfile_eq_sum_single (z : ℝ × Transverse) :
@@ -296,10 +306,8 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
     positivity
   have hmem : ofLightFront 0 (s / 2) ((2 : ℝ)⁻¹ • (0 : Transverse)) -
       ofLightFront 0 (-(s / 2)) (-((2 : ℝ)⁻¹ • (0 : Transverse))) ∈ ℝ ∙ ofLightFront 0 1 0 := by
-    refine Submodule.mem_span_singleton.2 ⟨s, ?_⟩
-    simp only [_root_.smul_zero, neg_zero, ofLightFront_zero_left_zero_right_eq_smul (s / 2),
-      ofLightFront_zero_left_zero_right_eq_smul (-(s / 2))]
-    module
+    simpa only [_root_.smul_zero, neg_zero] using
+      ofLightFront_sub_mem_span_singleton 0 (-(s / 2)) (s / 2) 0
   rw [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_of_sub_mem_span_singleton W ρ ψ A f L hmem,
     GPD.quarkLightConeProfile_def,
     GPD.OffForwardKinematics.normalizedLightConeDirection_ofLightFrontMomenta]
@@ -319,6 +327,13 @@ instance instIsNegInvariantVolumeProdTransverse :
     (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
   Measure.prod.instIsNegInvariantVolume
 
+/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is a Haar measure, as the product of
+Haar measures (`MeasureTheory.Measure.prod.instIsAddHaarMeasure`). The instance is spelled out for
+the same reason as `instIsNegInvariantVolumeProdTransverse`. -/
+instance instIsAddHaarMeasureVolumeProdTransverse :
+    (volume : Measure (ℝ × Transverse)).IsAddHaarMeasure :=
+  Measure.prod.instIsAddHaarMeasure _ _
+
 /-- The light-front Fourier transform of a profile at parton plus momentum `kPlus` and
 transverse momentum `kT`, with phase `exp(i (k⁺ z⁻ - k_T · z_T))` and Lebesgue measure
 on the separations `(z⁻, z_T)`. -/
@@ -328,6 +343,39 @@ def lightFrontFourier (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse �
 theorem lightFrontFourier_def (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
     lightFrontFourier kPlus kT φ =
       ∫ z : ℝ × Transverse, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) * φ z := (rfl)
+
+open Filter Topology in
+/-- Light-front Fourier transforms converge when the momenta converge, the profiles converge
+almost everywhere, and the profiles are eventually measurable and integrably dominated. -/
+theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGenerated]
+    {kPlus : X → ℝ} {kT : X → Transverse} {k₀ : ℝ} {q₀ : Transverse}
+    {Φ : X → ℝ × Transverse → ℂ} {Φ₀ : ℝ × Transverse → ℂ}
+    {bound : ℝ × Transverse → ℝ}
+    (hkPlus : Tendsto kPlus l (𝓝 k₀)) (hkT : Tendsto kT l (𝓝 q₀))
+    (hΦ : ∀ᶠ y in l, AEStronglyMeasurable (Φ y))
+    (hBound : ∀ᶠ y in l, ∀ᵐ z, ‖Φ y z‖ ≤ bound z) (hb : Integrable bound)
+    (hLim : ∀ᵐ z, Tendsto (Φ · z) l (𝓝 (Φ₀ z))) :
+    Tendsto (fun y => lightFrontFourier (kPlus y) (kT y) (Φ y)) l
+      (𝓝 (lightFrontFourier k₀ q₀ Φ₀)) := by
+  let phase (p z : ℝ × Transverse) : ℂ :=
+    Complex.exp (↑(p.1 * z.1 - ⟪p.2, z.2⟫_ℝ) * Complex.I)
+  simp only [lightFrontFourier_def]
+  refine tendsto_integral_filter_of_dominated_convergence
+    (F := fun y z => phase (kPlus y, kT y) z * Φ y z)
+    (f := fun z => phase (k₀, q₀) z * Φ₀ z) bound ?_ ?_ hb ?_
+  · filter_upwards [hΦ] with y hy
+    have hc : Continuous (phase (kPlus y, kT y)) := by
+      dsimp [phase]
+      fun_prop
+    exact hc.aestronglyMeasurable.mul hy
+  · filter_upwards [hBound] with y hy
+    filter_upwards [hy] with z hz
+    simpa only [phase, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul] using hz
+  · filter_upwards [hLim] with z hz
+    have hc : Continuous (phase · z) := by
+      dsimp [phase]
+      fun_prop
+    exact (hc.continuousAt.tendsto.comp (hkPlus.prodMk_nhds hkT)).mul hz
 
 /-- Multiplying a profile by a constant multiplies its light-front Fourier transform. -/
 theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)
@@ -446,6 +494,14 @@ theorem regularQuarkCorrelator_def (x : ℝ) (kT : Transverse) :
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ *
         lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
           (quarkLightFrontProfile W ρ ψ A f L Λ v u) := (rfl)
+
+/-- Between hadrons of equal momentum `p`, the plus momentum of the parton is `x p⁺`. -/
+theorem regularQuarkCorrelator_forward {v u : MomentumEigenstate T p}
+    (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier (x * plusComponent p) kT
+        (quarkLightFrontProfile W ρ ψ A f L Λ v u) := by
+  rw [regularQuarkCorrelator_def, ← two_smul ℝ p, inv_smul_smul₀ two_ne_zero]
 
 /-- The scalar correlator for any spin insertion is the corresponding linear combination of
 the correlators for elementary chiral matrix insertions. -/

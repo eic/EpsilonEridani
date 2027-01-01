@@ -17,7 +17,8 @@ its complementary edges. On an edge of the forest, the coefficients of the basis
 given by the cut that separates the two ends of that edge in the forest. A maximal minor of
 this basis matrix has determinant of absolute value one when the unselected edges form a
 spanning forest, and zero otherwise. This is the minor criterion for the dual matrix-tree
-theorem.
+theorem. Over every commutative ring, the rows of the matrix are the fundamental cycles of that ring
+and span the cycle space.
 
 ## References
 
@@ -59,6 +60,62 @@ noncomputable def fundamentalCycleMatrix : Matrix (E(G) \ T : Set β) E(G) ℤ :
 @[simp]
 theorem fundamentalCycleMatrix_apply (i : (E(G) \ T : Set β)) (e : E(G)) :
     fundamentalCycleMatrix o hT i e = (hT.cycleBasis ℤ o i).val e := (rfl)
+
+/-- On the edges outside the forest, the fundamental cycle matrix is the identity: the cycle of `i`
+runs once through `i` and through no other edge outside the forest. -/
+theorem fundamentalCycleMatrix_apply_of_notMem [DecidableEq β] {e : E(G)} (he : e.val ∉ T)
+    (i : (E(G) \ T : Set β)) :
+    fundamentalCycleMatrix o hT i e = if i.val = e.val then 1 else 0 := by
+  rw [fundamentalCycleMatrix_apply, hT.cycleBasis_apply_chord ℤ o i e he]
+  simp [Pi.single_apply, Subtype.ext_iff, eq_comm]
+
+/-- The rows of the fundamental cycle matrix are linearly independent over every ring. -/
+theorem linearIndependent_row_map_fundamentalCycleMatrix {R : Type*} [Ring R] :
+    LinearIndependent R ((fundamentalCycleMatrix o hT).map (Int.castRingHom R)).row := by
+  classical
+  -- Restricting the columns to the edges outside the forest leaves the identity matrix.
+  refine .of_comp (LinearMap.funLeft R R (inclusion (sdiff_subset (s := E(G)) (t := T)))) ?_
+  convert Pi.linearIndependent_single_one (E(G) \ T : Set β) R using 1
+  ext i j
+  have hj : (inclusion sdiff_subset j : E(G)).val ∉ T := j.property.2
+  simp [-fundamentalCycleMatrix_apply, LinearMap.funLeft_apply,
+    fundamentalCycleMatrix_apply_of_notMem o hT hj, Pi.single_apply, Subtype.ext_iff, eq_comm]
+
+/-- **The row space of the fundamental cycle matrix is the cycle space.** Over every commutative
+ring, the cycles are the combinations of the rows. -/
+theorem range_mulVecLin_transpose_map_fundamentalCycleMatrix (R : Type*) [CommRing R]
+    [Fintype (E(G) \ T : Set β)] :
+    LinearMap.range ((fundamentalCycleMatrix o hT).map (Int.castRingHom R))ᵀ.mulVecLin =
+      cycleSpace R o := by
+  have h : ((fundamentalCycleMatrix o hT).map (Int.castRingHom R)).row =
+      (cycleSpace R o).subtype ∘ hT.cycleBasis R o := by
+    ext i e
+    simp
+  rw [range_mulVecLin, col_transpose, h, range_comp, Submodule.span_image,
+    (hT.cycleBasis R o).span_eq, Submodule.map_top, Submodule.range_subtype]
+
+/-- Module-valued edge coefficients sum to zero against every cycle as soon as they do so against
+the fundamental cycles of a spanning forest. -/
+theorem forall_mem_cycleSpace_sum_smul_eq_zero_iff (R : Type*) [CommRing R] {M : Type*}
+    [AddCommGroup M] [Module R M] (d : E(G) → M) :
+    (∀ c ∈ cycleSpace R o, ∑ e, c e • d e = 0) ↔
+      ∀ i, ∑ e, fundamentalCycleMatrix o hT i e • d e = 0 := by
+  have : Fintype (E(G) \ T : Set β) := Fintype.ofFinite _
+  let φ : cycleSpace R o →ₗ[R] M := Fintype.linearCombination R d ∘ₗ (cycleSpace R o).subtype
+  have hφ (c : cycleSpace R o) : φ c = ∑ e, c.val e • d e := by
+    simp [φ, Fintype.linearCombination_apply]
+  have hrow (i : (E(G) \ T : Set β)) :
+      φ (hT.cycleBasis R o i) = ∑ e, fundamentalCycleMatrix o hT i e • d e := by
+    rw [hφ]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    rw [← hT.intCast_cycleBasis_apply R o, Int.cast_smul_eq_zsmul, fundamentalCycleMatrix_apply]
+  constructor
+  · intro h i
+    rw [← hrow, hφ]
+    exact h _ (hT.cycleBasis R o i).property
+  · intro h c hc
+    have h0 : φ = 0 := (hT.cycleBasis R o).ext fun i => by rw [hrow, h, LinearMap.zero_apply]
+    rw [← hφ ⟨c, hc⟩, h0, LinearMap.zero_apply]
 
 /-- **Fundamental cycles and fundamental cuts.** For an edge `e` of the forest and an edge `i`
 outside it, the coefficient of `e` in the fundamental cycle of `i` is minus the sign with which `i`

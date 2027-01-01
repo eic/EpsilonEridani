@@ -11,20 +11,22 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.BeamConfiguration
 /-!
 # The reconstruction methods in the collider frame
 
-The electron, hadronic and Sigma methods of `Kinematics.AccessMethods` are defined covariantly,
-by contracting measured momenta with the target momentum `p` and the incoming lepton momentum `k`.
-In practice they are quoted as expressions in the beam energies and in the energies, longitudinal
-momenta and polar angles of the final state in the collider frame. This module proves that the
-covariant definitions reduce to those expressions when `k` and `p` are the massless beams
+The electron, hadronic, Sigma and mixed methods of `Kinematics.AccessMethods` are defined
+covariantly, by contracting measured momenta with the target momentum `p` and the incoming lepton
+momentum `k`. In practice they are quoted as expressions in the beam energies and in the energies,
+longitudinal momenta and polar angles of the final state in the collider frame. This module proves
+that the covariant definitions reduce to those expressions when `k` and `p` are the massless beams
 `BeamConfiguration.leptonBeam` and `BeamConfiguration.hadronBeam` of a beam configuration `b`, with
 the hadron beam along `+z`.
 
 In the collider frame a momentum `v` has `E - p_z = √2 v⁻` and `E + p_z = √2 v⁺` in terms of its
-light-cone components, and transverse momentum squared `transverseMomentumSq b.frame v`; a
-massless momentum of nonnegative energy `E` and polar angle `θ` (`lightConeAngle`) has
-`E (1 ∓ cos θ) = E ∓ p_z` (`energy_lightConeFrame_mul_one_sub_cos_lightConeAngle`). Since `v ↦ v⁻`
-is linear, `√2 p_X⁻` for a hadronic final state `p_X = ∑_h p_h` is the sum `∑_h (E_h - p_{z,h})`
-over the hadrons.
+light-cone components, and transverse momentum squared `transverseMomentumSq b.frame v`; a massless
+momentum with `0 ≤ v⁺` and `0 ≤ v⁻`, of energy `E` and polar angle `θ` (`lightConeAngle`), has
+`E (1 ∓ cos θ) = E ∓ p_z` (`energy_lightConeFrame_mul_one_sub_cos_lightConeAngle`). The angle forms
+below assume these two inequalities for the scattered lepton. For a massless momentum in the
+Minkowski metric they follow from `0 ≤ E`, since `2 v⁺ v⁻ = p_T² ≥ 0`; the bilinear form `g` is not
+assumed to have that signature here. Since `v ↦ v⁻` is linear, `√2 p_X⁻` for a hadronic final state
+`p_X = ∑_h p_h` is the sum `∑_h (E_h - p_{z,h})` over the hadrons.
 
 ## Main statements
 
@@ -41,7 +43,7 @@ over the hadrons.
 * `BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam` and
   `BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam_sum`: the hadronic-method inelasticity
   is the Jacquet–Blondel expression `y_h = ∑_h (E_h - p_{z,h}) / (2 E_e)`, for any hadronic final
-  state.
+  state and `E_p ≠ 0`.
 * `BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`: without radiation and for
   a massless scattered lepton, wherever `y_h ≠ 1`, the hadronic-method virtuality `-(p_X - p)²` is
   the Jacquet–Blondel virtuality `p²_{T,h} / (1 - y_h)`.
@@ -50,14 +52,29 @@ over the hadrons.
   expression `y_Σ = Σ / (Σ + E' (1 - cos θ))` of Bassler and Bernardi, with
   `Σ = ∑_h (E_h - p_{z,h})`. The Sigma method takes its virtuality from the electron method
   (`sigmaMethod_Q2`), whose collider-frame form is the one above.
+* `BeamConfiguration.sigmaMethod_x_leptonBeam_hadronBeam` and
+  `BeamConfiguration.sigmaMethod_x_leptonBeam_hadronBeam_of_massless`: for a massless scattered
+  lepton the Sigma-method Bjorken variable is `x_Σ = E' (1 + cos θ) / (2 E_p y_Σ)`, in which the
+  lepton beam energy does not appear.
+* `BeamConfiguration.mixedMethod_x_leptonBeam_hadronBeam`: for any scattered lepton, the
+  mixed-method Bjorken variable is `x_mix = (E_e (E' + p'_z) - k'² / 2) / (E_p Σ)`, with `Σ` as
+  above.
+* `BeamConfiguration.mixedMethod_x_leptonBeam_hadronBeam_of_massless`: for a massless scattered
+  lepton with `0 ≤ k'⁺` and `0 ≤ k'⁻`, `x_mix = E_e E' (1 + cos θ) / (E_p Σ)`. The mixed method
+  takes `Q²` from the electron method (`mixedMethod_Q2`) and `y` from the hadronic method
+  (`mixedMethod_y`), whose collider-frame forms are the ones above; that of `y` needs `E_p ≠ 0`,
+  which the forms of `x_mix` do not.
 
 ## References
 
 * F. Jacquet and A. Blondel, in *Proceedings of the Study of an ep Facility for Europe*,
   ed. U. Amaldi, DESY 79/48 (1979) 391, for the hadronic method.
+* J. Blümlein and M. Klein, in *Proceedings of the Snowmass Workshop "The Physics of the Next
+  Decade"*, ed. R. Craven (1990) 549, for the mixed method.
 * S. Bentvelsen, J. Engelen and P. Kooijman, *Reconstruction of (x, Q²) and extraction of
   structure functions in neutral current scattering at HERA*, Proceedings of the Workshop
-  Physics at HERA, vol. 1 (1992) 23, for the electron and hadronic methods in the collider frame.
+  Physics at HERA, vol. 1 (1992) 23, for the electron and hadronic methods in the collider frame,
+  and for the mixed method.
 * U. Bassler and G. Bernardi, *On the kinematic reconstruction of deep inelastic scattering at
   HERA: the Σ method*, Nucl. Instrum. Meth. A **361** (1995) 197, arXiv:hep-ex/9412004, for the
   Sigma method.
@@ -116,7 +133,7 @@ theorem electronMethod_y_leptonBeam_hadronBeam (hEe : b.leptonEnergy ≠ 0)
 and polar angle `θ` from the hadron beam: `Q²_e = 2 E_e E' (1 + cos θ)`,
 `y_e = 1 - E' (1 - cos θ) / (2 E_e)` and
 `x_e = E_e E' (1 + cos θ) / (E_p (2 E_e - E' (1 - cos θ)))`.
-The hypotheses on the light-cone components of `k'` say that it has nonnegative energy. -/
+The hypotheses `0 ≤ k'⁺` and `0 ≤ k'⁻` follow from nonnegative energy in the Minkowski metric. -/
 theorem electronMethod_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm) {kPrime : V}
     (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
     (hminus : 0 ≤ b.frame.minus kPrime) (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
@@ -215,8 +232,8 @@ theorem sigmaMethod_y_hadronBeam (hEp : b.hadronEnergy ≠ 0) (k kPrime pX : V) 
 
 /-- The Sigma-method inelasticity of Bassler and Bernardi in the collider frame, for a massless
 scattered lepton `k'` of energy `E'` and polar angle `θ` from the hadron beam:
-`y_Σ = Σ / (Σ + E' (1 - cos θ))`, with `Σ = E_h - p_{z,h} = √2 p_X⁻`. The hypotheses on the
-light-cone components of `k'` say that it has nonnegative energy. -/
+`y_Σ = Σ / (Σ + E' (1 - cos θ))`, with `Σ = E_h - p_{z,h} = √2 p_X⁻`. The hypotheses `0 ≤ k'⁺` and
+`0 ≤ k'⁻` follow from nonnegative energy in the Minkowski metric. -/
 theorem sigmaMethod_y_hadronBeam_of_massless (hg : g.IsSymm) (hEp : b.hadronEnergy ≠ 0)
     (k pX : V) {kPrime : V} (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
     (hminus : 0 ≤ b.frame.minus kPrime) :
@@ -225,6 +242,66 @@ theorem sigmaMethod_y_hadronBeam_of_massless (hg : g.IsSymm) (hEp : b.hadronEner
         (1 - Real.cos (lightConeAngle b.frame kPrime))) := by
   rw [b.sigmaMethod_y_hadronBeam hEp,
     energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus]
+
+/-- In the collider frame, for a massless scattered lepton `k'`, the Sigma-method Bjorken variable
+is `x_Σ = (E' + p'_z) / (2 E_p y_Σ)`, with `E' + p'_z = √2 k'⁺` and `y_Σ` the inelasticity of
+`sigmaMethod_y_hadronBeam`. The lepton beam energy cancels between `Q²_e = 2 E_e (E' + p'_z)` and
+`2 p·k = 4 E_e E_p`, so `x_Σ`, like `y_Σ`, does not depend on it. -/
+theorem sigmaMethod_x_leptonBeam_hadronBeam (hg : g.IsSymm) (hEe : b.leptonEnergy ≠ 0)
+    (hEp : b.hadronEnergy ≠ 0) (pX : V) {kPrime : V} (hk' : g kPrime kPrime = 0) :
+    (sigmaMethod g b.leptonBeam b.hadronBeam kPrime pX).x =
+      √2 * b.frame.plus kPrime / (2 * b.hadronEnergy *
+        (√2 * b.frame.minus pX / (√2 * b.frame.minus pX + √2 * b.frame.minus kPrime))) := by
+  rw [sigmaMethod_x_eq_Q2_div, sigmaMethod_Q2, b.electronMethod_Q2_leptonBeam hg, hk', sub_zero,
+    b.sigmaMethod_y_hadronBeam hEp, apply_hadronBeam_leptonBeam,
+    ← mul_div_mul_left (√2 * b.frame.plus kPrime) _ (mul_ne_zero two_ne_zero hEe)]
+  ring
+
+/-- The Sigma-method Bjorken variable in the collider frame, for a massless scattered lepton `k'`
+of energy `E'` and polar angle `θ` from the hadron beam: `x_Σ = E' (1 + cos θ) / (2 E_p y_Σ)`, with
+`y_Σ = Σ / (Σ + E' (1 - cos θ))` and `Σ = E_h - p_{z,h} = √2 p_X⁻`
+(`sigmaMethod_y_hadronBeam_of_massless`). The lepton beam energy does not appear. The hypotheses
+`0 ≤ k'⁺` and `0 ≤ k'⁻` follow from nonnegative energy in the Minkowski metric. -/
+theorem sigmaMethod_x_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) (pX : V) {kPrime : V}
+    (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
+    (hminus : 0 ≤ b.frame.minus kPrime) :
+    (sigmaMethod g b.leptonBeam b.hadronBeam kPrime pX).x =
+      (lightConeFrame b.frame).energy kPrime * (1 + Real.cos (lightConeAngle b.frame kPrime)) /
+        (2 * b.hadronEnergy * (√2 * b.frame.minus pX / (√2 * b.frame.minus pX +
+          (lightConeFrame b.frame).energy kPrime *
+            (1 - Real.cos (lightConeAngle b.frame kPrime))))) := by
+  rw [b.sigmaMethod_x_leptonBeam_hadronBeam hg hEe hEp pX hk',
+    energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus,
+    energy_lightConeFrame_mul_one_add_cos_lightConeAngle b.frame hg hk' hplus hminus]
+
+/-! ### The mixed method -/
+
+/-- In the collider frame, for any scattered lepton `k'`, the mixed-method Bjorken variable is
+`x_mix = (E_e (E' + p'_z) - k'² / 2) / (E_p (E_h - p_{z,h}))`, with `E' + p'_z = √2 k'⁺` and
+`E_h - p_{z,h} = √2 p_X⁻`. Neither beam energy need be nonzero, since the definition
+`x_mix = Q²_e / (2 p·(p_X - p))` does not involve `p·k`. -/
+theorem mixedMethod_x_leptonBeam_hadronBeam (hg : g.IsSymm) (kPrime pX : V) :
+    (mixedMethod g b.leptonBeam b.hadronBeam kPrime pX).x =
+      (b.leptonEnergy * (√2 * b.frame.plus kPrime) - g kPrime kPrime / 2) /
+        (b.hadronEnergy * (√2 * b.frame.minus pX)) := by
+  simp only [mixedMethod_x, b.electronMethod_Q2_leptonBeam hg, apply_hadronBeam, map_sub,
+    minus_hadronBeam_eq_zero]
+  ring
+
+/-- The mixed-method Bjorken variable in the collider frame, for a massless scattered lepton `k'`
+of energy `E'` and polar angle `θ` from the hadron beam: `x_mix = E_e E' (1 + cos θ) / (E_p Σ)`,
+with `Σ = E_h - p_{z,h} = √2 p_X⁻`. The hypotheses `0 ≤ k'⁺` and `0 ≤ k'⁻` follow from nonnegative
+energy in the Minkowski metric. -/
+theorem mixedMethod_x_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm) (pX : V) {kPrime : V}
+    (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
+    (hminus : 0 ≤ b.frame.minus kPrime) :
+    (mixedMethod g b.leptonBeam b.hadronBeam kPrime pX).x =
+      b.leptonEnergy * ((lightConeFrame b.frame).energy kPrime *
+          (1 + Real.cos (lightConeAngle b.frame kPrime))) /
+        (b.hadronEnergy * (√2 * b.frame.minus pX)) := by
+  rw [b.mixedMethod_x_leptonBeam_hadronBeam hg, hk', zero_div, sub_zero,
+    energy_lightConeFrame_mul_one_add_cos_lightConeAngle b.frame hg hk' hplus hminus]
 
 end BeamConfiguration
 
