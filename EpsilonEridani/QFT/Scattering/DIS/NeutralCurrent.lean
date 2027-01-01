@@ -151,12 +151,6 @@ theorem xf3NCLO_neg_axial (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x Q
     xf3NCLO v (fun i => -a i) f x Q2 = -xf3NCLO v a f x Q2 := by
   simp only [xf3NCLO_def, mul_neg, neg_mul, Finset.sum_neg_distrib]
 
-/-- The sign of `x F₃` is pulled out of the quotient that defines `F₃`. -/
-@[simp]
-theorem neg_xf3NCLO_div (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    -xf3NCLO v a f x Q2 / x = -(xf3NCLO v a f x Q2 / x) :=
-  neg_div _ _
-
 /-- Multiplying `F₃ = xF₃ / x` by `x` recovers `x F₃`, including at `x = 0`, where `x F₃`
 vanishes. -/
 @[simp]

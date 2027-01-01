@@ -192,7 +192,7 @@ theorem neutralCurrentStructureFunctionsLO_parityConj (e : Flavor → ℝ)
     (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).parityConj =
       neutralCurrentStructureFunctionsLO e (fun i => (c i).parityConj) f x Q2 := by
-  ext <;> simp
+  ext <;> simp [neg_div]
 
 /-- **The interference pair obeys the Callan-Gross relation.** The leading-order photon-`Z`
 interference structure functions satisfy `F₂ = 2 x F₁`, since each of the three leading-order
