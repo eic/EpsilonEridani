@@ -178,21 +178,27 @@ theorem meromorphicGermOf_fun_id (a : 𝕜) :
 theorem meromorphicGermOf_sum {ι : Type*} {s : Finset ι} {f : ι → 𝕜 → 𝕜}
     (hf : ∀ i ∈ s, MeromorphicAt (f i) a) :
     meromorphicGermOf (fun z ↦ ∑ i ∈ s, f i z) a = ∑ i ∈ s, meromorphicGermOf (f i) a := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons i s hi ih =>
-    rw [Finset.forall_mem_cons] at hf
-    simp only [Finset.sum_cons, meromorphicGermOf_add hf.1 (.fun_sum hf.2), ih hf.2]
+  rw [← SetLike.coe_eq_coe, coe_meromorphicGermOf (MeromorphicAt.fun_sum hf), ← Finset.sum_fn]
+  calc ((∑ i ∈ s, f i : 𝕜 → 𝕜) : Germ (𝓝[≠] a) 𝕜)
+      = ∑ i ∈ s, (f i : Germ (𝓝[≠] a) 𝕜) := map_sum (Germ.coeRingHom (𝓝[≠] a) (R := 𝕜)) f s
+    _ = ∑ i ∈ s, ((meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=
+        Finset.sum_congr rfl fun i hi ↦ (coe_meromorphicGermOf (hf i hi)).symm
+    _ = ((∑ i ∈ s, meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=
+        (map_sum (Subring.subtype (meromorphicGerms 𝕜 a))
+          (fun i ↦ meromorphicGermOf (f i) a) s).symm
 
 /-- The germ of a finite product of functions meromorphic at `a` is the product of the germs. -/
 @[simp]
 theorem meromorphicGermOf_prod {ι : Type*} {s : Finset ι} {f : ι → 𝕜 → 𝕜}
     (hf : ∀ i ∈ s, MeromorphicAt (f i) a) :
     meromorphicGermOf (fun z ↦ ∏ i ∈ s, f i z) a = ∏ i ∈ s, meromorphicGermOf (f i) a := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons i s hi ih =>
-    rw [Finset.forall_mem_cons] at hf
-    simp only [Finset.prod_cons, meromorphicGermOf_mul hf.1 (.fun_prod hf.2), ih hf.2]
+  rw [← SetLike.coe_eq_coe, coe_meromorphicGermOf (MeromorphicAt.fun_prod hf), ← Finset.prod_fn]
+  calc ((∏ i ∈ s, f i : 𝕜 → 𝕜) : Germ (𝓝[≠] a) 𝕜)
+      = ∏ i ∈ s, (f i : Germ (𝓝[≠] a) 𝕜) := map_prod (Germ.coeRingHom (𝓝[≠] a) (R := 𝕜)) f s
+    _ = ∏ i ∈ s, ((meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=
+        Finset.prod_congr rfl fun i hi ↦ (coe_meromorphicGermOf (hf i hi)).symm
+    _ = ((∏ i ∈ s, meromorphicGermOf (f i) a : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) :=
+        (map_prod (Subring.subtype (meromorphicGerms 𝕜 a))
+          (fun i ↦ meromorphicGermOf (f i) a) s).symm
 
 end EpsilonEridani

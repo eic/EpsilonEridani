@@ -15,7 +15,6 @@ import EpsilonEridani.Mathematics.Analysis.Complex.Parameter.Deriv
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
 import EpsilonEridani.Mathematics.Topology.Algebra.Module.Spaces.ContinuousLinearMapExtensions
 import EpsilonEridani.Mathematics.Topology.MetricSpace.EBallExtensions
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
@@ -33,8 +32,9 @@ the parameter.
   holomorphic in `ε` there; the punctured disc does not depend on `p`, so no pole can reach `a`;
 * `F p` is meromorphic at `a` of order at least `k`, for one `k` for all `p ∈ U`.
 
-If `r > 0`, one circle in the punctured disc computes the Laurent coefficients of every `F p` with
-`p ∈ U`. If moreover `U` is open and the values lie in a complex Banach space, the parameter
+If `r > 0` and the values lie in a complex Banach space, one circle in the punctured disc computes
+the Laurent coefficients of every `F p` with `p ∈ U`; for complex-valued families this is
+`EpsilonEridani.coeff_laurentSeries_eq_circleLaurentCoeff`. If moreover `U` is open, the parameter
 derivative of a `C^(m+1)` family is a `C^m` family with the same `r`, `k` and `U`
 (`IsMeromorphicFamilyOn.fderiv_left`), so a family can be differentiated as often as its smoothness
 allows. Families with the same `r` and `U` are closed under sums and products.
@@ -51,8 +51,9 @@ valued in `E →L[ℝ] G`, is one too. The pole part of a complex-valued family 
 
 * `ContDiffOn.isMeromorphicFamilyOn_const_right`: a `C^m` function of the parameter alone is such a
   family, of order at least `0`.
-* `DifferentiableOn.isMeromorphicFamilyOn_const_left`: a function of `z` alone, holomorphic on the
-  punctured disc and meromorphic at `a`, is such a family.
+* `DifferentiableOn.isMeromorphicFamilyOn_const_left`: a function of `z` alone, with values in a
+  complex Banach space, holomorphic on the punctured disc and meromorphic at `a`, is such a
+  family.
 * `ContDiffOn.isMeromorphicFamilyOn_zpow_smul`: `(z - a) ^ k • H p z` is such a family when `H` is
   `C^m` on the product of `U` and the punctured disc, and holomorphic in `z` on the punctured disc
   and analytic at `a`.

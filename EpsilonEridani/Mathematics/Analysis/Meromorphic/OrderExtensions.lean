@@ -60,24 +60,35 @@ namespace ContinuousLinearMap
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
 
-/-- A continuous linear map sends a function meromorphic at `x` to a function meromorphic at `x`. -/
-theorem meromorphicAt_comp (L : E →L[𝕜] E') (hf : MeromorphicAt f x) :
-    MeromorphicAt (fun z ↦ L (f z)) x := by
-  obtain ⟨n, hn⟩ := hf
-  exact ⟨n, by simpa only [Function.comp_def, map_smul] using (L.analyticAt _).comp hn⟩
-
-/-- A continuous linear map does not lower the order of a function meromorphic at `x`. -/
-theorem le_meromorphicOrderAt_comp (L : E →L[𝕜] E') (hf : MeromorphicAt f x) :
-    meromorphicOrderAt f x ≤ meromorphicOrderAt (fun z ↦ L (f z)) x := by
+/-- A continuous linear map sends a function meromorphic at `x` to a function meromorphic at `x`,
+without lowering its order. Both conclusions follow from one transport of the analytic
+factorization of `f`. -/
+private theorem meromorphicAt_and_le_meromorphicOrderAt_comp (L : E →L[𝕜] E')
+    (hf : MeromorphicAt f x) : MeromorphicAt (fun z ↦ L (f z)) x ∧
+      meromorphicOrderAt f x ≤ meromorphicOrderAt (fun z ↦ L (f z)) x := by
   cases h : meromorphicOrderAt f x with
   | top =>
-    rw [top_le_iff, meromorphicOrderAt_eq_top_iff]
-    filter_upwards [meromorphicOrderAt_eq_top_iff.1 h] with z hz using by rw [hz, map_zero]
+    have hL0 : ∀ᶠ z in 𝓝[≠] x, L (f z) = 0 :=
+      (meromorphicOrderAt_eq_top_iff.1 h).mono fun z hz ↦ by simp [hz]
+    refine ⟨(MeromorphicAt.const 0 x).congr ?_,
+      top_le_iff.2 (meromorphicOrderAt_eq_top_iff.2 hL0)⟩
+    filter_upwards [hL0] with z hz using hz.symm
   | coe k =>
     obtain ⟨g, hg, hfg⟩ :=
       EpsilonEridani.meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt.1 ⟨hf, h.ge⟩
-    exact (EpsilonEridani.meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt.2
-      ⟨fun z ↦ L (g z), (L.analyticAt _).comp hg,
-        hfg.mono fun z hz ↦ by simp only [hz, map_smul]⟩).2
+    have hLfg : (fun z ↦ L (f z)) =ᶠ[𝓝[≠] x] fun z ↦ (z - x) ^ k • L (g z) := by
+      filter_upwards [hfg] with z hz using by simp [hz]
+    exact EpsilonEridani.meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt.2
+      ⟨fun z ↦ L (g z), (L.analyticAt _).comp hg, hLfg⟩
+
+/-- A continuous linear map sends a function meromorphic at `x` to a function meromorphic at `x`. -/
+theorem meromorphicAt_comp (L : E →L[𝕜] E') (hf : MeromorphicAt f x) :
+    MeromorphicAt (fun z ↦ L (f z)) x :=
+  (meromorphicAt_and_le_meromorphicOrderAt_comp L hf).1
+
+/-- A continuous linear map does not lower the order of a function meromorphic at `x`. -/
+theorem le_meromorphicOrderAt_comp (L : E →L[𝕜] E') (hf : MeromorphicAt f x) :
+    meromorphicOrderAt f x ≤ meromorphicOrderAt (fun z ↦ L (f z)) x :=
+  (meromorphicAt_and_le_meromorphicOrderAt_comp L hf).2
 
 end ContinuousLinearMap
