@@ -1,0 +1,46 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Mathematics.Order.MinPair
+public import Mathlib.Topology.Instances.Real.Lemmas
+import EpsilonEridani.Mathematics.Order.Filter.Finite
+
+/-!
+# Stability of the minimizing pair
+
+A strictly minimizing unordered pair remains strictly minimizing under convergence of
+the pair costs on a finite multiset of trajectories.
+-/
+
+public section
+
+namespace EpsilonEridani
+
+open Filter Topology
+
+variable {V : Type*}
+
+/-- If every pair cost converges, a unique minimizing pair with separated endpoints at the
+limit is eventually strictly cheaper than every different unordered pair of trajectories. -/
+theorem IsMinPairUnique.eventually_lt_of_ne_map {X : Type*} {L : Filter X} {x₀ : X}
+    {a b : X → V} {r : Multiset (X → V)} {P : Multiset V} {d : V → V → ℝ}
+    (huniq : IsMinPairUnique d P)
+    (hP : (a ::ₘ b ::ₘ r).map (fun f => f x₀) = P)
+    (ha : a x₀ ∉ r.map (fun f => f x₀)) (hb : b x₀ ∉ r.map (fun f => f x₀))
+    (hmin : ∀ c e r', c ::ₘ e ::ₘ r' = P → d (a x₀) (b x₀) ≤ d c e)
+    (hlim : ∀ c e r', c ::ₘ e ::ₘ r' = a ::ₘ b ::ₘ r →
+      Tendsto (fun x => d (c x) (e x)) L (𝓝 (d (c x₀) (e x₀)))) :
+    ∀ᶠ x in L, ∀ c e r', c ::ₘ e ::ₘ r' = a ::ₘ b ::ₘ r → s(a, b) ≠ s(c, e) →
+      d (a x) (b x) < d (c x) (e x) := by
+  apply eventually_forall_multisetOffDiag.2
+  intro c e r' hr
+  by_cases he : s(a, b) = s(c, e)
+  · exact .of_forall fun _ hne => (hne he).elim
+  exact ((hlim a b r rfl).eventually_lt (hlim c e r' hr)
+    (huniq.lt_of_ne_map hP ha hb hmin hr he)).mono fun _ hx _ => hx
+
+end EpsilonEridani

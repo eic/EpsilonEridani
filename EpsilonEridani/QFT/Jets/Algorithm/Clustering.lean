@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
-public import EpsilonEridani.Mathematics.Data.Sym.Sym2
+public import EpsilonEridani.Mathematics.Order.MinPair
 public import EpsilonEridani.QFT.Jets.Algorithm.Distance
 public import EpsilonEridani.QFT.Jets.Observable.Recombination
 import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
@@ -386,82 +386,6 @@ theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : Recombinati
   · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
     rw [hs, R.merge_comm]
 
-/-- Pairs attaining the minimum distance are equal as unordered pairs. Distances above the
-minimum may tie. -/
-def IsMinPairUnique (d : V → V → ℝ) (P : Multiset V) : Prop :=
-  ∀ a b r, a ::ₘ b ::ₘ r = P →
-    (∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) →
-    ∀ c e r', c ::ₘ e ::ₘ r' = P → d a b = d c e → s(a, b) = s(c, e)
-
-/-- Uniqueness means that a minimizing pair agrees as an unordered pair with every pair at the
-same distance. -/
-theorem isMinPairUnique_def {d : V → V → ℝ} {P : Multiset V} :
-    IsMinPairUnique d P ↔
-      ∀ a b r, a ::ₘ b ::ₘ r = P →
-        (∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) →
-        ∀ c e r', c ::ₘ e ::ₘ r' = P → d a b = d c e → s(a, b) = s(c, e) :=
-  Iff.rfl
-
-/-- A unique minimizing pair is strictly closer than every other unordered pair. -/
-theorem IsMinPairUnique.lt_of_ne {d : V → V → ℝ} {P : Multiset V} (h : IsMinPairUnique d P)
-    {a b c e : V} {r r' : Multiset V} (hr : a ::ₘ b ::ₘ r = P) (hr' : c ::ₘ e ::ₘ r' = P)
-    (hmin : ∀ f j t, f ::ₘ j ::ₘ t = P → d a b ≤ d f j) (hne : s(a, b) ≠ s(c, e)) :
-    d a b < d c e :=
-  lt_of_le_of_ne (hmin c e r' hr') fun heq =>
-    hne (isMinPairUnique_def.1 h a b r hr hmin c e r' hr' heq)
-
-/-- A minimizing pair that is strictly closer than all other unordered pairs is unique. -/
-theorem isMinPairUnique_of_lt_of_ne {d : V → V → ℝ} {P : Multiset V}
-    {a b : V} {r : Multiset V} (hr : a ::ₘ b ::ₘ r = P)
-    (hlt : ∀ c e r', c ::ₘ e ::ₘ r' = P → s(a, b) ≠ s(c, e) → d a b < d c e) :
-    IsMinPairUnique d P := by
-  intro c e r' hr' hmin f j t ht heq
-  have he : s(a, b) = s(c, e) :=
-    not_not.1 fun hne => (hlt c e r' hr' hne).not_ge (hmin a b r hr)
-  have hj : s(a, b) = s(f, j) :=
-    not_not.1 fun hne => (hlt f j t ht hne).not_ge (heq ▸ hmin a b r hr)
-  exact he.symm.trans hj
-
-/-- A multiset with at most two entries has at most one unordered pair at distinct positions. -/
-theorem isMinPairUnique_of_card_le_two {d : V → V → ℝ} {P : Multiset V} (hP : P.card ≤ 2) :
-    IsMinPairUnique d P :=
-  fun _ _ _ hr _ _ _ _ hr' _ => sym2_eq_of_cons_cons_eq_of_card_le_two hP hr hr'
-
-/-- When neither minimizing endpoint occurs in the mapped remainder, the minimizing pair in
-the image is strictly closer than the image of every other unordered pair of source entries. -/
-theorem IsMinPairUnique.lt_of_ne_map {A : Type*} {f : A → V} {dist : V → V → ℝ}
-    {a b : A} {r : Multiset A} {P : Multiset V}
-    (huniq : IsMinPairUnique dist P) (hP : (a ::ₘ b ::ₘ r).map f = P)
-    (ha : f a ∉ r.map f) (hb : f b ∉ r.map f)
-    (hmin : ∀ c d r', c ::ₘ d ::ₘ r' = P → dist (f a) (f b) ≤ dist c d)
-    {c d : A} {r' : Multiset A} (hr : c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r)
-    (hne : s(a, b) ≠ s(c, d)) : dist (f a) (f b) < dist (f c) (f d) := by
-  classical
-  have hcd : f c ::ₘ f d ::ₘ r'.map f = P := by
-    simpa only [Multiset.map_cons] using (congrArg (Multiset.map f) hr).trans hP
-  refine huniq.lt_of_ne (by simpa only [Multiset.map_cons] using hP) hcd hmin fun heq => hne ?_
-  let p (x : A) := f x ∈ s(f a, f b)
-  have hfilter : r.filter p = 0 := by
-    refine Multiset.filter_eq_nil.2 fun x hx hpx => ?_
-    have hfx := Multiset.mem_map_of_mem f hx
-    rcases Sym2.mem_iff.1 hpx with h | h
-    · exact ha (h ▸ hfx)
-    · exact hb (h ▸ hfx)
-  have hc : p c := by
-    change f c ∈ s(f a, f b)
-    rw [heq]
-    exact Sym2.mem_mk_left _ _
-  have hd : p d := by
-    change f d ∈ s(f a, f b)
-    rw [heq]
-    exact Sym2.mem_mk_right _ _
-  have h := congrArg (Multiset.filter p) hr
-  rw [Multiset.filter_cons_of_pos _ hc, Multiset.filter_cons_of_pos _ hd,
-    Multiset.filter_cons_of_pos _ (show p a from Sym2.mem_mk_left _ _),
-    Multiset.filter_cons_of_pos _ (show p b from Sym2.mem_mk_right _ _), hfilter,
-    Multiset.cons_zero] at h
-  exact (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2.symm
-
 /-- All pairs attaining the minimum pair distance below the cut produce the same multiset
 after recombination. Ties at larger distances do not affect the choice of merge. -/
 def IsMinPairMergeUnique (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
@@ -480,7 +404,8 @@ theorem isMinPairMergeUnique_def {P : Multiset V} :
   Iff.rfl
 
 /-- A unique minimizing pair gives a unique recombined state below the cut. -/
-theorem IsMinPairUnique.isMinPairMergeUnique {P : Multiset V} (h : IsMinPairUnique m.pairDist P) :
+theorem isMinPairMergeUnique_of_isMinPairUnique {P : Multiset V}
+    (h : IsMinPairUnique m.pairDist P) :
     IsMinPairMergeUnique m R yCut P :=
   isMinPairMergeUnique_def.2 fun a b r hr _ hmin c d r' hr' heq =>
     R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
@@ -490,7 +415,7 @@ theorem IsMinPairUnique.isMinPairMergeUnique {P : Multiset V} (h : IsMinPairUniq
 recombination is unique. -/
 theorem isMinPairMergeUnique_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2) :
     IsMinPairMergeUnique m R yCut P :=
-  (isMinPairUnique_of_card_le_two hP).isMinPairMergeUnique
+  isMinPairMergeUnique_of_isMinPairUnique (isMinPairUnique_of_card_le_two hP)
 
 /-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
 theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :
