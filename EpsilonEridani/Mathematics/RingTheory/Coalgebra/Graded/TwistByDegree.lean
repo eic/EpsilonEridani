@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Graded.TwistByDegree
 public import TauCeti.Algebra.Coalgebra.Graded.Convolution
-import EpsilonEridani.Mathematics.Algebra.Module.GradedModule.TensorProduct.BasicExtensions
+import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
 import EpsilonEridani.Mathematics.RingTheory.GradedAlgebra.TwistByDegreeExtensions
 
 /-!
@@ -83,14 +83,11 @@ theorem toConv_twistByDegree_convMul [CoalgebraStruct R C]
     toConv ((f * g).ofConv.twistByDegree 𝒞 a) =
       toConv (f.ofConv.twistByDegree 𝒞 a) * toConv (g.ofConv.twistByDegree 𝒞 a) := by
   refine WithConv.ext (DirectSum.decompose_lhom_ext 𝒞 fun n => LinearMap.ext fun x => ?_)
-  have hmem := hΔ.map_mem x.property
-  rw [add_zero] at hmem
   -- In total degree `n` the product of the twists is the twist by `a ^ n` of the product.
-  have h := InternalGrading.apply_eq_of_mem_tensorProduct_piece _ _
+  have h := LinearMap.apply_comul_congr_of_mem hΔ
     (f := a ^ n • mul' R T ∘ₗ TensorProduct.map f.ofConv g.ofConv)
     (g := mul' R T ∘ₗ TensorProduct.map (f.ofConv.twistByDegree 𝒞 a) (g.ofConv.twistByDegree 𝒞 a))
-    hmem fun i j hij y hy z hz => by
-      rw [InternalGrading.ofDecomposition_piece] at hy hz
+    x.property fun i j hij y hy z hz => by
       simp [twistByDegree_of_mem _ _ hy, twistByDegree_of_mem _ _ hz, ← hij, add_comm i j, pow_add,
         mul_smul, smul_mul_assoc, mul_smul_comm]
   simpa using h

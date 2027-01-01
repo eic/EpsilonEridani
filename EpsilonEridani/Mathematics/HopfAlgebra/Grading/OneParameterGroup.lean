@@ -50,7 +50,8 @@ action is `EpsilonEridani.twistByDegreeHom`.
   series `∑ k, t ^ k / k! • f (Y ^ k x)` converges to `f (θ_t x)`.
 * `EpsilonEridani.hasDerivAt_linearMap_gradingFlow`: for a linear map `f` to a normed space,
   `t ↦ f (θ_t x)` has derivative `f (θ_t (Y x))` in a real or complex parameter `t`.
-* `AlgHom.comp_gradingFlow`: the action of `θ_t` on characters.
+* `AlgHom.comp_gradingFlow`, `LinearMap.comp_gradingFlow`: the action of `θ_t` on characters and on
+  linear maps.
 
 ## References
 
@@ -161,6 +162,19 @@ theorem _root_.AlgHom.comp_gradingFlow {H A : Type*} [Semiring H] [Bialgebra �
     φ.comp (gradingFlow w hΔ t : H →ₐ[𝕜] H) =
       φ.twistByDegree 𝒜 (algebraMap 𝕜 A (NormedSpace.exp (t * w 1))) := by
   rw [toAlgHom_gradingFlow, φ.comp_rescale, w.expAddChar_apply]
+
+/-- Composing a linear map on an `ℕ`-graded bialgebra, for example an infinitesimal character, with
+`θ_t` twists it by `exp (t * w 1)`. -/
+@[simp]
+theorem _root_.LinearMap.comp_gradingFlow {H M : Type*} [Semiring H] [Bialgebra 𝕜 H]
+    [AddCommMonoid M] [Module 𝕜 M] {𝒜 : ℕ → Submodule 𝕜 H} [GradedAlgebra 𝒜] (f : H →ₗ[𝕜] M)
+    (w : ℕ →+ 𝕜)
+    (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := 𝕜) (A := H)) 𝒜
+      ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+        (InternalGrading.ofDecomposition 𝒜)).piece 0) (t : 𝕜) :
+    f ∘ₗ (gradingFlow w hΔ t : H →ₐ[𝕜] H).toLinearMap =
+      f.twistByDegree 𝒜 (NormedSpace.exp (t * w 1)) := by
+  rw [toAlgHom_gradingFlow, f.comp_rescale, w.expAddChar_apply]
 
 /-- **`θ_t` is the exponential of `t Y`.** For every linear map `f` from `H` to a topological
 module, the series `∑ k, t ^ k / k! • f (Y ^ k x)` converges to `f (θ_t x)`. -/

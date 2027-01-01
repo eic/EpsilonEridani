@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Coalgebra.Convolution
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.End.DiagonalAction
-import EpsilonEridani.Mathematics.Algebra.Module.GradedModule.TensorProduct.BasicExtensions
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Coderivation
+import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
 
 /-!
 # The grading operator of a graded coalgebra is a coderivation
@@ -64,14 +64,11 @@ theorem comul_comp_diagonalAlgHom [CoalgebraStruct R C]
         ((Decomposition.isInternal 𝒞).diagonalAlgHom w).lTensor C) ∘ₗ Coalgebra.comul := by
   refine (InternalGrading.ofDecomposition 𝒞).linearMap_ext fun n x hx => ?_
   rw [InternalGrading.ofDecomposition_piece] at hx
-  have hmem := hΔ.map_mem hx
-  rw [add_zero] at hmem
   -- In total degree `n` the right-hand operator is multiplication by `w n`.
-  have h := InternalGrading.apply_eq_of_mem_tensorProduct_piece _ _
+  have h := LinearMap.apply_comul_congr_of_mem hΔ
     (f := ((Decomposition.isInternal 𝒞).diagonalAlgHom w).rTensor C +
       ((Decomposition.isInternal 𝒞).diagonalAlgHom w).lTensor C)
-    (g := w n • LinearMap.id) hmem fun i j hij x hx y hy => by
-      rw [InternalGrading.ofDecomposition_piece] at hx hy
+    (g := w n • LinearMap.id) hx fun i j hij x hx y hy => by
       simp [IsInternal.diagonalAlgHom_apply_of_mem _ w hx,
         IsInternal.diagonalAlgHom_apply_of_mem _ w hy, ← hij, add_smul, TensorProduct.smul_tmul']
   simpa [IsInternal.diagonalAlgHom_apply_of_mem _ w hx] using h.symm

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
-import EpsilonEridani.Mathematics.Algebra.Module.GradedModule.TensorProduct
+import EpsilonEridani.Mathematics.Algebra.Module.GradedModule.TensorProduct.Contraction
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Comodule.FixedVector
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Convolution
 
