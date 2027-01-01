@@ -37,12 +37,12 @@ bound `2 ‖H₁‖ ≤ D₁ + G₁L` in the helicity basis `idxPP, idxPM, idxMP
 The amplitudes are labelled by an arbitrary type `ι`, and the final states form a measure space
 `(X, μ)` as in `FragCorrelator.spectralMeasure`. Restricting the final-state sum to the states whose
 momentum fraction `z = 1 / ((P_h + P_X) · n)` lies in a set `t`, with the collinear quark weight
-`z ^ 3` of `FragCorrelator.collinearDensity`, gives the matrix
+`z ^ 3`, gives the matrix
 `FragCorrelator.helicityFractionMatrix t`. It is positive semidefinite for every `t` when the
 frequency is almost everywhere measurable, the recoil is almost everywhere future causal, and
 the origin amplitudes are square integrable
-(`FragCorrelator.posSemidef_helicityFractionMatrix`), and its diagonal entries are the weights of
-`FragCorrelator.collinearDensity` of the single helicity amplitudes
+(`FragCorrelator.posSemidef_helicityFractionMatrix`), and its diagonal entries are `z ^ 3`-weighted
+single-helicity final-state sums
 (`FragCorrelator.helicityFractionMatrix_apply_self`).
 
 The helicity matrix at a single momentum fraction is a density `ρ(z)` of these matrices on `(0, 1]`.
@@ -111,7 +111,7 @@ private theorem fraction_pow_three_mul_inner_self (a : ι) (x : X) :
   ring
 
 /-- The diagonal entries of the helicity matrix are the `z ^ 3`-weighted final-state sums of the
-squared single-helicity amplitudes, the weights of `collinearDensity`. -/
+squared single-helicity amplitudes. -/
 theorem helicityFractionMatrix_apply_self (t : Set ℝ) (a : ι) :
     K.helicityFractionMatrix μ r A t a a = ((∫ x in (fun x => K.fraction (r x)) ⁻¹' t,
       ‖A a K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ : ℝ) : ℂ) := by

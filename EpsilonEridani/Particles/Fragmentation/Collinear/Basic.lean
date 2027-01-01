@@ -232,12 +232,12 @@ theorem stateNumberMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E'
   filter_upwards [h] with x hx
   rw [hx]
 
-/-- The number of observed hadrons in a measurable set of final states is the weighted sum over the
-final states in that set. -/
-theorem stateNumberMeasure_apply {t : Set X} (ht : MeasurableSet t) :
+/-- The number of observed hadrons in a null-measurable set of final states is the weighted sum
+over the final states in that set. -/
+theorem stateNumberMeasure_apply {t : Set X} (ht : NullMeasurableSet t μ) :
     K.stateNumberMeasure μ r A t =
       ∫⁻ x in t, (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) ∂μ := by
-  rw [stateNumberMeasure_def, withDensity_apply _ ht]
+  rw [stateNumberMeasure_def, withDensity_apply₀ _ ht]
 
 private theorem aemeasurable_stateWeight_mul (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) :
@@ -246,15 +246,15 @@ private theorem aemeasurable_stateWeight_mul (hr : AEMeasurable (fun x => K.freq
   exact hA.coe_nnreal_ennreal.mul
     ((K.aemeasurable_fraction_comp hr).pow_const 3).ennreal_ofReal
 
-/-- Lower integration against the number density on the final states is the weighted lower integral
-over them when the frequency, state weights and test function are almost everywhere measurable
-under the state measure. -/
+/-- Lower integration against the number density on the final states is the weighted lower
+integral over them when the frequency and state weights are almost everywhere measurable. -/
 theorem lintegral_stateNumberMeasure (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
-    (hA : AEMeasurable (K.stateWeight A) μ) {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) :
+    (hA : AEMeasurable (K.stateWeight A) μ) {f : X → ℝ≥0∞} :
     ∫⁻ x, f x ∂K.stateNumberMeasure μ r A =
       ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) * f x ∂μ := by
-  rw [stateNumberMeasure_def, lintegral_withDensity_eq_lintegral_mul₀
-    (K.aemeasurable_stateWeight_mul μ r A hr hA) hf]
+  rw [stateNumberMeasure_def, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ μ
+    (K.aemeasurable_stateWeight_mul μ r A hr hA)
+    (ae_of_all _ fun _ => ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top) f]
   simp only [Pi.mul_apply]
 
 /-- The number density in the fraction is the pushforward of the number density on the final
@@ -270,18 +270,20 @@ theorem numberMeasure_eq_map (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     ← withDensity_mul₀ hA.coe_nnreal_ennreal (hf.pow_const 3).ennreal_ofReal,
     stateNumberMeasure_def, Pi.mul_def]
 
-/-- Lower integration of a measurable test function against the number density is a lower integral
-over the final states when frequency and state weights are almost everywhere measurable. -/
+/-- Lower integration of an almost everywhere measurable test function against the number density
+is a lower integral over the final states when frequency and state weights are almost everywhere
+measurable. -/
 theorem lintegral_numberMeasure (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
-    (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (K.numberMeasure μ r A)) :
     ∫⁻ z, f z ∂K.numberMeasure μ r A =
       ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) *
         f (K.fraction (r x)) ∂μ := by
   have hz := K.aemeasurable_fraction_comp hr
-  rw [K.numberMeasure_eq_map μ r A hr hA, lintegral_map' hf.aemeasurable
+  rw [K.numberMeasure_eq_map μ r A hr hA] at hf ⊢
+  rw [lintegral_map' hf
     (hz.mono_ac (by rw [stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _)),
-    K.lintegral_stateNumberMeasure μ r A hr hA (f := fun x => f (K.fraction (r x)))
-      (hf.comp_aemeasurable hz)]
+    K.lintegral_stateNumberMeasure μ r A hr hA]
 
 /-- The number of observed hadrons with momentum fraction in a measurable set is the weighted sum
 over the final states whose fraction lies in that set, assuming almost-everywhere measurable
@@ -294,7 +296,7 @@ theorem numberMeasure_apply (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
   have hf := K.aemeasurable_fraction_comp hr
   rw [K.numberMeasure_eq_map μ r A hr hA, Measure.map_apply_of_aemeasurable
       (hf.mono_ac (by rw [stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _)) ht,
-    stateNumberMeasure_def, withDensity_apply₀ _ (hf.nullMeasurableSet_preimage ht)]
+    K.stateNumberMeasure_apply μ r A (hf.nullMeasurableSet_preimage ht)]
 
 /-- For an absolutely continuous, σ-finite fraction spectrum, the collinear density is the Lebesgue
 density of the number density of the observed hadron on `(0, 1]`. -/

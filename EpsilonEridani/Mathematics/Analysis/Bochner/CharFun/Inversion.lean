@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -24,6 +25,21 @@ open MeasureTheory Set
 open scoped FourierTransform
 
 namespace EpsilonEridani
+
+/-- The characteristic function inversion density in angular-frequency normalization is the
+scaled real part of the Fourier transform of the reflected characteristic function. This follows
+from TauCeti's `Measure.charFunDensity_eq_re_fourierInv` by rescaling the frequency. -/
+theorem charFunDensity_eq_re_fourier_reflected {ν : Measure ℝ} (ω : ℝ) :
+    ν.charFunDensity ω =
+      (2 * Real.pi)⁻¹ * (𝓕 (fun s : ℝ => charFun ν (-s)) (-(ω / (2 * Real.pi)))).re := by
+  rw [Measure.charFunDensity_eq_re_fourierInv]
+  have hscale : (fun s : ℝ => charFun ν ((-2 * Real.pi) • s)) =
+      fun s => charFun ν (-((2 * Real.pi) • s)) := by
+    simp only [neg_mul, neg_smul]
+  rw [hscale, TauCeti.fourierInv_comp_smul (fun s : ℝ => charFun ν (-s)),
+    Real.fourierInv_eq_fourier_neg]
+  simp only [Module.finrank_self, pow_one, abs_of_pos (by positivity : 0 < 2 * Real.pi),
+    Complex.smul_re, smul_eq_mul, div_eq_inv_mul]
 
 /-- A finite real measure with integrable characteristic function has Radon–Nikodym derivative
 given almost everywhere by the characteristic function inversion density. -/

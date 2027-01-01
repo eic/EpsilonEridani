@@ -8,9 +8,8 @@ module
 public import EpsilonEridani.Particles.Fragmentation.Collinear.Fourier
 public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
 public import EpsilonEridani.Relativity.TransverseFrame
-import TauCeti.Analysis.Fourier.ChangeOfVariables
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
-import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 
 /-!
 # Bare transverse reduction of the quark fragmentation correlator
@@ -129,8 +128,8 @@ theorem continuousAt_lightFrontLongitudinalFourier_transverseProfile_iff_changeF
 /-- The Lebesgue-point condition for transverse inversion is independent of the frame. -/
 theorem isLebesguePoint_lightFrontLongitudinalFourier_transverseProfile_iff_changeFrame
     (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) :
-    IsLebesguePoint (lightFrontLongitudinalFourier ω (K.transverseProfile μ e' ψ u)) 0 ↔
-      IsLebesguePoint (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0 := by
+    IsLebesguePoint volume (lightFrontLongitudinalFourier ω (K.transverseProfile μ e' ψ u)) 0 ↔
+      IsLebesguePoint volume (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0 := by
   rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', lightFrontLongitudinalFourier_comp]
   simpa only [LinearIsometryEquiv.coe_toIsometryEquiv, map_zero] using
     isLebesguePoint_comp_isometryEquiv_iff (e.changeFrame e').toIsometryEquiv
@@ -218,17 +217,6 @@ theorem transverseProfile_zero_ae_eq_charFun
   apply K.lightConeProfile_eq_charFun μ r _ hr hA
   simpa only [amplitudeOfField_apply, zero_smul] using hs
 
--- Reflect the real-line integration variable to recover the spectral phase.
-private theorem charFunDensity_eq_re_fourier_reflected (ν : Measure ℝ) (ω : ℝ) :
-    ν.charFunDensity ω =
-      (2 * Real.pi)⁻¹ * (𝓕 (fun s : ℝ => charFun ν (-s)) (-(ω / (2 * Real.pi)))).re := by
-  rw [Measure.charFunDensity_def, Real.fourier_neg_div_two_pi]
-  congr 2
-  simpa only [LinearIsometryEquiv.coe_neg, neg_neg, mul_neg, Complex.ofReal_neg,
-    Complex.ofReal_mul, neg_mul, mul_comm ω, smul_eq_mul] using
-    MeasureTheory.integral_comp (LinearIsometryEquiv.neg ℝ)
-      (fun s : ℝ => Complex.exp (↑(ω * s) * Complex.I) • charFun ν (-s))
-
 include hr hphase in
 /-- The bare transverse momentum integral gives `z` times the totalized inversion function
 `charFunDensity` of the positive collinear spectrum. This uses the almost-everywhere light-cone
@@ -241,7 +229,7 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) (z : ℝ)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
     (hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))
-    (hLebesgue : IsLebesguePoint
+    (hLebesgue : IsLebesguePoint volume
       (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     K.transverseIntegratedDensity μ e ψ u z =
       z * (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ := by
@@ -257,7 +245,7 @@ private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) (z : ℝ)
     (hLebesgue : Integrable (K.transverseProfile μ e ψ u) →
       (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) →
-      IsLebesguePoint (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
+      IsLebesguePoint volume (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     K.transverseIntegratedDensity μ e ψ u z = 0 ∨
       K.transverseIntegratedDensity μ e ψ u z =
         z * (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ := by
@@ -277,7 +265,7 @@ theorem transverseIntegratedDensity_nonneg
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) {z : ℝ} (hz : 0 ≤ z)
     (hLebesgue : Integrable (K.transverseProfile μ e ψ u) →
       (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) →
-      IsLebesguePoint (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
+      IsLebesguePoint volume (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     0 ≤ K.transverseIntegratedDensity μ e ψ u z := by
   rcases K.transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity μ e ψ u r hr hphase
       hA z hLebesgue with hzero | hdensity
@@ -296,7 +284,7 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     {z : ℝ} (hz : z ∉ Icc (0 : ℝ) 1)
     (hLebesgue : Integrable (K.transverseProfile μ e ψ u) →
       (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) →
-      IsLebesguePoint (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
+      IsLebesguePoint volume (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     K.transverseIntegratedDensity μ e ψ u z = 0 := by
   rcases K.transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity μ e ψ u r hr hphase
       hA z hLebesgue with hzero | hdensity
@@ -326,7 +314,7 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
     (hline : Integrable fun s : ℝ => K.transverseProfile μ e ψ u (s, 0))
     (hreg : ∀ᵐ z ∂volume.restrict (Ioc (0 : ℝ) 1),
       (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) ∧
-      IsLebesguePoint (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
+      IsLebesguePoint volume (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     K.transverseIntegratedDensity μ e ψ u =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       K.collinearDensity μ r (amplitudeOfField ψ u) := by
   let ν := K.spectralMeasure μ r (amplitudeOfField ψ u)
@@ -370,7 +358,7 @@ theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
       Integrable ((C h i Q).transverseProfile (m h i Q) (frame h i Q) field (states h i Q)) →
       (Integrable fun k => lightFrontFourier z⁻¹ k
         ((C h i Q).transverseProfile (m h i Q) (frame h i Q) field (states h i Q))) →
-      IsLebesguePoint (lightFrontLongitudinalFourier z⁻¹
+      IsLebesguePoint volume (lightFrontLongitudinalFourier z⁻¹
         ((C h i Q).transverseProfile (m h i Q) (frame h i Q) field (states h i Q))) 0) :
     Assumptions (fun h i z Q =>
       (C h i Q).transverseIntegratedDensity (m h i Q) (frame h i Q) field (states h i Q) z) where

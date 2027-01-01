@@ -695,25 +695,6 @@ theorem lightFrontTransverseEmbedding_apply (k : E²) :
   simp only [lightFrontTransverseEmbedding, LinearMap.comp_apply, LinearMap.inr_apply,
     LinearEquiv.coe_toLinearMap, lightFrontEquiv_symm_apply]
 
-/-- Project a four-vector onto its Cartesian transverse coordinates. -/
-@[no_expose]
-def lightFrontTransverseProjection : Lorentz.Vector 3 →ₗ[ℝ] E² :=
-  LinearMap.snd ℝ ℝ E² ∘ₗ LinearMap.snd ℝ ℝ (ℝ × E²) ∘ₗ lightFrontEquiv.toLinearMap
-
-/-- The Cartesian transverse projection returns the transverse part. -/
-@[simp]
-theorem lightFrontTransverseProjection_apply (v : Lorentz.Vector 3) :
-    lightFrontTransverseProjection v = transversePart v := by
-  simp only [lightFrontTransverseProjection, LinearMap.comp_apply, LinearMap.snd_apply,
-    LinearEquiv.coe_toLinearMap, lightFrontEquiv_apply]
-
-/-- The Cartesian transverse projection recovers the coordinates of an embedded vector. -/
-theorem lightFrontTransverseProjection_leftInverse :
-    Function.LeftInverse lightFrontTransverseProjection lightFrontTransverseEmbedding := by
-  intro k
-  rw [lightFrontTransverseEmbedding_apply, lightFrontTransverseProjection_apply,
-    transversePart_ofLightFront]
-
 /-- The Cartesian transverse embedding has image precisely the four-vectors with vanishing
 plus and minus components. -/
 theorem mem_range_lightFrontTransverseEmbedding {v : Lorentz.Vector 3} :
@@ -752,7 +733,8 @@ nonzero plus component. -/
 noncomputable def lightFrontTransverseEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     E² ≃ₗ[ℝ] LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
       (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0}) :=
-  (LinearEquiv.ofLeftInverse lightFrontTransverseProjection_leftInverse).trans
+  (LinearEquiv.ofLeftInverse (g := transversePart) (f := lightFrontTransverseEmbedding)
+    (fun k => by rw [lightFrontTransverseEmbedding_apply, transversePart_ofLightFront])).trans
     (LinearEquiv.ofEq _ _ (range_lightFrontTransverseEmbedding ha b))
 
 /-- Embedding a Cartesian transverse vector gives a four-vector with zero longitudinal
@@ -760,19 +742,16 @@ components. -/
 @[simp]
 theorem lightFrontTransverseEquiv_apply {a : ℝ} (ha : a ≠ 0) (b : ℝ) (k : E²) :
     (lightFrontTransverseEquiv ha b k : Lorentz.Vector 3) = ofLightFront 0 0 k := by
-  rw [lightFrontTransverseEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  rw [LinearEquiv.ofLeftInverse_apply (g := lightFrontTransverseProjection),
-    lightFrontTransverseEmbedding_apply]
+  change lightFrontTransverseEmbedding k = _
+  exact lightFrontTransverseEmbedding_apply k
 
 /-- Recover the Cartesian transverse coordinates by taking the transverse part. -/
 @[simp]
 theorem lightFrontTransverseEquiv_symm_apply {a : ℝ} (ha : a ≠ 0) (b : ℝ)
     (v : LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
       (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0})) :
-    (lightFrontTransverseEquiv ha b).symm v = transversePart (v : Lorentz.Vector 3) := by
-  rw [lightFrontTransverseEquiv, LinearEquiv.symm_trans_apply,
-    LinearEquiv.ofLeftInverse_symm_apply (g := lightFrontTransverseProjection),
-    lightFrontTransverseProjection_apply, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+    (lightFrontTransverseEquiv ha b).symm v = transversePart (v : Lorentz.Vector 3) :=
+  (rfl)
 
 /-! ### Transverse boosts -/
 

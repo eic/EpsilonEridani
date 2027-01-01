@@ -15,6 +15,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -388,11 +389,12 @@ theorem numberMeasure_univ (hK : IsHadronComplete i Q2 K μ r A ν S n) (h : Had
   obtain ⟨σ, hσ, -, hmap⟩ := hK.exists_singlesOut h
   rw [(K h).numberMeasure_eq_map _ _ _ (hK.aemeasurable_frequency h)
       (hK.aemeasurable_stateWeight h),
-    Measure.map_apply_of_aemeasurable
+    Measure.map_apply_univ
       (((K h).aemeasurable_fraction_comp (hK.aemeasurable_frequency h)).mono_ac
-        (by rw [FragCorrelator.stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _))
-      .univ,
-    preimage_univ, ← preimage_univ (f := σ), ← Measure.map_apply hσ .univ, hmap,
+        (by
+          rw [FragCorrelator.stateNumberMeasure_def]
+          exact withDensity_absolutelyContinuous _ _)),
+    ← Measure.map_apply_univ hσ.aemeasurable, hmap,
     Measure.bind_apply .univ (hK.aemeasurable_sum_map_dirac_hadronMomenta h)]
   refine lintegral_congr fun y => ?_
   simpa only [Multiset.map_map, Function.comp_def, Multiset.card_map, card_hadronMomenta] using

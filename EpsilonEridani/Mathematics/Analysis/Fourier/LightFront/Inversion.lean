@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Covering.DensityTheoremExtensions
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
-import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.Analysis.Fourier.Prod
 
 /-!
@@ -17,7 +16,8 @@ import TauCeti.Analysis.Fourier.Prod
 
 For an integrable profile, the light-front Fourier transform is the transverse transform of
 the longitudinal slice, by Tau Ceti's `Real.fourier_comp_addEquiv_symm_apply`. Fourier inversion
-then evaluates the transverse momentum integral at zero transverse separation.
+then evaluates the transverse momentum integral at zero transverse separation when the transverse
+Fourier slice is integrable and zero is a Lebesgue point of the longitudinal transform.
 -/
 
 public section
@@ -57,7 +57,7 @@ must be a Lebesgue point of the longitudinal transform. The factor `(2π) ^ finr
 converts transverse Fourier frequency to momentum. -/
 theorem integral_lightFrontFourier [CompleteSpace F] (kPlus : ℝ) {φ : ℝ × D → F}
     (hφ : Integrable φ) (hFourier : Integrable (fun kT => lightFrontFourier kPlus kT φ))
-    (h0 : IsLebesguePoint (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :
+    (h0 : IsLebesguePoint volume (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :
     (∫ kT, lightFrontFourier kPlus kT φ) =
       (2 * Real.pi) ^ Module.finrank ℝ D • lightFrontLongitudinalFourier kPlus φ 0 := by
   have hLong : Integrable (lightFrontLongitudinalFourier kPlus φ) :=
@@ -71,13 +71,14 @@ theorem integral_lightFrontFourier [CompleteSpace F] (kPlus : ℝ) {φ : ℝ × 
   rw [Real.fourierInv_apply_zero] at hinv
   rw [Measure.integral_comp_inv_smul_of_nonneg _ (hR := by positivity), hinv]
 
-/-- Continuity of the longitudinal transform at zero suffices for transverse inversion. -/
+/-- For an integrable profile and an integrable transverse Fourier slice, continuity of the
+longitudinal transform at zero supplies the Lebesgue-point hypothesis for transverse inversion. -/
 theorem integral_lightFrontFourier_of_continuousAt [CompleteSpace F] (kPlus : ℝ) {φ : ℝ × D → F}
     (hφ : Integrable φ) (hFourier : Integrable (fun kT => lightFrontFourier kPlus kT φ))
     (hc : ContinuousAt (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :
     (∫ kT, lightFrontFourier kPlus kT φ) =
       (2 * Real.pi) ^ Module.finrank ℝ D • lightFrontLongitudinalFourier kPlus φ 0 :=
   integral_lightFrontFourier kPlus hφ hFourier
-    (isLebesguePoint_iff.mpr (hc.tendsto_setAverage_ball_norm_sub volume))
+    (isLebesguePoint_of_continuousAt hc)
 
 end EpsilonEridani

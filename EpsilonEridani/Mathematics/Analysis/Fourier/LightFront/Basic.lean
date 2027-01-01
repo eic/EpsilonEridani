@@ -92,12 +92,14 @@ theorem lightFrontFourier_eq_fourier_withLp (kPlus : ℝ) (kT : D)
   refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
   simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.coe_toLp, Function.comp_apply,
     WithLp.addEquiv_apply, WithLp.prod_inner_apply,
-    Real.inner_apply, real_inner_smul_right, real_inner_comm z.2 kT]
-  congr 3
-  norm_cast
-  field_simp [Real.pi_ne_zero]
-  norm_num
-  ring
+    Real.inner_apply, real_inner_smul_right]
+  have hphase : -2 * Real.pi *
+      (z.1 * -(kPlus / (2 * Real.pi)) + (2 * Real.pi)⁻¹ * ⟪z.2, kT⟫_ℝ) =
+      kPlus * z.1 - ⟪kT, z.2⟫_ℝ := by
+    rw [real_inner_comm z.2 kT]
+    field_simp [Real.pi_ne_zero]
+    ring
+  rw [hphase]
 
 /-- The transform depends only on the almost-everywhere values of the profile. -/
 theorem lightFrontFourier_congr_ae (kPlus : ℝ) (kT : D) {φ ψ : ℝ × D → F}
@@ -124,12 +126,11 @@ theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : D)
       ∑ i ∈ s, φ i ∘ WithLp.addEquiv 2 (ℝ × D) := by
     ext z
     simp only [Function.comp_apply, Finset.sum_apply]
-  simp only [lightFrontFourier_eq_fourier_withLp, hsum, FourierTransform.fourier]
-  simpa only [Finset.sum_apply] using congrFun
-    (VectorFourier.fourierIntegral_finsetSum (L := innerₗ (WithLp 2 (ℝ × D)))
-      Real.continuous_fourierChar continuous_inner s
-      (g := fun i => φ i ∘ WithLp.addEquiv 2 (ℝ × D))
-      (fun i hi => (h i hi).comp_withLp_addEquiv)) _
+  simp only [lightFrontFourier_eq_fourier_withLp, hsum]
+  simpa only [Real.fourierInv_eq_fourier_neg, Finset.sum_apply, neg_neg] using congrFun
+    (Real.fourierInv_finsetSum s (g := fun i => φ i ∘ WithLp.addEquiv 2 (ℝ × D))
+      (fun i hi => (h i hi).comp_withLp_addEquiv))
+    (-(WithLp.toLp 2 (-(kPlus / (2 * Real.pi)), (2 * Real.pi)⁻¹ • kT)))
 
 /-- The light-front Fourier phase and separation measure are invariant under a simultaneous
 transverse isometry of momentum and separation. -/

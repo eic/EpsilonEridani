@@ -11,8 +11,11 @@ public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
 /-!
 # Transverse-momentum reduction of the gluon GTMD
 
-Transverse Fourier inversion at zero separation relates the transverse momentum integral of
-the regular gluon GTMD to the straight-link gluon correlator with both field-strength indices open.
+At nonzero momentum fraction, transverse Fourier inversion relates the transverse momentum
+integral of the regular gluon GTMD to the straight-link gluon correlator with both field-strength
+indices open. Both profiles and the transverse momentum slice must be integrable. At nonzero
+average plus momentum, zero transverse separation must be a Lebesgue point of the longitudinal
+transform.
 -/
 
 public section
@@ -30,16 +33,16 @@ variable {c H G : Type*} [Fintype c] [DecidableEq c] [AddCommGroup H] [Module �
 local notation "P⁺" => plusComponent ((2⁻¹ : ℝ) • (p + p'))
 
 /-- The `x`-weighted transverse gluon GTMD integral recovers the straight-link gluon correlator.
-Zero transverse separation must be a Lebesgue point of the longitudinal Fourier integral.
-At zero average plus momentum,
-both sides vanish by total division. -/
+Assume `x ≠ 0` and integrability of both profiles and the transverse momentum slice. At nonzero
+average plus momentum, zero transverse separation must be a Lebesgue point of the longitudinal
+Fourier integral. At zero average plus momentum, both sides vanish by total division. -/
 theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
     (L : GluonLinkTopology) (Λ : ℝ) (i j : Fin 2) {x : ℝ}
     (hx : x ≠ 0)
     (h : Integrable (GPD.gluonLightConeProfile W ρ F v u i j))
     (hGTMD : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j))
     (hTransverse : Integrable (regularGluonCorrelator W ρ F L Λ v u i j hGTMD x))
-    (hLebesgue : IsLebesguePoint
+    (hLebesgue : P⁺ ≠ 0 → IsLebesguePoint volume
       (lightFrontLongitudinalFourier (x * P⁺) (gluonLightFrontProfile W ρ F L Λ v u i j)) 0) :
     GPD.regularGluonCorrelator W ρ F v u i j h x =
       (x : ℂ) * ∫ kT, regularGluonCorrelator W ρ F L Λ v u i j hGTMD x kT := by
@@ -57,7 +60,7 @@ theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
     (integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hNorm) _).mp (by
       rwa [← funext (regularGluonCorrelator_def W ρ F L Λ v u i j hGTMD x)])
   simp only [GPD.regularGluonCorrelator_eq_integral, regularGluonCorrelator_def,
-    integral_const_mul, integral_lightFrontFourier _ hGTMD hFourier hLebesgue,
+    integral_const_mul, integral_lightFrontFourier _ hGTMD hFourier (hLebesgue hP),
     finrank_euclideanSpace_fin,
     lightFrontLongitudinalFourier_eq_integral, gluonLightFrontProfile_mk_zero,
     Complex.real_smul, Complex.ofReal_pow, smul_eq_mul]

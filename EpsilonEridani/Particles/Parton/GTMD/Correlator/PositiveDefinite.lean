@@ -45,10 +45,13 @@ that differs from the identity in the limit when its parameter `q` is non-zero.
 * `GTMD.IsCutoffLimit`: the third hypothesis. The first is defined in
   `EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance`.
 
+The Fourier positivity prerequisite is
+`EpsilonEridani.lightFrontFourier_nonneg_of_isPositiveDefiniteSub`, defined in
+`EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.PositiveDefinite`. It gives nonnegativity
+of the light-front Fourier transform of a continuous positive-definite profile.
+
 ## Main results
 
-* `lightFrontFourier_nonneg_of_isPositiveDefiniteSub`: the light-front Fourier transform of a
-  continuous positive-definite profile is non-negative.
 * `GTMD.isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile`: the forward correlator is positive
   definite on the translation group of the null plane.
 * `GTMD.IsCutoffLimit.posSemidef_lightFrontFourier`,
