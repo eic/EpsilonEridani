@@ -74,12 +74,12 @@ variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCom
 
 /-- A symmetric form with image of rank at least three, negative semidefinite on
 `p^⊥` and with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`.
-The proof uses TauCeti's `Submodule.exists_mem_ker_ne_zero_of_rank_lt` for the common
-kernel and `LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero` to exclude a null square. -/
+Adding a multiple of that direction preserves both pairings. -/
 theorem exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank
     (hg : g.IsSymm) (hrank : 2 < Module.rank K (LinearMap.range g))
     (hp : g p p ≠ 0) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
     ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
+  -- Use TauCeti's kernel bound on the two evaluations of the image of the form.
   let f := (LinearMap.applyₗ (R := K) (M₂ := K) p).prod (LinearMap.applyₗ q)
   have hf : f.rank ≤ (2 : ℕ) := by
     simpa only [rank_prod', Module.rank_self, one_add_one_eq_two, Nat.cast_ofNat] using
@@ -91,6 +91,7 @@ theorem exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank
   refine ⟨w, (hg.eq _ _).trans hpair.1, (hg.eq _ _).trans hpair.2,
     lt_of_le_of_ne (hneg w hpair.1) ?_⟩
   intro hzero
+  -- TauCeti's Hodge-index radical lemma excludes square zero for this representative.
   exact hw (LinearMap.ext (g.apply_eq_zero_of_apply_self_eq_zero hg hp hneg hpair.1 hzero))
 
 end OrderedField

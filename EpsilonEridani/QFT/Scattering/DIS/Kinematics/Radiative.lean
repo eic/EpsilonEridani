@@ -103,12 +103,10 @@ the massless case of `RadiativeEvent.trueInvariants_Q2_of_collinear_initialState
   interactions at HERA energies including radiative processes*, Comput. Phys. Commun. **69**
   (1992) 155, and J. Blümlein, *Leading log radiative corrections to deep inelastic neutral and
   charged current scattering at HERA*, Z. Phys. C **65** (1995) 293, arXiv:hep-ph/9403342, for
-  the kinematics of the hard scattering after collinear emission. For massless incoming and
-  scattered leptons after collinear initial-state emission,
-  `Q² = z Q²_e`, `y = (y_e + z - 1) / z` and `x = x_e y_e z / (y_e + z - 1)`, which are
-  `trueInvariants_Q2_of_collinear_initialState`,
-  `one_sub_electronMethod_y_of_collinear_initialState` and
-  `electronMethod_x_of_collinear_initialState` here.
+  the kinematics of the hard scattering after collinear emission. For initial-state radiation
+  the direct inelasticity formula is `y = p·(z k - k') / p·(z k)`
+  (`RadiativeEvent.trueInvariants_y_of_collinear_initialState`). The corresponding Bjorken and
+  virtuality formulas for massless leptons are given above.
 -/
 
 @[expose] public section
@@ -152,7 +150,7 @@ namespace RadiativeEvent
 
 /-- Construct a radiative event from the measured lepton momenta, target and photon.
 Momentum conservation determines the hadronic momentum as `p + (k - k' - ℓ)`. -/
-def ofPhoton (k p kPrime photon : V) : RadiativeEvent V :=
+@[no_expose] def ofPhoton (k p kPrime photon : V) : RadiativeEvent V :=
   ⟨k, p, kPrime, photon, p + (k - kPrime - photon), by abel⟩
 
 @[simp] theorem ofPhoton_k (k p kPrime photon : V) :

@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.IsotropicPairings
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
-import Mathlib.FieldTheory.IsRealClosed.Real
+import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # The electron-method tail region
@@ -79,13 +79,15 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
     rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll, hQe]
     ring
   have hangle :=
-    g.sub_apply_mul_div_sq_le (q := e.k - e.kPrime) (ℓ := e.photon) hg hp.ne' hneg
+    g.orthogonalProjectionCompl_pairing_sq_le (q := e.k - e.kPrime) (ℓ := e.photon) hg hp.ne' hneg
   rw [hll, sub_zero] at hangle
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rwa [← ha, map_sub, hek]
   · rw [← htransfer]
-    exact ((e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg).1
-      (by simpa only [DisKinematics.M2_def, hardKinematics_p, hardKinematics_W2, hep] using hW)
+    have hthreshold := (e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg
+    rw [DisKinematics.M2_def, e.hardKinematics_W2, ← trueInvariants_Q2, hardKinematics_p,
+      hardKinematics_q, trueMomentumTransfer_def] at hthreshold
+    exact hthreshold.1 (by simpa only [hep] using hW)
   · rw [ha, hdot] at hangle
     simpa only [← hQe, electronMethod_Q2, sub_eq_add_neg] using hangle
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
@@ -124,7 +126,7 @@ theorem mem_tailSupport_electronMethod_iff
       exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg ht
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
   obtain ⟨photon, hll, hpl, hql⟩ :=
-    (g.exists_isotropic_with_pairings_iff (q := k - kPrime) hg hrank hp hneg
+    (g.exists_isotropic_with_pairings_iff (q := k - kPrime) Real.isSquare_iff.mpr hg hrank hp hneg
       (c := (t.Q2 - (electronMethod g k p kPrime).Q2) / 2)).2
       (by simpa only [electronMethod_Q2, sub_eq_add_neg] using hangle)
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by

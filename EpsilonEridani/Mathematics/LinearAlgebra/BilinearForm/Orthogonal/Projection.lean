@@ -33,7 +33,7 @@ the projection, along a light-cone pair, is `LinearMap.BilinForm.LightConeBasis.
   projection is an idempotent with kernel `K ∙ u` and range `g.flip.orthogonal (K ∙ u)`.
 * `LinearMap.BilinForm.orthogonalProjectionCompl_pairing`:
   `g (P v) (P w) = g v w - g v u * g u w / g u u`.
-* `LinearMap.BilinForm.sub_apply_mul_div_sq_le` bounds the projected pairing using
+* `LinearMap.BilinForm.orthogonalProjectionCompl_pairing_sq_le` bounds the projected pairing using
   `LinearMap.BilinForm.apply_sq_le_of_apply_eq_zero` from TauCeti's Hodge-index module.
 * `LinearMap.BilinForm.exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair`: in the plane
   of `v` and `u`, the vectors `g`-orthogonal to `u` are the multiples of `P v`.
@@ -167,7 +167,7 @@ lemma orthogonalProjectionCompl_pairing (g : BilinForm K V) (u v w : V) :
 /-- For a symmetric form negative semidefinite on the orthogonal complement of a vector
 `p` with `g p p ≠ 0`, the squared pairing of the projections of `q` and `ℓ` is bounded
 by the product of their projected squares. -/
-theorem sub_apply_mul_div_sq_le [LinearOrder K] [IsStrictOrderedRing K]
+theorem orthogonalProjectionCompl_pairing_sq_le [LinearOrder K] [IsStrictOrderedRing K]
     (g : BilinForm K V) {p q : V} (hg : g.IsSymm) (hp : g p p ≠ 0)
     (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {ℓ : V} :
     (g q ℓ - g p q * g p ℓ / g p p) ^ 2 ≤
