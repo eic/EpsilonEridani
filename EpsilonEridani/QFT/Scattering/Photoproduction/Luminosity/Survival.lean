@@ -13,12 +13,13 @@ public import EpsilonEridani.QFT.Scattering.Photoproduction.Survival
 # Two-photon luminosity with optical-limit survival
 
 The optical-limit hadronic survival probability gives strictly positive luminosity for charged
-sources at nonzero coupling and positive energies. Exchanging the beams, radial cuts and density
+sources at positive coupling, energies, Lorentz factors and radial cuts, and a nonnegative
+inelastic nucleon–nucleon cross section. Exchanging the beams, radial cuts and density
 profiles exchanges the energies, or equivalently reverses the rapidity at fixed invariant mass.
 
 For the black-disk weight, the general deficit estimate
-`abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` uses the area of the independent,
-nonnegative separation cut.
+`abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` uses the area associated with the independent
+separation cut.
 -/
 
 public section
@@ -35,32 +36,34 @@ open EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.ChargedSource
 
 variable {s t : ChargedSource} {α R₁ R₂ k₁ k₂ : ℝ}
 
-/-- After multiplying by the photon energies, the luminosity removed by the black-disk cut
-is bounded uniformly in both energies. The bound is the disc area times the mean of the
-two inverse squared radial cuts and a charge- and coupling-dependent prefactor. -/
+/-- For positive energies, Lorentz factors and radial cuts, the energy-weighted luminosity
+removed by the black-disk cut is bounded uniformly in the energies. The bound is the area
+of the excluded disc, with radius `max D 0`, times the mean of the inverse squared radial
+cuts and a charge- and coupling-dependent prefactor. -/
 theorem mul_photonFlux_mul_sub_twoPhotonLuminosity_blackDiskSurvival_le {D : ℝ}
     (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂)
-    (hD : 0 ≤ D) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) :
+    (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) :
     k₁ * k₂ * (s.photonFlux α R₁ k₁ * t.photonFlux α R₂ k₂ -
       twoPhotonLuminosity s t α R₁ R₂ (blackDiskSurvival D) k₁ k₂) ≤
       (s.charge ^ 2 * α / π ^ 2) * (t.charge ^ 2 * α / π ^ 2) *
-        (π * D ^ 2 * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2) := by
+        (π * (max D 0) ^ 2 * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2) := by
   have habs : (fun b ↦ |(1 - blackDiskSurvival D) b|) = (fun b ↦ 1 - blackDiskSurvival D b) := by
     funext b
     simp only [Pi.sub_apply, Pi.one_apply]
     exact abs_of_nonneg (sub_nonneg.mpr blackDiskSurvival_le_one)
   have h := abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le
     (s := s) (t := t) (α := α) hs ht hR₁ hR₂ hk₁ hk₂ (integrable_one_sub_blackDiskSurvival D)
-  rw [habs, integral_one_sub_blackDiskSurvival hD] at h
+  rw [habs, integral_one_sub_blackDiskSurvival D] at h
   exact (le_abs_self _).trans h
 
 open Particles.Nuclei in
-/-- The luminosity weighted by the optical-limit hadronic survival probability is strictly
-positive for charged sources, nonzero coupling and positive photon energies. -/
+/-- The optical-limit survival weight gives strictly positive luminosity for charged sources
+at positive coupling, photon energies, Lorentz factors and radial cuts, and a nonnegative
+inelastic nucleon–nucleon cross section. -/
 theorem twoPhotonLuminosity_survivalFactor_pos {nucA nucB : Nucleus} {σNN : ℝ}
     (ρA : Nucleus.DensityProfile nucA) (ρB : Nucleus.DensityProfile nucB)
     (hσ : 0 ≤ σNN) (hs : 0 < s.gamma) (ht : 0 < t.gamma)
-    (hZ₁ : s.charge ≠ 0) (hZ₂ : t.charge ≠ 0) (hα : α ≠ 0)
+    (hZ₁ : s.charge ≠ 0) (hZ₂ : t.charge ≠ 0) (hα : 0 < α)
     (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) :
     0 < twoPhotonLuminosity s t α R₁ R₂ (survivalFactor σNN ρA ρB) k₁ k₂ := by
   rw [twoPhotonLuminosity_pos_iff hs ht hZ₁ hZ₂ hα hR₁ hR₂ hk₁ hk₂

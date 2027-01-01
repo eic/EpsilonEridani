@@ -6,9 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Convolution
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Integrability of a function of a difference on a product of sets
+# Integration of functions of a difference on product measures
 
 For a right-invariant measure `μ` and a measure `ν` on an additive group, a function `g`
 `μ`-integrable on `S` gives, through the difference `u - v`, a function `(u, v) ↦ g (u - v)`
@@ -24,6 +25,8 @@ is the convolution integrand of the constant `1` on `t` with `g` cut off to `S`
   `ν t < ∞`.
 * `MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc`: `(u, v) ↦ g (u - v)` is integrable on
   `[a, b] × [c, d]` when `g` is integrable on `[a - d, b - c]`.
+* `MeasureTheory.integral_prod_mul_comp_sub`: the integral of a scalar convolution kernel on
+  a product measure is the product of the integrals.
 -/
 
 public section
@@ -65,3 +68,14 @@ theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc {E : Type*} [Nor
   hg.integrable_comp_sub_prod measurableSet_Icc.nullMeasurableSet
     measurableSet_Icc.nullMeasurableSet measurableSet_Icc.nullMeasurableSet
     measure_Icc_lt_top.ne (Icc_sub_Icc_subset a b c d)
+
+/-- Integrating the scalar convolution kernel against the product measure gives the product
+of the two integrals. The measure on the displacement coordinate is right invariant. -/
+theorem MeasureTheory.integral_prod_mul_comp_sub {G : Type*} [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd₂ G] [MeasurableNeg G] {μ ν : Measure G} [SFinite μ] [SFinite ν]
+    [μ.IsAddRightInvariant] {u v : G → ℝ} (hu : Integrable u ν) (hv : Integrable v μ) :
+    (∫ b : G × G, u b.2 * v (b.1 - b.2) ∂(μ.prod ν)) =
+      (∫ y, u y ∂ν) * (∫ x, v x ∂μ) := by
+  let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.lsmul ℝ ℝ
+  simpa only [L, convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
+    (integral_prod _ (hu.convolution_integrand L hv)).trans (integral_convolution L hu hv)

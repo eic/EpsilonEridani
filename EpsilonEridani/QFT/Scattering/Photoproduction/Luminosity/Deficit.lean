@@ -6,8 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.Basic
-import Mathlib.Analysis.Convolution
-import Physlib.SpaceAndTime.Space.Integrals.Basic
+import EpsilonEridani.Mathematics.Analysis.ConvolutionExtensions
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -77,21 +76,52 @@ private theorem integrable_and_integral_radialTail {R : ℝ} (hR : 0 < R) :
     norm_num [Space.finrank_eq_dim, Space.volume_metricBall_two_real, Real.rpow_neg hR.le]
     ring
 
--- Fubini evaluates the product integral as an integral of convolution.
-private theorem integrable_and_integral_mul_comp_sub {u v : Space 2 → ℝ}
-    (hu : Integrable u) (hv : Integrable v) :
-    Integrable (fun b : Space 2 × Space 2 ↦ u b.2 * v (b.1 - b.2)) (volume.prod volume) ∧
-      (∫ b : Space 2 × Space 2, u b.2 * v (b.1 - b.2) ∂(volume.prod volume)) =
-        (∫ x, u x) * (∫ x, v x) := by
+private def displacementRadialTailSum (R₁ R₂ : ℝ) (g : Space 2 → ℝ)
+    (b : Space 2 × Space 2) : ℝ :=
+  (radialTail R₁ b.1 + radialTail R₂ b.2) * |g (b.1 - b.2)|
+
+private theorem integrable_and_integral_displacementRadialTailSum
+    {g : Space 2 → ℝ} (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
+    Integrable (displacementRadialTailSum R₁ R₂ g) ∧
+      (∫ b, displacementRadialTailSum R₁ R₂ g b) =
+        (∫ x, |g x|) * (π / R₁ ^ 2 + π / R₂ ^ 2) := by
+  obtain ⟨hf₁, hf₁Int⟩ := integrable_and_integral_radialTail hR₁
+  obtain ⟨hf₂, hf₂Int⟩ := integrable_and_integral_radialTail hR₂
+  let F₁ := fun b : Space 2 × Space 2 ↦ radialTail R₁ b.1 * |g (b.1 - b.2)|
+  let F₂ := fun b : Space 2 × Space 2 ↦ radialTail R₂ b.2 * |g (b.1 - b.2)|
+  -- Reflect the first weight after swapping coordinates to keep the displacement b₁ - b₂.
+  have hgNeg : Integrable (fun x ↦ |g (-x)|) :=
+    (Measure.measurePreserving_neg volume).integrable_comp_of_integrable hg.abs
   let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.lsmul ℝ ℝ
-  have h := hu.convolution_integrand L hv
-  refine ⟨?_, ?_⟩
-  · simpa only [L, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using h
-  · simpa only [L, convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
-      (integral_prod _ h).trans (integral_convolution L hu hv)
+  have h₁ := hf₁.convolution_integrand L hgNeg
+  have h₂ := hf₂.convolution_integrand L hg.abs
+  have h₁Int := integral_prod_mul_comp_sub hf₁ hgNeg
+  have h₂Int := integral_prod_mul_comp_sub hf₂ hg.abs
+  have hF₁ : Integrable F₁ := by
+    rw [Measure.volume_eq_prod]
+    simpa only [F₁, Function.comp_def, Prod.swap, neg_sub, L,
+      ContinuousLinearMap.lsmul_apply, smul_eq_mul] using h₁.swap
+  have hF₂ : Integrable F₂ := by
+    simpa only [F₂, Measure.volume_eq_prod, L, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+      using h₂
+  have hF₁Int : ∫ b, F₁ b = (π / R₁ ^ 2) * (∫ x, |g x|) := by
+    rw [Measure.volume_eq_prod]
+    have hreflect : (∫ x, |g (-x)|) = ∫ x, |g x| :=
+      integral_neg_eq_self (fun x ↦ |g x|) volume
+    simpa only [F₁, Prod.swap, neg_sub, hf₁Int, hreflect] using
+      (integral_prod_swap _).trans h₁Int
+  have hF₂Int : ∫ b, F₂ b = (π / R₂ ^ 2) * (∫ x, |g x|) := by
+    simpa only [F₂, Measure.volume_eq_prod, hf₂Int] using h₂Int
+  have hsum : displacementRadialTailSum R₁ R₂ g = F₁ + F₂ := by
+    funext b
+    simp only [displacementRadialTailSum, F₁, F₂, Pi.add_apply, add_mul]
+  rw [hsum]
+  refine ⟨hF₁.add hF₂, ?_⟩
+  simp only [Pi.add_apply, integral_add hF₁ hF₂, hF₁Int, hF₂Int]
+  ring
 
 private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
-    {g : Space 2 → ℝ} (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
+    {g : Space 2 → ℝ} (hk₁ : k₁ ≠ 0) (hk₂ : k₂ ≠ 0)
     (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
     IntegrableOn (fun b : Space 2 × Space 2 ↦
       s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * g (b.1 - b.2))
@@ -101,38 +131,19 @@ private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
         ((∫ b, |g b|) * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2) := by
   let U := {b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}
   let C := (s.charge ^ 2 * |α| / π ^ 2) * (t.charge ^ 2 * |α| / π ^ 2)
-  obtain ⟨hf₁, hf₁Int⟩ := integrable_and_integral_radialTail hR₁
-  obtain ⟨hf₂, hf₂Int⟩ := integrable_and_integral_radialTail hR₂
-  let F₁ := fun b : Space 2 × Space 2 ↦ radialTail R₁ b.1 * |g (b.1 - b.2)|
-  let F₂ := fun b : Space 2 × Space 2 ↦ radialTail R₂ b.2 * |g (b.1 - b.2)|
-  -- Reflect the first weight after swapping coordinates to keep the displacement b₁ - b₂.
-  have hgNeg : Integrable (fun x ↦ |g (-x)|) :=
-    (Measure.measurePreserving_neg volume).integrable_comp_of_integrable hg.abs
-  obtain ⟨h₁, h₁Int⟩ := integrable_and_integral_mul_comp_sub hf₁ hgNeg
-  obtain ⟨h₂, h₂Int⟩ := integrable_and_integral_mul_comp_sub hf₂ hg.abs
-  have hF₁ : Integrable F₁ := by
-    rw [Measure.volume_eq_prod]
-    simpa only [F₁, Function.comp_def, Prod.swap, neg_sub] using h₁.swap
-  have hF₂ : Integrable F₂ := by simpa only [F₂, Measure.volume_eq_prod] using h₂
-  have hF₁Int : ∫ b, F₁ b = (π / R₁ ^ 2) * (∫ x, |g x|) := by
-    rw [Measure.volume_eq_prod]
-    have hreflect : (∫ x, |g (-x)|) = ∫ x, |g x| :=
-      integral_neg_eq_self (fun x ↦ |g x|) volume
-    simpa only [F₁, Prod.swap, neg_sub, hf₁Int, hreflect] using
-      (integral_prod_swap _).trans h₁Int
-  have hF₂Int : ∫ b, F₂ b = (π / R₂ ^ 2) * (∫ x, |g x|) := by
-    simpa only [F₂, Measure.volume_eq_prod, hf₂Int] using h₂Int
+  obtain ⟨hM, hMInt⟩ := integrable_and_integral_displacementRadialTailSum hR₁ hR₂ hg
   let H := fun b : Space 2 × Space 2 ↦
     k₁ * k₂ * (s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * g (b.1 - b.2))
-  have hmajor := (hF₁.add hF₂).const_mul (C / 2)
-  have hbound : ∀ᵐ b ∂volume.restrict U, |H b| ≤ C / 2 * (F₁ b + F₂ b) := by
+  have hmajor := hM.const_mul (C / 2)
+  have hbound : ∀ᵐ b ∂volume.restrict U,
+      |H b| ≤ C / 2 * displacementRadialTailSum R₁ R₂ g b := by
     filter_upwards [ae_restrict_mem (s := U)
       ((isOpen_lt continuous_const continuous_norm).measurableSet.prod
         (isOpen_lt continuous_const continuous_norm).measurableSet)] with b hb
     obtain ⟨hb₁, hb₂⟩ := Set.mem_prod.mp hb
     have hfOn (R : ℝ) (x : Space 2) (hx : R < ‖x‖) : radialTail R x = (‖x‖ ^ 4)⁻¹ :=
       indicator_of_mem (by simpa using hx) _
-    simp only [H, F₁, F₂, hfOn R₁ b.1 hb₁, hfOn R₂ b.2 hb₂, ← add_mul]
+    simp only [H, displacementRadialTailSum, hfOn R₁ b.1 hb₁, hfOn R₂ b.2 hb₂]
     rw [← mul_assoc, abs_mul]
     simpa only [C, mul_assoc] using mul_le_mul_of_nonneg_right
       (abs_mul_photonFluxImpact_mul_le (s := s) (t := t) (α := α) (k₁ := k₁) (k₂ := k₂)
@@ -145,31 +156,37 @@ private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
     (quasiMeasurePreserving_sub (volume : Measure (Space 2)) volume)
   have hH : IntegrableOn H U :=
     hmajor.integrableOn.mono' (((hm₁.mul hm₂).aestronglyMeasurable.mul hm).const_mul _).restrict
-      (by simpa only [Real.norm_eq_abs, Pi.add_apply] using hbound)
+      (by simpa only [Real.norm_eq_abs] using hbound)
   constructor
-  · have hk : k₁ * k₂ ≠ 0 := (mul_pos hk₁ hk₂).ne'
+  · have hk : k₁ * k₂ ≠ 0 := mul_ne_zero hk₁ hk₂
     simpa only [H, U, IntegrableOn, inv_mul_cancel_left₀ hk] using hH.const_mul (k₁ * k₂)⁻¹
   rw [twoPhotonLuminosity_def, ← integral_const_mul]
   calc
-    |∫ b in U, H b| ≤ ∫ b in U, |H b| := abs_integral_le_integral_abs
-    _ ≤ ∫ b in U, C / 2 * (F₁ b + F₂ b) :=
-      integral_mono_ae hH.abs hmajor.integrableOn hbound
-    _ ≤ ∫ b : Space 2 × Space 2, C / 2 * (F₁ b + F₂ b) := by
+    |∫ b in U, H b| ≤ ∫ b in U, C / 2 * displacementRadialTailSum R₁ R₂ g b := by
+      simpa only [Real.norm_eq_abs] using
+        norm_integral_le_of_norm_le hmajor.integrableOn
+          (by simpa only [Real.norm_eq_abs] using hbound : ∀ᵐ b ∂volume.restrict U,
+            ‖H b‖ ≤ C / 2 * displacementRadialTailSum R₁ R₂ g b)
+    _ ≤ ∫ b : Space 2 × Space 2, C / 2 * displacementRadialTailSum R₁ R₂ g b := by
       refine setIntegral_le_integral hmajor (.of_forall fun b ↦ ?_)
       have hf₀ (R : ℝ) (x : Space 2) : 0 ≤ radialTail R x :=
         indicator_nonneg (fun _ _ ↦ by positivity) _
       exact mul_nonneg (by dsimp [C]; positivity)
-        (add_nonneg (mul_nonneg (hf₀ _ _) (abs_nonneg _)) (mul_nonneg (hf₀ _ _) (abs_nonneg _)))
-    _ = _ := by rw [integral_const_mul, integral_add hF₁ hF₂, hF₁Int, hF₂Int]; ring
+        (mul_nonneg (add_nonneg (hf₀ _ _) (hf₀ _ _)) (abs_nonneg _))
+    _ = _ := by rw [integral_const_mul, hMInt]; ring
 
-/-- At positive photon energies and radial cuts, the luminosity integrand is integrable
-for any integrable separation weight and any coupling. -/
+/-- At positive radial cuts, the luminosity integrand is integrable for any integrable
+separation weight and any photon energies and coupling. -/
 theorem integrableOn_twoPhotonLuminosity_integrand_of_integrable {g : Space 2 → ℝ}
-    (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) (hg : Integrable g) :
+    (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
     IntegrableOn (fun b : Space 2 × Space 2 ↦
       s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * g (b.1 - b.2))
-      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}) :=
-  (integrableOn_and_abs_mul_twoPhotonLuminosity_le hk₁ hk₂ hR₁ hR₂ hg).1
+      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}) := by
+  rcases eq_or_ne k₁ 0 with rfl | hk₁
+  · simp [photonFluxImpact_def]
+  rcases eq_or_ne k₂ 0 with rfl | hk₂
+  · simp [photonFluxImpact_def]
+  exact (integrableOn_and_abs_mul_twoPhotonLuminosity_le hk₁ hk₂ hR₁ hR₂ hg).1
 
 private theorem integrableOn_twoPhotonLuminosity_integrand_one
     (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂)
@@ -192,15 +209,15 @@ theorem integrableOn_twoPhotonLuminosity_integrand_of_integrable_one_sub {P : Sp
   have hone := integrableOn_twoPhotonLuminosity_integrand_one (s := s) (t := t) (α := α)
     hs ht hR₁ hR₂ hk₁ hk₂
   have hdeficit := integrableOn_twoPhotonLuminosity_integrand_of_integrable
-    (s := s) (t := t) (α := α) hR₁ hR₂ hk₁ hk₂ hP
+    (s := s) (t := t) (α := α) (k₁ := k₁) (k₂ := k₂) hR₁ hR₂ hP
   convert hone.sub hdeficit using 1
   ext b
   simp only [Pi.sub_apply, ← mul_sub, sub_sub_cancel]
 
-/-- After multiplying by the positive photon energies, the absolute luminosity deficit of a
-separation weight is bounded uniformly in both energies by the integral of the absolute
-separation deficit, with inverse squared radial cuts and a charge- and coupling-dependent
-prefactor. -/
+/-- For a weight `P` with integrable deficit `1 - P`, positive photon energies, positive
+radial cuts and positive Lorentz factors, the absolute energy-weighted luminosity deficit is
+bounded uniformly in the energies. The bound is proportional to the integral of `|1 - P|`
+and the inverse squared radial cuts, with a charge- and coupling-dependent prefactor. -/
 theorem abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le {P : Space 2 → ℝ}
     (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂)
     (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) (hP : Integrable (1 - P)) :
@@ -208,26 +225,16 @@ theorem abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le {P : Space 2 → ℝ}
       twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂)| ≤
       (s.charge ^ 2 * α / π ^ 2) * (t.charge ^ 2 * α / π ^ 2) *
         ((∫ b, |(1 - P) b|) * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2) := by
-  obtain ⟨hdeficit, hbound⟩ := integrableOn_and_abs_mul_twoPhotonLuminosity_le
-    (s := s) (t := t) (α := α) hk₁ hk₂ hR₁ hR₂ hP
-  have hone := integrableOn_twoPhotonLuminosity_integrand_one (s := s) (t := t) (α := α)
-    hs ht hR₁ hR₂ hk₁ hk₂
-  have hsub : s.photonFlux α R₁ k₁ * t.photonFlux α R₂ k₂ -
-      twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ =
-        twoPhotonLuminosity s t α R₁ R₂ (1 - P) k₁ k₂ := by
-    calc
-      _ = twoPhotonLuminosity s t α R₁ R₂ 1 k₁ k₂ -
-          twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ := by
-        rw [twoPhotonLuminosity_one hs ht hR₁ hR₂ hk₁ hk₂]
-      _ = _ := by
-        have h := twoPhotonLuminosity_sub hone hdeficit
-        rw [sub_sub_cancel] at h
-        rw [h, sub_sub_cancel]
+  have hweighted := integrableOn_twoPhotonLuminosity_integrand_of_integrable_one_sub
+    (s := s) (t := t) (α := α) hs ht hR₁ hR₂ hk₁ hk₂ hP
+  rw [photonFlux_mul_sub_twoPhotonLuminosity hs ht hR₁ hR₂ hk₁ hk₂ hweighted]
+  have hbound := (integrableOn_and_abs_mul_twoPhotonLuminosity_le
+    (s := s) (t := t) (α := α) hk₁.ne' hk₂.ne' hR₁ hR₂ hP).2
   have hC : (s.charge ^ 2 * |α| / π ^ 2) * (t.charge ^ 2 * |α| / π ^ 2) =
       (s.charge ^ 2 * α / π ^ 2) * (t.charge ^ 2 * α / π ^ 2) := by
     calc
       _ = (s.charge ^ 2 / π ^ 2) * (t.charge ^ 2 / π ^ 2) * |α| ^ 2 := by ring
       _ = _ := by rw [sq_abs]; ring
-  simpa only [hsub, hC, Pi.sub_apply, Pi.one_apply] using hbound
+  simpa only [hC, Pi.sub_apply, Pi.one_apply] using hbound
 
 end EpsilonEridani.QFT.Scattering.Photoproduction

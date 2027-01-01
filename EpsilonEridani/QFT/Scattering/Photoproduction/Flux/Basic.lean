@@ -295,7 +295,8 @@ theorem isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 <
     (fun ξ ↦ photonFluxProfile (c * ξ)) ~[𝓝[>] (0 : ℝ)] photonFluxProfile := by
   have hscale := TauCeti.tendsto_const_mul_nhdsGT_zero hc
   exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans
-    (isEquivalent_neg_log_const_mul_nhdsGT_zero hc.ne')).trans
+    ((isEquivalent_neg_log_const_mul_nhdsNE_zero hc.ne').mono
+      (nhdsWithin_mono _ fun _ hx ↦ ne_of_gt hx))).trans
     isEquivalent_photonFluxProfile_neg_log.symm
 
 end Flux
@@ -454,7 +455,8 @@ theorem tendsto_mul_photonFlux_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamm
       (𝓝 (2 * s.charge ^ 2 * α / π)) := by
   let C := 2 * s.charge ^ 2 * α / π
   have hlog : (fun k ↦ log (s.gamma / (k * bMin))) ~[𝓝[>] 0] fun k ↦ -log k := by
-    refine (isEquivalent_neg_log_const_mul_nhdsGT_zero (div_pos hb hγ).ne').congr_left ?_
+    refine ((isEquivalent_neg_log_const_mul_nhdsNE_zero (div_pos hb hγ).ne').mono
+      (nhdsWithin_mono _ fun _ hx ↦ ne_of_gt hx)).congr_left ?_
     apply Eventually.of_forall
     intro k
     have harg : bMin / s.gamma * k = k * bMin / s.gamma := by ring
@@ -481,7 +483,8 @@ theorem tendsto_mul_photonFlux_const_mul_div_neg_log (s : ChargedSource) (hγ : 
   have hscale := TauCeti.tendsto_const_mul_nhdsGT_zero hc
   have hne := tendsto_neg_log_nhdsGT_zero.eventually_ne_atTop 0
   have hlog := (isEquivalent_iff_tendsto_one hne).mp
-    (isEquivalent_neg_log_const_mul_nhdsGT_zero hc.ne')
+    ((isEquivalent_neg_log_const_mul_nhdsNE_zero hc.ne').mono
+      (nhdsWithin_mono _ fun _ hx ↦ ne_of_gt hx))
   have h := ((s.tendsto_mul_photonFlux_div_neg_log hγ hb α).comp hscale).mul hlog
   rw [mul_one] at h
   refine h.congr' ?_

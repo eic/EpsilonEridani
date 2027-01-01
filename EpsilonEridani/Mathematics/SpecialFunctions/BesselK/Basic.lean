@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Basic
 import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -480,6 +481,17 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a 
         rw [mul_pow, sq (exp _), ← exp_add]
         ring_nf
 
+/-- At positive radial scale `b`, the squared order-one Bessel factor is bounded uniformly
+by the inverse squared scale. -/
+theorem mul_besselK_one_sq_le_one_div_sq {a b : ℝ} (hb : 0 < b) :
+    a ^ 2 * besselK 1 (a * b) ^ 2 ≤ 1 / b ^ 2 := by
+  rcases le_or_gt 0 a with ha | ha
+  · exact (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (c := a ^ 2) (ν := 1) le_rfl
+      (by simp)).trans (add_inv_sq_mul_exp_neg_le_one_div_sq ha hb)
+  · rw [besselK_of_nonpos 1 (mul_nonpos_of_nonpos_of_nonneg ha.le hb.le)]
+    simp only [zero_pow two_ne_zero, mul_zero]
+    positivity
+
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :
     Tendsto (fun x ↦ x * besselK 1 x) (𝓝[>] 0) (𝓝 1) := by
@@ -495,8 +507,9 @@ theorem tendsto_mul_besselK_one_nhdsGT_zero :
     rw [div_lt_iff₀ hx] at this
     linarith
   · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-    simpa only [mul_one, inv_one, mul_comm (exp (-x)) (x + 1)] using
-      mul_besselK_one_le_add_inv_mul_exp_neg hx.le one_pos
+    have := mul_le_mul_of_nonneg_left (besselK_one_le_exp_neg_mul hx) hx.le
+    calc x * besselK 1 x ≤ x * (exp (-x) * (1 + 1 / x)) := this
+      _ = exp (-x) * (x + 1) := by field_simp
 
 /-- A logarithmic lower bound, `-log x - 1 ≤ K_ν(x)` for `x > 0`, in every order; its coefficient
 of `-log x` is the sharp one for order zero. -/

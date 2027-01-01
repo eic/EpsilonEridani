@@ -56,12 +56,6 @@ theorem twoPhotonLuminosity_def (s t : ChargedSource) (α R₁ R₂ : ℝ) (P : 
 
 variable {s t : ChargedSource} {α R₁ R₂ k₁ k₂ : ℝ} {P Q : Space 2 → ℝ}
 
-private theorem fluxImpact_mul_eq_sq_mul (b : Space 2 × Space 2) :
-    s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ =
-      α ^ 2 * (s.photonFluxImpact 1 ‖b.1‖ k₁ * t.photonFluxImpact 1 ‖b.2‖ k₂) := by
-  simp only [photonFluxImpact_def]
-  ring
-
 private theorem integrableOn_fluxImpact_mul (hs : 0 < s.gamma) (ht : 0 < t.gamma)
     (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) :
     IntegrableOn (fun b : Space 2 × Space 2 ↦
@@ -131,17 +125,6 @@ theorem twoPhotonLuminosity_const_mul (c : ℝ) :
     integral_const_mul c (fun b : Space 2 × Space 2 ↦
       s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * P (b.1 - b.2))
 
-/-- The two-photon luminosity scales with the square of the coupling. -/
-theorem twoPhotonLuminosity_eq_sq_mul :
-    twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ =
-      α ^ 2 * twoPhotonLuminosity s t 1 R₁ R₂ P k₁ k₂ := by
-  rw [← twoPhotonLuminosity_const_mul]
-  simp only [twoPhotonLuminosity_def]
-  apply integral_congr_ae
-  exact Filter.Eventually.of_forall fun b ↦ by
-    simp only [fluxImpact_mul_eq_sq_mul (α := α) b]
-    ring
-
 /-- The luminosity with zero separation weight is zero. -/
 @[simp]
 theorem twoPhotonLuminosity_zero :
@@ -174,50 +157,45 @@ theorem twoPhotonLuminosity_swap :
   simp only [Prod.swap, neg_sub]
   exact integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by ring)
 
-private theorem fluxImpact_mul_nonneg (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂)
+private theorem fluxImpact_mul_nonneg (hα : 0 ≤ α) (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂)
     (b : Space 2 × Space 2) :
-    0 ≤ s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ := by
-  rw [fluxImpact_mul_eq_sq_mul]
-  exact mul_nonneg (sq_nonneg α)
-    (mul_nonneg (photonFluxImpact_nonneg zero_le_one hk₁)
-      (photonFluxImpact_nonneg zero_le_one hk₂))
+    0 ≤ s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ :=
+  mul_nonneg (photonFluxImpact_nonneg (s := s) hα hk₁) (photonFluxImpact_nonneg (s := t) hα hk₂)
 
-private theorem twoPhotonLuminosity_integrand_nonneg_ae
+private theorem twoPhotonLuminosity_integrand_nonneg_ae (hα : 0 ≤ α)
     (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂) (hP : ∀ᵐ b, 0 ≤ P b) :
     ∀ᵐ b : Space 2 × Space 2,
       0 ≤ s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * P (b.1 - b.2) :=
   ((quasiMeasurePreserving_sub volume volume).ae hP).mono fun b hb ↦
-    mul_nonneg (fluxImpact_mul_nonneg hk₁ hk₂ b) hb
+    mul_nonneg (fluxImpact_mul_nonneg hα hk₁ hk₂ b) hb
 
 /-- An almost everywhere nonnegative separation weight gives a nonnegative luminosity. -/
-theorem twoPhotonLuminosity_nonneg (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂)
+theorem twoPhotonLuminosity_nonneg (hα : 0 ≤ α) (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂)
     (hP : ∀ᵐ b, 0 ≤ P b) :
     0 ≤ twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ := by
   rw [twoPhotonLuminosity_def]
   exact integral_nonneg_of_ae (ae_restrict_of_ae
-    (twoPhotonLuminosity_integrand_nonneg_ae hk₁ hk₂ hP))
+    (twoPhotonLuminosity_integrand_nonneg_ae hα hk₁ hk₂ hP))
 
-/-- For charged beams at positive energies and nonzero coupling, the luminosity is strictly
-positive exactly when the surviving part of the allowed impact-parameter domain has positive
-measure. -/
+/-- For charged beams at positive energies, the luminosity is strictly positive exactly when
+the surviving part of the allowed impact-parameter domain has positive measure. -/
 theorem twoPhotonLuminosity_pos_iff (hs : 0 < s.gamma) (ht : 0 < t.gamma)
-    (hZ₁ : s.charge ≠ 0) (hZ₂ : t.charge ≠ 0) (hα : α ≠ 0)
+    (hZ₁ : s.charge ≠ 0) (hZ₂ : t.charge ≠ 0) (hα : 0 < α)
     (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
     (hP : AEStronglyMeasurable P) (hP₀ : ∀ᵐ b, 0 ≤ P b) {C : ℝ} (hC : ∀ᵐ b, P b ≤ C) :
     0 < twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ ↔
       0 < volume ({b : Space 2 × Space 2 | 0 < P (b.1 - b.2)} ∩
         ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖})) := by
-  rw [twoPhotonLuminosity_eq_sq_mul, mul_pos_iff_of_pos_left (sq_pos_of_ne_zero hα),
-    twoPhotonLuminosity_def, setIntegral_pos_iff_support_of_nonneg_ae
-    (ae_restrict_of_ae (twoPhotonLuminosity_integrand_nonneg_ae hk₁.le hk₂.le hP₀))
+  rw [twoPhotonLuminosity_def, setIntegral_pos_iff_support_of_nonneg_ae
+    (ae_restrict_of_ae (twoPhotonLuminosity_integrand_nonneg_ae hα.le hk₁.le hk₂.le hP₀))
     (integrableOn_twoPhotonLuminosity_integrand hs ht hR₁ hR₂ hk₁ hk₂ hP
       ((hP₀.and hC).mono fun b hb ↦ (abs_of_nonneg hb.1).trans_le hb.2))]
   refine Iff.of_eq (congrArg (fun m : ENNReal ↦ 0 < m) (measure_congr ?_))
   filter_upwards [(quasiMeasurePreserving_sub volume volume).ae hP₀] with b hb
   simp only [mem_inter_iff, mem_prod, mem_ofPred_eq, Function.mem_support]
   refine and_congr_left fun ⟨h₁, h₂⟩ ↦ ?_
-  have hs' := photonFluxImpact_pos hZ₁ one_pos hs (hR₁.trans h₁) hk₁
-  have ht' := photonFluxImpact_pos hZ₂ one_pos ht (hR₂.trans h₂) hk₂
+  have hs' := photonFluxImpact_pos hZ₁ hα hs (hR₁.trans h₁) hk₁
+  have ht' := photonFluxImpact_pos hZ₂ hα ht (hR₂.trans h₂) hk₂
   rw [mul_ne_zero_iff, and_iff_right (mul_pos hs' ht').ne', ne_comm, hb.lt_iff_ne]
 
 /-- With unit survival probability, the two impact parameters integrate independently. -/
@@ -251,7 +229,7 @@ theorem photonFlux_mul_sub_twoPhotonLuminosity (hs : 0 < s.gamma) (ht : 0 < t.ga
 
 /-- The luminosity is monotone in an almost everywhere nonnegative separation weight
 when the integrand for the larger weight is integrable. -/
-theorem twoPhotonLuminosity_mono (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂)
+theorem twoPhotonLuminosity_mono (hα : 0 ≤ α) (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂)
     (hP : ∀ᵐ b, 0 ≤ P b) (hPQ : ∀ᵐ b, P b ≤ Q b)
     (hQ : IntegrableOn (fun b : Space 2 × Space 2 ↦
       s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * Q (b.1 - b.2))
@@ -259,18 +237,18 @@ theorem twoPhotonLuminosity_mono (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂)
     twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ ≤ twoPhotonLuminosity s t α R₁ R₂ Q k₁ k₂ := by
   rw [twoPhotonLuminosity_def, twoPhotonLuminosity_def]
   refine integral_mono_of_nonneg
-    (ae_restrict_of_ae (twoPhotonLuminosity_integrand_nonneg_ae hk₁ hk₂ hP)) hQ ?_
+    (ae_restrict_of_ae (twoPhotonLuminosity_integrand_nonneg_ae hα hk₁ hk₂ hP)) hQ ?_
   filter_upwards [ae_restrict_of_ae ((quasiMeasurePreserving_sub volume volume).ae hPQ)] with b hb
-  exact mul_le_mul_of_nonneg_left hb (fluxImpact_mul_nonneg hk₁ hk₂ b)
+  exact mul_le_mul_of_nonneg_left hb (fluxImpact_mul_nonneg hα hk₁ hk₂ b)
 
 /-- A survival probability can only lower the luminosity compared with independent fluxes. -/
 theorem twoPhotonLuminosity_le_photonFlux_mul (hs : 0 < s.gamma) (ht : 0 < t.gamma)
-    (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
+    (hα : 0 ≤ α) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
     (hP₀ : ∀ᵐ b, 0 ≤ P b) (hP₁ : ∀ᵐ b, P b ≤ 1) :
     twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ ≤
       s.photonFlux α R₁ k₁ * t.photonFlux α R₂ k₂ := by
   rw [← twoPhotonLuminosity_one hs ht hR₁ hR₂ hk₁ hk₂]
-  exact twoPhotonLuminosity_mono hk₁.le hk₂.le hP₀ hP₁
+  exact twoPhotonLuminosity_mono hα hk₁.le hk₂.le hP₀ hP₁
     (by simpa using integrableOn_fluxImpact_mul hs ht hR₁ hR₂ hk₁ hk₂)
 
 end EpsilonEridani.QFT.Scattering.Photoproduction

@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Spectrum
 public import Physlib.SpaceAndTime.Space.Integrals.Basic
-import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.SetExtensions
@@ -190,17 +189,14 @@ theorem measurable_photonFluxImpact :
   fun_prop
 
 /-- At any real coupling `α`, the magnitude of the energy-weighted impact-parameter flux is
-bounded uniformly in the photon energy by the inverse-square spectrum with coefficient `|α|`. -/
+bounded uniformly in the photon energy by the inverse-square spectrum with coefficient
+`Z² |α| / π²`. -/
 theorem abs_mul_photonFluxImpact_le_div_sq :
     |k * s.photonFluxImpact α bSep k| ≤ s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 := by
   let ξ := k * bSep / s.gamma
   have hK : ξ ^ 2 * besselK 1 ξ ^ 2 ≤ 1 := by
-    rcases le_or_gt 0 ξ with hξ | hξ
-    · have h := (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (a := ξ) (b := 1)
-          (c := ξ ^ 2) (ν := 1) le_rfl (by simp)).trans
-        (add_inv_sq_mul_exp_neg_le_one_div_sq hξ (b := 1) one_pos)
-      simpa only [mul_one, one_pow, div_one] using h
-    · simp [besselK_of_nonpos 1 hξ.le]
+    simpa only [mul_one, one_pow, div_one] using
+      mul_besselK_one_sq_le_one_div_sq (a := ξ) (b := 1) one_pos
   rcases eq_or_ne k 0 with rfl | hk
   · simp only [zero_mul, abs_zero]
     positivity
