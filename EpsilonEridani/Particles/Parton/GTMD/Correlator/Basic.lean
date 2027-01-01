@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -339,8 +340,9 @@ theorem integrable_quarkLightFrontProfile_smul_spin
 /-- Taking the spin adjoint and exchanging the hadrons preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_swap
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
-    Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) :=
-  h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
+    Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) := by
+  have : (volume : Measure (ℝ × Transverse)).IsNegInvariant := TauCeti.isNegInvariant_volume_prod
+  exact h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
 
 /-- Exchanging the bra and ket preserves integrability of all spin projections. -/
 theorem integrable_quarkLightFrontProfile_swap_of_forall

@@ -13,6 +13,7 @@ import EpsilonEridani.Mathematics.Analysis.Real.Sqrt.Extensions
 import EpsilonEridani.Relativity.LightConeBasis
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # A spectator model with a staple-shaped gauge link

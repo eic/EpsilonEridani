@@ -41,9 +41,9 @@ the quark-normalized density, Lebesgue-almost everywhere on `(0, 1]`. A Lebesgue
 the frequency spectrum gives the formula `z ^ 2` times the Radon–Nikodym derivative at frequency
 `1 / z` converted with `ENNReal.toReal`, which sends infinity to zero.
 The quark density has a single factor `z` (`FragCorrelator.collinearDensity_ae_eq_mul`). For a
-translation-covariant field strength with a σ-finite, absolutely continuous spectrum, the bilocal
-is the Fourier integral
-of the spectral density, by
+translation-covariant field strength with a σ-finite, absolutely continuous spectrum and
+almost-everywhere measurable frequency and field-strength weights, the bilocal is the Fourier
+integral of the spectral density, by
 `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` applied to `gluonField`
 and `FragCorrelator.lightConeProfile_gluonField`. The displayed formula is the formal inverse of
 this relation. As for the quark, constant factors such as the average over the colours and
@@ -223,8 +223,8 @@ theorem coe_stateWeight_gluonAmplitude (x : X) :
 
 variable [MeasurableSpace X] (μ : Measure X)
 
-/-- Almost everywhere measurable weights of the field strength give almost everywhere measurable
-weights of the gluon operator. -/
+/-- Almost-everywhere measurability of the frequency and field-strength weights gives
+almost-everywhere measurability of the gluon operator weights. -/
 @[fun_prop]
 theorem aemeasurable_stateWeight_gluonAmplitude
     (hr : AEMeasurable (fun x => K.frequency (r K x)) μ)
@@ -234,7 +234,9 @@ theorem aemeasurable_stateWeight_gluonAmplitude
   simp only [coe_stateWeight_gluonAmplitude]
   exact (K.aemeasurable_fraction_comp hr).ennreal_ofReal.mul hA.coe_nnreal_ennreal
 
-/-- The fraction spectrum of the gluon operator is `z` times that of the field strength. -/
+/-- For almost-everywhere measurable frequency and field-strength weights, the gluon fraction
+spectrum is the field-strength fraction spectrum weighted by `ENNReal.ofReal z`. The weight
+vanishes for nonpositive `z`. -/
 theorem fractionMeasure_gluonAmplitude (hr : AEMeasurable (fun x => K.frequency (r K x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) :
     K.fractionMeasure μ (r K) (gluonAmplitude r A) =
@@ -323,7 +325,7 @@ theorem IsHadronComplete.setLIntegral_ofReal_mul_collinearDensity_of_gluonAmplit
     (hac : (K h).fractionMeasure (μ h) (r (K h)) A ≪ volume.restrict (Ioc (0 : ℝ) 1)) :
     ∫⁻ z in Ioc (0 : ℝ) 1, ENNReal.ofReal (z * (K h).collinearDensity (μ h) (r (K h)) A z) =
       ∫⁻ y, ((S y).countP fun p => p.1 = h : ℕ) ∂ν := by
-  have hr := (hK.measurable_frequency h).aemeasurable (μ := μ h)
+  have hr := hK.aemeasurable_frequency h
   have heq := (K h).fractionMeasure_gluonAmplitude r A (μ h) hr hA
   have : SigmaFinite ((K h).fractionMeasure (μ h) (r (K h)) (gluonAmplitude r A)) := by
     rw [heq]

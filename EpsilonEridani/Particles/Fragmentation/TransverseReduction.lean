@@ -231,7 +231,10 @@ variable (hphase : ∀ᵐ s ∂(volume : Measure ℝ), ∀ᵐ x ∂μ, ψ K (s �
   Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • ψ K 0 (u x))
 
 include hr hphase in
-private theorem transverseProfile_zero_ae_eq_charFun
+/-- At zero transverse separation the profile agrees almost everywhere with the reflected
+characteristic function of the spectral measure, under the almost-everywhere light-cone phase
+law and almost-everywhere measurability of the frequency and state weights. -/
+theorem transverseProfile_zero_ae_eq_charFun
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) :
     (fun s : ℝ => K.transverseProfile μ e ψ u (s, 0)) =ᵐ[volume]
       fun s => charFun (K.spectralMeasure μ r (amplitudeOfField ψ u)) (-s) := by

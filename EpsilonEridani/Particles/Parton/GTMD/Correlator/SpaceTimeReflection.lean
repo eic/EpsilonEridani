@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
 public import EpsilonEridani.Particles.Parton.GTMD.LeadingTwist
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Space-time reflection of the quark correlator
@@ -161,8 +162,9 @@ background (`W'`, `ψ'`) is the complex conjugate of the original one at `-z`. -
 theorem integrable_quarkLightFrontProfile_spaceTimeReflection
     (h : Integrable (quarkLightFrontProfile W ρ ψ (chiralConj A) f L Λ v u)) :
     Integrable (quarkLightFrontProfile W' ρ ψ' A f L.reverse Λ (v.mapAntilinear Θ hΘ)
-      (u.mapAntilinear Θ hΘ)) :=
-  h.of_eq_conj_neg
+      (u.mapAntilinear Θ hΘ)) := by
+  have : (volume : Measure (ℝ × Transverse)).IsNegInvariant := TauCeti.isNegInvariant_volume_prod
+  exact h.of_eq_conj_neg
     (quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u)
 
 /-- **Space-time reflection of the correlator.** Along the reversed link path, between the

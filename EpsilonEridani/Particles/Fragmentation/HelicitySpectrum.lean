@@ -116,7 +116,7 @@ theorem helicityFractionMatrix_apply_self (t : Set ℝ) (a : ι) :
 
 /-- The `z ^ 3`-weighted pairing of two square-integrable amplitudes is integrable over the final
 states. -/
-theorem integrable_fraction_pow_three_mul_inner (hr : Measurable fun x => K.frequency (r x))
+theorem integrable_fraction_pow_three_mul_inner (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a b : ι} (ha : MemLp (A a K 0) 2 μ)
     (hb : MemLp (A b K 0) 2 μ) :
     Integrable (fun x => (K.fraction (r x) : ℂ) ^ 3 * ⟪A a K 0 x, A b K 0 x⟫_ℂ) μ := by
@@ -127,7 +127,7 @@ theorem integrable_fraction_pow_three_mul_inner (hr : Measurable fun x => K.freq
 helicity amplitudes and a spectrum of physical final states, the helicity matrix of the states with
 momentum fraction in any set `t` is positive semidefinite, being the `z ^ 3`-weighted final-state
 integral of the Gram matrices of the amplitudes. -/
-theorem posSemidef_helicityFractionMatrix (hr : Measurable fun x => K.frequency (r x))
+theorem posSemidef_helicityFractionMatrix (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) (hA : ∀ a, MemLp (A a K 0) 2 μ) (t : Set ℝ) :
     (K.helicityFractionMatrix μ r A t).PosSemidef := by
   have hM : ∀ᵐ x ∂μ.restrict ((fun x => K.fraction (r x)) ⁻¹' t),
@@ -151,7 +151,7 @@ density on `(0, 1]` of the helicity matrices of the final-state sum, in the sens
 entrywise integral over `t ∩ (0, 1]` is `helicityFractionMatrix t` for every measurable `t`, then
 `ρ z` is positive semidefinite for almost every `z ∈ (0, 1]`. -/
 theorem ae_posSemidef_of_setIntegral_eq_helicityFractionMatrix [Countable ι]
-    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    (hr : AEMeasurable (fun x => K.frequency (r x)) μ) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
     (hA : ∀ a, MemLp (A a K 0) 2 μ) {ρ : ℝ → Matrix ι ι ℂ}
     (hρ : ∀ a b, IntegrableOn (fun z => ρ z a b) (Ioc 0 1))
     (hdens : ∀ t, MeasurableSet t → ∀ a b,
@@ -167,7 +167,8 @@ amplitudes.** If `ρ` is a density on `(0, 1]` of the helicity matrices of the f
 diagonal entry `(a, a)`, then that entry agrees almost everywhere on `(0, 1]` with
 `collinearDensity` of the amplitude `A a`. -/
 theorem ae_eq_collinearDensity_of_setIntegral_eq_helicityFractionMatrix
-    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a : ι}
+    (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
+    (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a : ι}
     (ha : MemLp (A a K 0) 2 μ) {ρ : ℝ → Matrix ι ι ℂ}
     (hρ : IntegrableOn (fun z => ρ z a a) (Ioc 0 1))
     (hdens : ∀ t, MeasurableSet t →

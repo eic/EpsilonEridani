@@ -18,7 +18,8 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
   everywhere measurable non-negative density of the restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
 * `EpsilonEridani.rnDeriv_withDensity_left_of_haveLebesgueDecomposition`: weighting a
-  decomposable measure multiplies its Radon–Nikodym derivative by the weight almost everywhere.
+  decomposable measure multiplies its Radon–Nikodym derivative by the weight almost everywhere
+  when the weight is almost everywhere measurable for the σ-finite reference measure.
 -/
 
 public section
@@ -90,7 +91,8 @@ end MeasureTheory.Measure
 namespace EpsilonEridani
 
 /-- Weighting a decomposable measure multiplies its Radon–Nikodym derivative by the weight
-almost everywhere for the σ-finite reference measure. -/
+almost everywhere when the weight is almost everywhere measurable for the σ-finite reference
+measure. -/
 theorem rnDeriv_withDensity_left_of_haveLebesgueDecomposition
     {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
     [μ.HaveLebesgueDecomposition ν] [SigmaFinite ν] {w : α → ℝ≥0∞}

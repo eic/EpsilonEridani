@@ -267,8 +267,8 @@ structure IsHadronComplete (i : Flavor) (Q2 : ℝ) (K : Hadron → FragCorrelato
   flavor_eq : ∀ h, (K h).flavor = i
   /-- All the correlators are taken at the same scale. -/
   scaleSq_eq : ∀ h, (K h).scaleSq = Q2
-  /-- The light-cone frequency depends measurably on the final state of the correlator. -/
-  measurable_frequency : ∀ h, Measurable fun x => (K h).frequency (r h x)
+  /-- The light-cone frequency is almost everywhere measurable for the final-state measure. -/
+  aemeasurable_frequency : ∀ h, AEMeasurable (fun x => (K h).frequency (r h x)) (μ h)
   /-- The weight depends measurably on the final state of the correlator. -/
   aemeasurable_stateWeight : ∀ h, AEMeasurable ((K h).stateWeight A) (μ h)
   /-- The counting measure of the hadrons of each species depends measurably on the complete final
@@ -301,7 +301,7 @@ theorem congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
   hadron_eq := hK.hadron_eq
   flavor_eq := hK.flavor_eq
   scaleSq_eq := hK.scaleSq_eq
-  measurable_frequency := hK.measurable_frequency
+  aemeasurable_frequency := hK.aemeasurable_frequency
   aemeasurable_stateWeight j := (hK.aemeasurable_stateWeight j).congr (h j)
   aemeasurable_sum_map_dirac_hadronMomenta := hK.aemeasurable_sum_map_dirac_hadronMomenta
   exists_singlesOut j :=
@@ -359,7 +359,8 @@ theorem numberMeasure_eq (hK : IsHadronComplete i Q2 K μ r A ν S n)
     filter_upwards [hsingle, ae_fst_of_map_eq hσ
       (hK.aemeasurable_sum_map_dirac_hadronMomenta h) hmap hS] with x hx hSx
     rw [hx.fraction_eq, hSx, Function.comp_apply]
-  rw [(K h).numberMeasure_eq_map _ _ _ (hK.measurable_frequency h) (hK.aemeasurable_stateWeight h),
+  rw [(K h).numberMeasure_eq_map _ _ _ (hK.aemeasurable_frequency h)
+      (hK.aemeasurable_stateWeight h),
     Measure.map_congr hfrac, ← Measure.map_map hg hσ, hmap,
     Measure.map_bind (hK.aemeasurable_sum_map_dirac_hadronMomenta h) hg.aemeasurable]
   simp only [map_sum_map_dirac_hadronMomenta]
@@ -385,8 +386,12 @@ theorem numberMeasure_univ (hK : IsHadronComplete i Q2 K μ r A ν S n) (h : Had
     (K h).numberMeasure (μ h) (r h) A univ =
       ∫⁻ y, ((S y).countP fun p => p.1 = h : ℕ) ∂ν := by
   obtain ⟨σ, hσ, -, hmap⟩ := hK.exists_singlesOut h
-  rw [(K h).numberMeasure_eq_map _ _ _ (hK.measurable_frequency h) (hK.aemeasurable_stateWeight h),
-    Measure.map_apply ((K h).measurable_fraction_comp (hK.measurable_frequency h)) .univ,
+  rw [(K h).numberMeasure_eq_map _ _ _ (hK.aemeasurable_frequency h)
+      (hK.aemeasurable_stateWeight h),
+    Measure.map_apply_of_aemeasurable
+      (((K h).aemeasurable_fraction_comp (hK.aemeasurable_frequency h)).mono_ac
+        (by rw [FragCorrelator.stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _))
+      .univ,
     preimage_univ, ← preimage_univ (f := σ), ← Measure.map_apply hσ .univ, hmap,
     Measure.bind_apply .univ (hK.aemeasurable_sum_map_dirac_hadronMomenta h)]
   refine lintegral_congr fun y => ?_
@@ -681,7 +686,7 @@ private theorem stateNumberMeasure_eq (Q2 : ℝ) (h : Fin 2) :
 private theorem numberMeasure_eq (Q2 : ℝ) (h : Fin 2) :
     (twoHadronCorrelator Q2 h).numberMeasure (twoHadronMeasure h) recoil twoHadronAmplitude =
       twoHadronMeasure h := by
-  rw [FragCorrelator.numberMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h)
+  rw [FragCorrelator.numberMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h).aemeasurable
     (measurable_stateWeight Q2 h).aemeasurable, stateNumberMeasure_eq]
   simp only [fraction_recoil, Measure.map_id']
 
@@ -753,7 +758,8 @@ private theorem isHadronComplete_twoHadron (Q2 : ℝ) :
     fin_cases h
     · simp
     · simpa using map_one_sub_twoHadronMeasure
-  refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, measurable_frequency_recoil Q2,
+  refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun h => (measurable_frequency_recoil Q2 h).aemeasurable,
     fun h => (measurable_stateWeight Q2 h).aemeasurable, fun h => ?_, fun h =>
       ⟨fun z => (![z, 1 - z] h, z • collinearMomentum), hσ h, ?_, ?_⟩⟩
   · simp only [hadronMomenta_twoHadronState, Multiset.map_singleton, Multiset.sum_singleton]

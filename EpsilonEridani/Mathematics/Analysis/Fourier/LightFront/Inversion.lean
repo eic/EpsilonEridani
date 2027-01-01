@@ -6,7 +6,6 @@ Authors: witeg4, wdconinc
 module
 
 public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic
-import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 

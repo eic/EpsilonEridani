@@ -5,50 +5,29 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
-# Inversion invariance of product measures
+# Inversion of measures
 
-The product of two measures invariant under inversion (negation) is invariant under inversion
-(negation) of the product group, provided the second measure is s-finite.
-
-## Main results
-
-* `MeasureTheory.Measure.prod.instIsInvInvariant`, `MeasureTheory.Measure.prod.instIsNegInvariant`:
-  the product of inversion-invariant (negation-invariant) measures, the second s-finite, is
-  inversion-invariant (negation-invariant).
-* `MeasureTheory.Measure.prod.instIsInvInvariantVolume`,
-  `MeasureTheory.Measure.prod.instIsNegInvariantVolume`: the same for the product measure `volume`
-  on a product of measure spaces.
+`ae_mem_Ioc_map_inv_of_ae_one_le` shows that reciprocation takes measures concentrated
+on `[1, ∞)` to measures concentrated on `(0, 1]`. TauCeti provides the inversion and
+negation invariance instances for product measures.
 -/
 
 public section
 
-namespace MeasureTheory.Measure
+namespace EpsilonEridani
 
-variable {G H : Type*} [MeasurableSpace G] [MeasurableSpace H] [Inv G] [Inv H] [MeasurableInv G]
-  [MeasurableInv H] (μ : Measure G) (ν : Measure H) [SFinite ν]
+open MeasureTheory
 
-/-- The product of inversion-invariant measures, the second s-finite, is inversion-invariant. -/
-@[to_additive /-- The product of negation-invariant measures, the second s-finite, is
-negation-invariant. -/]
-instance prod.instIsInvInvariant [μ.IsInvInvariant] [ν.IsInvInvariant] :
-    (μ.prod ν).IsInvInvariant := by
-  constructor
-  -- Inversion on `G × H` is `Prod.map Inv.inv Inv.inv`, the form `map_prod_map` is stated in;
-  -- `rw` cannot match it through the `Measure.inv` wrapper of the goal.
-  change map (Prod.map Inv.inv Inv.inv) (μ.prod ν) = μ.prod ν
-  rw [← map_prod_map μ ν measurable_inv measurable_inv, map_inv_eq_self μ, map_inv_eq_self ν]
+/-- The reciprocal pushforward of a measure concentrated on `[1, ∞)` lies almost everywhere
+in `(0, 1]`. -/
+theorem ae_mem_Ioc_map_inv_of_ae_one_le {ν : Measure ℝ}
+    (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
+    ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Set.Ioc (0 : ℝ) 1 :=
+  (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
+    hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
 
-/-- The product measure `volume` on a product of measure spaces with inversion-invariant
-`volume`s, the second s-finite, is inversion-invariant. -/
-@[to_additive /-- The product measure `volume` on a product of measure spaces with
-negation-invariant `volume`s, the second s-finite, is negation-invariant. -/]
-instance prod.instIsInvInvariantVolume {G H : Type*} [MeasureSpace G] [MeasureSpace H] [Inv G]
-    [Inv H] [MeasurableInv G] [MeasurableInv H] [SFinite (volume : Measure H)]
-    [(volume : Measure G).IsInvInvariant]
-    [(volume : Measure H).IsInvInvariant] : (volume : Measure (G × H)).IsInvInvariant :=
-  prod.instIsInvInvariant _ _
-
-end MeasureTheory.Measure
+end EpsilonEridani

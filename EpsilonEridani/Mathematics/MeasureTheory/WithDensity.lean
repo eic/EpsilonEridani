@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.MeasureTheory.Group.Measure
+import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -106,25 +106,24 @@ theorem map_inv_decomposition_restrict (ν : Measure ℝ)
     let σ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ) +
       (volume.withDensity f).restrict sᶜ
     σ ⟂ₘ volume.restrict s ∧ ν.map Inv.inv = σ + (volume.restrict s).withDensity f := by
-  dsimp only
-  let f : ℝ → ℝ≥0∞ := fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹
-  let σ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ)
-  change (σ + (volume.withDensity f).restrict sᶜ) ⟂ₘ volume.restrict s ∧
-    ν.map Inv.inv = (σ + (volume.withDensity f).restrict sᶜ) + (volume.restrict s).withDensity f
-  have hmap : ν.map Inv.inv = σ + volume.withDensity f := by
+  intro f σ
+  dsimp only [σ]
+  let τ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ)
+  have hmap : ν.map Inv.inv = τ + volume.withDensity f := by
     conv_lhs => rw [ν.haveLebesgueDecomposition_add volume]
     rw [Measure.map_add _ _ measurable_inv, map_inv_volume_withDensity]
   have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map Inv.inv := by
     simpa only [← Measure.inv_def, Measure.inv_inv] using
       quasiMeasurePreserving_inv_volume.absolutelyContinuous.map measurable_inv
-  have hσ : σ ⟂ₘ volume.restrict s :=
+  have hτ : τ ⟂ₘ volume.restrict s :=
     ((MeasurableEquiv.inv ℝ).measurableEmbedding.mutuallySingular_map
       (ν.mutuallySingular_singularPart volume)).mono_ac Measure.AbsolutelyContinuous.rfl
       (Measure.restrict_le_self.absolutelyContinuous.trans hac)
   have hcompl : (volume.withDensity f).restrict sᶜ ⟂ₘ volume.restrict s :=
     ⟨s, hs, by simp [Measure.restrict_apply, hs], by simp [Measure.restrict_apply, hs]⟩
-  refine ⟨hσ.add_left hcompl, ?_⟩
-  rw [← restrict_withDensity hs, add_assoc, Measure.restrict_compl_add_restrict hs, hmap]
+  refine ⟨hτ.add_left hcompl, ?_⟩
+  rw [← restrict_withDensity hs, add_assoc, Measure.restrict_compl_add_restrict hs]
+  exact hmap
 
 /-- The reciprocal pushforward of a decomposable measure remains decomposable relative to
 Lebesgue measure restricted to any measurable set. -/
@@ -143,14 +142,6 @@ theorem rnDeriv_map_inv_restrict {ν : Measure ℝ} [ν.HaveLebesgueDecompositio
       fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹ := by
   obtain ⟨hσ, hmap⟩ := map_inv_decomposition_restrict ν hs
   exact (Measure.eq_rnDeriv (by fun_prop) hσ hmap).symm
-
-/-- The reciprocal pushforward of a measure concentrated on `[1, ∞)` lies almost everywhere
-in `(0, 1]`. -/
-theorem ae_mem_Ioc_map_inv_of_ae_one_le {ν : Measure ℝ}
-    (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
-    ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Ioc (0 : ℝ) 1 :=
-  (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
-    hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
 
 /-- An absolutely continuous real measure concentrated on `[1, ∞)` pushes forward under
 reciprocation to a measure absolutely continuous with respect to Lebesgue measure on `(0, 1]`. -/

@@ -67,8 +67,9 @@ variable {Hadron Flavor X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
     (K : FragCorrelator Hadron Flavor) (μ : Measure X) (r : X → Lorentz.Vector)
     (A : FragCorrelator Hadron Flavor → ℝ → X → E)
 
-/-- The density of the fraction spectrum relative to Lebesgue measure on `(0, 1]`, including
-the Jacobian for the reciprocal of the light-cone frequency. -/
+/-- If the frequency spectrum has a Lebesgue decomposition, is absolutely continuous, and is
+concentrated on `[1, ∞)`, the fraction spectrum has a density relative to Lebesgue measure on
+`(0, 1]`. The formula includes the Jacobian for the reciprocal of the light-cone frequency. -/
 theorem fractionMeasure_eq_withDensity
     (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
     [(K.spectralMeasure μ r A).HaveLebesgueDecomposition volume]
@@ -87,11 +88,13 @@ theorem fractionMeasure_absolutelyContinuous
   rw [K.fractionMeasure_def]
   exact map_inv_absolutelyContinuous_restrict_Ioc hac hω
 
-/-- The fraction spectrum of a square-integrable amplitude is absolutely continuous on `(0, 1]` as
-soon as the `z ^ 3`-weighted final-state sums vanish on every Lebesgue-null set of fractions. In
-particular this holds when these sums have a density on `(0, 1]`. -/
+/-- For a square-integrable amplitude with almost-everywhere measurable frequency and
+almost-everywhere future-causal recoil, the fraction spectrum is absolutely continuous on
+`(0, 1]` if the `z ^ 3`-weighted final-state sums vanish on every Lebesgue-null set of fractions.
+Future causality ensures positive fractions, so the weighted test detects every state of
+nonzero weight. -/
 theorem fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero
-    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    (hr : AEMeasurable (fun x => K.frequency (r x)) μ) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
     (hA : MemLp (A K 0) 2 μ)
     (hnull : ∀ t, MeasurableSet t → volume (t ∩ Ioc (0 : ℝ) 1) = 0 →
       ∫ x in (fun x => K.fraction (r x)) ⁻¹' t, ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ = 0) :
@@ -106,7 +109,7 @@ theorem fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero
   have hzero := (setIntegral_eq_zero_iff_of_nonneg_ae
     (hpos.mono fun x hx => by positivity) hint.integrableOn).1 (hnull t ht hvol)
   -- The weight `z ^ 3` is positive, so the amplitude itself vanishes on these final states.
-  rw [K.fractionMeasure_apply μ r A hr.aemeasurable ht]
+  rw [K.fractionMeasure_apply μ r A hr ht]
   refine lintegral_eq_zero_of_ae_eq_zero ?_
   filter_upwards [hzero, hpos] with x hx hz
   have hA0 : A K 0 x = 0 := by simpa [hz.ne'] using hx
@@ -230,16 +233,16 @@ theorem stateNumberMeasure_apply {t : Set X} (ht : MeasurableSet t) :
       ∫⁻ x in t, (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) ∂μ := by
   rw [stateNumberMeasure_def, withDensity_apply _ ht]
 
-private theorem aemeasurable_stateWeight_mul (hr : Measurable fun x => K.frequency (r x))
+private theorem aemeasurable_stateWeight_mul (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) :
     AEMeasurable (fun x =>
       (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3)) μ := by
   exact hA.coe_nnreal_ennreal.mul
-    ((K.measurable_fraction_comp hr).pow_const 3).ennreal_ofReal.aemeasurable
+    ((K.aemeasurable_fraction_comp hr).pow_const 3).ennreal_ofReal
 
 /-- Lower integration against the number density on the final states is the weighted lower integral
 over them. -/
-theorem lintegral_stateNumberMeasure (hr : Measurable fun x => K.frequency (r x))
+theorem lintegral_stateNumberMeasure (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) :
     ∫⁻ x, f x ∂K.stateNumberMeasure μ r A =
       ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) * f x ∂μ := by
@@ -249,37 +252,40 @@ theorem lintegral_stateNumberMeasure (hr : Measurable fun x => K.frequency (r x)
 
 /-- The number density in the fraction is the pushforward of the number density on the final
 states. -/
-theorem numberMeasure_eq_map (hr : Measurable fun x => K.frequency (r x))
+theorem numberMeasure_eq_map (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) :
     K.numberMeasure μ r A =
       (K.stateNumberMeasure μ r A).map fun x => K.fraction (r x) := by
-  have hf := K.measurable_fraction_comp hr
-  rw [numberMeasure_def, K.fractionMeasure_eq_map μ r A hr.aemeasurable,
-    ← Measure.map_withDensity_comp hf.aemeasurable (by fun_prop), Function.comp_def,
-    ← withDensity_mul₀ hA.coe_nnreal_ennreal (hf.pow_const 3).ennreal_ofReal.aemeasurable,
+  have hf := K.aemeasurable_fraction_comp hr
+  rw [numberMeasure_def, K.fractionMeasure_eq_map μ r A hr,
+    ← Measure.map_withDensity_comp (hf.mono_ac (withDensity_absolutelyContinuous _ _))
+      (by fun_prop), Function.comp_def,
+    ← withDensity_mul₀ hA.coe_nnreal_ennreal (hf.pow_const 3).ennreal_ofReal,
     stateNumberMeasure_def, Pi.mul_def]
 
 /-- Lower integration against the number density is a lower integral over the final states. -/
-theorem lintegral_numberMeasure (hr : Measurable fun x => K.frequency (r x))
+theorem lintegral_numberMeasure (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ z, f z ∂K.numberMeasure μ r A =
       ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) *
         f (K.fraction (r x)) ∂μ := by
-  have hz := K.measurable_fraction_comp hr
-  rw [K.numberMeasure_eq_map μ r A hr hA, lintegral_map hf hz,
+  have hz := K.aemeasurable_fraction_comp hr
+  rw [K.numberMeasure_eq_map μ r A hr hA, lintegral_map' hf.aemeasurable
+    (hz.mono_ac (by rw [stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _)),
     K.lintegral_stateNumberMeasure μ r A hr hA (f := fun x => f (K.fraction (r x)))
-      (hf.comp hz).aemeasurable]
+      (hf.comp_aemeasurable hz)]
 
 /-- The number of observed hadrons with momentum fraction in a measurable set is the weighted sum
 over the final states whose fraction lies in that set. -/
-theorem numberMeasure_apply (hr : Measurable fun x => K.frequency (r x))
+theorem numberMeasure_apply (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) {t : Set ℝ} (ht : MeasurableSet t) :
     K.numberMeasure μ r A t =
       ∫⁻ x in (fun x => K.fraction (r x)) ⁻¹' t,
         (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) ∂μ := by
-  have hf := K.measurable_fraction_comp hr
-  rw [K.numberMeasure_eq_map μ r A hr hA, Measure.map_apply hf ht,
-    K.stateNumberMeasure_apply μ r A (hf ht)]
+  have hf := K.aemeasurable_fraction_comp hr
+  rw [K.numberMeasure_eq_map μ r A hr hA, Measure.map_apply_of_aemeasurable
+      (hf.mono_ac (by rw [stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _)) ht,
+    stateNumberMeasure_def, withDensity_apply₀ _ (hf.nullMeasurableSet_preimage ht)]
 
 /-- For an absolutely continuous, σ-finite fraction spectrum, the collinear density is the Lebesgue
 density of the number density of the observed hadron on `(0, 1]`. -/
@@ -321,7 +327,7 @@ private theorem collinearDensity_smul_eq {F : Type*} [MulAction ℝ F]
 section Integration
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (hr : Measurable fun x => K.frequency (r x))
+    (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ)
     [SigmaFinite (K.fractionMeasure μ r A)]
     (hac : K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1))
@@ -342,7 +348,7 @@ theorem integrableOn_collinearDensity_smul_iff :
         measurableSet_Ioc
     _ ↔ Integrable (fun z => z ^ 3 • f z) (K.fractionMeasure μ r A) :=
       integrable_rnDeriv_smul_iff hac
-    _ ↔ _ := K.integrable_fractionMeasure_iff μ r A hr.aemeasurable hA
+    _ ↔ _ := K.integrable_fractionMeasure_iff μ r A hr hA
       ((measurable_id.pow_const 3).aestronglyMeasurable.smul hf)
 
 include hr hA hac hf in
@@ -359,7 +365,7 @@ theorem setIntegral_collinearDensity_smul :
         (fun z hz => K.collinearDensity_smul_eq μ r A hz (f z))
     _ = ∫ z, z ^ 3 • f z ∂K.fractionMeasure μ r A :=
       integral_rnDeriv_smul hac
-    _ = _ := K.integral_fractionMeasure μ r A hr.aemeasurable hA
+    _ = _ := K.integral_fractionMeasure μ r A hr hA
       ((measurable_id.pow_const 3).aestronglyMeasurable.smul hf)
 
 include hr hA hac in
@@ -378,7 +384,7 @@ theorem setIntegral_inter_collinearDensity {t : Set ℝ} (ht : MeasurableSet t) 
         K.setIntegral_collinearDensity_smul μ r A hr hA hac
           (measurable_const.indicator ht).aestronglyMeasurable
     _ = _ := by
-        rw [← integral_indicator (K.measurable_fraction_comp hr ht)]
+        rw [← integral_indicator₀ ((K.aemeasurable_fraction_comp hr).nullMeasurableSet_preimage ht)]
         congr with x
         by_cases hx : K.fraction (r x) ∈ t <;> simp [hx]
 
@@ -389,14 +395,14 @@ amplitude, a function `f` on `(0, 1]` whose integral over `t ∩ (0, 1]` is the 
 final-state sum over the states with fraction in `t`, for every measurable `t`, agrees almost
 everywhere on `(0, 1]` with `collinearDensity`. The function may be real or complex. -/
 theorem ae_eq_collinearDensity_of_setIntegral_eq {𝕜 : Type*} [RCLike 𝕜]
-    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    (hr : AEMeasurable (fun x => K.frequency (r x)) μ) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
     (hA : MemLp (A K 0) 2 μ) {f : ℝ → 𝕜} (hf : IntegrableOn f (Ioc 0 1))
     (hdens : ∀ t, MeasurableSet t → ∫ z in t ∩ Ioc (0 : ℝ) 1, f z =
       ((∫ x in (fun x => K.fraction (r x)) ⁻¹' t,
         ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ : ℝ) : 𝕜)) :
     f =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)] fun z => (K.collinearDensity μ r A z : 𝕜) := by
   have hw := K.aemeasurable_stateWeight μ A hA.aestronglyMeasurable
-  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r A hr.aemeasurable hA
+  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r A hr hA
   have hac : K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) :=
     K.fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero μ r A hr hX hA
       fun t ht hvol => by
@@ -416,7 +422,7 @@ theorem zMoment_collinearDensity {H F : Type}
     (C : H → F → ℝ → FragCorrelator H F) (m : H → F → ℝ → Measure X)
     (p : H → F → ℝ → X → Lorentz.Vector) (B : FragCorrelator H F → ℝ → X → E)
     (n : ℕ) (h : H) (i : F) (Q : ℝ)
-    (hr : Measurable fun x => (C h i Q).frequency (p h i Q x))
+    (hr : AEMeasurable (fun x => (C h i Q).frequency (p h i Q x)) (m h i Q))
     (hB : AEMeasurable ((C h i Q).stateWeight B) (m h i Q))
     [SigmaFinite ((C h i Q).fractionMeasure (m h i Q) (p h i Q) B)]
     (hac : (C h i Q).fractionMeasure (m h i Q) (p h i Q) B ≪

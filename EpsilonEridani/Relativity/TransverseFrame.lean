@@ -45,14 +45,14 @@ attribute [simp] TransverseFrame.minkowskiProduct_eq
 theorem TransverseFrame.minkowskiProduct_n_left_eq_zero (e : TransverseFrame n P)
     (b : EuclideanSpace ℝ (Fin d)) : ⟪n, (e.toLinearEquiv b : Lorentz.Vector (d + 1))⟫ₘ = 0 := by
   have h := (Submodule.mem_orthogonalBilin_span.mp (e.toLinearEquiv b).property)
-  exact h (x := n) (by simp)
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using h (x := n) (by simp)
 
 /-- Transverse frame vectors are orthogonal to the second spanning vector. -/
 @[simp]
 theorem TransverseFrame.minkowskiProduct_p_left_eq_zero (e : TransverseFrame n P)
     (b : EuclideanSpace ℝ (Fin d)) : ⟪P, (e.toLinearEquiv b : Lorentz.Vector (d + 1))⟫ₘ = 0 := by
   have h := (Submodule.mem_orthogonalBilin_span.mp (e.toLinearEquiv b).property)
-  exact h (x := P) (by simp)
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using h (x := P) (by simp)
 
 /-- Change from the coordinates of `e'` to those of `e` on the same transverse plane. -/
 noncomputable def TransverseFrame.changeFrame (e e' : TransverseFrame n P) :

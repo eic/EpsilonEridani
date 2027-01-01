@@ -713,29 +713,48 @@ theorem lightFrontTransverseProjection_leftInverse :
   rw [lightFrontTransverseEmbedding_apply, lightFrontTransverseProjection_apply,
     transversePart_ofLightFront]
 
+/-- The Cartesian transverse embedding has image precisely the four-vectors with vanishing
+plus and minus components. -/
+theorem mem_range_lightFrontTransverseEmbedding {v : Lorentz.Vector 3} :
+    v ∈ LinearMap.range lightFrontTransverseEmbedding ↔
+      v.plusComponent = 0 ∧ v.minusComponent = 0 := by
+  rw [LinearMap.mem_range]
+  constructor
+  · rintro ⟨k, rfl⟩
+    simp
+  · rintro ⟨hplus, hminus⟩
+    refine ⟨transversePart v, ?_⟩
+    rw [lightFrontTransverseEmbedding_apply]
+    simpa only [hplus, hminus] using ofLightFront_plusComponent_minusComponent_transversePart v
+
+/-- The Cartesian transverse image is the common Minkowski orthogonal complement of the
+standard null direction and a longitudinal momentum with nonzero plus component. -/
+theorem range_lightFrontTransverseEmbedding {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    LinearMap.range lightFrontTransverseEmbedding =
+      LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
+        (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0}) := by
+  ext v
+  rw [mem_range_lightFrontTransverseEmbedding, LinearMap.BilinForm.orthogonal,
+    Submodule.mem_orthogonalBilin_span]
+  simp only [Set.forall_mem_insert, Set.forall_mem_singleton,
+    ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
+    zero_mul, one_mul, inner_zero_left, sub_zero, zero_add]
+  constructor
+  · rintro ⟨hplus, hminus⟩
+    simp [hplus, hminus]
+  · rintro ⟨hplus, h⟩
+    refine ⟨hplus, (mul_eq_zero.mp ?_).resolve_left ha⟩
+    simpa only [hplus, mul_zero, add_zero] using h
+
 /-- The Cartesian transverse coordinates identify the transverse plane with the Minkowski
 orthogonal complement of the standard null direction and a longitudinal momentum with
 nonzero plus component. -/
 @[no_expose]
 noncomputable def lightFrontTransverseEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     E² ≃ₗ[ℝ] LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
-      (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0}) := by
-  refine (LinearEquiv.ofLeftInverse lightFrontTransverseProjection_leftInverse).trans
-    (LinearEquiv.ofEq _ _ ?_)
-  ext v
-  rw [LinearMap.mem_range, LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span]
-  constructor
-  · rintro ⟨k, rfl⟩
-    simp [lightFrontTransverseEmbedding_apply]
-  · intro hv
-    simp only [Set.forall_mem_insert, Set.forall_mem_singleton,
-      ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
-      zero_mul, one_mul, inner_zero_left, sub_zero, zero_add] at hv
-    have hminus : v.minusComponent = 0 :=
-      (mul_eq_zero.mp (by simpa only [hv.1, mul_zero, add_zero] using hv.2)).resolve_left ha
-    refine ⟨transversePart v, ?_⟩
-    rw [lightFrontTransverseEmbedding_apply]
-    simpa only [hv.1, hminus] using ofLightFront_plusComponent_minusComponent_transversePart v
+      (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0}) :=
+  (LinearEquiv.ofLeftInverse lightFrontTransverseProjection_leftInverse).trans
+    (LinearEquiv.ofEq _ _ (range_lightFrontTransverseEmbedding ha b))
 
 /-- Embedding a Cartesian transverse vector gives a four-vector with zero longitudinal
 components. -/
