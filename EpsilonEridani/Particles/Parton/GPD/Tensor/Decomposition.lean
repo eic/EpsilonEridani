@@ -116,10 +116,10 @@ private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     (hc : tensorGpdSandwich K c = 0) : c 0 = 0 ∧ c 3 = (K.skewness : ℂ) * c 1 := by
   obtain ⟨e, he, hep, hep', hen⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm
   have hn : ⟪n̂, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hen
-  have hp : ⟪K.p, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hep
-  have hp' : ⟪K.pPrime, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hep'
-  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simp [K.avgMomentum_def, hp, hp']
-  have hΔ : ⟪K.delta, e⟫ₘ = 0 := by simp [K.delta_def, hp, hp']
+  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans
+    (K.minkowskiProduct_avgMomentum_eq_zero_of_orthogonal hep hep')
+  have hΔ : ⟪K.delta, e⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans
+    (K.minkowskiProduct_delta_eq_zero_of_orthogonal hep hep')
   have hmC := Complex.ofReal_ne_zero.mpr hm
   have hσ : I • endEquivMatrix (sigmaMatrix n̂ e) = -(N * slash e) := by
     rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero hn, map_smul,

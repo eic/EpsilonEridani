@@ -54,7 +54,8 @@ and the Dirac conjugate `γ⁰ /v† γ⁰` of Clifford multiplication is `/v`
 (`EpsilonEridani.chiralAdjoint_gammaMatrix`). Likewise `γ⁵` is self-adjoint
 (`EpsilonEridani.chiralAdjoint_gamma5`), and real in the chiral basis
 (`EpsilonEridani.chiralConj_gamma5`), and the spin tensor is its own Dirac conjugate,
-`σ^{vw}† = γ⁰ σ^{vw} γ⁰` (`EpsilonEridani.chiralAdjoint_sigmaMatrix`).
+`σ^{vw}† = γ⁰ σ^{vw} γ⁰` (`EpsilonEridani.chiralAdjoint_sigmaMatrix`). For the tensor bilinear,
+`EpsilonEridani.tensorSpinInsertion` is the real-bilinear map `(v, w) ↦ i γ⁰ σ^{vw}`.
 -/
 
 public section
@@ -246,6 +247,20 @@ scalar. -/
 theorem vectorSpinInsertion_smul (c : ℝ) (v : Lorentz.Vector) :
     vectorSpinInsertion (c • v) = (c : ℂ) • vectorSpinInsertion v := by
   rw [map_smul, Complex.coe_smul]
+
+/-- The spin endomorphism `i γ⁰ σ^{vw}` used in the tensor bilinear, as a real-bilinear map. -/
+noncomputable def tensorSpinInsertion :
+    Lorentz.Vector →ₗ[ℝ] Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
+  sigmaMatrix.compr₂ (LinearMap.mulLeft ℝ (Complex.I • gamma (Sum.inl 0)))
+
+theorem tensorSpinInsertion_apply (v w : Lorentz.Vector) :
+    tensorSpinInsertion v w = Complex.I • (gamma (Sum.inl 0) * sigmaMatrix v w) := by
+  simp only [tensorSpinInsertion, LinearMap.compr₂_apply, LinearMap.mulLeft_apply, smul_mul_assoc]
+
+/-- The tensor insertion vanishes on a repeated vector. -/
+@[simp]
+theorem tensorSpinInsertion_self (v : Lorentz.Vector) : tensorSpinInsertion v v = 0 := by
+  rw [tensorSpinInsertion_apply, sigmaMatrix_self, mul_zero, smul_zero]
 
 /-- The chiral matrix of the time gamma interchanges the left and right Weyl components. -/
 theorem gamma_inl_zero_toMatrix :

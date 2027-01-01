@@ -422,6 +422,14 @@ theorem exists_minkowskiProduct_self_eq_neg_one_orthogonal (hd : 3 ≤ d) (hm : 
   exact ⟨e, he, (minkowskiProduct_symm _ _).trans hpe, (minkowskiProduct_symm _ _).trans (horth 1),
     (minkowskiProduct_symm _ _).trans (horth 0)⟩
 
+/-- In at least three space dimensions and at nonzero mass there is a nonzero normal to the
+kinematics: a vector orthogonal to the two hadron momenta and the light-cone direction. -/
+theorem exists_ne_zero_orthogonal (hd : 3 ≤ d) (hm : M ≠ 0) :
+    ∃ e : Vector d, e ≠ 0 ∧ ⟪e, K.p⟫ₘ = 0 ∧ ⟪e, K.pPrime⟫ₘ = 0 ∧
+      ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := by
+  obtain ⟨e, he, h⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal hd hm
+  exact ⟨e, by rintro rfl; simp at he, h⟩
+
 /-- At strict transfer in four-dimensional space-time, the normalized light-cone direction,
 the orthogonalized transfer, and a non-null vector orthogonal to both span the orthogonal
 complement of the light-cone direction. -/
@@ -439,6 +447,48 @@ theorem exists_eq_smul_add_smul_deltaOrthN_add_smul {M : ℝ} (K : OffForwardKin
   exact exists_eq_smul_add_smul_add_smul_of_minkowskiProduct_eq_zero hn
     K.minkowskiProduct_normalizedLightConeDirection_self
     K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero hne hwe hw he ha
+
+/-- A vector orthogonal to both hadron momenta is orthogonal to the average momentum. -/
+theorem minkowskiProduct_avgMomentum_eq_zero_of_orthogonal {e : Vector d}
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) :
+    ⟪e, K.avgMomentum⟫ₘ = 0 := by
+  simp [K.avgMomentum_def, hp, hp']
+
+/-- A vector orthogonal to both hadron momenta is orthogonal to the momentum transfer. -/
+theorem minkowskiProduct_delta_eq_zero_of_orthogonal {e : Vector d}
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) : ⟪e, K.delta⟫ₘ = 0 := by
+  simp [K.delta_def, hp, hp']
+
+/-- A vector orthogonal to both hadron momenta is orthogonal to the vector `w = Δ + 2 ξ P`. -/
+theorem minkowskiProduct_deltaOrthN_eq_zero_of_orthogonal {e : Vector d}
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) :
+    ⟪e, K.deltaOrthN⟫ₘ = 0 := by
+  simp [K.deltaOrthN_def, K.minkowskiProduct_delta_eq_zero_of_orthogonal hp hp',
+    K.minkowskiProduct_avgMomentum_eq_zero_of_orthogonal hp hp']
+
+/-- Below the minimum-transfer boundary at nonzero mass, the vectors orthogonal to the two hadron
+momenta and the light-cone direction are the multiples of any nonzero one. -/
+theorem exists_eq_smul_of_orthogonal {M : ℝ} (K : OffForwardKinematics 3 M) (hm : M ≠ 0)
+    (ht : K.tMom < tZero M K.skewness) {e a : Vector 3} (he : e ≠ 0)
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
+    (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0)
+    (hap : ⟪a, K.p⟫ₘ = 0) (hap' : ⟪a, K.pPrime⟫ₘ = 0)
+    (han : ⟪a, K.normalizedLightConeDirection⟫ₘ = 0) : ∃ r : ℝ, a = r • e := by
+  have hew := K.minkowskiProduct_deltaOrthN_eq_zero_of_orthogonal hp hp'
+  obtain ⟨b, d, r, rfl⟩ := K.exists_eq_smul_add_smul_deltaOrthN_add_smul ht
+    ((minkowskiProduct_symm _ _).trans hn) ((minkowskiProduct_symm _ _).trans hew)
+    (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
+    ((minkowskiProduct_symm _ _).trans han)
+  have hww := ((lt_tZero_iff M K.abs_skewness_lt_one K.tMom).mp ht).ne
+  -- pairing with `w` removes the component along `w`, and then pairing with `P` that along `n̂`
+  have hd : d = 0 := by
+    simpa [hew, hww, K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero] using
+      K.minkowskiProduct_deltaOrthN_eq_zero_of_orthogonal hap hap'
+  have hb : b = 0 := by
+    simpa [hd, K.minkowskiProduct_avgMomentum_eq_zero_of_orthogonal hp hp',
+      K.minkowskiProduct_normalizedLightConeDirection_avgMomentum] using
+      K.minkowskiProduct_avgMomentum_eq_zero_of_orthogonal hap hap'
+  exact ⟨r, by simp [hb, hd]⟩
 
 /-- The average momentum paired with the vector `w = Δ + 2 ξ P` is `⟪P, w⟫ₘ = 2 ξ (M² - t / 4)`,
 which is in general non-zero, so `w` is not orthogonal to `P`. -/

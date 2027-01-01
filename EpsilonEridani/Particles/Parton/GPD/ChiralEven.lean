@@ -50,7 +50,7 @@ theorem commute_diracReflection_vectorGpdVertex {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
     Commute (diracReflection e) (vectorGpdVertex K c) := by
-  have hΔ : ⟪e, K.delta⟫ₘ = 0 := by simp [K.delta_def, hp, hp']
+  have hΔ : ⟪e, K.delta⟫ₘ = 0 := K.minkowskiProduct_delta_eq_zero_of_orthogonal hp hp'
   have hN := commute_diracReflection_diracSlash hn
   have hd := commute_diracReflection_diracSlash hΔ
   rw [vectorGpdVertex_eq_commutator]
