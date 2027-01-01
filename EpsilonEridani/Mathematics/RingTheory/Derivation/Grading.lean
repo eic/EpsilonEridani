@@ -120,9 +120,9 @@ noncomputable def ofGrading : Derivation R A A where
   toLinearMap := (Decomposition.isInternal 𝒜).diagonalAlgHom w
   map_one_eq_zero' := by
     rw [← TauCeti.BimoduleDerivation.ofGrading_apply, TauCeti.BimoduleDerivation.map_one_eq_zero]
-  leibniz' a b :=
-    ((TauCeti.BimoduleDerivation.ofGrading 𝒜 w).leibniz a b).trans (by
-      simp [TauCeti.BimoduleDerivation.ofGrading_apply, mul_comm b])
+  leibniz' a b := by
+    rw [← TauCeti.BimoduleDerivation.ofGrading_apply, TauCeti.BimoduleDerivation.leibniz]
+    simp [TauCeti.BimoduleDerivation.ofGrading_apply, mul_comm b]
 
 /-- The linear map underlying `ofGrading 𝒜 w` is the diagonal endomorphism with weights `w`. -/
 theorem toLinearMap_ofGrading :

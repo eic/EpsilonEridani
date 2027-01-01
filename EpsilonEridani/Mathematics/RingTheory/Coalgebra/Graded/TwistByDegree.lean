@@ -108,8 +108,9 @@ include hΔ
 theorem toConv_twistByDegree_convOne (a : A) :
     toConv ((1 : WithConv (H →ₐ[R] A)).ofConv.twistByDegree 𝒜 a) = 1 := by
   refine WithConv.ext (toLinearMap_injective (toConv_injective ?_))
-  rw [ofConv_toConv, toLinearMap_twistByDegree, toLinearMap_convOne]
-  exact LinearMap.toConv_twistByDegree_convOne hΔ a
+  rw [ofConv_toConv, toLinearMap_twistByDegree,
+    ← ofConv_toConv (1 : WithConv (H →ₐ[R] A)).ofConv.toLinearMap, toLinearMap_convOne,
+    LinearMap.toConv_twistByDegree_convOne hΔ]
 
 /-- **Twisting by the degree is multiplicative for the convolution product**, because the
 comultiplication preserves degree. -/
@@ -118,10 +119,9 @@ theorem toConv_twistByDegree_convMul (φ ψ : WithConv (H →ₐ[R] A)) (a : A) 
     toConv ((φ * ψ).ofConv.twistByDegree 𝒜 a) =
       toConv (φ.ofConv.twistByDegree 𝒜 a) * toConv (ψ.ofConv.twistByDegree 𝒜 a) := by
   refine WithConv.ext (toLinearMap_injective (toConv_injective ?_))
-  rw [ofConv_toConv, toLinearMap_twistByDegree, toLinearMap_convMul, ofConv_toConv, ofConv_toConv,
-    toLinearMap_twistByDegree, toLinearMap_twistByDegree]
-  exact LinearMap.toConv_twistByDegree_convMul hΔ (toConv φ.ofConv.toLinearMap)
-    (toConv ψ.ofConv.toLinearMap) a
+  rw [ofConv_toConv, toLinearMap_twistByDegree, ← ofConv_toConv (φ * ψ).ofConv.toLinearMap,
+    toLinearMap_convMul, toLinearMap_convMul, LinearMap.toConv_twistByDegree_convMul hΔ]
+  simp only [toLinearMap_twistByDegree]
 
 end AlgHom
 

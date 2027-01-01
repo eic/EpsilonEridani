@@ -33,6 +33,7 @@ public section
 
 /-- Composing a linear map from an `ℕ`-graded algebra with the rescaling by an additive character
 `χ` is twisting it by `χ 1`. -/
+@[simp]
 theorem LinearMap.comp_rescale {R B M : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
     [AddCommMonoid M] [Module R M] {𝒜 : ℕ → Submodule R B} [GradedAlgebra 𝒜] (f : B →ₗ[R] M)
     (χ : AddChar ℕ R) :
@@ -61,9 +62,10 @@ theorem twistByDegree_twistByDegree (φ : B →ₐ[R] A) (a b : A) :
 
 /-- Composing an algebra map from an `ℕ`-graded algebra with the rescaling by an additive character
 `χ` is twisting it by the image of `χ 1` under the structure map of the target algebra. -/
+@[simp]
 theorem comp_rescale (φ : B →ₐ[R] A) (χ : AddChar ℕ R) :
     φ.comp (TauCeti.GradedAlgebra.rescale 𝒜 χ).toAlgHom =
       φ.twistByDegree 𝒜 (algebraMap R A (χ 1)) :=
-  toLinearMap_injective (by simp [LinearMap.comp_rescale])
+  toLinearMap_injective (by simp)
 
 end AlgHom

@@ -159,8 +159,8 @@ theorem toAlgHom_rescaleUnitsBialgHom (χ : (AddChar ι R)ˣ) :
 bialgebra whose comultiplication preserves degree. Its inverse is the rescaling by `χ⁻¹`. -/
 noncomputable def rescaleBialgEquiv (χ : (AddChar ι R)ˣ) : H ≃ₐc[R] H :=
   .ofBialgHom (rescaleUnitsBialgHom hΔ χ) (rescaleUnitsBialgHom hΔ χ⁻¹)
-    ((map_mul _ χ χ⁻¹).symm.trans (by rw [mul_inv_cancel, map_one, BialgHom.End_toOne_one]))
-    ((map_mul _ χ⁻¹ χ).symm.trans (by rw [inv_mul_cancel, map_one, BialgHom.End_toOne_one]))
+    (by rw [← BialgHom.End_toMul_mul, ← map_mul, mul_inv_cancel, map_one, BialgHom.End_toOne_one])
+    (by rw [← BialgHom.End_toMul_mul, ← map_mul, inv_mul_cancel, map_one, BialgHom.End_toOne_one])
 
 /-- The bialgebra automorphism `rescaleBialgEquiv hΔ χ` is Tau Ceti's rescaling of the graded
 algebra. -/
