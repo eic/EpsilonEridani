@@ -90,8 +90,9 @@ theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinit
   rw [map_inv_eq_withDensity_of_ae_one_le hac hν]
   exact withDensity_absolutelyContinuous _ _
 
-/-- A family that changes the first coordinate of a product is quasi-measure-preserving if
-it is jointly almost everywhere measurable and quasi-measure-preserving on almost every fibre. -/
+/-- For s-finite measures `μ`, `ν`, and `ρ`, a family that changes the first coordinate of a
+product is quasi-measure-preserving if it is jointly almost everywhere measurable and
+quasi-measure-preserving on almost every fibre. -/
 theorem quasiMeasurePreserving_prod_fibrewise {β γ : Type*} [MeasurableSpace β] [MeasurableSpace γ]
     {ν : Measure β} {ρ : Measure γ} [SFinite μ] [SFinite ν] [SFinite ρ] {f : β × α → γ}
     (hf : AEMeasurable f (ν.prod μ))
@@ -108,14 +109,9 @@ theorem quasiMeasurePreserving_prod_fibrewise {β γ : Type*} [MeasurableSpace �
   filter_upwards [hsections, hfibre] with a ha hfa
   exact hfa.ae ha
 
-/-- The real first coordinate is nonzero almost everywhere for product volume. -/
-theorem ae_fst_ne_zero_volume {β : Type*} [MeasureSpace β] :
-    ∀ᵐ q : ℝ × β, q.1 ≠ 0 := by
-  rw [Measure.volume_eq_prod]
-  exact Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume 0)
-
-/-- Dividing the real coordinate by an almost everywhere measurable and nonzero factor depending
-on the second coordinate pulls back null sets of `volume.prod μ` to null sets. -/
+/-- For an s-finite measure `μ`, dividing the real coordinate by an almost everywhere measurable
+and nonzero factor depending on the second coordinate pulls back null sets of `volume.prod μ`
+to null sets. -/
 theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : AEMeasurable c μ)
     (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
     QuasiMeasurePreserving (fun p : ℝ × α => (p.1 / c p.2, p.2)) (volume.prod μ)

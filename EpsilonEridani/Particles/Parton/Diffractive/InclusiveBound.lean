@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -129,8 +130,10 @@ theorem ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
     ∀ᵐ x, Integrable (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) ∧
       (∫ q : ℝ × ℝ, q.1⁻¹ * d (x / q.1, q)) ≤ quarkDensity P n μ p a x := by
   rw [Measure.volume_eq_prod] at hd
-  have hscaled := (quasiMeasurePreserving_div_prod measurable_fst.aemeasurable
-    ae_fst_ne_zero_volume).ae_eq_comp hd
+  have hξ : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
+    rw [Measure.volume_eq_prod]
+    exact TauCeti.ae_of_ae_fst (Measure.ae_ne (volume : Measure ℝ) 0)
+  have hscaled := (quasiMeasurePreserving_div_prod measurable_fst.aemeasurable hξ).ae_eq_comp hd
   filter_upwards [ae_diffractiveDensityMarginal_le_ofReal_quarkDensity hv hx hfin,
     Measure.ae_ae_of_ae_prod hscaled] with x hxle hxeq
   have heq : (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) =ᵐ[volume]

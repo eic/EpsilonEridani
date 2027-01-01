@@ -16,8 +16,9 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
   absolutely continuous part of `ν` on a set `s`, extended by zero. For `ν`-null-measurable `s`,
   it recovers the restriction when that restriction is absolutely continuous with respect to `μ`,
   has a Lebesgue decomposition, and has a finite derivative `μ`-almost everywhere
-  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). If `μ` is σ-finite, every almost
-  everywhere measurable non-negative density of the restriction agrees with it almost everywhere
+  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). For measurable `s` and σ-finite
+  `μ`, a non-negative, almost everywhere measurable density against `μ.restrict s` agrees with
+  it `μ`-almost everywhere after extension by zero
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
 -/
 
@@ -62,6 +63,13 @@ open MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {ν μ : Measure α} {s : Set α}
 
+private theorem ofReal_realDensityOn_eq_indicator :
+    (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =
+      s.indicator (fun x => ENNReal.ofReal ((ν.restrict s).rnDeriv μ x).toReal) := by
+  rw [Measure.realDensityOn_def, ← Function.comp_def ENNReal.ofReal,
+    ← Set.indicator_comp_of_zero ENNReal.ofReal_zero]
+  rfl
+
 /-- If `s` is `ν`-null-measurable and the Radon–Nikodym derivative of `ν.restrict s` with
 respect to `μ` is finite `μ`-almost everywhere, embedding `realDensityOn` recovers that derivative
 `μ`-almost everywhere.
@@ -74,8 +82,7 @@ theorem ofReal_realDensityOn_ae_eq_rnDeriv (hs : NullMeasurableSet s ν)
   have houtside : (ν.restrict s).rnDeriv μ =ᵐ[μ.restrict sᶜ] 0 :=
     (ae_restrict_iff (Measure.measurable_rnDeriv _ _ (measurableSet_singleton 0))).2
       (Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero hzero)
-  rw [Measure.realDensityOn_def, ← Function.comp_def ENNReal.ofReal,
-    ← Set.indicator_comp_of_zero ENNReal.ofReal_zero]
+  rw [ofReal_realDensityOn_eq_indicator]
   exact (ofReal_toReal_ae_eq hfin).indicator.trans
     (indicator_ae_eq_of_restrict_compl_ae_eq_zero' houtside)
 
@@ -83,8 +90,7 @@ theorem ofReal_realDensityOn_ae_eq_rnDeriv (hs : NullMeasurableSet s ν)
 This bound holds for every set `s`. -/
 theorem withDensity_ofReal_realDensityOn_le :
     μ.withDensity (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) ≤ ν.restrict s := by
-  rw [Measure.realDensityOn_def, ← Function.comp_def ENNReal.ofReal,
-    ← Set.indicator_comp_of_zero ENNReal.ofReal_zero]
+  rw [ofReal_realDensityOn_eq_indicator]
   refine (withDensity_mono (g := (ν.restrict s).rnDeriv μ) (ae_of_all _ fun x => ?_)).trans
     (Measure.withDensity_rnDeriv_le _ _)
   exact Set.indicator_apply_le fun _ => ENNReal.ofReal_toReal_le
