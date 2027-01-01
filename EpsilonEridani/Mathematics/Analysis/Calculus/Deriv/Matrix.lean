@@ -57,8 +57,10 @@ theorem HasDerivWithinAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [Normed
   have := Fintype.ofFinite m
   open scoped Norms.Operator in
   -- applying a matrix to `v` is a bounded linear map for the operator norm
-  exact ((isBoundedBilinearMap_mulVec (𝕜 := 𝕜)).isBoundedLinearMap_left
-    v).toContinuousLinearMap.hasFDerivAt.comp_hasDerivWithinAt t hM
+  simpa only [Function.comp_def, ContinuousLinearMap.flip_apply,
+    IsBoundedBilinearMap.toContinuousLinearMap_apply] using
+    ((isBoundedBilinearMap_mulVec (𝕜 := 𝕜) (α := 𝔸) (m := m)
+      (n := n)).toContinuousLinearMap.flip v).hasFDerivAt.comp_hasDerivWithinAt t hM
 
 /-- A differentiable matrix path applied to a fixed vector: the derivative of `s ↦ M s *ᵥ v` at
 `t` is `M' *ᵥ v`. -/

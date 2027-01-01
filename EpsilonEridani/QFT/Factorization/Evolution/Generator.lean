@@ -111,16 +111,18 @@ in `CoefficientFunctional`.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing` is the
   same for the moments of a family of densities, a combination of which solves that equation.
   These statements hold at every log scale of which `T` is a neighbourhood.
-* `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector`,
-  `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector`: when the Mellin transform intertwines
-  the generator with a matrix at a log scale, the vector of moments of a solution has as its
-  derivative there `αs / 2π` times that matrix applied to itself.
-* `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector`: when the Mellin transform
-  intertwines the generator with a matrix at every log scale of an interval `T`, the moments of a
-  solution on `T` solve on `T` the moment-space system of that matrix, endpoints included.
-  `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_flavorBlindMatrix` and
-  `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_loKernelMatrix` are the cases of
-  four kernels in normal form and of the leading-order kernels.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_mulVec` at a complex index, and
+  `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector` and
+  `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector` for the integer moments: when the
+  Mellin transform intertwines the generator with a matrix at a log scale, the vector of moments of
+  a solution has as its derivative there `αs / 2π` times that matrix applied to itself.
+* `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis`: when the Mellin transform at a
+  complex index intertwines the generator with a matrix at every log scale of an interval `T`, the
+  transforms of a solution on `T` solve on `T` the moment-space system of that matrix, endpoints
+  included. `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_flavorBlindMatrix` and
+  `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_loKernelMatrix` are the cases of
+  four kernels in normal form and of the leading-order kernels. The same three names with
+  `momentVector` in place of `mellinDis` are the cases of the integer moments.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   at all log scales (`T = Set.univ`) solve that system.
@@ -869,23 +871,19 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis
         (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) N) T τ := by
   have hdiff : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ T ∩ Metric.ball τ ε,
       HasDerivWithinAt (fun s => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ))
-        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ))
-        (T ∩ Metric.ball τ ε) s :=
+        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)) T s :=
     ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s hs =>
-      (((hf.hasDerivWithinAt i hx hs.1).mono inter_subset_left).ofReal_comp).const_mul _
+      ((hf.hasDerivWithinAt i hx hs.1).ofReal_comp).const_mul _
   have hnorm : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ T ∩ Metric.ball τ ε,
       ‖(x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)‖ ≤ bound x := by
     filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
     rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
       Complex.sub_re, Complex.one_re]
     exact hx s hs
-  have key := hasDerivWithinAt_integral_of_dominated_loc_of_deriv_le
-    (hT.convex.inter (convex_ball τ ε)) ⟨hτ, Metric.mem_ball_self hε⟩
-    (hmeas.filter_mono (nhdsWithin_mono τ inter_subset_left))
-    (Convolution.mellinDisConvergent_def.1 hint) hnorm hb hdiff
   rw [← Convolution.mellinDis_const_mul]
   simpa only [Convolution.mellinDis_def, dglapGeneratorRhsLogScale_def] using
-    (hasDerivWithinAt_inter (Metric.ball_mem_nhds τ hε)).1 key
+    hasDerivWithinAt_integral_of_dominated_loc_of_deriv_le hε hT.convex hτ hmeas
+      (Convolution.mellinDisConvergent_def.1 hint) hnorm hb hdiff
 
 /-- **Differentiation of the Mellin transform under the integral sign.** This is
 `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis` at a log scale `τ` of which the set
@@ -910,6 +908,34 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis
     (Metric.mem_ball_self hδ) (hmeas.filter_mono nhdsWithin_le_nhds) hint hε hb
     (hbound.mono fun x hx s hs => hx s hs.2)).hasDerivAt (Metric.ball_mem_nhds τ hδ)
 
+/-- A bound on the moment integrand `x ^ n g(x)` is one on the Mellin integrand at `N = n + 1`. -/
+private theorem ae_rpow_mul_abs_le_of_ae_abs_pow_mul_le {n : ℕ} {g : ℝ → ℝ → ℝ} {T : Set ℝ}
+    {bound : ℝ → ℝ} (h : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T, |x ^ n * g x s| ≤ bound x) :
+    ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T,
+      x ^ (((n : ℂ) + 1).re - 1) * |g x s| ≤ bound x := by
+  have hre : ((n : ℂ) + 1).re - 1 = n := by simp
+  filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
+  rw [hre, Real.rpow_natCast]
+  simpa only [abs_mul, abs_pow, abs_of_pos hx0.1] using hx s hs
+
+/-- `ae_rpow_mul_abs_le_of_ae_abs_pow_mul_le` for the local domination of a family of densities. -/
+private theorem exists_rpow_mul_abs_le_of_exists_abs_pow_mul_le {n : ℕ} {g : ℝ → ℝ → ℝ} {T : Set ℝ}
+    {τ : ℝ} (h : ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T ∩ Metric.ball τ ε, |x ^ n * g x s| ≤ bound x) :
+    ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T ∩ Metric.ball τ ε,
+        x ^ (((n : ℂ) + 1).re - 1) * |g x s| ≤ bound x := by
+  obtain ⟨ε, hε, bound, hb, h⟩ := h
+  exact ⟨ε, hε, bound, hb, ae_rpow_mul_abs_le_of_ae_abs_pow_mul_le h⟩
+
+/-- Measurability of the moment integrand `x ^ n g(x)` is that of the Mellin integrand at
+`N = n + 1`. -/
+private theorem aestronglyMeasurable_cpow_mul_ofReal {n : ℕ} {g : ℝ → ℝ}
+    (h : AEStronglyMeasurable (fun x => x ^ n * g x) (volume.restrict (Ioc 0 1))) :
+    AEStronglyMeasurable (fun x : ℝ => (x : ℂ) ^ ((n : ℂ) + 1 - 1) * (g x : ℂ))
+      (volume.restrict (Ioc 0 1)) :=
+  (Complex.continuous_ofReal.comp_aestronglyMeasurable h).congr (.of_forall fun x => by simp)
+
 /-- **The moments of a solution are driven by the Mellin transform of the generator, within an
 interval.** Let `f` solve the generator equation of `C` on an interval `T` of log scales, stated as
 an order-connected set, and let `τ ∈ T`. If the moment integrands `x ^ n f_i(x, e^s)` are almost
@@ -932,15 +958,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_ofReal_mellinMoment
     HasDerivWithinAt (fun s => ((PDF.mellinMoment f n i (Real.exp s) : ℝ) : ℂ))
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
         (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) T τ := by
-  have hre : ((n : ℂ) + 1).re - 1 = n := by simp
-  have key := hf.hasDerivWithinAt_mellinDis (N := (n : ℂ) + 1) hT hτ
-    (hmeas.mono fun s h => (Complex.continuous_ofReal.comp_aestronglyMeasurable h).congr
-      (.of_forall fun x => by simp))
-    (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr hint) hε hb (by
-      filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
-      rw [hre, Real.rpow_natCast]
-      simpa only [abs_mul, abs_pow, abs_of_pos hx0.1] using hx s hs)
-  simpa only [Convolution.mellinDis_eq_mellinMoment] using key
+  simpa only [Convolution.mellinDis_eq_mellinMoment] using
+    hf.hasDerivWithinAt_mellinDis (N := (n : ℂ) + 1) hT hτ
+      (hmeas.mono fun _ => aestronglyMeasurable_cpow_mul_ofReal)
+      (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr hint) hε hb
+      (ae_rpow_mul_abs_le_of_ae_abs_pow_mul_le hbound)
 
 /-- **The moments of a solution are driven by the Mellin transform of the generator.** This is
 `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_ofReal_mellinMoment` at a log scale `τ` of which
@@ -1047,6 +1069,34 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMome
     (hsum.mono fun σ h => h.aestronglyMeasurable) hsum.self_of_nhds hplus hε hb hbound
     ).congr_of_eventuallyEq (hmom.mono fun σ h => congrArg Complex.ofReal h)
 
+/-- **The vector of Mellin transforms of a solution evolves by the matrix of the generator, within
+an interval.** Let `f` solve the generator equation of `C` on an interval `T` of log scales, stated
+as an order-connected set, and let the Mellin transform at the complex index `N` intertwine the
+generator of `C` with the matrix `γ` at `τ ∈ T`. Under the measurability, convergence and domination
+hypotheses of `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis` for every component, the
+vector of the Mellin transforms at `N` has at `τ` within `T` the derivative `αs(e^τ) / 2π` times `γ`
+applied to itself. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_mulVec
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {N : ℂ}
+    {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : T.OrdConnected) (hτ : τ ∈ T)
+    (hmeas : ∀ i, ∀ᶠ s in nhdsWithin τ T, AEStronglyMeasurable
+      (fun x : ℝ => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ)) (volume.restrict (Ioc 0 1)))
+    (hint : ∀ i, Convolution.MellinDisConvergent (fun x => f i x (Real.exp τ)) N)
+    (hbound : ∀ i, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T ∩ Metric.ball τ ε,
+        x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+    (hC : (fun i => Convolution.mellinDis
+        (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) N) =
+      γ *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) N) :
+    HasDerivWithinAt (fun s i => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) •
+        (γ *ᵥ fun j => Convolution.mellinDis (fun x => f j x (Real.exp τ)) N)) T τ := by
+  refine hasDerivWithinAt_pi.2 fun i => ?_
+  obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i
+  simpa only [← hC, Pi.smul_apply, smul_eq_mul] using
+    hf.hasDerivWithinAt_mellinDis hT hτ (hmeas i) (hint i) hε hb hbd
+
 /-- **The vector of moments of a solution evolves by the matrix of the generator, within an
 interval.** Let `f` solve the generator equation of `C` on an interval `T` of log scales, stated as
 an order-connected set, and let the Mellin transform at `n + 1` intertwine the generator of `C` with
@@ -1054,7 +1104,8 @@ the matrix `γ` at `τ ∈ T`. Suppose that the moment integrands `x ^ n f_i(x, 
 everywhere strongly measurable on `(0, 1]` at every scale `s ∈ T` near `τ` and integrable at `τ`,
 and that the moment integrand of the right-hand side is dominated, at almost every `x ∈ (0, 1]`, by
 an integrable bound uniformly for `s ∈ T` near `τ`. Then the `n`-th moment vector `momentVector f n`
-has at `τ` within `T` the derivative `αs(e^τ) / 2π` times `γ` applied to itself. -/
+has at `τ` within `T` the derivative `αs(e^τ) / 2π` times `γ` applied to itself. This is
+`IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_mellinDis_mulVec` at `N = n + 1`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
     {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ}
@@ -1070,14 +1121,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector
       γ *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
     HasDerivWithinAt (momentVector f n)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) T τ := by
-  refine hasDerivWithinAt_pi.2 fun i => ?_
-  obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i
-  have hA := hf.hasDerivWithinAt_ofReal_mellinMoment hT hτ (hmeas i) (hint i) hε hb hbd
-  -- The Mellin transform of the generator is the matrix applied to the moments.
-  have hgen := congrFun hC i
-  simp only [Convolution.mellinDis_eq_mellinMoment] at hgen
-  simpa only [momentVector_apply, Pi.smul_apply, smul_eq_mul, hgen, Matrix.mulVec, dotProduct]
-    using hA
+  simpa only [momentVector_eq_mellinDis] using
+    hf.hasDerivWithinAt_mellinDis_mulVec hT hτ
+      (fun i => (hmeas i).mono fun _ => aestronglyMeasurable_cpow_mul_ofReal)
+      (fun i => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint i))
+      (fun i => exists_rpow_mul_abs_le_of_exists_abs_pow_mul_le (hbound i)) hC
 
 /-- **The vector of moments of a solution evolves by the matrix of the generator.** This is
 `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_momentVector` at a log scale `τ` of which the set
@@ -1105,6 +1153,33 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector
       h.imp_right fun h => h.mono fun x hx s hs => hx s hs.2) hC).hasDerivAt
     (Metric.ball_mem_nhds τ hδ)
 
+/-- **The Mellin transforms of a solution of the generator equation on an interval solve the
+moment-space system there.** Let `f` solve the generator equation of `C` with running coupling `αs`
+on an interval `T` of log scales, stated as an order-connected set, and let `N` be a complex index.
+Suppose that at every log scale in `T` the Mellin transforms of the densities converge at `N`, the
+right-hand side with the weight `x ^ (Re N - 1)` is dominated, at almost every `x ∈ (0, 1]`, by an
+integrable bound locally uniformly in the scale within `T`, and the Mellin transform at `N`
+intertwines the generator of `C` with the matrix `γ`. Then the vector of the transforms at `N`
+solves on `T` the linear system with matrix `γ` and log-scale coupling `τ ↦ αs(e^τ)`. This is the
+form needed along a contour of complex indices, as for the inverse Mellin transform. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) (hT : T.OrdConnected)
+    {N : ℂ} {γ : Matrix ι ι ℂ}
+    (hint : ∀ j, ∀ τ ∈ T, Convolution.MellinDisConvergent (fun x => f j x (Real.exp τ)) N)
+    (hbound : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T ∩ Metric.ball τ ε,
+        x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+    (hC : ∀ τ ∈ T, (fun i => Convolution.mellinDis
+        (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) N) =
+      γ *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) N) :
+    IsMomentSolutionOn γ (fun τ => αs (Real.exp τ)) T
+      fun τ i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) N :=
+  isMomentSolutionOn_iff.2 fun τ hτ => hf.hasDerivWithinAt_mellinDis_mulVec hT hτ
+    (fun j => eventually_mem_nhdsWithin.mono fun s hs =>
+      (Convolution.mellinDisConvergent_def.1 (hint j s hs)).aestronglyMeasurable)
+    (fun j => hint j τ hτ) (fun i => hbound i τ hτ) (hC τ hτ)
+
 /-- **The moments of a solution of the generator equation on an interval solve the moment-space
 system there.** Let `f` solve the generator equation of `C` with running coupling `αs` on an
 interval `T` of log scales, stated as an order-connected set. Suppose that at every log scale in `T`
@@ -1114,7 +1189,8 @@ in the scale within `T`, and the Mellin transform at `n + 1` intertwines the gen
 the matrix `γ`. Then the `n`-th moment vector `momentVector f n` solves on `T` the linear system
 with matrix `γ` and log-scale coupling `τ ↦ αs(e^τ)`. An endpoint of `T` is included: for densities
 that evolve on one side of a flavour threshold this gives the one-sided equation at the matching
-scale that the results on evolution across the threshold assume. -/
+scale that the results on evolution across the threshold assume. This is
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis` at `N = n + 1`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
     {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) (hT : T.OrdConnected)
@@ -1126,10 +1202,10 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector
     (hC : ∀ τ ∈ T, (fun i => Convolution.mellinDis
         (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
       γ *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
-    IsMomentSolutionOn γ (fun τ => αs (Real.exp τ)) T (momentVector f n) :=
-  isMomentSolutionOn_iff.2 fun τ hτ => hf.hasDerivWithinAt_momentVector hT hτ
-    (fun j => eventually_mem_nhdsWithin.mono fun s hs => (hint j s hs).aestronglyMeasurable)
-    (fun j => hint j τ hτ) (fun i => hbound i τ hτ) (hC τ hτ)
+    IsMomentSolutionOn γ (fun τ => αs (Real.exp τ)) T (momentVector f n) := by
+  simpa only [momentVector_eq_mellinDis] using hf.isMomentSolutionOn_mellinDis hT
+    (fun j τ hτ => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint j τ hτ))
+    (fun i τ hτ => exists_rpow_mul_abs_le_of_exists_abs_pow_mul_le (hbound i τ hτ)) hC
 
 /-- **The moments of a solution of the generator equation solve the moment-space system.** Let
 `f` solve the generator equation of `C` with running coupling `αs` at all log scales, and let `S` be
@@ -1157,17 +1233,50 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
   exact hf.isMomentSolutionOn_momentVector ordConnected_univ (fun j τ _ => hint j τ)
     (fun i τ _ => by simpa only [univ_inter] using hbound i τ) fun τ _ => hC τ
 
-/-- **The moments of a solution of a flavour-blind evolution equation on an interval solve there the
-moment-space system of the kernel moments.** Let `f` solve the generator equation of the
+/-- **The Mellin transforms of a solution of a flavour-blind evolution equation on an interval solve
+there the moment-space system of the kernel moments.** Let `f` solve the generator equation of the
 flavour-blind matrix of four kernels in normal form with running coupling `αs` on an interval `T` of
-log scales, stated as an order-connected set. Suppose that the Mellin transforms of the four regular
-parts converge at `n + 1`, and that at every log scale in `T` the moment integrands `x ^ n f_j(x)`
-are integrable on `(0, 1]`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` converges absolutely at
-`n + 1` for every entry with a plus part, and the moment integrand of the right-hand side is
-dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale
-within `T`. Then the `n`-th moment vector `momentVector f n` solves on `T` the linear system whose
-matrix is the flavour-blind matrix of the complex moments of the four kernels at the Mellin index
-`n + 1`. -/
+log scales, stated as an order-connected set, and let `N` be a complex index. Suppose that the
+Mellin transforms of the four regular parts converge at `N`, and that at every log scale in `T` the
+transforms of the densities converge at `N`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t`
+converges absolutely at `N` for every entry with a plus part, and the right-hand side with the
+weight `x ^ (Re N - 1)` is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally
+uniformly in the scale within `T`. Then the vector of the transforms at `N` solves on `T` the linear
+system whose matrix is the flavour-blind matrix of the complex moments of the four kernels at
+`N`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_flavorBlindMatrix
+    {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {Pqq Pqg Pgq Pgg : KernelForm}
+    {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation
+      (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs T f)
+    (hT : T.OrdConnected) {N : ℂ}
+    (hqq : Convolution.MellinDisConvergent Pqq.regular N)
+    (hqg : Convolution.MellinDisConvergent Pqg.regular N)
+    (hgq : Convolution.MellinDisConvergent Pgq.regular N)
+    (hgg : Convolution.MellinDisConvergent Pgg.regular N)
+    (hint : ∀ j, ∀ τ ∈ T, Convolution.MellinDisConvergent (fun x => f j x (Real.exp τ)) N)
+    (hplus : ∀ s t,
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+        (fun z => (1 - z)⁻¹) (fun x => f t x (Real.exp τ)) N) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T ∩ Metric.ball τ ε,
+        x ^ (N.re - 1) * |dglapGeneratorRhsLogScale
+          (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs f i x s| ≤
+            bound x) :
+    IsMomentSolutionOn (flavorBlindMatrix (Pqq.complexMoment N) (Pqg.complexMoment N)
+      (Pgq.complexMoment N) (Pgg.complexMoment N)) (fun τ => αs (Real.exp τ)) T
+      fun τ i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) N :=
+  hf.isMomentSolutionOn_mellinDis hT hint hbound fun τ hτ =>
+    mellinDis_convolveKernelMatrix_flavorBlindMatrix hqq hqg hgq hgg (fun t => hint t τ hτ)
+      (fun s t => (hplus s t).imp_right fun h => h τ hτ)
+
+/-- **The moments of a solution of a flavour-blind evolution equation on an interval solve there the
+moment-space system of the kernel moments.** This is
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_flavorBlindMatrix` at `N = n + 1`,
+with the convergence and domination hypotheses stated for the moment integrands `x ^ n f_j(x)`: the
+`n`-th moment vector `momentVector f n` solves on `T` the linear system whose matrix is the
+flavour-blind matrix of the complex moments of the four kernels at the Mellin index `n + 1`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_flavorBlindMatrix
     {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {Pqq Pqg Pgq Pgg : KernelForm}
     {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
@@ -1190,11 +1299,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_flavorB
             bound x) :
     IsMomentSolutionOn (flavorBlindMatrix (Pqq.complexMoment (n + 1)) (Pqg.complexMoment (n + 1))
       (Pgq.complexMoment (n + 1)) (Pgg.complexMoment (n + 1))) (fun τ => αs (Real.exp τ)) T
-      (momentVector f n) :=
-  hf.isMomentSolutionOn_momentVector hT hint hbound fun τ hτ =>
-    mellinDis_convolveKernelMatrix_flavorBlindMatrix hqq hqg hgq hgg
-      (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ hτ))
-      (fun s t => (hplus s t).imp_right fun h => h τ hτ)
+      (momentVector f n) := by
+  simpa only [momentVector_eq_mellinDis] using
+    hf.isMomentSolutionOn_mellinDis_flavorBlindMatrix hT hqq hqg hgq hgg
+      (fun j τ hτ => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint j τ hτ)) hplus
+      fun i τ hτ => exists_rpow_mul_abs_le_of_exists_abs_pow_mul_le (hbound i τ hτ)
 
 /-- **The moments of a solution of a flavour-blind evolution equation solve the moment-space
 system of the kernel moments.** Let `f` solve the generator equation of the flavour-blind matrix
@@ -1236,17 +1345,44 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_flavorBli
     (fun j τ _ => hint j τ) (fun s t => (hplus s t).imp_right fun h τ _ => h τ)
     fun i τ _ => by simpa only [univ_inter] using hbound i τ
 
+/-- **The Mellin transforms of a solution of the leading-order evolution equation on an interval
+solve there the leading-order moment-space system.** Let `f` solve the generator equation of
+`loKernelMatrix c` with running coupling `αs` on an interval `T` of log scales, stated as an
+order-connected set, and let `1 < Re N`. Under the convergence and domination hypotheses of
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_flavorBlindMatrix`, the vector of
+the transforms at `N` solves on `T` the linear system with matrix
+`flavorBlindMatrix (γ_qq) (γ_qg) (γ_gq) (γ_gg)` at `N`. The coupling need not exist outside `T`, so
+this covers evolution above a Landau pole and on one side of a flavour threshold, the matching scale
+included. For `Re N ≤ 1` the Mellin transforms of the regular parts of `P_gq` and `P_gg`, which
+behave as `1 / z` at small `z`, diverge. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_loKernelMatrix
+    {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
+    {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f) (hT : T.OrdConnected) {N : ℂ}
+    (hN : 1 < N.re)
+    (hint : ∀ j, ∀ τ ∈ T, Convolution.MellinDisConvergent (fun x => f j x (Real.exp τ)) N)
+    (hplus : ∀ s t,
+      flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff (pgg c).plusCoeff
+        s t = 0 ∨
+      ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+        (fun z => (1 - z)⁻¹) (fun x => f t x (Real.exp τ)) N) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ T ∩ Metric.ball τ ε,
+        x ^ (N.re - 1) * |dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x) :
+    IsMomentSolutionOn (flavorBlindMatrix (gammaQQ c N) (gammaQG c N) (gammaGQ c N) (gammaGG c N))
+      (fun τ => αs (Real.exp τ)) T
+      fun τ i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) N :=
+  hf.isMomentSolutionOn_mellinDis hT hint hbound fun τ hτ =>
+    mellinDis_convolveKernelMatrix_loKernelMatrix c hN (fun t => hint t τ hτ)
+      (fun s t => (hplus s t).imp_right fun h => h τ hτ)
+
 /-- **The moments of a solution of the leading-order evolution equation on an interval solve there
-the leading-order moment-space system.** Let `f` solve the generator equation of `loKernelMatrix c`
-with running coupling `αs` on an interval `T` of log scales, stated as an order-connected set, and
-let `n ≥ 1`. Under the integrability and domination hypotheses of
-`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_flavorBlindMatrix`, the `n`-th
-moment vector `momentVector f n` solves on `T` the linear system with matrix
-`flavorBlindMatrix (γ_qq) (γ_qg) (γ_gq) (γ_gg)` at the Mellin index `n + 1`. The coupling need not
-exist outside `T`, so this covers evolution above a Landau pole and on one side of a flavour
-threshold, the matching scale included. The index `n = 0` is excluded because the regular parts of
-`P_gq` and `P_gg` behave as `1 / z` at small `z`, so that their Mellin transforms diverge at the
-index one. -/
+the leading-order moment-space system.** This is
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_mellinDis_loKernelMatrix` at `N = n + 1` with
+`n ≥ 1`: the `n`-th moment vector `momentVector f n` solves on `T` the linear system with matrix
+`flavorBlindMatrix (γ_qq) (γ_qg) (γ_gq) (γ_gg)` at the Mellin index `n + 1`. The index `n = 0` is
+excluded because the regular parts of `P_gq` and `P_gg` behave as `1 / z` at small `z`, so that
+their Mellin transforms diverge at the index one. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_loKernelMatrix
     {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
     {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
@@ -1265,10 +1401,10 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_loKerne
       (gammaGQ c (n + 1)) (gammaGG c (n + 1))) (fun τ => αs (Real.exp τ)) T (momentVector f n) := by
   have hN : 1 < ((n : ℂ) + 1).re := by
     simpa using Nat.succ_le_iff.1 hn
-  exact hf.isMomentSolutionOn_momentVector hT hint hbound fun τ hτ =>
-    mellinDis_convolveKernelMatrix_loKernelMatrix c hN
-      (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ hτ))
-      (fun s t => (hplus s t).imp_right fun h => h τ hτ)
+  simpa only [momentVector_eq_mellinDis] using
+    hf.isMomentSolutionOn_mellinDis_loKernelMatrix hT hN
+      (fun j τ hτ => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint j τ hτ)) hplus
+      fun i τ hτ => exists_rpow_mul_abs_le_of_exists_abs_pow_mul_le (hbound i τ hτ)
 
 /-- **The moments of a solution of the leading-order evolution equation solve the leading-order
 moment-space system.** Let `f` solve the generator equation of `loKernelMatrix c` with running

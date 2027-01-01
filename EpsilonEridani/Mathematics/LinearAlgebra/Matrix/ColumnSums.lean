@@ -26,6 +26,7 @@ namespace Matrix
 matrix sums to zero. -/
 theorem one_vecMul_eq_zero_iff {m n R : Type*} [Fintype m] [NonAssocSemiring R]
     {A : Matrix m n R} : 1 ᵥ* A = 0 ↔ ∀ j, ∑ i, A i j = 0 := by
+  -- `one_vecMul` gives a sum of rows typed as `Matrix`, which `Finset.sum_apply` does not rewrite.
   simp only [funext_iff, vecMul_apply_eq_sum, Pi.one_apply, one_mul, Pi.zero_apply]
 
 namespace Module

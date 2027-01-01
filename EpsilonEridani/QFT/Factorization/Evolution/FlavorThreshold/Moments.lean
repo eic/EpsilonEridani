@@ -32,6 +32,17 @@ both containing `τm`. For two systems `DglapMomentSystem`, whose couplings are 
 scales, the operator is a product of evolution operators
 (`thresholdMomentEvolution_eq_momentEvolution_mul_mul`).
 
+The operator is defined for every pair of couplings, but it describes evolution only where they are
+integrable. The integral of a coupling over a range on which it is not integrable, for instance
+across a Landau pole, is zero by convention in Mathlib, and the corresponding exponential is then
+the identity matrix: that leg silently does not evolve. The cocycle laws and the uniqueness theorem
+exclude this by their hypotheses on both couplings, while the existence theorem assumes continuity
+above the threshold only.
+
+The index of a `DglapMomentSystem` counts powers of `x`, as that of `momentVector` does, so the
+momentum moment is the one at `n = 1` (`momentumMomentIndex`). The Mellin transforms of the
+splitting kernels are indexed by `N = n + 1` and are evaluated at `N = 2` for it.
+
 A solution above the threshold that takes at `τm` the matched value of a solution below it is this
 flow applied to the initial moments (`IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec`). Let
 `w` be a left null vector of `γ` and `w'` one of `γ'`, so that each is a conserved functional of its
@@ -94,7 +105,9 @@ variable [DecidableEq ι] [DecidableEq ι'] (γ : Matrix ι ι ℂ) (a : ℝ →
 evolution from `τ₀` to `τm` with the anomalous-dimension matrix `γ` and log-scale coupling `a` of
 the system below the threshold, matching by `M`, and evolution from `τm` to `τ` with the matrix `γ'`
 and coupling `a'` of the system above it. Each evolution is the exponential of the integrated
-coupling times the matrix. -/
+coupling times the matrix. Where a coupling is not integrable between the two scales of its factor,
+as across a Landau pole, its integral is zero by convention and the factor is the identity matrix,
+not an evolution. -/
 def thresholdMomentEvolution (τ₀ τm τ : ℝ) : Matrix ι' ι ℂ :=
   NormedSpace.exp ((integratedCouplingLogScale a' τm τ : ℂ) • γ') * M *
     NormedSpace.exp ((integratedCouplingLogScale a τ₀ τm : ℂ) • γ)
@@ -107,9 +120,9 @@ theorem thresholdMomentEvolution_def (τ₀ τm τ : ℝ) :
   (rfl)
 
 /-- For two systems with couplings continuous at all log scales, the evolution across the threshold
-at Mellin index `N` is the product `momentEvolution S' N τm τ * M * momentEvolution S N τ₀ τm`: the
-evolution operator below it acts first, then the matching matrix, then the evolution operator above
-it. -/
+at the index `N` of a `DglapMomentSystem`, which is `1` for the momentum moment, is the product
+`momentEvolution S' N τm τ * M * momentEvolution S N τ₀ τm`: the evolution operator below it acts
+first, then the matching matrix, then the evolution operator above it. -/
 theorem thresholdMomentEvolution_eq_momentEvolution_mul_mul (S : DglapMomentSystem ι)
     (S' : DglapMomentSystem ι') (N : ℂ) (τ₀ τm τ : ℝ) :
     thresholdMomentEvolution (S.gamma N) S.alphaSLogScale (S'.gamma N) S'.alphaSLogScale M τ₀ τm τ =
@@ -171,7 +184,10 @@ variable (a) in
 /-- **Existence of the evolution across a threshold.** On an interval `T'` of log scales, stated as
 an order-connected set containing the matching scale `τm`, on which the coupling `a'` is continuous,
 the evolution across the threshold applied to initial moments `F₀` at `τ₀` solves the system above
-the threshold. Its value at `τm` is the matched one by `thresholdMomentEvolution_self_right`. -/
+the threshold. Its value at `τm` is the matched one by `thresholdMomentEvolution_self_right`. The
+factor below the threshold only supplies the initial data at `τm` of the solution above it, and
+nothing is assumed of `a`. To read those data as the moments evolved from `τ₀`, `a` has to be
+continuous on an interval containing `τ₀` and `τm` (`isMomentSolutionOn_exp_mulVec`). -/
 theorem isMomentSolutionOn_thresholdMomentEvolution_mulVec {T' : Set ℝ} (hT' : T'.OrdConnected)
     (ha' : ContinuousOn a' T') {τm : ℝ} (hτm' : τm ∈ T') (τ₀ : ℝ) (F₀ : ι → ℂ) :
     IsMomentSolutionOn γ' a' T' fun τ => thresholdMomentEvolution γ a γ' a' M τ₀ τm τ *ᵥ F₀ := by
@@ -229,8 +245,8 @@ theorem vecMul_thresholdMomentEvolution_eq_of_vecMul_eq_zero_of_vecMul_eq {w : �
     (hw : w ᵥ* γ = 0) (hw' : w' ᵥ* γ' = 0) (hww' : w' ᵥ* M = w) (a a' : ℝ → ℝ) (τ₀ τm τ : ℝ) :
     w' ᵥ* thresholdMomentEvolution γ a γ' a' M τ₀ τm τ = w := by
   rw [thresholdMomentEvolution_def, ← vecMul_vecMul, ← vecMul_vecMul,
-    vecMul_exp_smul_eq_self_of_vecMul_eq_zero hw', hww',
-    vecMul_exp_smul_eq_self_of_vecMul_eq_zero hw]
+    vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero hw', hww',
+    vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero hw]
 
 end Operator
 
@@ -292,8 +308,9 @@ theorem IsMomentSolution.dotProduct_eq_dotProduct_of_eq_mulVec (hF : IsMomentSol
 /-- **The sum rule across a threshold.** If the anomalous-dimension matrices of `S` and `S'` both
 have vanishing column sums at `N`, and every column of the matching matrix `M` sums to one, then the
 total moment of a solution `G` above the threshold, matched by `M` at `τm` to a solution `F` below
-it, equals the total moment of `F`. At the momentum index the column-sum condition is the momentum
-sum rule of the splitting kernels, a hypothesis on each of the two systems. -/
+it, equals the total moment of `F`. At the momentum index, `N = 1` for a `DglapMomentSystem` and `2`
+for the Mellin transforms of the splitting kernels, the column-sum condition is the momentum sum
+rule of the kernels, a hypothesis on each of the two systems. -/
 theorem IsMomentSolution.sum_eq_sum_of_eq_mulVec (hF : IsMomentSolution S N F)
     (hG : IsMomentSolution S' N G) (hm : G τm = M *ᵥ F τm) (hcol : ∀ j, ∑ i, S.gamma N i j = 0)
     (hcol' : ∀ j, ∑ i, S'.gamma N i j = 0) (hM : 1 ᵥ* M = 1) (τ₀ τ : ℝ) :

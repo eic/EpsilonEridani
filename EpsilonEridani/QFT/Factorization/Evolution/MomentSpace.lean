@@ -5,9 +5,11 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
+import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.ColumnSums
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
@@ -75,7 +77,9 @@ here.
   the two physical sum rules.
 - `DglapMomentSystem.transpose` is the system with the transposed anomalous-dimension matrix,
   whose evolution operator is the transpose (`momentEvolution_transpose`). A left null vector of
-  `γ(N)` is fixed by the evolution operator (`vecMul_momentEvolution_eq_self_of_vecMul_eq_zero`).
+  `γ(N)` is fixed by the evolution operator (`vecMul_momentEvolution_eq_self_of_vecMul_eq_zero`),
+  and by the exponential flow for any coupling
+  (`vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero`).
   In particular, vanishing column sums make every column of the evolution operator sum to one
   (`one_vecMul_momentEvolution`), and
   vanishing row sums make it fix the constant vector one (`momentEvolution_mulVec_one`), so a
@@ -83,6 +87,8 @@ here.
   (`sum_eq_one_of_isMomentSolution_of_sum_eq_zero`).
 - `sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero` is the corresponding statement on an open
   interval of log scales on which the coupling is continuous, for any right null vector.
+- `momentVector_eq_mellinDis`: the integer moments of the densities are their Mellin transforms at
+  the index `n + 1`.
 - `isMomentSolution_momentVector` reduces an `x`-space solution to a moment-space one,
   under the assumption bundle `MomentReductionAssumptions`.
 
@@ -194,6 +200,13 @@ theorem isMomentSolutionOn_iff {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ} 
       ∀ τ ∈ T, HasDerivWithinAt F (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ F τ)) T τ :=
   Iff.rfl
 
+/-- The derivative of one component of a solution on a set `T` of log scales. -/
+theorem IsMomentSolutionOn.hasDerivWithinAt_apply {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ}
+    {a : ℝ → ℝ} {T : Set ℝ} {F : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F) {τ : ℝ} (hτ : τ ∈ T)
+    (i : ι) :
+    HasDerivWithinAt (fun s => F s i) (((a τ / (2 * Real.pi) : ℝ) : ℂ) * (γ *ᵥ F τ) i) T τ := by
+  simpa only [Pi.smul_apply, smul_eq_mul] using hasDerivWithinAt_pi.1 (hF τ hτ) i
+
 /-- A solution on a set of log scales is a solution on every subset. -/
 theorem IsMomentSolutionOn.mono {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ} {a : ℝ → ℝ}
     {T T' : Set ℝ} {F : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F) (h : T' ⊆ T) :
@@ -287,6 +300,26 @@ theorem exp_integratedCouplingLogScale_smul_mul_adjacent (γ : Matrix ι ι ℂ)
   rw [← Matrix.exp_add_of_commute _ _ (((Commute.refl γ).smul_left _).smul_right _), ← add_smul,
     ← integratedCouplingLogScale_add_adjacent h₀₁ h₁₂,
     add_comm (integratedCouplingLogScale a τ₀ τ₁), Complex.ofReal_add]
+
+/-- **Left null vectors are fixed by the exponential flow.** If `w ᵥ* γ = 0`, then `w` is fixed by
+the exponential of the integrated coupling times `γ` between any two log scales. Nothing is assumed
+of the coupling `a`. -/
+theorem vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ}
+    {w : ι → ℂ} (hw : w ᵥ* γ = 0) (a : ℝ → ℝ) (τ₀ τ : ℝ) :
+    w ᵥ* NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) = w := by
+  -- The functional `w ⬝ᵥ ·` annihilates the image of `γ`, so the exponential leaves it invariant.
+  -- TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero` cannot be imported beside Physlib:
+  -- both declare `Matrix.det_exp`.
+  set t : ℂ := (integratedCouplingLogScale a τ₀ τ : ℂ)
+  have h (x : ι → ℂ) : TauCeti.dotProductCLM w ((t • γ).mulVecLin.toContinuousLinearMap x) =
+      0 * TauCeti.dotProductCLM w x := by
+    rw [Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
+      Matrix.dotProduct_mulVec, Matrix.vecMul_smul, hw, smul_zero, zero_dotProduct, zero_mul]
+  funext j
+  simpa only [Matrix.exp_mulVecLin_toContinuousLinearMap,
+    Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
+    Matrix.dotProduct_mulVec, dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
+    ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h (Pi.single j 1)
 
 /-- **The derivative of the exponential flow on an interval.** On an interval `T` of log scales,
 stated as an order-connected set, on which the coupling `a` is continuous, the exponential of the
@@ -638,12 +671,11 @@ theorem momentEvolution_transpose (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ
 
 /-- **Left null vectors are fixed by the evolution operator.** If `w` is a left null vector of
 the anomalous-dimension matrix at `N`, `w ᵥ* γ(N) = 0`, then `w ᵥ* momentEvolution S N τ₀ τ = w`:
-the linear functional `F ↦ w ⬝ᵥ F` of the moments is conserved by the flow. For a bare exponential
-this is `EpsilonEridani.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`. -/
+the linear functional `F ↦ w ⬝ᵥ F` of the moments is conserved by the flow. -/
 theorem vecMul_momentEvolution_eq_self_of_vecMul_eq_zero (S : DglapMomentSystem ι) (N : ℂ)
     {w : ι → ℂ} (hw : w ᵥ* S.gamma N = 0) (τ₀ τ : ℝ) :
     w ᵥ* momentEvolution S N τ₀ τ = w := by
-  rw [momentEvolution_def, vecMul_exp_smul_eq_self_of_vecMul_eq_zero hw]
+  rw [momentEvolution_def, vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero hw]
 
 /-- **Column sums of the evolution operator.** If the anomalous-dimension matrix has vanishing
 column sums at `N`, every column of the evolution operator sums to one: the constant vector one is
@@ -718,6 +750,13 @@ theorem momentVector_apply (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) 
     momentVector f n τ i =
       ((EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp τ) : ℝ) : ℂ) :=
   (rfl)
+
+/-- The moment vector at the index `n` is the vector of Mellin transforms at `N = n + 1`. -/
+theorem momentVector_eq_mellinDis (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) :
+    momentVector f n =
+      fun τ i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) ((n : ℂ) + 1) := by
+  funext τ i
+  rw [momentVector_apply, Convolution.mellinDis_eq_mellinMoment]
 
 /-- Assumptions reducing an `x`-space DGLAP solution to the moment-space linear system at
 index `n`, with real anomalous dimensions `γ`.

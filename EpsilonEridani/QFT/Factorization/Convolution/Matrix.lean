@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
-public import Mathlib.Data.Matrix.Mul
 
 /-!
 # Convolution of a matrix of coefficient functionals with a vector of densities
@@ -30,7 +29,8 @@ flavour threshold take the densities of the flavours below it to those of the fl
 * `convolveKernelMatrix_zero`, `convolveKernelMatrix_add`, `convolveKernelMatrix_smul`,
   `convolveKernelMatrix_neg`, `convolveKernelMatrix_sub`: linearity in the matrix.
 * `convolveKernelMatrix_map_deltaAtOne`: a matrix of multiples of `δ(1 - z)` acts on the values of
-  the densities at each `x ≤ 1` as the matrix of its coefficients.
+  the densities at each `x ≤ 1` as the matrix of its coefficients, and gives zero above `x = 1`
+  (`convolveKernelMatrix_map_deltaAtOne_of_one_lt`).
 * `mellinDis_convolveKernelMatrix`, `mellinDisConvergent_convolveKernelMatrix`: entrywise
   convolution theorems assemble into `M[C ⊗ f](N) = m *ᵥ M[f](N)`.
 -/
@@ -110,7 +110,16 @@ theorem convolveKernelMatrix_map_deltaAtOne (W : Matrix κ ι ℝ) (f : ι → �
     convolveKernelMatrix (W.map CoefficientFunctional.deltaAtOne) f s x =
       (W *ᵥ fun t => f t x) s := by
   simp only [convolveKernelMatrix_apply, Matrix.map_apply,
-    CoefficientFunctional.convolve_deltaAtOne _ _ hx, mulVec, dotProduct]
+    CoefficientFunctional.convolve_deltaAtOne _ _ hx, mulVec_apply_eq_sum]
+
+/-- Above `x = 1` the convolution of a matrix of multiples of `δ(1 - z)` with the densities
+vanishes. -/
+@[simp]
+theorem convolveKernelMatrix_map_deltaAtOne_of_one_lt (W : Matrix κ ι ℝ) (f : ι → ℝ → ℝ) (s : κ)
+    {x : ℝ} (hx : 1 < x) :
+    convolveKernelMatrix (W.map CoefficientFunctional.deltaAtOne) f s x = 0 := by
+  simp only [convolveKernelMatrix_apply, Matrix.map_apply,
+    CoefficientFunctional.convolve_deltaAtOne_of_one_lt _ _ hx, Finset.sum_const_zero]
 
 /-- If every entry `C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N`, so does
 the component `(C ⊗ f)_s`. -/
@@ -136,7 +145,7 @@ theorem mellinDis_convolveKernelMatrix {C : Matrix κ ι CoefficientFunctional} 
   have h := Convolution.mellinDis_finsetSum Finset.univ
     (fun t => CoefficientFunctional.convolve (C s t) (f t)) N fun t _ => hconv t
   rw [funext (convolveKernelMatrix_apply C f s)]
-  simp only [mulVec, dotProduct, ← hmul]
+  simp only [mulVec_apply_eq_sum, ← hmul]
   exact h
 
 end Factorization
