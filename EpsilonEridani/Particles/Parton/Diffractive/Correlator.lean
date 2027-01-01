@@ -311,7 +311,8 @@ theorem withDensity_diffractiveDensity
     (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
     volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) =
       (diffractiveSpectrum n a T).restrict diffractiveRegion :=
-  Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion.nullMeasurableSet hac
+  Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion.nullMeasurableSet
+    (Measure.rnDeriv_lt_top _ _) hac
 
 variable {n a T} in
 /-- A non-negative density of the diffractive spectrum on the physical region agrees almost

@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 # Extensions of the Radon-Nikodym theorem
 
 * `MeasureTheory.Measure.realDensityOn`: the real-valued density with respect to `μ` of the
-  absolutely continuous part of `ν` on a set `s`, extended by zero. When the restriction of `ν` to
-  `s` is σ-finite, has a Lebesgue decomposition with respect to `μ` (as it does when `μ` is
-  σ-finite) and is absolutely continuous with respect to `μ`, it recovers the restriction
+  absolutely continuous part of `ν` on a set `s`, extended by zero. For `ν`-null-measurable `s`,
+  it recovers the restriction when that restriction is absolutely continuous with respect to `μ`,
+  has a Lebesgue decomposition, and has a finite derivative `μ`-almost everywhere
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). If `μ` is σ-finite, every almost
   everywhere measurable non-negative density of the restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
@@ -62,8 +62,9 @@ open MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {ν μ : Measure α} {s : Set α}
 
-/-- If the Radon–Nikodym derivative of `ν.restrict s` with respect to `μ` is finite
-`μ`-almost everywhere, embedding `realDensityOn` recovers that derivative almost everywhere.
+/-- If `s` is `ν`-null-measurable and the Radon–Nikodym derivative of `ν.restrict s` with
+respect to `μ` is finite `μ`-almost everywhere, embedding `realDensityOn` recovers that derivative
+`μ`-almost everywhere.
 This is the restricted-density form of `Measure.ofReal_toReal_rnDeriv` from
 `TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv`. -/
 theorem ofReal_realDensityOn_ae_eq_rnDeriv (hs : NullMeasurableSet s ν)
@@ -77,15 +78,32 @@ theorem ofReal_realDensityOn_ae_eq_rnDeriv (hs : NullMeasurableSet s ν)
   filter_upwards [ofReal_toReal_ae_eq hfin] with x hx
   by_cases hxs : x ∈ s <;> simp [Measure.realDensityOn_def, hxs, hx]
 
-/-- For null-measurable `s` and σ-finite `ν.restrict s`, weighting `μ` by the embedded
-`realDensityOn` equals weighting it by the Radon–Nikodym derivative of the restriction.
-If the restriction has a Lebesgue decomposition with respect to `μ`, this is its absolutely
-continuous part. -/
-theorem withDensity_ofReal_realDensityOn_eq_withDensity_rnDeriv (hs : NullMeasurableSet s ν)
-    [SigmaFinite (ν.restrict s)] :
-    μ.withDensity (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =
-      μ.withDensity ((ν.restrict s).rnDeriv μ) :=
-  withDensity_congr_ae (ofReal_realDensityOn_ae_eq_rnDeriv hs (Measure.rnDeriv_lt_top _ _))
+/-- Weighting `μ` by the embedded real density on `s` gives a measure bounded by `ν.restrict s`.
+This bound holds for every set `s`. -/
+theorem withDensity_ofReal_realDensityOn_le :
+    μ.withDensity (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) ≤ ν.restrict s := by
+  refine (withDensity_mono (g := (ν.restrict s).rnDeriv μ) (ae_of_all _ fun x => ?_)).trans
+    (Measure.withDensity_rnDeriv_le _ _)
+  by_cases hx : x ∈ s
+  · rw [Measure.realDensityOn_def, indicator_of_mem hx]
+    exact ENNReal.ofReal_toReal_le
+  · simp [Measure.realDensityOn_of_notMem _ _ hx]
+
+/-- In the Lebesgue decomposition of `ν` with respect to `μ`, the absolutely continuous part
+dominates every measure below `ν` that is absolutely continuous with respect to `μ`. -/
+theorem le_withDensity_rnDeriv_of_le_of_absolutelyContinuous {ρ : Measure α}
+    [ν.HaveLebesgueDecomposition μ] (hle : ρ ≤ ν) (hac : ρ ≪ μ) :
+    ρ ≤ μ.withDensity (ν.rnDeriv μ) := by
+  have hsing := Measure.mutuallySingular_singularPart ν μ
+  have hρ : ρ.restrict hsing.nullSet = ρ :=
+    Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr (hac hsing.measure_compl_nullSet))
+  have hν : ν.restrict hsing.nullSet = μ.withDensity (ν.rnDeriv μ) := by
+    have hdecomp := congrArg (fun m : Measure α => m.restrict hsing.nullSet)
+      (Measure.rnDeriv_add_singularPart ν μ)
+    simpa only [Measure.restrict_add, restrict_withDensity hsing.measurableSet_nullSet,
+      hsing.restrict_nullSet, hsing.restrict_nullSet', add_zero] using hdecomp.symm
+  rw [← hρ, ← hν]
+  exact Measure.restrict_mono (Subset.rfl) hle
 
 end EpsilonEridani
 
@@ -94,13 +112,13 @@ namespace MeasureTheory.Measure
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- The restriction of `ν` to a `ν`-null-measurable set `s` has density `realDensityOn ν μ s`
-if the restriction is σ-finite, absolutely continuous with respect to `μ`, and admits a Lebesgue
-decomposition with respect to `μ`. -/
+if the restriction is absolutely continuous with respect to `μ`, admits a Lebesgue decomposition
+with respect to `μ`, and has finite Radon–Nikodym derivative `μ`-almost everywhere. -/
 theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : NullMeasurableSet s ν)
-    [HaveLebesgueDecomposition (ν.restrict s) μ] [SigmaFinite (ν.restrict s)]
+    [HaveLebesgueDecomposition (ν.restrict s) μ] (hfin : ∀ᵐ x ∂μ, (ν.restrict s).rnDeriv μ x < ⊤)
     (hac : ν.restrict s ≪ μ) :
     μ.withDensity (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) = ν.restrict s := by
-  rw [EpsilonEridani.withDensity_ofReal_realDensityOn_eq_withDensity_rnDeriv hs,
+  rw [withDensity_congr_ae (EpsilonEridani.ofReal_realDensityOn_ae_eq_rnDeriv hs hfin),
     withDensity_rnDeriv_eq _ _ hac]
 
 /-- For σ-finite `μ`, a non-negative density of the restriction of `ν` to `s` agrees almost

@@ -7,7 +7,8 @@ module
 
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The inclusive bound for diffractive parton densities
@@ -74,6 +75,37 @@ theorem map_restrict_diffractiveSpectrum_le_restrict_partonSpectrum
   simp only [mem_preimage, diffractiveVariables_def] at hω
   exact mem_Ioc_of_div_mem_diffractiveRegion hω
 
+/-- For the shared parton-model final-state construction in the physical scheme, the
+Jacobian-weighted extended diffractive marginal is bounded by the embedded inclusive quark density
+Lebesgue-almost everywhere. The inclusive spectrum on `(0, 1]` must admit a Lebesgue decomposition
+with finite almost-everywhere density. The comparison uses `withDensity_le_withDensity_iff` from
+`TauCeti.MeasureTheory.Measure.WithDensity`. -/
+theorem ae_diffractiveDensityMarginal_le_ofReal_quarkDensity
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      ((finalStateMeasure μ a).restrict T.states))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a))
+    [((partonSpectrum P n μ p a).restrict (Ioc 0 1)).HaveLebesgueDecomposition volume]
+    (hfin : ∀ᵐ x, ((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume x < ∞) :
+    ∀ᵐ x, diffractiveDensityMarginal n a T x ≤ ENNReal.ofReal (quarkDensity P n μ p a x) := by
+  let I := (partonSpectrum P n μ p a).restrict (Ioc 0 1)
+  have htag : volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) ≤
+      (diffractiveSpectrum n a T).restrict diffractiveRegion := by
+    rw [diffractiveDensity_def]
+    exact withDensity_ofReal_realDensityOn_le
+  have hleMarginal : volume.withDensity (diffractiveDensityMarginal n a T) ≤ I := by
+    rw [← map_withDensity_diffractiveDensity]
+    exact (Measure.map_mono htag (by fun_prop)).trans
+      (map_restrict_diffractiveSpectrum_le_restrict_partonSpectrum hv hx)
+  have hleAC := le_withDensity_rnDeriv_of_le_of_absolutelyContinuous hleMarginal
+    (withDensity_absolutelyContinuous volume (diffractiveDensityMarginal n a T))
+  calc
+    diffractiveDensityMarginal n a T ≤ᵐ[volume] I.rnDeriv volume :=
+      (withDensity_le_withDensity_iff
+        measurable_diffractiveDensityMarginal.aestronglyMeasurable.aefinStronglyMeasurable).mp hleAC
+    _ =ᵐ[volume] (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) := by
+      rw [quarkDensity_def]
+      exact (ofReal_realDensityOn_ae_eq_rnDeriv measurableSet_Ioc.nullMeasurableSet hfin).symm
+
 /-- **The parton-model inclusive bound in the physical scheme.** For the shared final-state
 construction, assume almost-everywhere measurability of the diffractive and inclusive kinematic
 maps with respect to the corresponding amplitude-weighted measures. Assume the inclusive
@@ -81,9 +113,7 @@ spectrum restricted to `(0, 1]` admits a Lebesgue decomposition with a finite al
 density. For Lebesgue-almost every `x`, the diffractive density at `β = x / ξ` weighted by
 `1 / ξ` is integrable in `(ξ, t)`, with integral at most the inclusive quark density. The real
 densities are formed from the Radon–Nikodym derivatives of the diffractive spectrum restricted
-to `diffractiveRegion` and the inclusive spectrum restricted to `(0, 1]`.
-The comparison uses `Measure.rnDeriv_le_rnDeriv_of_le` from
-`TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv`. -/
+to `diffractiveRegion` and the inclusive spectrum restricted to `(0, 1]`. -/
 theorem ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
       ((finalStateMeasure μ a).restrict T.states))
@@ -93,46 +123,7 @@ theorem ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
     ∀ᵐ x, Integrable (fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) ∧
       (∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) ≤
         quarkDensity P n μ p a x := by
-  let I := (partonSpectrum P n μ p a).restrict (Ioc 0 1)
-  let S := (diffractiveSpectrum n a T).restrict diffractiveRegion
-  have htag : volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) ≤ S := by
-    refine (withDensity_mono (g := S.rnDeriv volume) (ae_of_all _ fun q => ?_)).trans
-      (Measure.withDensity_rnDeriv_le _ _)
-    rw [diffractiveDensity_def, Measure.realDensityOn_def]
-    by_cases hq : q ∈ diffractiveRegion
-    · rw [indicator_of_mem hq]
-      exact ENNReal.ofReal_toReal_le
-    · simp [indicator_of_notMem hq]
-  have hleMarginal : volume.withDensity (diffractiveDensityMarginal n a T) ≤ I := by
-    rw [← map_withDensity_diffractiveDensity]
-    exact (Measure.map_mono htag (by fun_prop)).trans
-      (map_restrict_diffractiveSpectrum_le_restrict_partonSpectrum hv hx)
-  have hsing := Measure.mutuallySingular_singularPart I volume
-  have hleAC : volume.withDensity (diffractiveDensityMarginal n a T) ≤
-      volume.withDensity (I.rnDeriv volume) := by
-    have hre : I.restrict hsing.nullSet = volume.withDensity (I.rnDeriv volume) := by
-      have hdecomp := congrArg (fun m : Measure ℝ => m.restrict hsing.nullSet)
-        (Measure.rnDeriv_add_singularPart I volume)
-      simpa only [Measure.restrict_add, restrict_withDensity hsing.measurableSet_nullSet,
-        hsing.restrict_nullSet, hsing.restrict_nullSet', add_zero] using hdecomp.symm
-    have hrestrict := Measure.restrict_mono (Subset.rfl (s := hsing.nullSet)) hleMarginal
-    simpa only [restrict_withDensity hsing.measurableSet_nullSet, hsing.restrict_nullSet', hre]
-      using hrestrict
-  have : SigmaFinite (volume.withDensity (I.rnDeriv volume)) :=
-    SigmaFinite.withDensity_of_ne_top (hfin.mono fun _ hx => hx.ne)
-  have hMarginal : ∀ᵐ x, diffractiveDensityMarginal n a T x ≤
-      ENNReal.ofReal (quarkDensity P n μ p a x) := calc
-    diffractiveDensityMarginal n a T
-      =ᵐ[volume] (volume.withDensity (diffractiveDensityMarginal n a T)).rnDeriv volume :=
-        (Measure.rnDeriv_withDensity volume measurable_diffractiveDensityMarginal).symm
-    _ ≤ᵐ[volume] (volume.withDensity (I.rnDeriv volume)).rnDeriv volume :=
-        Measure.rnDeriv_le_rnDeriv_of_le hleAC
-    _ =ᵐ[volume] I.rnDeriv volume :=
-        Measure.rnDeriv_withDensity volume (Measure.measurable_rnDeriv _ _)
-    _ =ᵐ[volume] (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) := by
-      rw [quarkDensity_def]
-      exact (ofReal_realDensityOn_ae_eq_rnDeriv measurableSet_Ioc.nullMeasurableSet hfin).symm
-  filter_upwards [hMarginal] with x hxle
+  filter_upwards [ae_diffractiveDensityMarginal_le_ofReal_quarkDensity hv hx hfin] with x hxle
   have hne := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hxle
   exact ⟨(diffractiveDensityMarginal_ne_top_iff_integrable x).1 hne,
     (integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal x).trans_le
