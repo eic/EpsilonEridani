@@ -132,34 +132,23 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm
 /-- The **transverse boost** of a light-cone basis by a transverse vector `a`: the light-cone
 basis `(n₊, n₋ + a - ½ (a · a) n₊)`, which shares `n₊` with `L`. For Minkowski space this is the
 frame obtained by a null rotation about `n₊`. -/
-def transverseBoost (hB : B.IsRefl) (a : L.transverse) : LightConeBasis B where
-  nPlus := L.nPlus
-  nMinus := L.nMinus + (a : V) - (⅟2 * B a a) • L.nPlus
-  nPlus_nPlus_eq_zero := L.nPlus_nPlus_eq_zero
-  nMinus_nMinus_eq_zero := by
-    obtain ⟨hp, hm⟩ := L.mem_transverse_iff.1 a.property
-    obtain ⟨hp', hm'⟩ := (L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property
-    rw [plus_apply] at hp
-    rw [minus_apply] at hm
-    simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
-      LinearMap.smul_apply, smul_eq_mul, hp, hm, hp', hm', nPlus_nPlus_eq_zero,
-      nMinus_nMinus_eq_zero, nPlus_nMinus_eq_one, nMinus_nPlus_eq_one]
-    linear_combination (-B a a) * invOf_two_add_invOf_two (R := R)
-  nPlus_nMinus_eq_one := by
-    simp [← minus_apply, (L.mem_transverse_iff.1 a.property).2]
-  nMinus_nPlus_eq_one := by
-    simp [(L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property]
+def transverseBoost (hB : B.IsRefl) (a : L.transverse) : LightConeBasis B :=
+  EpsilonEridani.lightConeBasisOfNull L.nPlus (L.nMinus + (a : V)) L.nPlus_nPlus_eq_zero
+    (by simp [← minus_apply, (L.mem_transverse_iff.1 a.property).2])
+    (by simp [(L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property])
 
 variable (hB : B.IsRefl) (a : L.transverse)
 
 @[simp]
 theorem nPlus_transverseBoost : (L.transverseBoost hB a).nPlus = L.nPlus :=
-  (rfl)
+  EpsilonEridani.nPlus_lightConeBasisOfNull ..
 
 @[simp]
 theorem nMinus_transverseBoost :
-    (L.transverseBoost hB a).nMinus = L.nMinus + (a : V) - (⅟2 * B a a) • L.nPlus :=
-  (rfl)
+    (L.transverseBoost hB a).nMinus = L.nMinus + (a : V) - (⅟2 * B a a) • L.nPlus := by
+  obtain ⟨hp, _⟩ := L.mem_transverse_iff.1 a.property
+  obtain ⟨_, hm'⟩ := (L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property
+  simp [transverseBoost, ← plus_apply, hp, hm']
 
 /-- The transverse boost by `0` is the identity. -/
 @[simp]
@@ -229,7 +218,7 @@ theorem eq_transverseBoost_iff {L' : LightConeBasis B} :
   have hp : L.plus L'.nMinus = -(⅟2 * B a a) := by
     linear_combination (-⅟2 : R) * hsq - L.plus L'.nMinus * mul_invOf_self (2 : R)
   ext
-  · exact hP
+  · simpa only [nPlus_transverseBoost] using hP
   · conv_lhs => rw [← L.plus_smul_add_minus_smul_add_transverseProj_eq L'.nMinus]
     rw [hp, hm, hT, nMinus_transverseBoost, one_smul, neg_smul]
     abel
@@ -259,7 +248,7 @@ frame. -/
 theorem transverseBoost_transverseBoost (b : (L.transverseBoost hB a).transverse) :
     (L.transverseBoost hB a).transverseBoost hB b =
       L.transverseBoost hB (a + L.isProj_transverseProj.codRestrict b) := by
-  refine (L.eq_transverseBoost_iff hB _).2 ⟨rfl, ?_⟩
+  refine (L.eq_transverseBoost_iff hB _).2 ⟨by simp, ?_⟩
   simp [LinearMap.IsProj.codRestrict_apply, L.isProj_transverseProj.map_id _ a.property]
 
 end CommRing

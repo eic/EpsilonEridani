@@ -687,34 +687,34 @@ orthogonal complement of the standard null direction and a longitudinal momentum
 nonzero plus component. -/
 noncomputable def lightFrontTransverseEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     E² ≃ₗ[ℝ] LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
-      (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0}) where
-  toFun k := ⟨ofLightFront 0 0 k, by
-    rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
-    simp⟩
-  invFun v := v.val.transversePart
-  left_inv k := transversePart_ofLightFront 0 0 k
-  right_inv v := by
+      (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0}) := by
+  let plane := LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
+    (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0})
+  let forward := (lightFrontEquiv.symm.toLinearMap ∘ₗ
+    LinearMap.inr ℝ ℝ (ℝ × E²) ∘ₗ LinearMap.inr ℝ ℝ E²).codRestrict plane (fun k => by
+      change ofLightFront 0 0 k ∈ _
+      rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
+      simp)
+  let inverse := (LinearMap.snd ℝ ℝ E² ∘ₗ LinearMap.snd ℝ ℝ (ℝ × E²) ∘ₗ
+    lightFrontEquiv.toLinearMap).domRestrict plane
+  refine LinearEquiv.ofLinearMap forward inverse (LinearMap.ext fun v => ?_) ?_
+  · apply Subtype.ext
     have hv := v.property
     simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
       ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
       zero_mul, one_mul, inner_zero_left, sub_zero, zero_add] at hv
     have hminus : v.val.minusComponent = 0 :=
       (mul_eq_zero.mp (by simpa only [hv.1, mul_zero, add_zero] using hv.2)).resolve_left ha
-    apply Subtype.ext
+    change ofLightFront 0 0 v.val.transversePart = v.val
     simpa only [hv.1, hminus] using
       ofLightFront_plusComponent_minusComponent_transversePart v.val
-  map_add' x y := Subtype.ext (by
-    simpa only [add_zero, Submodule.coe_add] using ofLightFront_add 0 0 0 0 x y)
-  map_smul' c x := Subtype.ext (by
-    simpa only [mul_zero, RingHom.id_apply, Submodule.coe_smul] using ofLightFront_smul c 0 0 x)
+  · exact LinearMap.ext (transversePart_ofLightFront 0 0)
 
 /-- Embedding a Cartesian transverse vector gives a four-vector with zero longitudinal
 components. -/
 @[simp]
 theorem lightFrontTransverseEquiv_apply {a : ℝ} (ha : a ≠ 0) (b : ℝ) (k : E²) :
-    (lightFrontTransverseEquiv ha b k : Lorentz.Vector 3) = ofLightFront 0 0 k := by
-  rw [lightFrontTransverseEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk]
-  rfl
+    (lightFrontTransverseEquiv ha b k : Lorentz.Vector 3) = ofLightFront 0 0 k := (rfl)
 
 /-- Recover the Cartesian transverse coordinates by taking the transverse part. -/
 @[simp]

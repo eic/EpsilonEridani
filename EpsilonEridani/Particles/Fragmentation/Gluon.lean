@@ -261,7 +261,7 @@ theorem collinearDensity_gluonAmplitude_ae_eq_sq_mul
       fun z => z ^ 2 * ((K.spectralMeasure μ (r K) A).rnDeriv volume z⁻¹).toReal := by
   filter_upwards [K.collinearDensity_gluonAmplitude_ae_eq r A μ hr hA
     (K.fractionMeasure_absolutelyContinuous μ _ A hω hac),
-    K.collinearDensity_ae_eq_mul μ _ A hω hac] with z h₁ h₂
+    K.collinearDensity_ae_eq_mul μ _ A hac] with z h₁ h₂
   rw [h₁, h₂]
   ring
 

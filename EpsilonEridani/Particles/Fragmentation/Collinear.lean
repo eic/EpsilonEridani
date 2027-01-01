@@ -35,11 +35,12 @@ inversion.
 Any density on `(0, 1]` of the `z ^ 3`-weighted final-state sums is almost everywhere the collinear
 density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
 The bare transverse reduction is proved in `TransverseReduction` by
-`FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity` under the transverse
-Fourier inversion, light-cone translation and causal spectrum hypotheses, with integrable
-squared origin amplitude and integrable profile along the line of zero transverse separation.
-Renormalization and matching to a
-subtracted TMD remain inputs to the quark application.
+`FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity`. The two densities agree
+almost everywhere on `(0, 1]` under the transverse Fourier inversion and light-cone translation
+hypotheses, integrability of the squared origin amplitude, and integrability of the profile along
+the line of zero transverse separation. To interpret the profile as a convergent final-state sum,
+the state pairing must be integrable at almost every separation.
+Renormalization and matching to a subtracted TMD remain inputs to the quark application.
 
 The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
 `z ^ 3`, whether or not it is absolutely continuous. If the fraction spectrum is σ-finite and
@@ -171,25 +172,32 @@ theorem assumptions_collinearDensity {H F : Type}
 /-- In frequency coordinates the collinear density is the spectral density at
 `1 / z` multiplied by the collinear quark prefactor `z`. -/
 theorem collinearDensity_ae_eq_mul
-    (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
     [SigmaFinite (K.spectralMeasure μ r A)]
     (hac : K.spectralMeasure μ r A ≪ volume) :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * ((K.spectralMeasure μ r A).rnDeriv volume z⁻¹).toReal := by
-  have h := Measure.rnDeriv_withDensity (volume.restrict (Ioc (0 : ℝ) 1))
-    (f := fun z => ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹)
-    (by fun_prop)
-  rw [← K.fractionMeasure_eq_withDensity μ r A hω hac] at h
-  filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with z hz hmem
+  let ν := K.fractionMeasure μ r A
+  let I := Ioc (0 : ℝ) 1
+  let f := fun z : ℝ =>
+    ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹
+  have hν : ν = volume.withDensity f := by
+    dsimp only [ν]
+    rw [K.fractionMeasure_def]
+    exact map_inv_eq_withDensity hac
+  have hsing : ν.restrict Iᶜ ⟂ₘ volume.restrict I :=
+    ⟨I, measurableSet_Ioc, by simp [I, Measure.restrict_apply, measurableSet_Ioc],
+      by simp [I, Measure.restrict_apply, measurableSet_Ioc]⟩
+  have h := Measure.eq_rnDeriv (μ := ν) (f := f) (by dsimp [f]; fun_prop) hsing (by
+    rw [← restrict_withDensity measurableSet_Ioc, ← hν]
+    exact (ν.restrict_compl_add_restrict measurableSet_Ioc).symm)
+  filter_upwards [h.symm, ae_restrict_mem measurableSet_Ioc] with z hz hmem
   rw [K.collinearDensity_of_mem μ r A hmem, hz, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
   field_simp [hmem.1.ne']
 
 /-- On `(0, 1]`, the collinear density is `z` times the inversion density at `1 / z` when the
-frequency spectrum is finite, is concentrated on `[1, ∞)`, and has integrable characteristic
-function. -/
+frequency spectrum is finite and has integrable characteristic function. -/
 theorem collinearDensity_ae_eq_mul_charFunDensity
-    (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
     [IsFiniteMeasure (K.spectralMeasure μ r A)]
     (hchar : Integrable (charFun (K.spectralMeasure μ r A))) :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
@@ -201,7 +209,7 @@ theorem collinearDensity_ae_eq_mul_charFunDensity
     exact Measure.rnDeriv_withDensity volume
       Measure.continuous_charFunDensity.measurable.ennreal_ofReal
   have hrnInv := quasiMeasurePreserving_inv_volume.ae_eq_comp hrn
-  have hD := K.collinearDensity_ae_eq_mul μ r A hω (by
+  have hD := K.collinearDensity_ae_eq_mul μ r A (by
     rw [hν]
     exact withDensity_absolutelyContinuous _ _)
   filter_upwards [hD, ae_restrict_of_ae hrnInv] with z hDz hrnz
