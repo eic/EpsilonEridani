@@ -352,7 +352,7 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a
   have hderiv := isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n
   simp_rw [← smul_eq_mul (_ * _) (φ.gegenbauerCoeff n _)] at hderiv
   rw [← smul_eq_mul (Real.exp _)]
-  exact ((ha.div_const _).const_mul _).eq_exp_integral_smul_of_hasDerivWithinAt_smul hderiv
+  exact ((ha.div_const _).const_mul _).eqOn_exp_integral_smul_of_hasDerivWithinAt_smul hderiv
     right_mem_uIcc
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL

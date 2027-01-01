@@ -199,8 +199,7 @@ theorem tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution (hβ : 0
     (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) :
     Tendsto (integratedCouplingLogScale a τ₀) atTop atTop := by
   have hsub {τ : ℝ} (hτ : τ₀ ≤ τ) : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π) :=
-    isOneLoopRGSolution_iff.2 <|
-      (isOneLoopRGSolution_iff.1 ha).mono (uIcc_of_le hτ ▸ Icc_subset_Ici_self)
+    ha.mono (uIcc_of_le hτ ▸ Icc_subset_Ici_self)
   -- the coupling ratio tends to zero from above
   have hr : Tendsto (fun τ => a τ / a τ₀) atTop (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
