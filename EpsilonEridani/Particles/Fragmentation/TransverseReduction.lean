@@ -7,9 +7,8 @@ module
 
 public import EpsilonEridani.Particles.Fragmentation.Collinear.Fourier
 public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
-public import EpsilonEridani.Relativity.TransverseFrame
+public import EpsilonEridani.Particles.Fragmentation.Correlator.Transverse
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
 
 /-!
 # Bare transverse reduction of the quark fragmentation correlator
@@ -65,84 +64,6 @@ variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   (K : FragCorrelator Hadron Flavor) (μ : Measure X)
   (e : TransverseFrame K.lightConeDirection K.momentum)
   (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
-
-/-- Integrate the field pairing over the supplied states at light-front separation
-`s • K.lightConeDirection + e.toLinearEquiv b`. This profile represents the projected,
-gauge-dressed bilocal when the application supplies the corresponding fields and states.
-The state integral represents the final-state sum at separations where the pairing is integrable. -/
-def transverseProfile (p : ℝ × Transverse) : ℂ :=
-  ∫ x, ⟪ψ K 0 (u x),
-    ψ K (p.1 • K.lightConeDirection + e.toLinearEquiv p.2) (u x)⟫_ℂ ∂μ
-
-/-- The state integral defining the transverse bilocal. -/
-theorem transverseProfile_apply (s : ℝ) (b : Transverse) :
-    K.transverseProfile μ e ψ u (s, b) =
-      ∫ x, ⟪ψ K 0 (u x),
-        ψ K (s • K.lightConeDirection + e.toLinearEquiv b) (u x)⟫_ℂ ∂μ := (rfl)
-
-/-- The profile in `e'` is the profile in `e` after changing transverse coordinates. -/
-theorem transverseProfile_eq_comp_changeFrame
-    (e' : TransverseFrame K.lightConeDirection K.momentum) :
-    K.transverseProfile μ e' ψ u =
-      fun p => K.transverseProfile μ e ψ u (p.1, e.changeFrame e' p.2) := by
-  funext p
-  rcases p with ⟨s, b⟩
-  simp only [transverseProfile_apply, TransverseFrame.toLinearEquiv_changeFrame]
-
-/-- The full profile is integrable in either frame under the same hypothesis. -/
-theorem integrable_transverseProfile_iff_changeFrame
-    (e' : TransverseFrame K.lightConeDirection K.momentum) :
-    Integrable (K.transverseProfile μ e' ψ u) ↔ Integrable (K.transverseProfile μ e ψ u) := by
-  rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', Measure.volume_eq_prod]
-  exact (e.changeFrame e').integrable_comp_prodMap_id_iff volume
-
-/-- The momentum profile in `e'` is the profile in `e` at the corresponding transverse
-momentum. -/
-theorem lightFrontFourier_transverseProfile_eq_comp_changeFrame
-    (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) (k : Transverse) :
-    lightFrontFourier ω k (K.transverseProfile μ e' ψ u) =
-      lightFrontFourier ω (e.changeFrame e' k) (K.transverseProfile μ e ψ u) := by
-  rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', lightFrontFourier_comp_linearIsometry]
-
-/-- Integrability of a transverse Fourier slice is independent of the frame. -/
-theorem integrable_lightFrontFourier_transverseProfile_iff_changeFrame
-    (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) :
-    (Integrable fun k => lightFrontFourier ω k (K.transverseProfile μ e' ψ u)) ↔
-      (Integrable fun k => lightFrontFourier ω k (K.transverseProfile μ e ψ u)) := by
-  simp_rw [K.lightFrontFourier_transverseProfile_eq_comp_changeFrame μ e ψ u e' ω]
-  exact MeasureTheory.integrable_comp (e.changeFrame e')
-    (fun k => lightFrontFourier ω k (K.transverseProfile μ e ψ u))
-
-/-- Continuity of the longitudinal Fourier integral at zero transverse separation is independent
-of the frame. -/
-theorem continuousAt_lightFrontLongitudinalFourier_transverseProfile_iff_changeFrame
-    (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) :
-    ContinuousAt (lightFrontLongitudinalFourier ω (K.transverseProfile μ e' ψ u)) 0 ↔
-      ContinuousAt (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0 := by
-  rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', lightFrontLongitudinalFourier_comp]
-  simpa only [LinearIsometryEquiv.coe_toHomeomorph, map_zero] using
-    (e.changeFrame e').toHomeomorph.isOpenQuotientMap.continuousAt_comp_iff
-      (g := lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u))
-      (x := (0 : Transverse))
-
-/-- The Lebesgue-point condition for transverse inversion is independent of the frame. -/
-theorem isLebesguePoint_lightFrontLongitudinalFourier_transverseProfile_iff_changeFrame
-    (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) :
-    IsLebesguePoint volume (lightFrontLongitudinalFourier ω (K.transverseProfile μ e' ψ u)) 0 ↔
-      IsLebesguePoint volume (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0 := by
-  rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', lightFrontLongitudinalFourier_comp]
-  simpa only [LinearIsometryEquiv.coe_toIsometryEquiv, map_zero] using
-    isLebesguePoint_comp_isometryEquiv_iff (e.changeFrame e').toIsometryEquiv
-      (e.changeFrame e').measurePreserving
-      (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0
-
-/-- At zero transverse separation the bilocal is the light-cone state integral of the same
-field and final states. -/
-@[simp]
-theorem transverseProfile_zero (s : ℝ) :
-    K.transverseProfile μ e ψ u (s, 0) =
-      K.lightConeProfile μ (amplitudeOfField ψ u) s := by
-  simp [transverseProfile_apply, lightConeProfile_def]
 
 /-- At fraction `z`, take the real part of the transverse momentum integral
 `d²k_T / (2π)²` of the light-front transform at frequency `1/z`, with the longitudinal
@@ -207,7 +128,8 @@ variable (hphase : ∀ᵐ s ∂(volume : Measure ℝ), ∀ᵐ x ∂μ, ψ K (s �
 include hr hphase in
 /-- At zero transverse separation the profile agrees almost everywhere with the reflected
 characteristic function of the spectral measure, under the almost-everywhere light-cone phase
-law and almost-everywhere measurability of the frequency and state weights. -/
+law and almost-everywhere measurability of the frequency and state weights. The integrals are
+totalized and converge absolutely when the spectral measure is finite. -/
 theorem transverseProfile_zero_ae_eq_charFun
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) :
     (fun s : ℝ => K.transverseProfile μ e ψ u (s, 0)) =ᵐ[volume]
@@ -237,8 +159,8 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity
     integral_lightFrontFourier z⁻¹ hφ hF hLebesgue, finrank_euclideanSpace_fin,
     smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
   have hline := K.transverseProfile_zero_ae_eq_charFun μ e ψ u r hr hphase hA
-  rw [lightFrontLongitudinalFourier_def, Real.fourier_congr_ae hline]
-  rw [charFunDensity_eq_re_fourier_reflected, div_eq_mul_inv, mul_assoc]
+  rw [lightFrontLongitudinalFourier_eq_fourier, Real.fourier_congr_ae hline]
+  rw [charFunDensity_eq_inv_two_pi_mul_re_fourier_charFun_comp_neg, div_eq_mul_inv, mul_assoc]
 
 include hr hphase in
 private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity

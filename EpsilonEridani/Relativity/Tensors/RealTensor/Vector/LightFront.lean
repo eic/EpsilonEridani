@@ -742,6 +742,7 @@ components. -/
 @[simp]
 theorem lightFrontTransverseEquiv_apply {a : ℝ} (ha : a ≠ 0) (b : ℝ) (k : E²) :
     (lightFrontTransverseEquiv ha b k : Lorentz.Vector 3) = ofLightFront 0 0 k := by
+  -- The range and orthogonal-complement subtypes both coerce to the embedded vector.
   change lightFrontTransverseEmbedding k = _
   exact lightFrontTransverseEmbedding_apply k
 
@@ -750,8 +751,9 @@ theorem lightFrontTransverseEquiv_apply {a : ℝ} (ha : a ≠ 0) (b : ℝ) (k : 
 theorem lightFrontTransverseEquiv_symm_apply {a : ℝ} (ha : a ≠ 0) (b : ℝ)
     (v : LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
       (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0})) :
-    (lightFrontTransverseEquiv ha b).symm v = transversePart (v : Lorentz.Vector 3) :=
-  (rfl)
+    (lightFrontTransverseEquiv ha b).symm v = transversePart (v : Lorentz.Vector 3) := by
+  -- The inverse transports the subtype proof and then takes the transverse coordinates.
+  rfl
 
 /-! ### Transverse boosts -/
 

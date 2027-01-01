@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Analysis.Bochner.CharFun.Inversion
 public import EpsilonEridani.Particles.Fragmentation.Collinear.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.Reciprocal
 
 /-!
 # Fourier inversion for the collinear fragmentation density

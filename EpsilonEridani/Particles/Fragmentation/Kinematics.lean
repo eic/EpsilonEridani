@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Fragmentation.Correlator
+public import EpsilonEridani.Particles.Fragmentation.Correlator.Basic
 public import EpsilonEridani.Relativity.TransverseFrame
 
 /-!
@@ -62,7 +62,7 @@ example : ∃ (L : FragCorrelator Unit Unit)
           minusComponent_ofLightFront, transversePart_ofLightFront, inner_zero_left] }
   refine ⟨L, TransverseFrame.ofLightFront one_ne_zero 1, rfl, rfl, ?_⟩
   intro b
-  simpa only [TransverseFrame.ofLightFront_toLinearEquiv] using
+  simpa only [TransverseFrame.toLinearEquiv_ofLightFront] using
     lightFrontTransverseEquiv_apply (a := 1) one_ne_zero 1 b
 
 end EpsilonEridani.Particles.Fragmentation.FragCorrelator

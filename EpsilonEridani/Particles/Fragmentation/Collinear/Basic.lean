@@ -6,11 +6,13 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Fragmentation.Basic
-public import EpsilonEridani.Particles.Fragmentation.Correlator
+public import EpsilonEridani.Particles.Fragmentation.Correlator.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.Reciprocal
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.MapExtensions
 
 /-!
 # Collinear densities from fragmentation spectra
@@ -30,8 +32,9 @@ decomposition, the result is the quark weight `z` times the spectral derivative 
 in the same way, Lebesgue-almost everywhere on `(0, 1]`, including when the spectrum has a
 singular component. The bilocal Fourier formula
 `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` uses the same frequency
-density that enters `FragCorrelator.collinearDensity_ae_eq_mul` and requires a σ-finite,
-absolutely continuous frequency spectrum.
+density that enters `FragCorrelator.collinearDensity_ae_eq_mul`. It is an identity of totalized
+integrals for a σ-finite, absolutely continuous frequency spectrum. Finite spectral mass gives
+absolute convergence.
 For a finite spectrum with integrable characteristic function, `Collinear.Fourier` expresses
 the density by Fourier inversion.
 With almost-everywhere measurable frequency, almost-everywhere future-causal recoil and a
@@ -90,7 +93,9 @@ theorem fractionMeasure_absolutelyContinuous
     (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [K.fractionMeasure_def]
-  exact map_inv_absolutelyContinuous_restrict_Ioc hac hω
+  have h := ((hac.map measurable_inv).trans
+    quasiMeasurePreserving_inv_volume.absolutelyContinuous).restrict (Ioc (0 : ℝ) 1)
+  rwa [Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hω)] at h
 
 /-- For a square-integrable amplitude with almost-everywhere measurable frequency and
 almost-everywhere future-causal recoil, the fraction spectrum is absolutely continuous on
@@ -232,6 +237,12 @@ theorem stateNumberMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E'
   filter_upwards [h] with x hx
   rw [hx]
 
+/-- The weighted number measure on final states is absolutely continuous with respect to the
+underlying state measure. -/
+theorem stateNumberMeasure_absolutelyContinuous : K.stateNumberMeasure μ r A ≪ μ := by
+  rw [stateNumberMeasure_def]
+  exact withDensity_absolutelyContinuous _ _
+
 /-- The number of observed hadrons in a null-measurable set of final states is the weighted sum
 over the final states in that set. -/
 theorem stateNumberMeasure_apply {t : Set X} (ht : NullMeasurableSet t μ) :
@@ -282,7 +293,7 @@ theorem lintegral_numberMeasure (hr : AEMeasurable (fun x => K.frequency (r x)) 
   have hz := K.aemeasurable_fraction_comp hr
   rw [K.numberMeasure_eq_map μ r A hr hA] at hf ⊢
   rw [lintegral_map' hf
-    (hz.mono_ac (by rw [stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _)),
+    (hz.mono_ac (K.stateNumberMeasure_absolutelyContinuous μ r A)),
     K.lintegral_stateNumberMeasure μ r A hr hA]
 
 /-- The number of observed hadrons with momentum fraction in a measurable set is the weighted sum
@@ -295,7 +306,7 @@ theorem numberMeasure_apply (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
         (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) ∂μ := by
   have hf := K.aemeasurable_fraction_comp hr
   rw [K.numberMeasure_eq_map μ r A hr hA, Measure.map_apply_of_aemeasurable
-      (hf.mono_ac (by rw [stateNumberMeasure_def]; exact withDensity_absolutelyContinuous _ _)) ht,
+      (hf.mono_ac (K.stateNumberMeasure_absolutelyContinuous μ r A)) ht,
     K.stateNumberMeasure_apply μ r A (hf.nullMeasurableSet_preimage ht)]
 
 /-- For an absolutely continuous, σ-finite fraction spectrum, the collinear density is the Lebesgue

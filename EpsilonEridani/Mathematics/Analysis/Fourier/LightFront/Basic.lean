@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 witeg4, wdconinc. All rights reserved.
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: witeg4, wdconinc
+Authors: The EpsilonEridani contributors
 -/
 module
 
@@ -15,6 +15,9 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The light-front Fourier transform
+
+This module generalizes the transform from
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic`.
 
 The light-front Fourier transform uses a positive longitudinal phase and a negative transverse
 phase. The longitudinal transform integrates only the longitudinal coordinate. Transverse
@@ -45,6 +48,18 @@ theorem lightFrontFourier_def (kPlus : ℝ) (kT : D) (φ : ℝ × D → F) :
     lightFrontFourier kPlus kT φ =
       ∫ z : ℝ × D, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) • φ z :=
   (rfl)
+
+/-- The light-front Fourier transform of the zero profile vanishes. -/
+@[simp]
+theorem lightFrontFourier_zero_profile (kPlus : ℝ) (kT : D) :
+    lightFrontFourier kPlus kT (0 : ℝ × D → F) = 0 := by
+  simp [lightFrontFourier_def]
+
+/-- At zero momentum the light-front Fourier transform is the integral of the profile. -/
+@[simp]
+theorem lightFrontFourier_zero_frequency (φ : ℝ × D → F) :
+    lightFrontFourier 0 0 φ = ∫ z, φ z := by
+  simp [lightFrontFourier_def]
 
 open Filter Topology in
 /-- Along a countably generated filter, light-front Fourier transforms converge when the momenta
@@ -174,7 +189,7 @@ def lightFrontLongitudinalFourier {B : Type*} (ω : ℝ) (φ : ℝ × B → F) (
     (WithLp.toLp 2 (-(ω / (2 * Real.pi)), b))
 
 /-- The longitudinal transform as the real-line Fourier transform of the longitudinal slice. -/
-theorem lightFrontLongitudinalFourier_def {B : Type*} (ω : ℝ) (φ : ℝ × B → F) (b : B) :
+theorem lightFrontLongitudinalFourier_eq_fourier {B : Type*} (ω : ℝ) (φ : ℝ × B → F) (b : B) :
     lightFrontLongitudinalFourier ω φ b =
       𝓕 (fun s : ℝ => φ (s, b)) (-(ω / (2 * Real.pi))) := by
   have hslice (s : ℝ) : (φ ∘ WithLp.ofLp) (WithLp.toLp 2 (s, b)) = φ (s, b) :=
@@ -186,7 +201,7 @@ theorem lightFrontLongitudinalFourier_def {B : Type*} (ω : ℝ) (φ : ℝ × B 
 theorem lightFrontLongitudinalFourier_congr_ae {B : Type*} (ω : ℝ) {φ ψ : ℝ × B → F} (b : B)
     (h : (fun s : ℝ => φ (s, b)) =ᵐ[volume] fun s => ψ (s, b)) :
     lightFrontLongitudinalFourier ω φ b = lightFrontLongitudinalFourier ω ψ b := by
-  rw [lightFrontLongitudinalFourier_def, lightFrontLongitudinalFourier_def, Real.fourier_congr_ae h]
+  simp only [lightFrontLongitudinalFourier_eq_fourier, Real.fourier_congr_ae h]
 
 /-- Profiles equal almost everywhere for the product measure have almost-everywhere equal
 longitudinal transforms. -/
@@ -202,7 +217,43 @@ theorem lightFrontLongitudinalFourier_eq_integral
     {B : Type*} (ω : ℝ) (φ : ℝ × B → F) (b : B) :
     lightFrontLongitudinalFourier ω φ b =
       ∫ s : ℝ, Complex.exp (↑(ω * s) * Complex.I) • φ (s, b) := by
-  simp only [lightFrontLongitudinalFourier_def, Real.fourier_neg_div_two_pi]
+  simp only [lightFrontLongitudinalFourier_eq_fourier, Real.fourier_neg_div_two_pi]
+
+/-- The longitudinal Fourier transform of the zero profile vanishes. -/
+@[simp]
+theorem lightFrontLongitudinalFourier_zero_profile {B : Type*} (ω : ℝ) (b : B) :
+    lightFrontLongitudinalFourier ω (0 : ℝ × B → F) b = 0 := by
+  simp [lightFrontLongitudinalFourier_eq_integral]
+
+/-- At zero longitudinal frequency the transform is the integral of the longitudinal slice. -/
+@[simp]
+theorem lightFrontLongitudinalFourier_zero_frequency {B : Type*} (φ : ℝ × B → F) (b : B) :
+    lightFrontLongitudinalFourier 0 φ b = ∫ s : ℝ, φ (s, b) := by
+  simp [lightFrontLongitudinalFourier_eq_integral]
+
+/-- At fixed longitudinal frequency, an integrable profile has an integrable longitudinal
+Fourier transform in the remaining parameter. -/
+theorem integrable_lightFrontLongitudinalFourier {B : Type*} [MeasurableSpace B]
+    (μ : Measure B) [SFinite μ] (ω : ℝ) {φ : ℝ × B → F}
+    (hφ : Integrable φ ((volume : Measure ℝ).prod μ)) :
+    Integrable (lightFrontLongitudinalFourier ω φ) μ := by
+  let phase (z : ℝ × B) : ℂ := Complex.exp (↑(ω * z.1) * Complex.I)
+  have hphase : AEStronglyMeasurable phase ((volume : Measure ℝ).prod μ) := by
+    exact (show Measurable phase by dsimp [phase]; fun_prop).aestronglyMeasurable
+  have h : Integrable (fun z => phase z • φ z) ((volume : Measure ℝ).prod μ) :=
+    hφ.bdd_smul 1 hphase (.of_forall fun z => (Complex.norm_exp_ofReal_mul_I _).le)
+  exact h.integral_prod_right.congr
+    (.of_forall fun b => (lightFrontLongitudinalFourier_eq_integral ω φ b).symm)
+
+/-- For an integrable profile, the light-front transform is the transverse Fourier transform
+of the longitudinal transform, evaluated at transverse frequency `kT / (2π)`. -/
+theorem lightFrontFourier_eq_fourier (kPlus : ℝ) (kT : D)
+    {φ : ℝ × D → F} (hφ : Integrable φ) :
+    lightFrontFourier kPlus kT φ =
+      𝓕 (lightFrontLongitudinalFourier kPlus φ) ((2 * Real.pi)⁻¹ • kT) := by
+  rw [lightFrontFourier_eq_fourier_withLp]
+  simpa only [WithLp.addEquiv_symm_apply, ← lightFrontLongitudinalFourier_eq_fourier] using
+    Real.fourier_comp_addEquiv_symm_apply hφ (-(kPlus / (2 * Real.pi))) ((2 * Real.pi)⁻¹ • kT)
 
 /-- Pulling a profile back in the transverse coordinate commutes with its longitudinal
 Fourier transform. -/
@@ -211,7 +262,7 @@ theorem lightFrontLongitudinalFourier_comp {B B' : Type*} (ω : ℝ) (φ : ℝ �
     lightFrontLongitudinalFourier ω (fun z => φ (z.1, f z.2)) =
       lightFrontLongitudinalFourier ω φ ∘ f := by
   funext b
-  simp only [Function.comp_apply, lightFrontLongitudinalFourier_def]
+  simp only [Function.comp_apply, lightFrontLongitudinalFourier_eq_fourier]
 
 /-- The light-front Fourier transform of any fixed profile is continuous jointly in both
 momentum coordinates. A nonintegrable profile gives the constant zero transform. -/

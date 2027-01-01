@@ -345,12 +345,10 @@ theorem integrable_lightConeProfile_integrand
   simp only [Pi.smul_apply', norm_smul, Complex.norm_exp_ofReal_mul_I, mul_one,
     Real.norm_of_nonneg (sq_nonneg _), le_refl]
 
-/-- Given the light-cone phase relation `hphase`, the bilocal is the characteristic function of
-its positive spectral measure at `-s` when the frequency and origin weights are almost
-everywhere measurable. See `lightConeProfile_eq_charFun_of_translation` for the
-version derived from translation covariance.
-See `isFiniteMeasure_spectralMeasure_iff` for finiteness of the spectrum and
-`integrable_lightConeProfile_integrand` for absolute convergence of the state sum. -/
+/-- Given the light-cone phase relation `hphase`, the totalized bilocal integral equals the
+characteristic function of the positive spectral measure at `-s` when frequency and origin
+weights are almost everywhere measurable. Finite spectral mass gives absolute convergence by
+`isFiniteMeasure_spectralMeasure_iff` and `integrable_lightConeProfile_integrand`. -/
 theorem lightConeProfile_eq_charFun
     (hr : AEMeasurable (fun x => K.frequency (r x)) μ) (hA : AEMeasurable (K.stateWeight A) μ)
     (s : ℝ) (hphase : ∀ᵐ x ∂μ, A K s x =
@@ -383,7 +381,8 @@ theorem lightConePhase_of_translation {H V : Type*} [AddCommGroup H] [Module ℂ
 
 /-- For a translation-covariant field on momentum eigenstates, the light-cone bilocal is the
 characteristic function of the positive spectrum at `-s` when the spectral frequency and
-origin state weights are almost everywhere measurable. -/
+origin state weights are almost everywhere measurable. This is an identity of totalized
+integrals, with absolute convergence for a finite spectral measure. -/
 theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] [Module ℂ H]
     {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
@@ -400,8 +399,9 @@ theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] 
     K.lightConePhase_of_translation μ r ψ v s htranslate
 
 /-- For a translation-covariant field with a σ-finite, absolutely continuous spectrum, the
-light-cone bilocal is the Fourier integral of the spectral Radon–Nikodym density when
-the frequency and origin state weights are almost everywhere measurable. -/
+light-cone bilocal equals the totalized Fourier integral of the spectral Radon–Nikodym density
+when frequency and origin state weights are almost everywhere measurable. Finite spectral mass
+gives absolute convergence. -/
 theorem lightConeProfile_eq_integral_rnDeriv_smul_of_translation
     {H : Type*} [AddCommGroup H] [Module ℂ H]
     {T : Representation ℂ (Multiplicative Lorentz.Vector) H}

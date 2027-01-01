@@ -156,7 +156,7 @@ noncomputable def TransverseFrame.ofLightFront {a : ℝ} (ha : a ≠ 0) (b : ℝ
 
 /-- The Cartesian frame uses the standard light-front transverse linear equivalence. -/
 @[simp]
-theorem TransverseFrame.ofLightFront_toLinearEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+theorem TransverseFrame.toLinearEquiv_ofLightFront {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     (TransverseFrame.ofLightFront ha b).toLinearEquiv = LightFront.lightFrontTransverseEquiv ha b :=
   (rfl)
 

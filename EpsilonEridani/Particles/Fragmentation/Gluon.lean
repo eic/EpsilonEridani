@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Particles.Fragmentation.Completeness
 public import EpsilonEridani.Particles.Parton.Species
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Decomposition.RadonNikodymExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.Reciprocal
 import EpsilonEridani.Relativity.LightConeBasis
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -36,20 +36,23 @@ There are two differences from the quark.
   apply to the gluon with this amplitude.
 
 With almost-everywhere measurable spectral frequency and field-strength weights, a Lebesgue
-decomposition of the field-strength fraction spectrum yields the gluon density as `z` times
+decomposition of the field-strength fraction spectrum relative to Lebesgue measure restricted
+to `(0, 1]` yields the gluon density as `z` times
 the quark-normalized density, Lebesgue-almost everywhere on `(0, 1]`. A Lebesgue decomposition of
-the frequency spectrum, with the same almost-everywhere measurability hypotheses, gives the
+the frequency spectrum relative to full Lebesgue measure on `ℝ`, with the same almost-everywhere
+measurability hypotheses, gives the
 formula `z ^ 2` times the Radon–Nikodym derivative at frequency `1 / z`, Lebesgue-almost
 everywhere on `(0, 1]`. The derivative is converted with `ENNReal.toReal`, which sends infinity
 to zero.
 The quark density has a single factor `z` (`FragCorrelator.collinearDensity_ae_eq_mul`). For a
 translation-covariant field strength with a σ-finite, absolutely continuous spectrum and
-almost-everywhere measurable frequency and field-strength weights, the bilocal is the Fourier
-integral of the spectral density, by
+almost-everywhere measurable frequency and field-strength weights, the bilocal equals the
+totalized Fourier integral of the spectral density, by
 `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` applied to `gluonField`
-and `FragCorrelator.lightConeProfile_gluonField`. The displayed formula is the formal inverse of
-this relation. As for the quark, constant factors such as the average over the colours and
-polarisations of the gluon are absorbed into the amplitude. Their product is fixed by the momentum
+and `FragCorrelator.lightConeProfile_gluonField`. Finite spectral mass gives absolute convergence.
+The displayed formula is the formal inverse of this relation. As for the quark, constant factors
+such as the average over the colours and polarisations of the gluon are absorbed into the
+amplitude. Their product is fixed by the momentum
 sum rule (`IsHadronComplete.sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff`). Without the
 factor `1 / k⁺` the first moment is the multiplicity of the hadron instead of its share of the
 momentum (`IsHadronComplete.setLIntegral_ofReal_mul_collinearDensity_of_gluonAmplitude`).
@@ -78,11 +81,12 @@ the operator.
   transverse frame.
 * `FragCorrelator.collinearDensity_gluonAmplitude_ae_eq`: on `(0, 1]` the gluon density is
   almost everywhere `z` times the quark-normalized density, given a decomposition of the
-  fraction spectrum and almost-everywhere measurable frequency and field-strength weights.
+  fraction spectrum relative to Lebesgue measure on `(0, 1]` and almost-everywhere measurable
+  frequency and field-strength weights.
 * `FragCorrelator.collinearDensity_gluonAmplitude_ae_eq_sq_mul`: almost everywhere on `(0, 1]`,
   the gluon density as `z ^ 2` times the field-strength spectrum’s Radon–Nikodym derivative
-  at `1 / z` converted with `ENNReal.toReal`, given a Lebesgue decomposition and almost-everywhere
-  measurable spectral frequency and field-strength weights.
+  at `1 / z` converted with `ENNReal.toReal`, given a spectral decomposition relative to full
+  Lebesgue measure on `ℝ` and almost-everywhere measurable frequency and field-strength weights.
 * `momentumSumRule_fragmentationVector`: the momentum sum rule for all parton species.
 
 ## References
@@ -250,9 +254,9 @@ theorem fractionMeasure_gluonAmplitude (hr : AEMeasurable (fun x => K.frequency 
     ← withDensity_mul₀ hA.coe_nnreal_ennreal hf.ennreal_ofReal, Pi.mul_def]
   simp only [K.coe_stateWeight_gluonAmplitude r A, mul_comm]
 
-/-- For a decomposable field-strength fraction spectrum with almost-everywhere measurable
-frequency and state weights, the gluon density is `z` times the density with quark normalization,
-Lebesgue-almost everywhere on `(0, 1]`. -/
+/-- If the field-strength fraction spectrum decomposes relative to Lebesgue measure on `(0, 1]`
+and frequency and state weights are almost everywhere measurable, the gluon density is `z` times
+the density with quark normalization, Lebesgue-almost everywhere on `(0, 1]`. -/
 theorem collinearDensity_gluonAmplitude_ae_eq (hr : AEMeasurable (fun x => K.frequency (r K x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ)
     [(K.fractionMeasure μ (r K) A).HaveLebesgueDecomposition (volume.restrict (Ioc (0 : ℝ) 1))] :
@@ -267,10 +271,11 @@ theorem collinearDensity_gluonAmplitude_ae_eq (hr : AEMeasurable (fun x => K.fre
     ENNReal.toReal_mul, ENNReal.toReal_ofReal hmem.1.le]
   ring
 
-/-- For a field-strength spectrum with a Lebesgue decomposition, the gluon density is `z ^ 2`
-times the Radon–Nikodym derivative at `1 / z` converted with `ENNReal.toReal`, which sends infinity
-to zero. This holds Lebesgue-almost everywhere on `(0, 1]` when the frequency and field-strength
-state weights are almost everywhere measurable. One factor `z` is the collinear quark prefactor,
+/-- For a field-strength frequency spectrum that decomposes relative to full Lebesgue measure on
+`ℝ`, the gluon density is `z ^ 2` times the Radon–Nikodym derivative at `1 / z` converted with
+`ENNReal.toReal`, which sends infinity to zero. This holds Lebesgue-almost everywhere on `(0, 1]`
+when the frequency and field-strength state weights are almost everywhere measurable.
+One factor `z` is the collinear quark prefactor,
 and the other is `1 / k⁺`. -/
 theorem collinearDensity_gluonAmplitude_ae_eq_sq_mul
     (hr : AEMeasurable (fun x => K.frequency (r K x)) μ) (hA : AEMeasurable (K.stateWeight A) μ)

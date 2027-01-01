@@ -391,9 +391,7 @@ theorem numberMeasure_univ (hK : IsHadronComplete i Q2 K μ r A ν S n) (h : Had
       (hK.aemeasurable_stateWeight h),
     Measure.map_apply_univ
       (((K h).aemeasurable_fraction_comp (hK.aemeasurable_frequency h)).mono_ac
-        (by
-          rw [FragCorrelator.stateNumberMeasure_def]
-          exact withDensity_absolutelyContinuous _ _)),
+        ((K h).stateNumberMeasure_absolutelyContinuous _ _ _)),
     ← Measure.map_apply_univ hσ.aemeasurable, hmap,
     Measure.bind_apply .univ (hK.aemeasurable_sum_map_dirac_hadronMomenta h)]
   refine lintegral_congr fun y => ?_

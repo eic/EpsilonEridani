@@ -12,15 +12,12 @@ import TauCeti.MeasureTheory.Integral.Average.Tendsto
 /-!
 # Lebesgue points and mean oscillation
 
-The Lebesgue differentiation theorem
-(`IsUnifLocDoublingMeasure.ae_tendsto_lintegral_closedBall_eNorm_sub_div` in TauCeti, and
-`IsUnifLocDoublingMeasure.ae_tendsto_average_norm_sub` in Mathlib) says that almost every point
-`x` is a Lebesgue point of a locally integrable `f`: the mean oscillation
-`(∫⁻_{closedBall x r} ‖f - f x‖ₑ) / μ (closedBall x r)` tends to zero as `r → 0⁺`. Results whose
-hypothesis is this Lebesgue-point condition at a *given* point (Fatou's theorem for Poisson
-integrals, for instance) need the elementary sufficient condition proved here: every point of
-continuity is a Lebesgue point, for every measure. The open-ball criterion
-`EpsilonEridani.IsLebesguePoint` is invariant under measure-preserving isometry equivalences.
+For a uniformly locally doubling measure on a second-countable metric space, Mathlib's
+`IsUnifLocDoublingMeasure.ae_tendsto_average_norm_sub` gives vanishing mean oscillation along
+appropriately shrinking closed balls almost everywhere for locally integrable functions.
+Here the open-ball criterion includes integrability and positive finite mass on sufficiently
+small balls. The mean deviation tends to zero at a point of continuity for any measure with
+these local conditions, by TauCeti's `ContinuousAt.tendsto_setAverage_ball_norm_sub`.
 -/
 
 public section
@@ -51,36 +48,39 @@ theorem ContinuousAt.tendsto_lintegral_closedBall_eNorm_sub_div {α E : Type*}
 
 namespace EpsilonEridani
 
-/-- The mean norm deviation from `g x` on balls centered at `x` tends to zero as the radius
-tends to zero from above. The totalized Bochner average is zero when the deviation is
-nonintegrable on a ball. When the deviation is integrable on sufficiently small balls of
-positive finite measure, this is the usual Lebesgue-point criterion. -/
+/-- On sufficiently small balls centered at `x`, the function `g` is integrable and the balls
+have positive finite measure. The mean norm deviation from `g x` on these balls tends to zero. -/
 def IsLebesguePoint {A F : Type*}
     [PseudoMetricSpace A] [MeasurableSpace A] [SeminormedAddCommGroup F]
     (μ : Measure A) (g : A → F) (x : A) : Prop :=
-  Tendsto (fun r => ⨍ b in ball x r, ‖g b - g x‖ ∂μ) (𝓝[>] 0) (𝓝 0)
+  (∀ᶠ r in 𝓝[>] 0, IntegrableOn g (ball x r) μ ∧ 0 < μ (ball x r) ∧ μ (ball x r) < ∞) ∧
+    Tendsto (fun r => ⨍ b in ball x r, ‖g b - g x‖ ∂μ) (𝓝[>] 0) (𝓝 0)
 
-/-- The open-ball mean-deviation criterion for a Lebesgue point. -/
+/-- The open-ball integrability, mass, and mean-deviation conditions for a Lebesgue point. -/
 theorem isLebesguePoint_iff {A F : Type*}
     [PseudoMetricSpace A] [MeasurableSpace A] [SeminormedAddCommGroup F]
     {μ : Measure A} {g : A → F} {x : A} :
     IsLebesguePoint μ g x ↔
+      (∀ᶠ r in 𝓝[>] 0, IntegrableOn g (ball x r) μ ∧ 0 < μ (ball x r) ∧ μ (ball x r) < ∞) ∧
       Tendsto (fun r => ⨍ b in ball x r, ‖g b - g x‖ ∂μ) (𝓝[>] 0) (𝓝 0) :=
   Iff.rfl
 
-/-- A point of continuity is a Lebesgue point for every measure. -/
+/-- A point of continuity is a Lebesgue point when the function is integrable on sufficiently
+small balls of positive finite measure. -/
 theorem isLebesguePoint_of_continuousAt {A F : Type*}
     [PseudoMetricSpace A] [MeasurableSpace A] [SeminormedAddCommGroup F]
-    {μ : Measure A} {g : A → F} {x : A} (hg : ContinuousAt g x) :
+    {μ : Measure A} {g : A → F} {x : A} (hg : ContinuousAt g x)
+    (hlocal : ∀ᶠ r in 𝓝[>] 0,
+      IntegrableOn g (ball x r) μ ∧ 0 < μ (ball x r) ∧ μ (ball x r) < ∞) :
     IsLebesguePoint μ g x := by
   have hnorm : ContinuousAt (fun y => ‖g y - g x‖) x :=
     (hg.sub continuousAt_const).norm
-  exact isLebesguePoint_iff.mpr (by
-    simpa only [sub_self, norm_zero, sub_zero, norm_norm] using
-      hnorm.tendsto_setAverage_ball_norm_sub μ)
+  refine isLebesguePoint_iff.mpr ⟨hlocal, ?_⟩
+  simpa only [sub_self, norm_zero, sub_zero, norm_norm] using
+    hnorm.tendsto_setAverage_ball_norm_sub μ
 
 /-- A measure-preserving isometry equivalence preserves the Lebesgue-point condition
-under pullback. -/
+under pullback. The averages agree by TauCeti's `setAverage_comp_preimage_of_map_eq_smul`. -/
 theorem isLebesguePoint_comp_isometryEquiv_iff {A B F : Type*}
     [PseudoMetricSpace A] [MeasurableSpace A] [BorelSpace A]
     [PseudoMetricSpace B] [MeasurableSpace B] [BorelSpace B] [SeminormedAddCommGroup F]
@@ -91,6 +91,13 @@ theorem isLebesguePoint_comp_isometryEquiv_iff {A B F : Type*}
   have hm : μ.map m = (1 : ℝ≥0∞) • ν := by
     simpa only [m, Homeomorph.toMeasurableEquiv_coe, IsometryEquiv.coe_toHomeomorph, one_smul]
       using he.map_eq
+  have hmass (r : ℝ) : μ (ball x r) = ν (ball (e x) r) := by
+    simpa only [e.isometry.preimage_ball] using
+      he.measure_preimage (s := ball (e x) r) measurableSet_ball.nullMeasurableSet
+  have hint (r : ℝ) :
+      IntegrableOn (g ∘ e) (ball x r) μ ↔ IntegrableOn g (ball (e x) r) ν := by
+    simpa only [e.isometry.preimage_ball] using
+      he.integrableOn_comp_preimage m.measurableEmbedding (f := g) (s := ball (e x) r)
   have havg (r : ℝ) :
       (⨍ y in ball x r, ‖g (e y) - g (e x)‖ ∂μ) =
         ⨍ y in ball (e x) r, ‖g y - g (e x)‖ ∂ν := by
@@ -98,6 +105,6 @@ theorem isLebesguePoint_comp_isometryEquiv_iff {A B F : Type*}
       e.isometry.preimage_ball] using
       TauCeti.setAverage_comp_preimage_of_map_eq_smul hm one_ne_zero ENNReal.one_ne_top
         (fun y => ‖g y - g (e x)‖) (ball (e x) r)
-  simp only [IsLebesguePoint, Function.comp_apply, havg]
+  simp only [IsLebesguePoint, hint, hmass, Function.comp_apply, havg]
 
 end EpsilonEridani
