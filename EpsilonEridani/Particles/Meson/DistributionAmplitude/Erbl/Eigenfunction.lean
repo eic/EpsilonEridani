@@ -87,7 +87,9 @@ The proof has three steps.
   `γ_n = C_F [2 S₁(n + 1) - 3/2 - 1 / ((n + 1) (n + 2))]`.
 * `cF_smul_erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are
   eigenvectors of the transposed ERBL operator `C_F erblPolynomial`, with eigenvalue `-γ_n`;
-  `cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp` is the same for their values.
+  `cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp` is the same for their values, and
+  `cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp` integrates it against any
+  function over any measure.
 * `erblAnomalousDimension_zero`, `erblAnomalousDimension_add_one_pos`,
   `erblAnomalousDimension_strictMono`: the zeroth anomalous dimension vanishes, and for `C_F > 0`
   every later one is strictly positive and they increase strictly with the degree.
@@ -525,6 +527,19 @@ theorem cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors)
   have h := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
   simp only [eval_smul, smul_eq_mul, eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
   exact h
+
+/-- `cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp` integrated: against any function `g`
+and for any measure, the colour factor passes through the integral and the eigenvalue identity
+applies at every point, so integrating the transposed ERBL operator applied to the shifted
+Gegenbauer polynomial `C_n^{(3/2)}(2X - 1)` against `g` gives `-γ_n` times the Gegenbauer moment
+of `g`. -/
+theorem cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ)
+    {μ : Measure ℝ} {g : ℝ → ℝ} :
+    c.cF * ∫ u, (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u * g u ∂μ =
+      -erblAnomalousDimension c n *
+        ∫ u, ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).eval u * g u ∂μ := by
+  simp_rw [← integral_const_mul, ← mul_assoc, cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp]
+  simp [eval_comp]
 
 /-- **Gegenbauer eigenfunctions of the ERBL operator.** On the unit interval, the weighted
 Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order

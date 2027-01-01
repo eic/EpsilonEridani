@@ -248,13 +248,13 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
       (hφ.integrable one_le_two)
   have h := setIntegral_Icc_eval_mul_erbl c
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
-  simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
-  -- the weight of the space cancels the denominator of a reduced amplitude
+  -- write the pairing with the polynomial `C_n^{(3/2)}(2X - 1)` on which `erblPolynomial` acts; the
+  -- weight of the space cancels the denominator of a reduced amplitude
+  simp only [← eval_shiftedGegenbauerThreeHalvesSequence,
+    shiftedGegenbauerThreeHalvesSequence_apply]
   rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure,
     integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure, h,
-    ← integral_const_mul, ← integral_const_mul]
-  refine integral_congr_ae (ae_of_all _ fun u => ?_)
-  linear_combination φ u * cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp c n u
+    cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp]
 
 /-- **The generator on polynomials.** The reduced amplitude `p`, a polynomial, lies in the domain of
 the generator of the ERBL evolution, which maps it to `C_F erblPolynomial p`, the function
@@ -268,11 +268,10 @@ theorem toLp_eval_mem_graph_generator_erblSemigroup (p : ℝ[X]) :
   rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp,
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp]
   simp only [eval_smul, smul_eq_mul, mul_left_comm _ c.cF]
-  rw [integral_const_mul, integral_eval_mul_eval_erblPolynomial_comm, ← integral_const_mul,
-    ← integral_const_mul]
-  refine integral_congr_ae (ae_of_all _ fun u => ?_)
-  simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one]
-  linear_combination p.eval u * cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp c n u
+  rw [integral_const_mul, integral_eval_mul_eval_erblPolynomial_comm,
+    ← cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp]
+  -- the two pairings differ only in the order of their factors
+  exact congrArg (c.cF * ·) (integral_congr_ae (ae_of_all _ fun u => mul_comm _ _))
 
 /-- The `n`-th vector of the Gegenbauer basis is the class of a polynomial, on which the ERBL
 operator is multiplication by `-γ_n`. -/

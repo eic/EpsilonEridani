@@ -233,12 +233,6 @@ theorem isOneLoopRGSolution_iff :
     IsOneLoopRGSolution β₀ s f ↔ IsIntegralCurveOn f (fun _ a => -β₀ * a ^ 2) s :=
   Iff.rfl
 
-/-- A solution of the one-loop renormalisation-group equation on a set of log scales is a solution
-on every subset. -/
-theorem IsOneLoopRGSolution.mono {s' : Set ℝ} (hf : IsOneLoopRGSolution β₀ s f) (h : s' ⊆ s) :
-    IsOneLoopRGSolution β₀ s' f :=
-  isOneLoopRGSolution_iff.2 ((isOneLoopRGSolution_iff.1 hf).mono h)
-
 /-- The zero function solves the one-loop renormalisation-group equation; by
 `IsOneLoopRGSolution.ne_zero` it is the only solution on a preconnected set that vanishes
 somewhere on the set. -/
@@ -270,7 +264,7 @@ maximal domain of the solution through `a(0) = a₀`, by
 formula above the Landau log-scale, which does not contain `t = 0`. -/
 theorem isOneLoopRGSolution_oneLoopA4LogScale_Ioi (β₀ a₀ : ℝ) :
     IsOneLoopRGSolution β₀ (Ioi (landauLogScale β₀ a₀)) (oneLoopA4LogScale β₀ a₀) :=
-  (isOneLoopRGSolution_oneLoopA4LogScale β₀ a₀).mono fun _ ht hz => by
+  IsIntegralCurveOn.mono (isOneLoopRGSolution_oneLoopA4LogScale β₀ a₀) fun _ ht hz => by
     obtain h | h := eq_or_ne (β₀ * a₀) 0
     · simp [h] at hz
     · exact ht.ne' ((one_add_mul_eq_zero_iff_eq_landauLogScale h).1 hz)

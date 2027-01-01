@@ -267,16 +267,6 @@ theorem isErblSolutionOn_of_hasDerivAt (hs : IsOpen s)
 
 /-! ### The Gegenbauer coefficients evolve independently -/
 
-/-- The right-hand side of the ERBL equation tested on `C_n^{(3/2)}(2u - 1)`. -/
-private theorem cF_mul_setIntegral_erblPolynomial (φ : DistributionAmplitude) (c : ColorFactors)
-    (n : ℕ) (Q2 : ℝ) :
-    c.cF * ∫ u in Icc (0 : ℝ) 1,
-        (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u * φ u Q2 =
-      -erblAnomalousDimension c n *
-        ∫ u in Icc (0 : ℝ) 1, ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).eval u * φ u Q2 := by
-  simp_rw [← integral_const_mul, ← mul_assoc, cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp]
-  simp [eval_comp]
-
 /-- **The Gegenbauer coefficients evolve independently.** A distribution amplitude solves the
 leading-order ERBL equation if and only if, for every `n`, its `n`-th Gegenbauer coefficient solves
 `d aₙ / dτ = -γ_n (a(τ) / (2π)) aₙ`, with `γ_n` the ERBL anomalous dimension. -/
@@ -289,7 +279,7 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
     shiftedGegenbauerThreeHalvesSequence_apply]
   refine ⟨fun h n τ hτ => ?_, fun h => isErblSolutionOn_of_forall_hasDerivWithinAt fun q => ?_⟩
   · refine ((h.hasDerivWithinAt_setIntegral _ hτ).const_mul _).congr_deriv ?_
-    rw [cF_mul_setIntegral_erblPolynomial]
+    rw [cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp]
     ring
   · have hint (p : ℝ[X]) (t : ℝ) :
       IntegrableOn (fun u => p.eval u * φ u (Real.exp t)) (Icc 0 1) :=
@@ -302,7 +292,8 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
     | mem p hp =>
       obtain ⟨n, rfl⟩ := hp
       intro τ hτ
-      rw [shiftedGegenbauerThreeHalvesSequence_apply, cF_mul_setIntegral_erblPolynomial]
+      rw [shiftedGegenbauerThreeHalvesSequence_apply,
+        cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp]
       have hK : (2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) : ℝ) ≠ 0 := by positivity
       refine (((h n τ hτ).const_mul (2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) : ℝ)⁻¹).congr_deriv
         ?_).congr_of_mem (fun t _ => ?_) hτ
