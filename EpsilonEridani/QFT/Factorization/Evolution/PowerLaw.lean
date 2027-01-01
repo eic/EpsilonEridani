@@ -43,10 +43,10 @@ the coupling ratio is positive and its complex power is the principal one.
 
 ## Main statements
 
-* `integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution`,
-  `integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution`: the integrated
-  coupling of a one-loop coupling, as a logarithm of the one-loop denominator and of the coupling
-  ratio.
+* `integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution`,
+  `integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution`: the integrated
+  coupling of a one-loop coupling, as a logarithm of the coupling ratio and of the one-loop
+  denominator.
 * `tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution`: for `β₀ > 0` the integrated
   one-loop coupling grows without bound with the scale.
 * `exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution`:
@@ -93,57 +93,6 @@ variable {a : ℝ → ℝ} {β₀ τ₀ τ : ℝ}
 
 /-! ### The integrated one-loop coupling -/
 
-/-- **The integrated one-loop coupling.** If `a₄ = a / (4π)` solves the one-loop
-renormalisation-group equation `da₄/dτ = -β₀ a₄²` between `τ₀` and `τ`, with `β₀ ≠ 0`, then
-`∫_{τ₀}^{τ} a / (2π) = (2/β₀) log (1 + β₀ a₄(τ₀) (τ - τ₀))`. -/
-theorem integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution (hβ : β₀ ≠ 0)
-    (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) :
-    integratedCouplingLogScale a τ₀ τ =
-      2 / β₀ * Real.log (1 + β₀ * (a τ₀ / (4 * π)) * (τ - τ₀)) := by
-  obtain ⟨a₀, ha₀⟩ : ∃ a₀, a τ₀ / (4 * π) = a₀ := ⟨_, rfl⟩
-  have h₀ : τ₀ ∈ uIcc τ₀ τ := left_mem_uIcc
-  -- the one-loop denominator does not vanish between `τ₀` and `τ`
-  have hD (s : ℝ) (hs : s ∈ uIcc τ₀ τ) : 1 + β₀ * a₀ * (s - τ₀) ≠ 0 := by
-    simpa only [ha₀] using ha.one_add_mul_sub_ne_zero isPreconnected_uIcc h₀ hs
-  -- on the interval the integrand is `2 a₄ = 2 a₀ / (1 + β₀ a₀ (s - τ₀))`
-  have heq : EqOn (fun s => a s / (2 * π)) (fun s => 2 * a₀ / (1 + β₀ * a₀ * (s - τ₀)))
-      (uIcc τ₀ τ) := by
-    intro s hs
-    have h := ha.eqOn_oneLoopA4LogScale isPreconnected_uIcc h₀ hs
-    simp only [ha₀, oneLoopA4LogScale_def] at h
-    dsimp only
-    rw [show a s / (2 * π) = 2 * (a s / (4 * π)) by field_simp; ring, h, mul_div_assoc]
-  -- and it is the derivative of `(2/β₀) log (1 + β₀ a₀ (s - τ₀))`
-  have hderiv (s : ℝ) (hs : s ∈ uIcc τ₀ τ) :
-      HasDerivAt (fun s => 2 / β₀ * Real.log (1 + β₀ * a₀ * (s - τ₀)))
-        (2 * a₀ / (1 + β₀ * a₀ * (s - τ₀))) s := by
-    have hlin : HasDerivAt (fun s => 1 + β₀ * a₀ * (s - τ₀)) (β₀ * a₀) s := by
-      simpa using (((hasDerivAt_id s).sub_const τ₀).const_mul (β₀ * a₀)).const_add 1
-    refine ((hlin.log (hD s hs)).const_mul (2 / β₀)).congr_deriv ?_
-    field_simp
-  have hcont : ContinuousOn (fun s => 2 * a₀ / (1 + β₀ * a₀ * (s - τ₀))) (uIcc τ₀ τ) :=
-    continuousOn_const.div (by fun_prop) hD
-  rw [integratedCouplingLogScale_def, intervalIntegral.integral_congr heq,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable, ← ha₀]
-  simp
-
-/-- **The integrated one-loop coupling as a logarithm of the coupling ratio.** If `a / (4π)`
-solves the one-loop renormalisation-group equation between `τ₀` and `τ`, with `β₀ ≠ 0` and
-`a(τ₀) ≠ 0` (excluding the identically zero solution, whose coupling ratio is undefined), then
-`∫_{τ₀}^{τ} a / (2π) = -(2/β₀) log (a(τ) / a(τ₀))`. -/
-theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution
-    (hβ : β₀ ≠ 0) (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π))
-    (h₀ : a τ₀ ≠ 0) :
-    integratedCouplingLogScale a τ₀ τ = -(2 / β₀) * Real.log (a τ / a τ₀) := by
-  rw [integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution hβ ha]
-  -- `a(τ) / a(τ₀)` is the inverse of the one-loop denominator
-  have hr : a τ / a τ₀ = (1 + β₀ * (a τ₀ / (4 * π)) * (τ - τ₀))⁻¹ := by
-    have h := ha.div_eq_inv isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
-      (div_ne_zero h₀ (by positivity))
-    rwa [div_div_div_cancel_right₀ (by positivity)] at h
-  rw [hr, Real.log_inv]
-  ring
-
 /-- **The one-loop coupling ratio is positive.** If `a / (4π)` solves the one-loop
 renormalisation-group equation on a preconnected set of log scales containing `τ₀` and `τ`, and
 `a(τ₀) ≠ 0`, the coupling does not change sign on the set, so the ratio `a(τ) / a(τ₀)` is positive.
@@ -188,6 +137,60 @@ theorem hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution {s : Set
   obtain ⟨_, _⟩ := div_ne_zero_iff.1 hr
   field_simp
   ring
+
+/-- **The integrated one-loop coupling as a logarithm of the coupling ratio.** If `a / (4π)`
+solves the one-loop renormalisation-group equation between `τ₀` and `τ`, with `β₀ ≠ 0` and
+`a(τ₀) ≠ 0` (excluding the identically zero solution, whose coupling ratio is undefined), then
+`∫_{τ₀}^{τ} a / (2π) = -(2/β₀) log (a(τ) / a(τ₀))`: the logarithm of the coupling ratio is a
+primitive of the coupling
+(`hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution`), which vanishes at `τ₀`. -/
+theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution
+    (hβ : β₀ ≠ 0) (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π))
+    (h₀ : a τ₀ ≠ 0) :
+    integratedCouplingLogScale a τ₀ τ = -(2 / β₀) * Real.log (a τ / a τ₀) := by
+  -- the coupling ratio is positive, so the logarithmic primitive is defined, between `τ₀` and `τ`
+  have hpos (t : ℝ) (ht : t ∈ uIcc τ₀ τ) : 0 < a t / a τ₀ :=
+    div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc ht h₀
+  have hprim (t : ℝ) (ht : t ∈ uIcc τ₀ τ) :
+      HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a t / (2 * π))
+        (uIcc τ₀ τ) t :=
+    hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha ht (hpos t ht).ne'
+  rw [integratedCouplingLogScale_def,
+    intervalIntegral.integral_eq_sub_of_hasDeriv_right (f := fun t =>
+      -(2 / β₀) * Real.log (a t / a τ₀)) (f' := fun t => a t / (2 * π))
+      (fun t ht => (hprim t ht).continuousWithinAt)
+      (fun t ht => ((hprim t (Ioo_subset_Icc_self ht)).hasDerivAt
+        (mem_of_superset (Ioo_mem_nhds ht.1 ht.2) Ioo_subset_Icc_self)).hasDerivWithinAt)
+      ((continuousOn_of_isOneLoopRGSolution ha).div_const (2 * π)).intervalIntegrable,
+    div_self h₀, Real.log_one]
+  ring
+
+/-- **The integrated one-loop coupling.** If `a₄ = a / (4π)` solves the one-loop
+renormalisation-group equation `da₄/dτ = -β₀ a₄²` between `τ₀` and `τ`, with `β₀ ≠ 0`, then
+`∫_{τ₀}^{τ} a / (2π) = (2/β₀) log (1 + β₀ a₄(τ₀) (τ - τ₀))`. For `a(τ₀) ≠ 0` this is the logarithm
+of the coupling ratio; a coupling vanishing at `τ₀` vanishes between `τ₀` and `τ`, and both sides
+are zero. -/
+theorem integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution (hβ : β₀ ≠ 0)
+    (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) :
+    integratedCouplingLogScale a τ₀ τ =
+      2 / β₀ * Real.log (1 + β₀ * (a τ₀ / (4 * π)) * (τ - τ₀)) := by
+  rcases eq_or_ne (a τ₀) 0 with h₀ | h₀
+  · -- the only solution vanishing at `τ₀` is the identically zero one
+    have hzero : ∀ t ∈ uIcc τ₀ τ, a t = 0 := fun t ht => by
+      have h := ha.eqOn_oneLoopA4LogScale isPreconnected_uIcc left_mem_uIcc ht
+      simp only [h₀, zero_div, oneLoopA4LogScale_zero_reference] at h
+      exact (div_eq_zero_iff.1 h).resolve_right (by positivity)
+    rw [integratedCouplingLogScale_def,
+      intervalIntegral.integral_congr (g := fun _ => 0) fun t ht => by simp [hzero t ht]]
+    simp [h₀]
+  · rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀]
+    -- `a(τ) / a(τ₀)` is the inverse of the one-loop denominator
+    have hr : a τ / a τ₀ = (1 + β₀ * (a τ₀ / (4 * π)) * (τ - τ₀))⁻¹ := by
+      have h := ha.div_eq_inv isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
+        (div_ne_zero h₀ (by positivity))
+      rwa [div_div_div_cancel_right₀ (by positivity)] at h
+    rw [hr, Real.log_inv]
+    ring
 
 /-- **The integrated one-loop coupling diverges at large scales.** If `a / (4π)` solves the one-loop
 renormalisation-group equation with `β₀ > 0` at all log scales above `τ₀`, and `a(τ₀) ≠ 0`, then

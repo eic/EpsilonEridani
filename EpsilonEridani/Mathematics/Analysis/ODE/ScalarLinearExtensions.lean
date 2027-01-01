@@ -15,9 +15,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 * `AbsolutelyContinuousOnInterval.eq_exp_integral_smul_of_ae_hasDerivAt_smul`: an absolutely
   continuous solution of `P' = g • P` almost everywhere between `a` and `b`, with a real coefficient
-  `g` that is only interval integrable, satisfies `P b = exp (∫ₐᵇ g) • P a`. TauCeti's
-  `AbsolutelyContinuousOnInterval.eq_exp_smul_of_ae_hasDerivAt_smul` is the case of a constant,
-  possibly complex, coefficient.
+  `g` that is only interval integrable, satisfies `P t = exp (∫ₐᵗ g) • P a` at every `t` of
+  `[[a, b]]`. TauCeti's `AbsolutelyContinuousOnInterval.eq_exp_smul_of_ae_hasDerivAt_smul` is the
+  case of a constant, possibly complex, coefficient.
 * `IntervalIntegrable.eq_exp_integral_smul_of_hasDerivWithinAt_smul`: the same for a solution
   differentiable within the interval at every point. TauCeti's
   `TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul` is this statement for a continuous
@@ -38,12 +38,13 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **Integrating factor for an integrable coefficient.** Let the real coefficient `g` be interval
 integrable between `a` and `b`, in either order. An absolutely continuous solution `P` of the linear
-equation `P' = g • P` almost everywhere on `[[a, b]]` satisfies `P b = exp (∫ₐᵇ g) • P a`. -/
+equation `P' = g • P` almost everywhere on `[[a, b]]` satisfies `P t = exp (∫ₐᵗ g) • P a` at every
+`t` of `[[a, b]]`, not only at the endpoint `b`. -/
 theorem _root_.AbsolutelyContinuousOnInterval.eq_exp_integral_smul_of_ae_hasDerivAt_smul
     {g : ℝ → ℝ} {P : ℝ → V} {a b : ℝ} (hP : AbsolutelyContinuousOnInterval P a b)
     (hg : IntervalIntegrable g volume a b)
     (hd : ∀ᵐ t, t ∈ uIcc a b → HasDerivAt P (g t • P t) t) :
-    P b = Real.exp (∫ t in a..b, g t) • P a := by
+    EqOn P (fun t => Real.exp (∫ u in a..t, g u) • P a) (uIcc a b) := by
   -- the integrating factor `exp (-∫ₐᵗ g)` is absolutely continuous
   have hE : AbsolutelyContinuousOnInterval (fun t => Real.exp (-∫ u in a..t, g u)) a b :=
     (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).neg.comp_of_contDiffAt
@@ -55,17 +56,20 @@ theorem _root_.AbsolutelyContinuousOnInterval.eq_exp_integral_smul_of_ae_hasDeri
     refine ((hG ht a left_mem_uIcc).neg.exp.smul (hPt ht)).congr_deriv ?_
     module
   obtain ⟨C, hC⟩ := (hE.smul hP).const_of_ae_hasDerivAt_zero hzero
-  have h : Real.exp (-∫ u in a..b, g u) • P b = P a := by
-    simpa using (hC b right_mem_uIcc).trans (hC a left_mem_uIcc).symm
+  intro t ht
+  change P t = Real.exp (∫ u in a..t, g u) • P a
+  have h : Real.exp (-∫ u in a..t, g u) • P t = P a := by
+    simpa using (hC t ht).trans (hC a left_mem_uIcc).symm
   rw [← h, smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul]
 
 /-- **Integrating factor for an integrable coefficient, for a differentiable solution.** If the real
 coefficient `g` is interval integrable between `a` and `b`, in either order, a solution of the
-linear equation `P' = g • P` within `[[a, b]]` satisfies `P b = exp (∫ₐᵇ g) • P a`. -/
+linear equation `P' = g • P` within `[[a, b]]` satisfies `P t = exp (∫ₐᵗ g) • P a` at every `t` of
+`[[a, b]]`. -/
 theorem _root_.IntervalIntegrable.eq_exp_integral_smul_of_hasDerivWithinAt_smul {g : ℝ → ℝ}
     {P : ℝ → V} {a b : ℝ} (hg : IntervalIntegrable g volume a b)
     (hP : ∀ t ∈ uIcc a b, HasDerivWithinAt P (g t • P t) (uIcc a b) t) :
-    P b = Real.exp (∫ t in a..b, g t) • P a := by
+    EqOn P (fun t => Real.exp (∫ u in a..t, g u) • P a) (uIcc a b) := by
   have hcont : ContinuousOn P (uIcc a b) := fun t ht => (hP t ht).continuousWithinAt
   have hderiv (t : ℝ) (ht : t ∈ Ioo (min a b) (max a b)) : HasDerivAt P (g t • P t) t :=
     (hP t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)

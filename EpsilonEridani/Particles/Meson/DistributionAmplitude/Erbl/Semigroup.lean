@@ -246,14 +246,13 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
   have hφ' : IntegrableOn φ (Icc 0 1) :=
     integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
       (hφ.integrable one_le_two)
-  have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel
+  have h := setIntegral_Icc_eval_mul_erbl c
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
   simp only [eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
   -- the weight of the space cancels the denominator of a reduced amplitude
   rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure,
-    integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
-  simp_rw [erbl_def, mul_left_comm _ c.cF]
-  rw [integral_const_mul, h, ← integral_const_mul, ← integral_const_mul]
+    integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure, h,
+    ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
   linear_combination φ u * cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp c n u
 

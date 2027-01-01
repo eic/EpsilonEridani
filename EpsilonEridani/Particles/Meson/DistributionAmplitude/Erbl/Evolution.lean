@@ -211,11 +211,9 @@ theorem isErblSolutionOn_of_ae_hasDerivWithinAt
       filter_upwards [h τ hτ] with u hu
       exact hu.const_mul _)
   refine key.congr_deriv ?_
-  -- move the operator onto `q`
-  simp_rw [erbl_def, mul_left_comm (q.eval _)]
-  rw [integral_const_mul, integral_const_mul,
-    setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q (φ.integrableOn_Icc _) (hint τ hτ)]
-  simp_rw [mul_comm]
+  -- move the operator onto `q` by its transpose
+  simp_rw [mul_left_comm (q.eval _)]
+  rw [integral_const_mul, setIntegral_Icc_eval_mul_erbl c q (φ.integrableOn_Icc _) (hint τ hτ)]
 
 /-- **Almost everywhere solutions with a bounded scale derivative are solutions.** Suppose that
 every `τ ∈ s` has a convex neighbourhood `v` within `s` such that, for almost every `u ∈ [0, 1]`,
@@ -325,6 +323,7 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
 
 /-- **The asymptotic amplitude does not evolve**: `6 u (1 - u)`, at every scale, solves the
 leading-order ERBL equation for every coupling. -/
+@[simp]
 theorem isErblSolutionOn_asymptotic (c : ColorFactors) (a : ℝ → ℝ) (s : Set ℝ) :
     asymptotic.IsErblSolutionOn c a s := by
   rw [isErblSolutionOn_iff_gegenbauerCoeff]
@@ -354,6 +353,7 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a
   simp_rw [← smul_eq_mul (_ * _) (φ.gegenbauerCoeff n _)] at hderiv
   rw [← smul_eq_mul (Real.exp _)]
   exact ((ha.div_const _).const_mul _).eq_exp_integral_smul_of_hasDerivWithinAt_smul hderiv
+    right_mem_uIcc
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL
 equation between the log scales `τ₀` and `τ`, with a coupling `a = α_s` for which `a / (4π)` solves
@@ -452,16 +452,16 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
 
 /-- **The solution with a finite Gegenbauer expansion.** If `T` is a primitive of `a / (2π)`
 within a set of log scales, the amplitude
-`6 u (1 - u) (1 + ∑_{1 ≤ n ≤ N} b_n exp (-γ_n T(log Q²)) C_n^{(3/2)}(2u - 1))`
+`6 u (1 - u) (1 + ∑_{n ∈ S, n ≠ 0} b_n exp (-γ_n T(log Q²)) C_n^{(3/2)}(2u - 1))`
 solves the leading-order ERBL equation there. -/
 theorem isErblSolutionOn_ofGegenbauerCoeff_exp {T : ℝ → ℝ}
-    (hT : ∀ τ ∈ s, HasDerivWithinAt T (a τ / (2 * Real.pi)) s τ) (N : ℕ) (b : ℕ → ℝ) :
-    (ofGegenbauerCoeff N fun n Q2 =>
+    (hT : ∀ τ ∈ s, HasDerivWithinAt T (a τ / (2 * Real.pi)) s τ) (S : Finset ℕ) (b : ℕ → ℝ) :
+    (ofGegenbauerCoeff S fun n Q2 =>
       b n * Real.exp (-erblAnomalousDimension c n * T (Real.log Q2))).IsErblSolutionOn c a s := by
   rw [isErblSolutionOn_iff_gegenbauerCoeff]
   intro n τ hτ
   simp only [gegenbauerCoeff_ofGegenbauerCoeff, Real.log_exp]
-  split_ifs with hn hN
+  split_ifs with hn hS
   · subst hn
     simpa using hasDerivWithinAt_const τ s (1 : ℝ)
   · exact (((hT τ hτ).const_mul _).exp.const_mul (b n)).congr_deriv (by ring)
@@ -470,20 +470,20 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_exp {T : ℝ → ℝ}
 /-- **The solution with a finite Gegenbauer expansion, for a one-loop coupling.** For a coupling
 `a = α_s` for which `a / (4π)` solves the one-loop renormalisation-group equation with `β₀ ≠ 0`, on
 a set of log scales on which the coupling ratio `a / a(τ₀)` is positive, the amplitude
-`6 u (1 - u) (1 + ∑_{1 ≤ n ≤ N} b_n (α_s(Q²) / α_s(Q₀²)) ^ (2 γ_n / β₀) C_n^{(3/2)}(2u - 1))`
+`6 u (1 - u) (1 + ∑_{n ∈ S, n ≠ 0} b_n (α_s(Q²) / α_s(Q₀²)) ^ (2 γ_n / β₀) C_n^{(3/2)}(2u - 1))`
 solves the leading-order ERBL equation. On a preconnected set of log scales containing `τ₀` with
 `a(τ₀) ≠ 0` the coupling ratio is positive by `div_pos_of_isOneLoopRGSolution`. -/
 theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hβ : β₀ ≠ 0)
     (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * Real.pi))
-    (hr : ∀ τ ∈ s, 0 < a τ / a τ₀) (N : ℕ) (b : ℕ → ℝ) :
-    (ofGegenbauerCoeff N fun n Q2 =>
+    (hr : ∀ τ ∈ s, 0 < a τ / a τ₀) (S : Finset ℕ) (b : ℕ → ℝ) :
+    (ofGegenbauerCoeff S fun n Q2 =>
       b n * (a (Real.log Q2) / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀)).IsErblSolutionOn
         c a s := by
   -- `-(2 / β₀) log (a / a(τ₀))` is a primitive of `a / (2π)`
   have hT (τ : ℝ) (hτ : τ ∈ s) :
       HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * Real.pi)) s τ :=
     hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha hτ (hr τ hτ).ne'
-  refine (isErblSolutionOn_ofGegenbauerCoeff_exp hT N b).congr fun τ hτ =>
+  refine (isErblSolutionOn_ofGegenbauerCoeff_exp hT S b).congr fun τ hτ =>
     ae_restrict_of_forall_mem measurableSet_Icc fun u hu => ?_
   have hpow (n : ℕ) : Real.exp (-erblAnomalousDimension c n *
       (-(2 / β₀) * Real.log (a τ / a τ₀))) =

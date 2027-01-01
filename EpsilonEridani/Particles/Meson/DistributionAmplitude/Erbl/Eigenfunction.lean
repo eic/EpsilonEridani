@@ -74,7 +74,9 @@ The proof has three steps.
 * `natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`: `erblPolynomial` is
   triangular in the monomial basis, with diagonal `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`.
 * `setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`: `erblPolynomial` is the transpose of the
-  plus-prescription convolution `[V₀]₊ ⊗`, the ERBL operator without its factor `C_F`.
+  plus-prescription convolution `[V₀]₊ ⊗`, the ERBL operator without its factor `C_F`;
+  `setIntegral_Icc_eval_mul_erbl` rescales it by `C_F`, making `C_F erblPolynomial` the transpose
+  of the ERBL operator itself.
 * `integral_eval_mul_eval_erblPolynomial_comm`: `erblPolynomial` is symmetric for the weight
   `u (1 - u)`.
 * `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are eigenvectors
@@ -420,6 +422,22 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
   refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
   simp only [plusTranspose_erblKernel_eval q hu]
 
+/-- **The transpose of the ERBL operator on polynomials.** For a polynomial `q` and a function `φ`
+integrable on the unit interval whose plus-prescription integrand is integrable on the unit square,
+`∫₀¹ q(u) (V φ)(u) du = C_F ∫₀¹ (erblPolynomial q)(u) φ(u) du`: moving the ERBL operator onto the
+polynomial multiplies the transpose `erblPolynomial q` by the colour factor `C_F`. This is the
+identity of `setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel` with the normalisation of the
+ERBL operator, `erbl_def`. -/
+theorem setIntegral_Icc_eval_mul_erbl (c : ColorFactors) (q : ℝ[X]) {φ : ℝ → ℝ}
+    (hφ : IntegrableOn φ (Icc 0 1))
+    (hint : Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 - erblKernel p.2 p.1 * φ p.1)
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    ∫ u in Icc (0 : ℝ) 1, q.eval u * erbl c φ u =
+      c.cF * ∫ u in Icc (0 : ℝ) 1, (erblPolynomial q).eval u * φ u := by
+  simp_rw [erbl_def, mul_left_comm (q.eval _)]
+  rw [integral_const_mul, setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q hφ hint]
+  exact congrArg (c.cF * ·) (integral_congr_ae (ae_of_all _ fun u => mul_comm _ _))
+
 /-- **Symmetry.** `erblPolynomial` is symmetric for the pairing
 `∫₀¹ p(u) q(u) u (1 - u) du` of `gegenbauerThreeHalvesUnitIntervalMeasure`; this is the symmetry
 of the ERBL operator on the space weighted by `1 / (u (1 - u))`. -/
@@ -485,8 +503,10 @@ theorem erblAnomalousDimension_eq (c : ColorFactors) (n : ℕ) :
 
 /-- **The shifted Gegenbauer polynomials are eigenvectors of the transposed ERBL operator**:
 `C_F erblPolynomial` maps `C_n^{(3/2)}(2X - 1)` to `-γ_n` times itself, with `γ_n` the ERBL
-anomalous dimension. -/
-@[simp]
+anomalous dimension. As a simplification rule it is tried before the subterms are simplified, so
+that it also applies in the explicit degrees `0` and `1`, where the Gegenbauer polynomial inside
+`erblPolynomial` would otherwise be rewritten first. -/
+@[simp↓]
 theorem cF_smul_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ) :
     c.cF • erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) =
       (-erblAnomalousDimension c n) • (gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1) := by
@@ -495,8 +515,10 @@ theorem cF_smul_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n 
   congr 1
   ring
 
-/-- `cF_smul_erblPolynomial_gegenbauerThreeHalves_comp` evaluated at a fraction `u`. -/
-@[simp]
+/-- `cF_smul_erblPolynomial_gegenbauerThreeHalves_comp` evaluated at a fraction `u`. Like the
+polynomial rule, it is tried before the subterms are simplified, so that it also applies in the
+explicit degrees `0` and `1`. -/
+@[simp↓]
 theorem cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ) (u : ℝ) :
     c.cF * (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u =
       -erblAnomalousDimension c n * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) := by
