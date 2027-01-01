@@ -164,10 +164,7 @@ theorem mem_tailEvents_of_Q2_le_two_mul_pq {g : Bilin V} (hg : g.IsSymm)
   refine mem_tailEvents_iff.2 ⟨rfl, rfl, hk', hpk', hll, hu.1, hu.2, ?_, ?_⟩
   · rw [map_sub] at henergy_pos
     linarith
-  · have hthreshold := (e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg
-    rw [DisKinematics.M2_def, e.hardKinematics_W2, ← trueInvariants_Q2, hardKinematics_p,
-      hardKinematics_q, trueMomentumTransfer_def] at hthreshold
-    exact hthreshold.2 hW
+  · exact (e.apply_self_le_apply_pX_self_iff_Q2_le_two_mul_pq g hg l).2 hW
 
 /-- For a symmetric form and a scattered lepton on the common lepton mass shell with positive
 target contraction, a null photon with `0 ≤ p·ℓ ≤ ω` yields a tail event if the hadronic

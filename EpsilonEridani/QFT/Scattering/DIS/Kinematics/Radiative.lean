@@ -276,6 +276,13 @@ theorem trueInvariants_Q2_eq_neg_apply_pX_sub_p (g : Bilin V) (l : EmissionLine)
   rw [DisKinematics.W2, hardKinematics_p, hardKinematics_q,
     trueMomentumTransfer_def, add_sub_cancel]
 
+/-- For a symmetric form, the hadronic invariant mass squared is at least the target mass
+squared exactly when the true virtuality is at most twice the target-transfer pairing. -/
+theorem apply_self_le_apply_pX_self_iff_Q2_le_two_mul_pq
+    (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
+    g e.p e.p ≤ g e.pX e.pX ↔ (e.trueInvariants g l).Q2 ≤ 2 * g e.p (e.pX - e.p) := by
+  simpa [DisKinematics.M2_def] using (e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg
+
 /-- For a symmetric `g`, the hadronic invariant mass is `W² = p_X² = p² + 2 p·q - Q²`, for the
 true momentum transfer `q = p_X - p` and the true virtuality `Q²`, whichever line radiates. -/
 theorem apply_pX_self (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
@@ -341,6 +348,13 @@ omit [Module ℝ V] in
 omit [Module ℝ V] in
 /-- The hadronic final state of the image of an event. -/
 @[simp] theorem map_pX (f : F) : (e.map f).pX = f e.pX := (rfl)
+
+omit [Module ℝ V] in
+/-- Mapping an event constructed from a photon maps each of its four input momenta. -/
+theorem map_ofPhoton (f : F) (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).map f = ofPhoton (f k) (f p) (f kPrime) (f photon) := by
+  simpa only [map_k, map_p, map_kPrime, map_photon, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime,
+    ofPhoton_photon] using ((ofPhoton k p kPrime photon).map f).ofPhoton_eq_self.symm
 
 omit [Module ℝ V] in
 /-- Carrying an event along the identity leaves it unchanged. -/
@@ -908,6 +922,15 @@ variable (δ : RadiativeEvent V)
 
 /-- The hadronic final state of `e + t δ`. -/
 @[simp] theorem addSMul_pX (t : ℝ) : (e.addSMul δ t).pX = e.pX + t • δ.pX := (rfl)
+
+/-- For a photon-constructed base event and direction, each constructor input is displaced by
+`t` times the corresponding input of the direction event. -/
+theorem addSMul_ofPhoton (k p kPrime photon dk dp dkPrime dPhoton : V) (t : ℝ) :
+    (ofPhoton k p kPrime photon).addSMul (ofPhoton dk dp dkPrime dPhoton) t =
+      ofPhoton (k + t • dk) (p + t • dp) (kPrime + t • dkPrime) (photon + t • dPhoton) := by
+  simpa only [addSMul_k, addSMul_p, addSMul_kPrime, addSMul_photon, ofPhoton_k, ofPhoton_p,
+    ofPhoton_kPrime, ofPhoton_photon] using
+    ((ofPhoton k p kPrime photon).addSMul (ofPhoton dk dp dkPrime dPhoton) t).ofPhoton_eq_self.symm
 
 /-- The line of events through `e` passes through `e` at `t = 0`. -/
 @[simp] theorem addSMul_zero : e.addSMul δ 0 = e := by

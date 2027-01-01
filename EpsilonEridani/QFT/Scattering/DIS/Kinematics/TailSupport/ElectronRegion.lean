@@ -84,10 +84,8 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rwa [← ha, map_sub, hek]
   · rw [← htransfer]
-    have hthreshold := (e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg
-    rw [DisKinematics.M2_def, e.hardKinematics_W2, ← trueInvariants_Q2, hardKinematics_p,
-      hardKinematics_q, trueMomentumTransfer_def] at hthreshold
-    exact hthreshold.1 (by simpa only [hep] using hW)
+    exact (e.apply_self_le_apply_pX_self_iff_Q2_le_two_mul_pq g hg l).1
+      (by simpa only [hep] using hW)
   · rw [ha, hdot] at hangle
     simpa only [← hQe, electronMethod_Q2, sub_eq_add_neg] using hangle
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
@@ -172,11 +170,8 @@ theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
       (mem_tailSupport_electronMethod_iff hg hrank hp hneg hk' hpk').1 ht
     have hν : 0 < 2 * (g p (k - kPrime) - u) := hQ.trans_le hW
     have hu_eq : g p (k - kPrime) - t.Q2 / (2 * t.x) = u := by
-      have heq := (eq_div_iff hν.ne').1 htx
-      have hquot : t.Q2 / (2 * t.x) = g p (k - kPrime) - u :=
-        (div_eq_iff (by positivity)).2 (by linear_combination -heq)
-      rw [hquot]
-      ring
+      rw [htx, mul_comm 2, ← div_div, div_div_cancel₀ hQ.ne',
+        mul_div_cancel_left₀ _ two_ne_zero, sub_sub_cancel]
     refine ⟨?_, hu_eq.symm ▸ hu, hu_eq.symm ▸ hangle⟩
     rw [htx, div_le_one hν]
     exact hW
@@ -185,18 +180,19 @@ theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
     let ν := Q2 / (2 * x)
     let u := a - ν
     have hν : 0 < ν := div_pos hQ (by positivity)
-    have hQu : Q2 = 2 * ν * x := by
+    have hν_eq : 2 * ν = Q2 / x := by
       dsimp only [ν]
-      field_simp [hx.ne']
+      rw [mul_comm 2 x, ← div_div, mul_div_cancel₀ _ two_ne_zero]
     have huv : g p (k - kPrime) - u = ν := sub_sub_cancel a ν
     have h2ν : 0 < 2 * ν := by positivity
     let t : TrueInvariants := ⟨x, Q2, ν / (g p k - if l = .initialState then u else 0)⟩
     refine ⟨t, (mem_tailSupport_electronMethod_iff hg hrank hp hneg hk' hpk').2
       ⟨u, hu, sub_le_self _ hν.le, ?_, hangle, ?_, ?_⟩, rfl, rfl⟩
     · simp only [t, huv]
-      exact hQu.trans_le (mul_le_of_le_one_right h2ν.le hx1)
-    · simp only [t, huv]
-      exact (eq_div_iff h2ν.ne').2 (by rw [hQu]; ring)
+      calc
+        Q2 = 2 * ν * x := by rw [hν_eq, div_mul_cancel₀ _ hx.ne']
+        _ ≤ 2 * ν := mul_le_of_le_one_right h2ν.le hx1
+    · simp only [t, huv, hν_eq, div_div_cancel₀ hQ.ne']
     · simp only [t, huv]
 
 end EpsilonEridani.QFT.Scattering.DIS.Kinematics
