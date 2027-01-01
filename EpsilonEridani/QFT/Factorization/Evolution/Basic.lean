@@ -11,6 +11,8 @@ public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Topology.Order.Interval.Basic
 /-!
 
 # DGLAP Evolution Core
@@ -289,15 +291,15 @@ lemma integratedCouplingLogScale_self (a : ℝ → ℝ) (τ : ℝ) :
     integratedCouplingLogScale a τ τ = 0 := by
   rw [integratedCouplingLogScale_def, intervalIntegral.integral_same]
 
-/-- The integrated coupling of a continuous log-scale coupling is additive over adjacent scale
-intervals. -/
-lemma integratedCouplingLogScale_add_adjacent {a : ℝ → ℝ} (ha : Continuous a) (τ₀ τ₁ τ₂ : ℝ) :
+/-- The integrated coupling is additive over adjacent scale intervals on which the coupling is
+integrable, as it is when it is continuous on them. -/
+lemma integratedCouplingLogScale_add_adjacent {a : ℝ → ℝ} {τ₀ τ₁ τ₂ : ℝ}
+    (h₀₁ : IntervalIntegrable a MeasureTheory.volume τ₀ τ₁)
+    (h₁₂ : IntervalIntegrable a MeasureTheory.volume τ₁ τ₂) :
     integratedCouplingLogScale a τ₀ τ₁ + integratedCouplingLogScale a τ₁ τ₂ =
       integratedCouplingLogScale a τ₀ τ₂ := by
-  have h := ha.div_const (2 * Real.pi)
   simp only [integratedCouplingLogScale_def]
-  exact intervalIntegral.integral_add_adjacent_intervals (h.intervalIntegrable _ _)
-    (h.intervalIntegrable _ _)
+  exact intervalIntegral.integral_add_adjacent_intervals (h₀₁.div_const _) (h₁₂.div_const _)
 
 /-- Reversing the scale interval reverses the sign of the integrated coupling. -/
 lemma integratedCouplingLogScale_swap (a : ℝ → ℝ) (τ₀ τ : ℝ) :
@@ -312,46 +314,17 @@ within `T` at every `τ ∈ T`. At an endpoint of `T` the derivative is one-side
 lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {T : Set ℝ} (hT : T.OrdConnected)
     (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
     HasDerivWithinAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) T τ := by
-  have ha' : ContinuousOn (fun s => a s / (2 * Real.pi)) T := ha.div_const _
-  have hi : IntervalIntegrable (fun s => a s / (2 * Real.pi)) MeasureTheory.volume τ₀ τ :=
-    (ha'.mono (hT.uIcc_subset hτ₀ hτ)).intervalIntegrable
+  obtain ⟨c, d, hcd, h₀, h, hnhds⟩ := hT.exists_Icc_mem_nhdsWithin hτ₀ hτ
   rw [funext (integratedCouplingLogScale_def a τ₀)]
-  -- The fundamental theorem of calculus applies on either side of `τ`; a side on which `T` has no
-  -- other point contributes nothing.
-  have hr : HasDerivWithinAt (fun u => ∫ s in τ₀..u, a s / (2 * Real.pi)) (a τ / (2 * Real.pi))
-      (T ∩ Set.Ici τ) τ := by
-    by_cases h : ∃ r ∈ T, τ < r
-    · obtain ⟨r, hr, hτr⟩ := h
-      have hle : nhdsWithin τ (Set.Ioi τ) ≤ nhdsWithin τ T :=
-        (nhdsWithin_Ioc_eq_nhdsGT hτr).symm.trans_le
-          (nhdsWithin_mono _ (Set.Ioc_subset_Icc_self.trans (hT.out hτ hr)))
-      exact (intervalIntegral.integral_hasDerivWithinAt_right hi
-        ((ha'.stronglyMeasurableAtFilter_nhdsWithin hT.measurableSet τ).filter_mono hle)
-        ((ha' τ hτ).mono_left hle)).mono Set.inter_subset_right
-    · have hs : T ∩ Set.Ici τ ⊆ {τ} := fun r hr =>
-        le_antisymm (not_lt.1 fun hlt => h ⟨r, hr.1, hlt⟩) hr.2
-      exact HasFDerivWithinAt.singleton.mono hs
-  have hl : HasDerivWithinAt (fun u => ∫ s in τ₀..u, a s / (2 * Real.pi)) (a τ / (2 * Real.pi))
-      (T ∩ Set.Iic τ) τ := by
-    by_cases h : ∃ r ∈ T, r < τ
-    · obtain ⟨r, hr, hrτ⟩ := h
-      have hle : nhdsWithin τ (Set.Iic τ) ≤ nhdsWithin τ T :=
-        (nhdsWithin_Icc_eq_nhdsLE hrτ).symm.trans_le (nhdsWithin_mono _ (hT.out hr hτ))
-      exact (intervalIntegral.integral_hasDerivWithinAt_right hi
-        ((ha'.stronglyMeasurableAtFilter_nhdsWithin hT.measurableSet τ).filter_mono hle)
-        ((ha' τ hτ).mono_left hle)).mono Set.inter_subset_right
-    · have hs : T ∩ Set.Iic τ ⊆ {τ} := fun r hr =>
-        le_antisymm hr.2 (not_lt.1 fun hlt => h ⟨r, hr.1, hlt⟩)
-      exact HasFDerivWithinAt.singleton.mono hs
-  refine (hr.union hl).mono fun s hs => ?_
-  exact (le_total τ s).imp (fun h => ⟨hs, h⟩) fun h => ⟨hs, h⟩
+  exact (TauCeti.intervalIntegral.hasDerivWithinAt_integral ((ha.mono hcd).div_const _) h₀
+    h).mono_of_mem_nhdsWithin hnhds
 
 /-- The integrated coupling of a continuous log-scale coupling has derivative `a τ / (2π)` in
 its upper limit. -/
 lemma hasDerivAt_integratedCouplingLogScale {a : ℝ → ℝ} (ha : Continuous a) (τ₀ τ : ℝ) :
-    HasDerivAt (fun τ => integratedCouplingLogScale a τ₀ τ) (a τ / (2 * Real.pi)) τ := by
-  simpa only [integratedCouplingLogScale_def] using
-    ((ha.div_const (2 * Real.pi)).integral_hasStrictDerivAt τ₀ τ).hasDerivAt
+    HasDerivAt (fun τ => integratedCouplingLogScale a τ₀ τ) (a τ / (2 * Real.pi)) τ :=
+  hasDerivWithinAt_univ.1 (hasDerivWithinAt_integratedCouplingLogScale Set.ordConnected_univ
+    ha.continuousOn (Set.mem_univ τ₀) (Set.mem_univ τ))
 
 /-- For a continuous, everywhere positive log-scale coupling, the integrated coupling is
 strictly increasing in its upper limit, hence injective, so it can serve as an evolution

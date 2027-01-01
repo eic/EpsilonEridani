@@ -209,8 +209,11 @@ theorem map_injective {σ : Flavor → Flavor'} (hσ : Function.Injective σ) :
   intro s t hst
   cases s <;> cases t <;> simp_all [hσ.eq_iff]
 
+-- The two lemmas below are `simp↓` so that they fire before `Set.mem_range` unfolds the membership.
+
 /-- The quark of a flavour is in the range of the species map exactly when the flavour is in the
 range of the flavour map. -/
+@[simp↓]
 theorem quark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
     quark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ :=
   ⟨fun ⟨t, ht⟩ => by
@@ -222,14 +225,12 @@ theorem quark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
 
 /-- The antiquark of a flavour is in the range of the species map exactly when the flavour is in
 the range of the flavour map. -/
+@[simp↓]
 theorem antiquark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
     antiquark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ :=
-  ⟨fun ⟨t, ht⟩ => by
-    cases t with
-    | antiquark i => exact ⟨i, antiquark.inj ht⟩
-    | quark i => exact absurd ht (by simp)
-    | gluon => exact absurd ht (by simp),
-    fun ⟨i, hi⟩ => ⟨antiquark i, by rw [map_antiquark, hi]⟩⟩
+  -- Conjugating the preimage turns an antiquark in the range into a quark in the range.
+  Iff.trans ⟨fun ⟨t, ht⟩ => ⟨t.conj, by rw [← conj_map, ht, conj_antiquark]⟩,
+    fun ⟨t, ht⟩ => ⟨t.conj, by rw [← conj_map, ht, conj_quark]⟩⟩ quark_mem_range_map_iff
 
 end Map
 

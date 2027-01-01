@@ -17,7 +17,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Linear
 
 Applying a matrix to a fixed vector is linear and continuous in the matrix, so a differentiable
 matrix path applied to a fixed vector is again differentiable, with derivative the derivative
-matrix applied to the vector (`HasDerivAt.mulVec_const`). Composed with the derivative of the
+matrix applied to the vector (`HasDerivAt.mulVec_const`, and `HasDerivWithinAt.mulVec_const` for
+derivatives within a set). Composed with the derivative of the
 matrix exponential, this turns a matrix differential equation into the differential equation
 solved by its solution with a given initial vector.
 
@@ -34,8 +35,8 @@ antisymmetric lower indices, such as field strengths.
 
 ## Main results
 
-- `HasDerivAt.mulVec_const`: a differentiable (possibly rectangular) matrix path `M` applied to
-  a fixed vector `v` has derivative `M' *ᵥ v`.
+- `HasDerivWithinAt.mulVec_const`, `HasDerivAt.mulVec_const`: a differentiable (possibly
+  rectangular) matrix path `M` applied to a fixed vector `v` has derivative `M' *ᵥ v`.
 - `Matrix.transpose_eq_neg_of_hasDerivAt`, `Matrix.transpose_eq_neg_of_hasLineDerivAt`: the
   entrywise derivatives of an antisymmetric family of matrices are antisymmetric.
 -/
@@ -46,12 +47,12 @@ open Matrix
 
 variable {𝕜 𝔸 m : Type*} [NontriviallyNormedField 𝕜]
 
-/-- A differentiable matrix path applied to a fixed vector: the derivative of `s ↦ M s *ᵥ v` at
-`t` is `M' *ᵥ v`. -/
-theorem HasDerivAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing 𝔸]
-    [NormedAlgebra 𝕜 𝔸]
-    {M : 𝕜 → Matrix m n 𝔸} {M' : Matrix m n 𝔸} {t : 𝕜} (hM : HasDerivAt M M' t) (v : n → 𝔸) :
-    HasDerivAt (fun s => M s *ᵥ v) (M' *ᵥ v) t := by
+/-- A matrix path differentiable within a set, applied to a fixed vector: the derivative of
+`s ↦ M s *ᵥ v` within `T` at `t` is `M' *ᵥ v`. -/
+theorem HasDerivWithinAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing 𝔸]
+    [NormedAlgebra 𝕜 𝔸] {M : 𝕜 → Matrix m n 𝔸} {M' : Matrix m n 𝔸} {T : Set 𝕜} {t : 𝕜}
+    (hM : HasDerivWithinAt M M' T t) (v : n → 𝔸) :
+    HasDerivWithinAt (fun s => M s *ᵥ v) (M' *ᵥ v) T t := by
   have := Fintype.ofFinite m
   open scoped Norms.Operator in
   -- applying a matrix to `v` is a bounded linear map for the operator norm
@@ -61,8 +62,16 @@ theorem HasDerivAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing �
       exact linfty_opNorm_mulVec M v
   have hL (M : Matrix m n 𝔸) : L M = M *ᵥ v := by
     simp only [L, LinearMap.mkContinuous_apply, LinearMap.flip_apply, mulVecBilin_apply]
-  have h := L.hasFDerivAt.comp_hasDerivAt t hM
+  have h := L.hasFDerivAt.comp_hasDerivWithinAt t hM
   simpa only [Function.comp_def, hL] using h
+
+/-- A differentiable matrix path applied to a fixed vector: the derivative of `s ↦ M s *ᵥ v` at
+`t` is `M' *ᵥ v`. -/
+theorem HasDerivAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing 𝔸]
+    [NormedAlgebra 𝕜 𝔸]
+    {M : 𝕜 → Matrix m n 𝔸} {M' : Matrix m n 𝔸} {t : 𝕜} (hM : HasDerivAt M M' t) (v : n → 𝔸) :
+    HasDerivAt (fun s => M s *ᵥ v) (M' *ᵥ v) t :=
+  hasDerivWithinAt_univ.1 (hM.hasDerivWithinAt.mulVec_const v)
 
 namespace Matrix
 
