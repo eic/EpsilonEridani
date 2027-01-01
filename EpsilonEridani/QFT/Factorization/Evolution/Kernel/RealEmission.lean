@@ -25,7 +25,7 @@ definitions are functions on all of `ℝ`, with this meaning only on `0 < z < 1`
 
 ## Main results
 
-* `loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon` and the lemmas after it: entries, signs.
+* `loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon` and the lemmas after it: the entries.
 * `sum_loSpacelikeSplittingFunction`: the sum over the emitted species is the unregularised kernel.
 * `intervalIntegrable_loSpacelikeSplittingFunction_mul_mellinTestFunction_sub_mul`: integrability
   against a density weighted by the momentum of the emitted parton.
@@ -136,20 +136,6 @@ theorem loSpacelikeUnregularizedKernelMatrix_gluon_gluon {z : ℝ} (hz0 : z ≠ 
     pgg_plusCoeff]
   field_simp
   ring
-
-/-- For non-negative colour factors the unregularised kernels are non-negative on `0 < z < 1`. -/
-theorem loSpacelikeUnregularizedKernelMatrix_nonneg (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
-    (s t : Species Flavor) {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) :
-    0 ≤ loSpacelikeUnregularizedKernelMatrix c s t z := by
-  have hz0 := hz.1
-  have h1z : 0 < 1 - z := sub_pos.2 hz.2
-  rcases eq_or_ne s .gluon with rfl | hs <;> rcases eq_or_ne t .gluon with rfl | ht
-  · rw [loSpacelikeUnregularizedKernelMatrix_gluon_gluon c hz0.ne' hz.2.ne]; positivity
-  · rw [loSpacelikeUnregularizedKernelMatrix_gluon_left c ht]; positivity
-  · rw [loSpacelikeUnregularizedKernelMatrix_gluon_right c hs]; positivity
-  rcases eq_or_ne s t with rfl | h
-  · rw [loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon c hs hz.2.ne]; positivity
-  · rw [loSpacelikeUnregularizedKernelMatrix_eq_zero_of_ne_gluon_of_ne_gluon_of_ne c hs ht h]
 
 open Classical in
 /-- The leading-order splitting function of `a → b(z) + k(1 - z)`, in which `b` carries the fraction

@@ -20,9 +20,7 @@ The moments `n ≥ 1` of a solution satisfy linear ordinary differential equatio
 with zero initial value is zero (`sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero`). They are the
 moments of the integrable function `x f_i(x)`, and determine it for almost every `x`
 (`ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero`). The moment `n = 0` is not available,
-because `P_gq` and `P_gg` behave as `1 / z` at small `z`. The solution vanishes at every `0 < x < 1`
-at which the integrand of `[1 / (1 - z)]₊` in the convolution is integrable, by
-`Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`.
+because `P_gq` and `P_gg` behave as `1 / z` at small `z`.
 
 ## Main results
 

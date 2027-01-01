@@ -45,7 +45,7 @@ with `W_i(x)` the momentum of the partons emitted together with `i` (`splittingM
   preserves the momentum sum rule**; `IsLOFractureEvolutionLogScaleEquation.momentumSumRuleAt` is
   the case of a solution all integrals of which converge.
 * `eventually_momentumDefect_ne_zero_of_source_eq_zero`: **without the source it does not**, if the
-  coupling and `W_i(x)` do not vanish; `splittingMomentum_pos` gives `W_i(x) > 0`.
+  coupling and `W_i(x)` do not vanish; `splittingMomentum_pos` is a criterion for `W_i(x) > 0`.
 
 ## References
 
@@ -144,8 +144,7 @@ theorem IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul
 
 variable [Fintype Hadron]
 
-/-- The terms of the momentum defect: the momentum of each hadron species, and the momentum of the
-remnant. -/
+/-- The terms of the momentum defect: the momentum of each hadron species, and of the remnant. -/
 private noncomputable def defectPart (M : Fracture Hadron (Species Flavor))
     (f : PDF.Pdf (Species Flavor)) (x Q2 : ℝ) (j : Species Flavor) : Option Hadron → ℝ → ℝ
   | none => fun y => (1 - y) * f j y Q2
@@ -256,8 +255,10 @@ private theorem dglapGenerator_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : 
   rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (dependsOn_loKernelMatrix c j k) hx.1
-      fun y hy => momentumDefect_eq_dotProduct hsupp hy k,
-    convolve_loKernelMatrix_dotProduct c j k _ _ (Ioo_subset_Ioc_self hx) (fun r _ _ => hpart k r)
+      fun y hy => momentumDefect_eq_dotProduct hsupp hy k, loKernelMatrix_def,
+    convolve_flavorBlindMatrix_pairing_dotProduct j k _ _ hx.2.le
+      (fun r _ _ => intervalIntegrable_loFlavorBlindMatrix_regular_mul c j k
+        (intervalIntegrable_mellinTestFunction_div hx.1 (hpart k r)))
       fun r _ _ => (eq_or_ne j k).elim
         (fun h => .inr (h ▸ intervalIntegrable_plus_defectPart hx (h1 · j) (hplus · j) hfp r))
         fun h => .inl (loFlavorBlindMatrix_plusCoeff_eq_zero_of_ne c h),
@@ -416,8 +417,9 @@ theorem hasDerivAt_momentumDefect_of_source_eq_zero :
 /-- **Without the source the evolution violates the momentum sum rule.** Under the hypotheses of
 `hasDerivAt_momentumDefect_of_source_eq_zero`, if the coupling and the momentum `W_i(x)` of the
 partons emitted together with `i` are not zero, then the sum rule for `i` at `x`, which holds at the
-scale `e^τ`, fails at every other scale near it. For non-negative densities `splittingMomentum_pos`
-gives `W_i(x) > 0`. -/
+scale `e^τ`, fails at every other scale near it. By `splittingMomentum_pos`, `W_i(x) > 0` if
+the products `P_ij f_j` of the unregularised kernels and the densities are non-negative almost
+everywhere above `x` and one of them is positive on a set of positive measure there. -/
 theorem eventually_momentumDefect_ne_zero_of_source_eq_zero (hα : αs (Real.exp τ) ≠ 0)
     (hW : splittingMomentum c (fun j y => f j y (Real.exp τ)) i x ≠ 0) :
     ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f i x (Real.exp s) ≠ 0 :=

@@ -230,8 +230,7 @@ theorem momentumDefect_one [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pd
     (i : Flavor) (Q2 : ℝ) : momentumDefect M f i 1 Q2 = 0 := by
   simp [momentumDefect_apply]
 
-/-- The momentum defect vanishes at a momentum fraction and scale if and only if the identity of the
-momentum sum rule holds there. -/
+/-- The momentum defect vanishes at `x` if and only if the identity of the sum rule holds there. -/
 theorem momentumDefect_eq_zero_iff [Fintype Hadron] {M : Fracture Hadron Flavor} {f : Pdf Flavor}
     {i : Flavor} {x Q2 : ℝ} : momentumDefect M f i x Q2 = 0 ↔
       ∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 = (1 - x) * f i x Q2 := by
@@ -243,8 +242,7 @@ theorem MomentumSumRuleAt.momentumDefect_eq_zero [Fintype Hadron] {M : Fracture 
     (hx₁ : x < 1) : momentumDefect M f i x Q2 = 0 :=
   momentumDefect_eq_zero_iff.2 (hM i x hx₀ hx₁).2
 
-/-- Under the momentum sum rule at a scale the momentum defect vanishes there almost everywhere on
-`(0, 1]`, including the endpoint `x = 1`. -/
+/-- Under the sum rule at a scale the defect vanishes there almost everywhere on `(0, 1]`. -/
 theorem MomentumSumRuleAt.ae_momentumDefect_eq_zero [Fintype Hadron] {M : Fracture Hadron Flavor}
     {f : Pdf Flavor} {Q2 : ℝ} (hM : MomentumSumRuleAt M f Q2) (i : Flavor) :
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), momentumDefect M f i x Q2 = 0 :=

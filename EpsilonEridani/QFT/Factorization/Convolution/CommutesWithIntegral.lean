@@ -147,7 +147,7 @@ theorem commutesWithIntegral_plusFunctional (h1 : Integrable (fun a => φ a 1) �
     simp only [plusFunctional_def, smul_eq_mul, intervalIntegral.integral_of_le zero_le_one]
     rw [integral_integral_swap h]
     exact integral_congr_ae (h.prod_left_ae.mono fun z hz =>
-      (integral_const_mul_sub (K z) h1 hz).symm)
+      (integral_const_smul_sub (K z) h1 hz).symm)
 
 /-- **The exchange for a plus distribution under a Lipschitz condition at the endpoint.** Let
 `K z (1 - z)` be integrable on `(0, 1]`. The plus distribution `[K]₊` commutes with the integral of
@@ -205,7 +205,8 @@ theorem intervalIntegrable_plusOneMinus_integrand_integral [SFinite ν] {g : κ 
       (mellinTestFunction (fun y => ∫ a, g a y ∂ν) x z - ∫ a, g a x ∂ν)) volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
   refine h.integral_prod_right.congr (h.prod_left_ae.mono fun z hz => ?_)
-  simpa only [mellinTestFunction_integral] using integral_const_mul_sub _ h1 hz
+  simpa only [mellinTestFunction_integral, smul_eq_mul] using
+    integral_const_smul_sub (1 - z)⁻¹ h1 hz
 
 /-- If the test functions at `x ≤ 1` of a family of densities are jointly integrable, then so are
 their products with a kernel that is continuous on `[x, 1]`: the test functions vanish below `x`. -/
