@@ -39,7 +39,24 @@ open EpsilonEridani.QFT.Factorization.DIS
 open EpsilonEridani.Particles.Parton (Species)
 open EpsilonEridani.Particles.Parton.PDF (Pdf quarkSubAntiquark quarkSubAntiquark_apply)
 
-variable {Flavor : Type} [Fintype Flavor]
+variable {Flavor : Type}
+
+/-- The inclusive electromagnetic Born coefficient for `F₂`, an atom at unit Mellin fraction
+with weight `x * charge i ^ 2`. The coefficient is independent of the scale. -/
+def bornF2Coefficient (charge : Flavor → ℝ) (i : Flavor) (x _Q2 : ℝ) :
+    CoefficientFunctional :=
+  CoefficientFunctional.deltaAtOne (x * charge i ^ 2)
+
+/-- The spin-half elastic realization gives the inclusive Born coefficient for every nonzero
+normalization parameter. -/
+theorem spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient (charge : Flavor → ℝ)
+    {pq : ℝ} (hpq : pq ≠ 0) :
+    (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient =
+      bornF2Coefficient charge := by
+  funext i x Q2
+  exact spinHalfChannel_hardF2Coefficient_elasticWeight _ hpq i x Q2
+
+variable [Fintype Flavor]
 
 /-- The normalized spin-half elastic coefficient convolution recovers the parton-model `F₁`
 on the physical interval and vanishes elsewhere. -/
@@ -64,7 +81,8 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF2 (charge : Flavor �
       f x Q2 = (Ioc 0 1).indicator (fun z => f2LO charge f z Q2) x := by
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
   · simp only [loCoefficientStructureFunction_of_mem _ _ hx, indicator_of_mem hx, f2LO_def,
-      Finset.mul_sum, spinHalfChannel_hardF2Coefficient_elasticWeight _ hpq,
+      Finset.mul_sum, spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient charge hpq,
+      bornF2Coefficient,
       CoefficientFunctional.convolve_deltaAtOne _ _ hx.2, mul_assoc]
   · simp [hx]
 

@@ -103,13 +103,11 @@ theorem slice_def (ξ t : ℝ) : D.slice ξ t = fun f β μ2 => D.val f β μ2 �
 theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
     D.slice ξ t f β μ2 = D.val f β μ2 ξ t := (rfl)
 
-/-- At fixed `(ξ, t)`, the diffractive slice vanishes outside the unit interval in `β`. -/
-theorem slice_eq_zero (ξ t : ℝ) (f : Flavor) {β : ℝ} (μ2 : ℝ) (hβ : β < 0 ∨ 1 < β) :
-    D.slice ξ t f β μ2 = 0 := by
-  rw [slice_apply]
-  refine D.support f β μ2 ξ t fun hmem => ?_
-  have h := (mem_diffractiveRegion_iff.1 hmem).1
-  exact hβ.elim (fun hneg => hneg.not_gt h.1) (fun hgt => hgt.not_ge h.2)
+/-- At fixed `(ξ, t)`, the diffractive density vanishes unless `0 < β ≤ 1`. -/
+@[simp]
+theorem val_eq_zero_of_notMem_Ioc (ξ t : ℝ) (f : Flavor) {β : ℝ} (μ2 : ℝ)
+    (hβ : β ∉ Ioc (0 : ℝ) 1) : D.val f β μ2 ξ t = 0 :=
+  D.support f β μ2 ξ t fun hmem => hβ (mem_diffractiveRegion_iff.1 hmem).1
 
 /-- At fixed `(ξ, t)` there is exactly one member of the domain of the scheme from which the
 diffractive parton distributions are obtained by the change of scheme. -/
@@ -125,7 +123,8 @@ diffractive distributions. -/
 theorem isPartonDensity_slice {ξ t : ℝ}
     (h : ∀ f β μ2, 0 ≤ β → β ≤ 1 → 0 ≤ D.val f β μ2 ξ t) :
     PDF.IsPartonDensity (D.slice ξ t) where
-  support f _ μ2 hβ := D.slice_eq_zero ξ t f μ2 hβ
+  support f _ μ2 hβ := D.val_eq_zero_of_notMem_Ioc ξ t f μ2 fun hmem =>
+    hβ.elim (fun hneg => hneg.not_gt hmem.1) (fun hgt => hgt.not_ge hmem.2)
   nonneg := h
 
 end DiffractivePartonDistributions
