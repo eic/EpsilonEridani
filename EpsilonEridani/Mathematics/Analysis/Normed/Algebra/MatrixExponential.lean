@@ -13,9 +13,11 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Topology.Algebra.Module.Matrix
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Basic
+import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
 
 /-!
 # Matrix exponentials: operators, derivatives and closed forms
@@ -29,6 +31,8 @@ exponential of a matrix `A`, including:
   `A` on a finite coordinate space over `ℝ` or `ℂ`;
 * its action on selected rows when those rows of `A` vanish outside the corresponding principal
   block: the restricted vector evolves by the exponential of that block;
+* its action on a left null vector of `A`, which it fixes: the corresponding linear functional is
+  conserved by the linear system;
 * its entries on a row `i` whose off-diagonal entries vanish: such a row of `exp A` is
   `exp (A i i)` on the diagonal and zero elsewhere. This is the closed form of a component of a
   linear system whose evolution receives no contribution from any other component, e.g. a
@@ -60,6 +64,8 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
   by `exp A` is the exponential of the operator of multiplication by `A`.
 - `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
   from omitted columns commutes with the action of the matrix exponential.
+- `EpsilonEridani.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`: if `w ᵥ* A = 0`, then
+  `w ᵥ* exp (t • A) = w`.
 - `HasDerivWithinAt.matrix_exp_smul_const'`, `HasDerivAt.matrix_exp_smul_const'`: along a scalar
   path `f` with derivative `f'` at `t`, `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
@@ -120,6 +126,27 @@ theorem exp_mulVec_comp_of_injective {n : Type*} [Fintype m] [DecidableEq m]
     using congr($(h) v)
 
 end Matrix
+
+open scoped Matrix in
+/-- **Left null vectors are fixed by the exponential.** If `w ᵥ* A = 0` for a real or complex matrix
+`A`, then `w` is fixed by `exp (t • A)` for every `t`.
+
+TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero` states this for more general entries.
+It is not used because its module, `TauCeti.Analysis.Normed.Algebra.MatrixExponential`, and Physlib
+both declare `Matrix.det_exp`, and it is the reason this lemma is not in the `Matrix` namespace. -/
+theorem EpsilonEridani.vecMul_exp_smul_eq_self_of_vecMul_eq_zero [Fintype m] [DecidableEq m]
+    [RCLike 𝕂] {A : Matrix m m 𝕂} {w : m → 𝕂} (hw : w ᵥ* A = 0) (t : 𝕂) :
+    w ᵥ* NormedSpace.exp (t • A) = w := by
+  -- The functional `w ⬝ᵥ ·` annihilates the image of `A`, so it is invariant under the exponential.
+  have h (x : m → 𝕂) : TauCeti.dotProductCLM w ((t • A).mulVecLin.toContinuousLinearMap x) =
+      0 * TauCeti.dotProductCLM w x := by
+    rw [Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
+      Matrix.dotProduct_mulVec, Matrix.vecMul_smul, hw, smul_zero, zero_dotProduct, zero_mul]
+  funext j
+  simpa only [Matrix.exp_mulVecLin_toContinuousLinearMap,
+    Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
+    Matrix.dotProduct_mulVec, dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
+    ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h (Pi.single j 1)
 
 section RCLike
 

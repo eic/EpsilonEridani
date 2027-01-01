@@ -63,7 +63,9 @@ it has to be assumed.
 The results on evolution across the threshold take the moments as solutions within a set of log
 scales on each side, the matching scale included. For densities that solve the DGLAP equation on
 one side only, `IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector` in
-`EpsilonEridani.QFT.Factorization.Evolution.Generator` supplies this.
+`EpsilonEridani.QFT.Factorization.Evolution.Generator` supplies this, and
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolutionOn_momentVector_loKernelMatrix` is the case of the
+leading-order kernels.
 
 The couplings below and above the threshold are those with `n_f` and with `n_f + 1` active flavours,
 which at leading order are matched continuously
@@ -188,21 +190,6 @@ section NonAssocSemiring
 
 variable [NonAssocSemiring R]
 
-/-- **Matching at two thresholds composes.** Matching from `Flavor` to `Flavor'` and then from
-`Flavor'` to `Flavor''` is matching along the composite embedding. -/
-@[simp]
-theorem loMatchingMatrix_trans [Fintype Flavor'] [DecidableEq Flavor''] (e' : Flavor' ↪ Flavor'') :
-    (loMatchingMatrix e' : Matrix (Species Flavor'') (Species Flavor') R) *
-        (loMatchingMatrix e : Matrix (Species Flavor') (Species Flavor) R) =
-      loMatchingMatrix (e.trans e') := by
-  have h := mul_submatrix_one (Equiv.refl (Species Flavor')) (Species.map e)
-    (loMatchingMatrix e' : Matrix (Species Flavor'') (Species Flavor') R)
-  have hmap : Species.map e' ∘ Species.map e = Species.map (e.trans e') :=
-    funext fun t => by rw [Function.comp_apply, Species.map_map, Function.Embedding.coe_trans]
-  rw [Equiv.coe_refl, Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] at h
-  rw [loMatchingMatrix_def e, h, loMatchingMatrix_def, loMatchingMatrix_def, submatrix_submatrix,
-    Function.id_comp, hmap]
-
 section Light
 
 variable [Fintype Flavor]
@@ -250,6 +237,15 @@ theorem loMatchingMatrix_mulVec_eq_zero_of_notMem_range (v : Species Flavor → 
     (loMatchingMatrix e *ᵥ v) s = 0 := by
   rw [loMatchingMatrix_mulVec, Function.extend_apply' _ _ _ hs, Pi.zero_apply]
 
+/-- A matrix applied to a matched vector involves only its columns for the light species and the
+gluon. -/
+theorem mulVec_loMatchingMatrix_mulVec_apply [Fintype Flavor'] {κ : Type*}
+    (A : Matrix κ (Species Flavor') R) (v : Species Flavor → R) (i : κ) :
+    (A *ᵥ (loMatchingMatrix e *ᵥ v)) i = ∑ t, A i (t.map e) * v t := by
+  rw [loMatchingMatrix_mulVec, mulVec_extend_zero (Species.map_injective e.injective),
+    mulVec_apply_eq_sum]
+  simp only [submatrix_apply, id_eq]
+
 end Light
 
 section Restriction
@@ -265,6 +261,20 @@ theorem vecMul_loMatchingMatrix (w : Species Flavor' → R) :
     ← loMatchingMatrix_def] using
     submatrix_vecMul_equiv (1 : Matrix (Species Flavor') (Species Flavor') R) w
       (Equiv.refl (Species Flavor')) (Species.map e)
+
+/-- **Matching at two thresholds composes.** Matching from `Flavor` to `Flavor'` and then from
+`Flavor'` to `Flavor''` is matching along the composite embedding. -/
+@[simp]
+theorem loMatchingMatrix_trans [DecidableEq Flavor''] (e' : Flavor' ↪ Flavor'') :
+    (loMatchingMatrix e' : Matrix (Species Flavor'') (Species Flavor') R) *
+        (loMatchingMatrix e : Matrix (Species Flavor') (Species Flavor) R) =
+      loMatchingMatrix (e.trans e') := by
+  ext s t
+  -- Row `s` of the product is row `s` of the second matching restricted to the light species.
+  have hmap : (t.map e).map e' = t.map (e.trans e') := by
+    rw [Species.map_map, Function.Embedding.coe_trans]
+  rw [Matrix.mul_apply_eq_vecMul, vecMul_loMatchingMatrix, Function.comp_apply,
+    loMatchingMatrix_apply, loMatchingMatrix_apply, hmap]
 
 end Restriction
 
@@ -432,8 +442,7 @@ theorem IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec
     HasDerivWithinAt (fun τ => G τ s) (((a' τm / (2 * Real.pi) : ℝ) : ℂ) *
       ∑ t, γ' s (t.map e) * v t) T' τm := by
   have hd := hasDerivWithinAt_pi.1 (isMomentSolutionOn_iff.1 hG τm hτm) s
-  rw [hm, loMatchingMatrix_mulVec, mulVec_extend_zero (Species.map_injective e.injective)] at hd
-  simpa only [Pi.smul_apply, smul_eq_mul, mulVec_apply_eq_sum, submatrix_apply, id_eq] using hd
+  simpa only [hm, Pi.smul_apply, smul_eq_mul, mulVec_loMatchingMatrix_mulVec_apply] using hd
 
 /-- **Gluon splitting is the only contribution to the heavy species at the threshold.** Let `G`
 solve on a set `T'` of log scales containing `τm` a system whose matrix is flavour-blind, as at
@@ -446,24 +455,15 @@ theorem IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range
     (hs : s ∉ Set.range (Species.map e)) :
     HasDerivWithinAt (fun τ => G τ s) (((a' τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon))
       T' τm := by
-  -- The light quarks and antiquarks do not feed the heavy species; only the gluon does.
-  have hsum : ∑ t, flavorBlindMatrix qq qg gq gg s (t.map e) * v t = qg * v gluon := by
-    cases s with
-    | gluon => exact absurd (Species.gluon_mem_range_map e) hs
-    | quark h =>
-      have hh (i : Flavor) : h ≠ e i := fun hi => hs (quark_mem_range_map_iff.2 ⟨i, hi.symm⟩)
-      simp only [Species.sum_univ, map_quark, map_antiquark, map_gluon,
-        flavorBlindMatrix_quark_quark, flavorBlindMatrix_quark_antiquark,
-        flavorBlindMatrix_quark_gluon, ite_eq_right (hh _), zero_mul,
-        Finset.sum_const_zero, zero_add]
-    | antiquark h =>
-      have hh (i : Flavor) : h ≠ e i := fun hi => hs (antiquark_mem_range_map_iff.2 ⟨i, hi.symm⟩)
-      simp only [Species.sum_univ, map_quark, map_antiquark, map_gluon,
-        flavorBlindMatrix_antiquark_quark, flavorBlindMatrix_antiquark_antiquark,
-        flavorBlindMatrix_antiquark_gluon, ite_eq_right (hh _), zero_mul,
-        Finset.sum_const_zero, zero_add]
-  simpa only [hsum] using
-    hG.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec hτm hm s
+  have hd := hG.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec hτm hm s
+  -- The sum is row `s` of the matrix on the matched vector, whose entry at `s` itself is zero.
+  rw [← mulVec_loMatchingMatrix_mulVec_apply] at hd
+  cases s with
+  | gluon => exact absurd (Species.gluon_mem_range_map e) hs
+  | quark | antiquark =>
+    simpa only [flavorBlindMatrix_mulVec_quark, flavorBlindMatrix_mulVec_antiquark,
+      loMatchingMatrix_mulVec_eq_zero_of_notMem_range e v hs, loMatchingMatrix_mulVec_gluon,
+      mul_zero, zero_add] using hd
 
 /-- **When the heavy species appear.** In the situation of
 `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`, if the coupling at the matching scale,

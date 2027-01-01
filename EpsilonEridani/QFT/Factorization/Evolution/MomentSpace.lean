@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
-import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.ColumnSums
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
@@ -637,29 +636,10 @@ theorem momentEvolution_transpose (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ
   rw [momentEvolution_def, momentEvolution_def, DglapMomentSystem.transpose_gamma,
     DglapMomentSystem.transpose_alphaSLogScale, ← Matrix.transpose_smul, Matrix.exp_transpose]
 
-/-- **Left null vectors are fixed by the exponential flow.** If `w ᵥ* γ = 0`, then `w` is fixed by
-`exp (t • γ)` for every `t`, in particular for `t` the integrated coupling between two log scales.
-
-This is the complex case of TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`
-(`TauCeti.Analysis.Normed.Algebra.MatrixExponential`). -/
-theorem vecMul_exp_smul_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ} {w : ι → ℂ}
-    (hw : w ᵥ* γ = 0) (t : ℂ) : w ᵥ* NormedSpace.exp (t • γ) = w := by
-  -- TauCeti's lemma is not imported, since its module and Physlib both declare `Matrix.det_exp`.
-  -- The functional `w ⬝ᵥ ·` annihilates the image of `γ`, so it is invariant under the exponential.
-  have h (x : ι → ℂ) : TauCeti.dotProductCLM w ((t • γ).mulVecLin.toContinuousLinearMap x) =
-      0 * TauCeti.dotProductCLM w x := by
-    rw [Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
-      Matrix.dotProduct_mulVec, Matrix.vecMul_smul, hw, smul_zero, zero_dotProduct, zero_mul]
-  funext j
-  simpa only [Matrix.exp_mulVecLin_toContinuousLinearMap,
-    Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
-    Matrix.dotProduct_mulVec, dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
-    ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h (Pi.single j 1)
-
 /-- **Left null vectors are fixed by the evolution operator.** If `w` is a left null vector of
 the anomalous-dimension matrix at `N`, `w ᵥ* γ(N) = 0`, then `w ᵥ* momentEvolution S N τ₀ τ = w`:
 the linear functional `F ↦ w ⬝ᵥ F` of the moments is conserved by the flow. For a bare exponential
-this is TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`. -/
+this is `EpsilonEridani.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`. -/
 theorem vecMul_momentEvolution_eq_self_of_vecMul_eq_zero (S : DglapMomentSystem ι) (N : ℂ)
     {w : ι → ℂ} (hw : w ᵥ* S.gamma N = 0) (τ₀ τ : ℝ) :
     w ᵥ* momentEvolution S N τ₀ τ = w := by
