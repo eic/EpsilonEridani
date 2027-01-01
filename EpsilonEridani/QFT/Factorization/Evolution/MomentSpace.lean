@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
+import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.ColumnSums
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
@@ -641,31 +642,29 @@ theorem momentEvolution_transpose (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ
 the exponential of the integrated coupling times `γ`. Nothing is assumed of the coupling `a`, which
 enters only through the value of its integral.
 
-The corresponding result of TauCeti for the exponential of any multiple of a matrix is
-`Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero` in
-`TauCeti.Analysis.Normed.Algebra.MatrixExponential`. That module cannot be imported beside Physlib,
-since both declare `Matrix.det_exp`, so the proof here instead uses the conservation of `w ⬝ᵥ F`
-along the solutions `F` of the system with a constant coupling. -/
+This is the case of an integrated coupling of TauCeti's
+`Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`
+(`TauCeti.Analysis.Normed.Algebra.MatrixExponential`). -/
 theorem vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ}
     {w : ι → ℂ} (hw : w ᵥ* γ = 0) (a : ℝ → ℝ) (τ₀ τ : ℝ) :
     w ᵥ* NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) = w := by
-  -- The constant coupling `2π` integrates to `t` from `0` to `t`, so its flow reaches every
-  -- multiple of `γ`.
-  have hI (t : ℝ) : integratedCouplingLogScale (fun _ => 2 * Real.pi) 0 t = t := by
-    simp [integratedCouplingLogScale_def, Real.pi_ne_zero]
+  -- TauCeti's lemma is not imported, since its module and Physlib both declare `Matrix.det_exp`.
+  -- The functional `w ⬝ᵥ ·` annihilates the image of `γ`, so it is invariant under the exponential.
+  have h (x : ι → ℂ) : TauCeti.dotProductCLM w
+      (((integratedCouplingLogScale a τ₀ τ : ℂ) • γ).mulVecLin.toContinuousLinearMap x) =
+        0 * TauCeti.dotProductCLM w x := by
+    rw [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, TauCeti.dotProductCLM_apply,
+      Matrix.dotProduct_mulVec, Matrix.vecMul_smul, hw, smul_zero, zero_dotProduct, zero_mul]
   funext j
-  simpa only [hI, Complex.ofReal_zero, zero_smul, NormedSpace.exp_zero, Matrix.one_mulVec,
-    Matrix.dotProduct_mulVec, dotProduct_single_one] using
-    (isMomentSolutionOn_exp_mulVec γ (a := fun _ => 2 * Real.pi) Set.ordConnected_univ
-      continuousOn_const (Set.mem_univ 0) (Pi.single j 1)).dotProduct_eq_of_vecMul_eq_zero
-        Set.ordConnected_univ hw (Set.mem_univ (integratedCouplingLogScale a τ₀ τ)) (Set.mem_univ 0)
+  simpa only [Matrix.exp_mulVecLin_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap',
+    Matrix.mulVecLin_apply, TauCeti.dotProductCLM_apply, Matrix.dotProduct_mulVec,
+    dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
+    ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h (Pi.single j 1)
 
 /-- **Left null vectors are fixed by the evolution operator.** If `w` is a left null vector of
 the anomalous-dimension matrix at `N`, `w ᵥ* γ(N) = 0`, then `w ᵥ* momentEvolution S N τ₀ τ = w`:
-the linear functional `F ↦ w ⬝ᵥ F` of the moments is conserved by the flow. The corresponding result
-of TauCeti for a bare exponential is `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero` in
-`TauCeti.Analysis.Normed.Algebra.MatrixExponential`; the proof here uses conservation along
-solutions, through `vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero`. -/
+the linear functional `F ↦ w ⬝ᵥ F` of the moments is conserved by the flow. For a bare exponential
+this is TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`. -/
 theorem vecMul_momentEvolution_eq_self_of_vecMul_eq_zero (S : DglapMomentSystem ι) (N : ℂ)
     {w : ι → ℂ} (hw : w ᵥ* S.gamma N = 0) (τ₀ τ : ℝ) :
     w ᵥ* momentEvolution S N τ₀ τ = w := by

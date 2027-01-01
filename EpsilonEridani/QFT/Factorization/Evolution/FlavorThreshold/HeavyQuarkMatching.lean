@@ -35,12 +35,12 @@ Flavor`, and an embedding missing several flavours matches several heavy quarks 
 leading-order matching matrix `loMatchingMatrix e` extends a vector on the species of `Flavor` by
 zero to the species of `Flavor'` (`loMatchingMatrix_mulVec`). It keeps the quark singlet and the
 gluon, so the two-dimensional singlet system continues across the threshold with the same initial
-data, and maps non-singlet vectors to non-singlet vectors. Its transpose restricts a vector of
-coefficients to the light species (`vecMul_loMatchingMatrix`), so a linear combination `∑ₛ wₛ fₛ`
-whose coefficients for the light species are unchanged takes the same value on both sides of the
-threshold. No structure function is formalised here: the continuity of the physical structure
-functions at the matching scale is not stated in this file. Matching at two thresholds composes
-(`loMatchingMatrix_trans`).
+data, and a matched vector is non-singlet exactly when the original is. Its transpose restricts a
+vector of coefficients to the light species (`vecMul_loMatchingMatrix`), so a linear combination
+`∑ₛ wₛ fₛ` whose coefficients for the light species are unchanged takes the same value on both
+sides of the threshold. No structure function is formalised here: the continuity of the physical
+structure functions at the matching scale is not stated in this file. Matching at two thresholds
+composes (`loMatchingMatrix_trans`).
 
 The evolution of the moments across a threshold, for any matching matrix, is
 `thresholdMomentEvolution` in `EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.Moments`;
@@ -55,11 +55,11 @@ hypothesis is the momentum sum rule of the splitting kernels. It is established 
 QCD (`one_vecMul_flavorBlindMatrix_two_eq_zero`), and has to be assumed for an arbitrary moment
 system. The couplings below and above the
 threshold are those with `n_f` and with `n_f + 1` active flavours, which at leading order are
-matched continuously (`EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold`); none of the
-statements here needs that.
+matched continuously (`EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.Basic`); none of
+the statements here needs that.
 
 The heavy-quark moment vanishes at the matching scale
-(`loMatchingMatrix_mulVec_quark_eq_zero_of_notMem_range`). The derivatives there are taken within
+(`loMatchingMatrix_mulVec_eq_zero_of_notMem_range`). The derivatives there are taken within
 the set `T'` of log scales on which the system above the threshold is solved, so they are one-sided
 when `T'` starts at `τm`. The derivative of the moment of any species is `a' τm / (2π)` times the
 columns of the anomalous-dimension matrix for the light species and the gluon, applied to the light
@@ -101,9 +101,9 @@ right of `τm`, these include the scales immediately above the threshold.
   at the matching scale involves only the columns of the anomalous-dimension matrix for the light
   species and the gluon.
 * `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`,
-  `IsMomentSolution.hasDerivAt_apply_of_notMem_range` (and the quark and antiquark forms): with a
-  flavour-blind anomalous-dimension matrix, gluon splitting is the only contribution to the
-  derivative of the heavy-quark moment at the matching scale.
+  `IsMomentSolution.hasDerivAt_apply_of_notMem_range`: with a flavour-blind
+  anomalous-dimension matrix, gluon splitting is the only contribution to the derivative of the
+  heavy-quark moment at the matching scale.
 * `IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range`: when that derivative is nonzero,
   the heavy-quark moment is nonzero at the scales of `T'` other than `τm` close enough to `τm`.
 
@@ -235,22 +235,14 @@ theorem loMatchingMatrix_mulVec_gluon (v : Species Flavor → R) :
   simpa using loMatchingMatrix_mulVec_map e v gluon
 
 /-- **The heavy species vanish at the matching scale.** The matched vector is zero at every
-species outside the image of `Species.map e`. -/
+species outside the image of `Species.map e`. For a quark or an antiquark of flavour `h` this means
+that `h` is outside the range of `e` (`Species.quark_mem_range_map_iff`,
+`Species.antiquark_mem_range_map_iff`). -/
 @[simp]
 theorem loMatchingMatrix_mulVec_eq_zero_of_notMem_range (v : Species Flavor → R)
     {s : Species Flavor'} (hs : s ∉ Set.range (Species.map e)) :
     (loMatchingMatrix e *ᵥ v) s = 0 := by
   rw [loMatchingMatrix_mulVec, Function.extend_apply' _ _ _ hs, Pi.zero_apply]
-
-/-- The heavy quark vanishes at the matching scale. -/
-theorem loMatchingMatrix_mulVec_quark_eq_zero_of_notMem_range (v : Species Flavor → R) {h : Flavor'}
-    (hh : h ∉ Set.range e) : (loMatchingMatrix e *ᵥ v) (quark h) = 0 :=
-  loMatchingMatrix_mulVec_eq_zero_of_notMem_range e v (mt Species.quark_mem_range_map_iff.1 hh)
-
-/-- The heavy antiquark vanishes at the matching scale. -/
-theorem loMatchingMatrix_mulVec_antiquark_eq_zero_of_notMem_range (v : Species Flavor → R)
-    {h : Flavor'} (hh : h ∉ Set.range e) : (loMatchingMatrix e *ᵥ v) (antiquark h) = 0 :=
-  loMatchingMatrix_mulVec_eq_zero_of_notMem_range e v (mt Species.antiquark_mem_range_map_iff.1 hh)
 
 end Light
 
@@ -291,11 +283,11 @@ theorem singletGluon_loMatchingMatrix_mulVec (v : Species Flavor → R) :
     singletGluon (loMatchingMatrix e *ᵥ v) = singletGluon v := by
   simp [singletGluon_apply]
 
-/-- Matching maps non-singlet vectors to non-singlet vectors. -/
-theorem loMatchingMatrix_mulVec_mem_nonSingletSector {v : Species Flavor → R}
-    (hv : v ∈ nonSingletSector) : loMatchingMatrix e *ᵥ v ∈ nonSingletSector := by
-  rw [mem_nonSingletSector] at hv ⊢
-  simpa using hv
+/-- The matched vector is non-singlet exactly when the vector below the threshold is. -/
+@[simp]
+theorem loMatchingMatrix_mulVec_mem_nonSingletSector_iff {v : Species Flavor → R} :
+    loMatchingMatrix e *ᵥ v ∈ nonSingletSector ↔ v ∈ nonSingletSector := by
+  simp only [mem_nonSingletSector, singlet_loMatchingMatrix_mulVec, loMatchingMatrix_mulVec_gluon]
 
 end Singlet
 
@@ -317,6 +309,7 @@ def loMatchingKernelMatrix : Matrix (Species Flavor') (Species Flavor) Coefficie
   (loMatchingMatrix e).map deltaAtOne
 
 /-- The entries of the matrix of matching kernels. -/
+@[simp]
 theorem loMatchingKernelMatrix_apply (s : Species Flavor') (t : Species Flavor) :
     loMatchingKernelMatrix e s t = if s = t.map e then deltaAtOne 1 else 0 := by
   rw [loMatchingKernelMatrix, Matrix.map_apply, loMatchingMatrix_apply, apply_ite deltaAtOne,
@@ -355,6 +348,7 @@ theorem mellinDisConvergent_dglapGenerator_loMatchingKernelMatrix_map_iff
 
 /-- The Mellin transform of the matched density of a heavy species, which is zero on `(0, 1]`,
 converges at every index. -/
+@[simp]
 theorem mellinDisConvergent_dglapGenerator_loMatchingKernelMatrix_of_notMem_range
     (f : Species Flavor → ℝ → ℝ) (N : ℂ) {s : Species Flavor'}
     (hs : s ∉ Set.range (Species.map e)) :
@@ -447,7 +441,7 @@ section Generation
 
 variable [Fintype Flavor] [Fintype Flavor'] [DecidableEq Flavor']
   {S' : DglapMomentSystem (Species Flavor')} {e : Flavor ↪ Flavor'} {N : ℂ}
-  {G : ℝ → Species Flavor' → ℂ} {qq qg gq gg : ℂ} {τm : ℝ} {v : Species Flavor → ℂ} {h : Flavor'}
+  {G : ℝ → Species Flavor' → ℂ} {qq qg gq gg : ℂ} {τm : ℝ} {v : Species Flavor → ℂ}
   {γ' : Matrix (Species Flavor') (Species Flavor') ℂ} {a' : ℝ → ℝ} {T' : Set ℝ}
 
 /-- **The derivative at the matching scale, within a set of log scales.** Let `G` solve the system
@@ -479,7 +473,7 @@ theorem IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range
   have hd := hasDerivWithinAt_pi.1 (isMomentSolutionOn_iff.1 hG τm hτm) s
   rw [hm] at hd
   cases s
-  case gluon => exact absurd ⟨gluon, Species.map_gluon _⟩ hs
+  case gluon => exact absurd (Species.gluon_mem_range_map e) hs
   all_goals
     simpa [-Matrix.mulVec_mulVec, loMatchingMatrix_mulVec_eq_zero_of_notMem_range e v hs] using hd
 
@@ -523,27 +517,6 @@ theorem IsMomentSolution.hasDerivAt_apply_of_notMem_range (hG : IsMomentSolution
   have h := isMomentSolution_iff_isMomentSolutionOn.1 hG
   rw [hγ] at h
   exact hasDerivWithinAt_univ.1 (h.hasDerivWithinAt_apply_of_notMem_range (Set.mem_univ τm) hm hs)
-
-/-- **The derivative of the heavy quark at the threshold.** With a flavour-blind anomalous-dimension
-matrix, the derivative at the matching scale of the moment of a heavy quark is the coupling
-`α_s / (2π)` times `qg` times the gluon moment. That the moment itself vanishes at `τm` is
-`loMatchingMatrix_mulVec_quark_eq_zero_of_notMem_range`. -/
-theorem IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range (hG : IsMomentSolution S' N G)
-    (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg) (hm : G τm = loMatchingMatrix e *ᵥ v)
-    (hh : h ∉ Set.range e) :
-    HasDerivAt (fun τ => G τ (quark h))
-      (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon)) τm :=
-  hG.hasDerivAt_apply_of_notMem_range hγ hm (mt Species.quark_mem_range_map_iff.1 hh)
-
-/-- The moment of a heavy antiquark has at the threshold the same derivative as that of the heavy
-quark. That the moment itself vanishes at `τm` is
-`loMatchingMatrix_mulVec_antiquark_eq_zero_of_notMem_range`. -/
-theorem IsMomentSolution.hasDerivAt_apply_antiquark_of_notMem_range
-    (hG : IsMomentSolution S' N G) (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg)
-    (hm : G τm = loMatchingMatrix e *ᵥ v) (hh : h ∉ Set.range e) :
-    HasDerivAt (fun τ => G τ (antiquark h))
-      (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon)) τm :=
-  hG.hasDerivAt_apply_of_notMem_range hγ hm (mt Species.antiquark_mem_range_map_iff.1 hh)
 
 end Generation
 

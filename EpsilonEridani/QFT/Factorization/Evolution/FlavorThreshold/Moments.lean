@@ -19,8 +19,9 @@ threshold, and `γ'` and `a'` above it, the evolution from `τ₀` below to `τ`
 `thresholdMomentEvolution γ a γ' a' M τ₀ τm τ = exp (t' • γ') * M * exp (t • γ)`,
 
 with `t` and `t'` the integrated couplings `∫ a / 2π` from `τ₀` to `τm` and `∫ a' / 2π` from `τm` to
-`τ`. The matrix `M` is arbitrary here. The leading-order one at a heavy-quark threshold is
-`loMatchingMatrix` in `EpsilonEridani.QFT.Factorization.Evolution.HeavyQuarkMatching`.
+`τ`. The matrix `M` is arbitrary here. The leading-order one at a heavy-quark threshold,
+`loMatchingMatrix`, is in
+`EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.HeavyQuarkMatching`.
 
 A one-loop coupling diverges at its Landau pole, and each system describes the evolution on its own
 side of the threshold only. The operator is therefore built from matrices and couplings, and each
@@ -116,7 +117,7 @@ theorem thresholdMomentEvolution_eq_momentEvolution_mul_mul (S : DglapMomentSyst
 
 /-- At the matching scale the evolution across the threshold is the matched evolution below it. -/
 @[simp]
-theorem thresholdMomentEvolution_self (τ₀ τm : ℝ) :
+theorem thresholdMomentEvolution_self_right (τ₀ τm : ℝ) :
     thresholdMomentEvolution γ a γ' a' M τ₀ τm τm =
       M * NormedSpace.exp ((integratedCouplingLogScale a τ₀ τm : ℂ) • γ) := by
   rw [thresholdMomentEvolution_def, integratedCouplingLogScale_self, Complex.ofReal_zero, zero_smul,
@@ -171,7 +172,7 @@ variable (a) in
 /-- **Existence of the evolution across a threshold.** On an interval `T'` of log scales, stated as
 an order-connected set containing the matching scale `τm`, on which the coupling `a'` is continuous,
 the evolution across the threshold applied to initial moments `F₀` at `τ₀` solves the system above
-the threshold. Its value at `τm` is the matched one by `thresholdMomentEvolution_self`. -/
+the threshold. Its value at `τm` is the matched one by `thresholdMomentEvolution_self_right`. -/
 theorem isMomentSolutionOn_thresholdMomentEvolution_mulVec {T' : Set ℝ} (hT' : T'.OrdConnected)
     (ha' : ContinuousOn a' T') {τm : ℝ} (hτm' : τm ∈ T') (τ₀ : ℝ) (F₀ : ι → ℂ) :
     IsMomentSolutionOn γ' a' T' fun τ => thresholdMomentEvolution γ a γ' a' M τ₀ τm τ *ᵥ F₀ := by
