@@ -93,7 +93,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_singletGluon_momentVector {T
   have hN : 1 < ((n : ℂ) + 1).re := by
     simpa using Nat.succ_le_iff.1 hn
   have h := hf.hasDerivAt_momentVector hT hmeas hint hbound
-    (mellinDis_dglapGenerator_loKernelMatrix c hN
+    (mellinDis_convolveKernelMatrix_loKernelMatrix c hN
       (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t)) hplus)
   rw [← singletGluon_flavorBlindMatrix_mulVec_eq_gammaS_mulVec c hnf, ← map_smul]
   exact ((LinearMap.toContinuousLinearMap (singletGluon (R := ℂ))).restrictScalars

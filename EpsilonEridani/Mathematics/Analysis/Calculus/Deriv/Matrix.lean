@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Calculus.FDeriv.Linear
+import TauCeti.Analysis.Matrix.Normed
 
 /-!
 # Derivatives of matrix paths
@@ -56,14 +57,8 @@ theorem HasDerivWithinAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [Normed
   have := Fintype.ofFinite m
   open scoped Norms.Operator in
   -- applying a matrix to `v` is a bounded linear map for the operator norm
-  let L := LinearMap.mkContinuous ((mulVecBilin 𝕜 𝕜).flip v : Matrix m n 𝔸 →ₗ[𝕜] m → 𝔸) ‖v‖
-    fun M => by
-      rw [LinearMap.flip_apply, mulVecBilin_apply, mul_comm]
-      exact linfty_opNorm_mulVec M v
-  have hL (M : Matrix m n 𝔸) : L M = M *ᵥ v := by
-    simp only [L, LinearMap.mkContinuous_apply, LinearMap.flip_apply, mulVecBilin_apply]
-  have h := L.hasFDerivAt.comp_hasDerivWithinAt t hM
-  simpa only [Function.comp_def, hL] using h
+  exact ((isBoundedBilinearMap_mulVec (𝕜 := 𝕜)).isBoundedLinearMap_left
+    v).toContinuousLinearMap.hasFDerivAt.comp_hasDerivWithinAt t hM
 
 /-- A differentiable matrix path applied to a fixed vector: the derivative of `s ↦ M s *ᵥ v` at
 `t` is `M' *ᵥ v`. -/

@@ -229,10 +229,11 @@ theorem quark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
 the range of the flavour map. -/
 @[simp↓]
 theorem antiquark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
-    antiquark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ :=
-  -- Conjugating the preimage turns an antiquark in the range into a quark in the range.
-  Iff.trans ⟨fun ⟨t, ht⟩ => ⟨t.conj, by rw [← conj_map, ht, conj_antiquark]⟩,
-    fun ⟨t, ht⟩ => ⟨t.conj, by rw [← conj_map, ht, conj_quark]⟩⟩ quark_mem_range_map_iff
+    antiquark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ := by
+  -- Conjugation commutes with the species map, so it preserves the range.
+  have hc : Function.Semiconj (map σ) conj conj := fun s => (conj_map σ s).symm
+  exact Iff.trans ⟨fun hs => by simpa only [conj_antiquark] using hc.mapsTo_range hs,
+    fun hs => by simpa only [conj_quark] using hc.mapsTo_range hs⟩ quark_mem_range_map_iff
 
 /-- The gluon is in the range of every species map. -/
 @[simp↓]

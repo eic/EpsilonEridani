@@ -107,8 +107,9 @@ theorem thresholdMomentEvolution_def (τ₀ τm τ : ℝ) :
   (rfl)
 
 /-- For two systems with couplings continuous at all log scales, the evolution across the threshold
-at Mellin index `N` is the product of the evolution operator below it, the matching matrix and the
-evolution operator above it. -/
+at Mellin index `N` is the product `momentEvolution S' N τm τ * M * momentEvolution S N τ₀ τm`: the
+evolution operator below it acts first, then the matching matrix, then the evolution operator above
+it. -/
 theorem thresholdMomentEvolution_eq_momentEvolution_mul_mul (S : DglapMomentSystem ι)
     (S' : DglapMomentSystem ι') (N : ℂ) (τ₀ τm τ : ℝ) :
     thresholdMomentEvolution (S.gamma N) S.alphaSLogScale (S'.gamma N) S'.alphaSLogScale M τ₀ τm τ =
@@ -120,8 +121,7 @@ theorem thresholdMomentEvolution_eq_momentEvolution_mul_mul (S : DglapMomentSyst
 theorem thresholdMomentEvolution_self_right (τ₀ τm : ℝ) :
     thresholdMomentEvolution γ a γ' a' M τ₀ τm τm =
       M * NormedSpace.exp ((integratedCouplingLogScale a τ₀ τm : ℂ) • γ) := by
-  rw [thresholdMomentEvolution_def, integratedCouplingLogScale_self, Complex.ofReal_zero, zero_smul,
-    NormedSpace.exp_zero, Matrix.one_mul]
+  simp [thresholdMomentEvolution_def]
 
 /-- Starting at the matching scale, the evolution across the threshold is matching followed by the
 evolution above it. -/
@@ -129,8 +129,7 @@ evolution above it. -/
 theorem thresholdMomentEvolution_self_left (τm τ : ℝ) :
     thresholdMomentEvolution γ a γ' a' M τm τm τ =
       NormedSpace.exp ((integratedCouplingLogScale a' τm τ : ℂ) • γ') * M := by
-  rw [thresholdMomentEvolution_def, integratedCouplingLogScale_self, Complex.ofReal_zero, zero_smul,
-    NormedSpace.exp_zero, Matrix.mul_one]
+  simp [thresholdMomentEvolution_def]
 
 variable {a a'}
 
@@ -230,8 +229,8 @@ theorem vecMul_thresholdMomentEvolution_eq_of_vecMul_eq_zero_of_vecMul_eq {w : �
     (hw : w ᵥ* γ = 0) (hw' : w' ᵥ* γ' = 0) (hww' : w' ᵥ* M = w) (a a' : ℝ → ℝ) (τ₀ τm τ : ℝ) :
     w' ᵥ* thresholdMomentEvolution γ a γ' a' M τ₀ τm τ = w := by
   rw [thresholdMomentEvolution_def, ← vecMul_vecMul, ← vecMul_vecMul,
-    vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero hw', hww',
-    vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero hw]
+    vecMul_exp_smul_eq_self_of_vecMul_eq_zero hw', hww',
+    vecMul_exp_smul_eq_self_of_vecMul_eq_zero hw]
 
 end Operator
 

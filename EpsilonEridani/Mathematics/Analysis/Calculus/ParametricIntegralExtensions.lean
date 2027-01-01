@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Derivatives of parametric integrals within a set
@@ -21,6 +22,8 @@ at the endpoint of a half-line, where no two-sided Lipschitz bound is available.
 
 * `hasDerivWithinAt_integral_of_dominated_loc_of_lip'`: under these hypotheses
   `x ↦ ∫ F x a ∂μ` has derivative `∫ F' a ∂μ` at `x₀` within `s`.
+* `hasDerivWithinAt_integral_of_dominated_loc_of_deriv_le`: the same when `s` is convex and the
+  derivatives within `s` are dominated on `s` by an integrable function.
 -/
 
 public section
@@ -74,5 +77,23 @@ theorem hasDerivWithinAt_integral_of_dominated_loc_of_lip'
   filter_upwards [hs hF_int'] with x hx
   simp only [slope_def_module]
   rw [integral_smul, integral_sub hx hF_int]
+
+/-- **Differentiation under the integral sign within a convex set, from a bound on the derivative.**
+If `F x` is a.e.-strongly measurable for `x` near `x₀` in the convex set `s`, `F x₀` is integrable,
+and for almost every `a` the function `x ↦ F x a` has derivative `F' x a` within `s` at every
+`x ∈ s`, with `‖F' x a‖ ≤ bound a` for an integrable `bound`, then `x ↦ ∫ F x a ∂μ` has derivative
+`∫ F' x₀ a ∂μ` at `x₀` within `s`. This is the one-sided form of Mathlib's
+`hasDerivAt_integral_of_dominated_loc_of_deriv_le`. -/
+theorem hasDerivWithinAt_integral_of_dominated_loc_of_deriv_le {F' : 𝕜 → α → E}
+    (hs : Convex ℝ s) (hx₀ : x₀ ∈ s) (hF_meas : ∀ᶠ x in 𝓝[s] x₀, AEStronglyMeasurable (F x) μ)
+    (hF_int : Integrable (F x₀) μ) (h_bound : ∀ᵐ a ∂μ, ∀ x ∈ s, ‖F' x a‖ ≤ bound a)
+    (bound_integrable : Integrable bound μ)
+    (h_diff : ∀ᵐ a ∂μ, ∀ x ∈ s, HasDerivWithinAt (F · a) (F' x a) s x) :
+    HasDerivWithinAt (fun x => ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) s x₀ := by
+  refine hasDerivWithinAt_integral_of_dominated_loc_of_lip' hF_meas hF_int ?_ bound_integrable
+    (h_diff.mono fun a h => h x₀ hx₀)
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  filter_upwards [h_bound, h_diff] with a hb hd
+  exact hs.norm_image_sub_le_of_norm_hasDerivWithin_le hd hb hx₀ hx
 
 end EpsilonEridani

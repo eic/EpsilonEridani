@@ -24,7 +24,8 @@ strongly continuous singlet evolution semigroup in the integrated coupling.
 
 The generator graph is characterised by multiplication by `gammaS` on the line `Re N = σ`,
 with the same moment identity throughout `σ ≤ Re N`. This is the singlet block of the
-full-flavour moment generator described by `singletGluon_mellinDis_dglapGenerator_loKernelMatrix`.
+full-flavour moment generator described by
+`singletGluon_mellinDis_convolveKernelMatrix_loKernelMatrix`.
 For densities with absolutely convergent plus convolutions the generator acts by the
 leading-order matrix of splitting kernels.
 
@@ -318,7 +319,7 @@ theorem toDensitySpace_mem_graph_generator_singletSemigroup {f : Fin 2 → ℝ �
       IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f j) σ)
         (Ioc 0 1 ×ˢ Ioc 0 1)) :
     ∃ hP : ∀ i, MellinDisConvergent
-      (dglapGenerator ((loSingletKernelMatrix c).map KernelForm.pairing) f i) σ,
+      (convolveKernelMatrix ((loSingletKernelMatrix c).map KernelForm.pairing) f i) σ,
       ((fun i => (hf i).toDensitySpace), (fun i => (hP i).toDensitySpace)) ∈
         (singletSemigroup c hcF hcA hσ).generator.graph := by
   let P := loSingletKernelMatrix c
@@ -333,11 +334,11 @@ theorem toDensitySpace_mem_graph_generator_singletSemigroup {f : Fin 2 → ℝ �
       (mellinDisConvergent_loSingletKernelMatrix_regular c (by rwa [hN]) i j)
       ((hf j).of_re_le_re (by simp [hN]))
       (hintN hN i j)
-  refine ⟨fun i => mellinDisConvergent_dglapGenerator i (hconv (Complex.ofReal_re σ) i),
+  refine ⟨fun i => mellinDisConvergent_convolveKernelMatrix i (hconv (Complex.ofReal_re σ) i),
     (mem_graph_generator_singletSemigroup_iff c hcF hcA hσ).2 fun N hN => ?_⟩
   funext i
   simp only [mellinDisL_toDensitySpace]
-  refine mellinDis_dglapGenerator i (hconv hN i) fun j => ?_
+  refine mellinDis_convolveKernelMatrix i (hconv hN i) fun j => ?_
   rw [← complexMoment_loSingletKernelMatrix c (by rwa [hN]) i j]
   exact (P i j).mellinDis_convolve_pairing
     (mellinDisConvergent_loSingletKernelMatrix_regular c (by rwa [hN]) i j)

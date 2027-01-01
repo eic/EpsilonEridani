@@ -321,8 +321,7 @@ theorem IsMomentSolutionOn.eq_exp_mulVec {γ : Matrix ι ι ℂ} {a : ℝ → �
     (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
     F τ = NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) *ᵥ F τ₀ :=
   hF.eqOn (isMomentSolutionOn_exp_mulVec γ hT ha hτ₀ (F τ₀)) hT ha hτ₀
-    (by rw [integratedCouplingLogScale_self, Complex.ofReal_zero, zero_smul, NormedSpace.exp_zero,
-      Matrix.one_mulVec]) hτ
+    (by simp) hτ
 
 end Interval
 
@@ -639,26 +638,22 @@ theorem momentEvolution_transpose (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ
     DglapMomentSystem.transpose_alphaSLogScale, ← Matrix.transpose_smul, Matrix.exp_transpose]
 
 /-- **Left null vectors are fixed by the exponential flow.** If `w ᵥ* γ = 0`, then `w` is fixed by
-the exponential of the integrated coupling times `γ`. Nothing is assumed of the coupling `a`, which
-enters only through the value of its integral.
+`exp (t • γ)` for every `t`, in particular for `t` the integrated coupling between two log scales.
 
-This is the case of an integrated coupling of TauCeti's
-`Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`
+This is the complex case of TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`
 (`TauCeti.Analysis.Normed.Algebra.MatrixExponential`). -/
-theorem vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ}
-    {w : ι → ℂ} (hw : w ᵥ* γ = 0) (a : ℝ → ℝ) (τ₀ τ : ℝ) :
-    w ᵥ* NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) = w := by
+theorem vecMul_exp_smul_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ} {w : ι → ℂ}
+    (hw : w ᵥ* γ = 0) (t : ℂ) : w ᵥ* NormedSpace.exp (t • γ) = w := by
   -- TauCeti's lemma is not imported, since its module and Physlib both declare `Matrix.det_exp`.
   -- The functional `w ⬝ᵥ ·` annihilates the image of `γ`, so it is invariant under the exponential.
-  have h (x : ι → ℂ) : TauCeti.dotProductCLM w
-      (((integratedCouplingLogScale a τ₀ τ : ℂ) • γ).mulVecLin.toContinuousLinearMap x) =
-        0 * TauCeti.dotProductCLM w x := by
-    rw [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, TauCeti.dotProductCLM_apply,
+  have h (x : ι → ℂ) : TauCeti.dotProductCLM w ((t • γ).mulVecLin.toContinuousLinearMap x) =
+      0 * TauCeti.dotProductCLM w x := by
+    rw [Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
       Matrix.dotProduct_mulVec, Matrix.vecMul_smul, hw, smul_zero, zero_dotProduct, zero_mul]
   funext j
-  simpa only [Matrix.exp_mulVecLin_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap',
-    Matrix.mulVecLin_apply, TauCeti.dotProductCLM_apply, Matrix.dotProduct_mulVec,
-    dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
+  simpa only [Matrix.exp_mulVecLin_toContinuousLinearMap,
+    Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
+    Matrix.dotProduct_mulVec, dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
     ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h (Pi.single j 1)
 
 /-- **Left null vectors are fixed by the evolution operator.** If `w` is a left null vector of
@@ -668,8 +663,7 @@ this is TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`. -/
 theorem vecMul_momentEvolution_eq_self_of_vecMul_eq_zero (S : DglapMomentSystem ι) (N : ℂ)
     {w : ι → ℂ} (hw : w ᵥ* S.gamma N = 0) (τ₀ τ : ℝ) :
     w ᵥ* momentEvolution S N τ₀ τ = w := by
-  rw [momentEvolution_def,
-    vecMul_exp_integratedCouplingLogScale_smul_eq_self_of_vecMul_eq_zero hw]
+  rw [momentEvolution_def, vecMul_exp_smul_eq_self_of_vecMul_eq_zero hw]
 
 /-- **Column sums of the evolution operator.** If the anomalous-dimension matrix has vanishing
 column sums at `N`, every column of the evolution operator sums to one: the constant vector one is
@@ -756,8 +750,9 @@ reaches the conclusion of `isMomentSolution_momentVector` without this structure
 counterpart of `derivMoment` from integrability and domination hypotheses, but still takes the
 counterpart of `mellinFactorization`, the Mellin intertwining of the generator, as its hypothesis
 `hC`. For a flavour-blind matrix of kernels in normal form, and so for the leading-order spacelike
-kernels, that hypothesis is discharged by `mellinDis_dglapGenerator_flavorBlindMatrix`, and for
-the leading-order timelike kernels by `mellinDis_dglapGenerator_loTimelikeKernelMatrix`. -/
+kernels, that hypothesis is discharged by `mellinDis_convolveKernelMatrix_flavorBlindMatrix`, and
+for the leading-order timelike kernels by
+`mellinDis_convolveKernelMatrix_loTimelikeKernelMatrix`. -/
 structure MomentReductionAssumptions [Fintype Flavor]
     (P : SplittingKernel Flavor) (αs : RunningCoupling)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
