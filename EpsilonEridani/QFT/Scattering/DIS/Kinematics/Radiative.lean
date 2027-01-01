@@ -83,11 +83,12 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   with explicit mass remainders in general).
 
 The scalar products are those of an arbitrary bilinear form `g` on the momentum space, as for
-`DisKinematics`. An on-shell photon exactly collinear with a lepton forces that lepton to be
-massless, `k² = 0` for initial-state and `k'² = 0` for final-state emission, and the collinear
-statements take that condition as a hypothesis where they use it. The mass of the other lepton is
-assumed to vanish only where exactness needs it, for the Bjorken variable after initial-state
-emission; elsewhere it appears as an explicit remainder.
+`DisKinematics`. A nonzero on-shell photon exactly collinear with a lepton forces that lepton to be
+massless, `k² = 0` for initial-state and `k'² = 0` for final-state emission. For massless incoming
+and scattered leptons, initial-state collinear emission gives
+`x = z Q²_e / (2 p·(z k - k'))` and `Q² = z Q²_e`
+(`RadiativeEvent.trueInvariants_x_of_collinear_initialState` and
+`RadiativeEvent.trueInvariants_Q2_of_massless_collinear_initialState`).
 
 ## References
 

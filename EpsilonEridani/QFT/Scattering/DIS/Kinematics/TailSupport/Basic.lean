@@ -301,26 +301,26 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
   have hpk : 0 < g p k := by
     by_contra! h
     linarith [mul_nonpos_of_nonneg_of_nonpos hz0.le h]
-  have hphoton : g p ((1 - z) • k) = (1 - z) * g p k := by simp
-  have htransfer : g p (k - kPrime) - g p ((1 - z) • k) = z * g p k - g p kPrime := by
-    rw [hphoton, map_sub]
-    ring
-  have hbeam : g p k - g p ((1 - z) • k) = z * g p k := by
-    rw [hphoton]
-    ring
-  have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) ((1 - z) • k) =
-      z * (electronMethod g k p kPrime).Q2 := by
-    simp only [electronMethod_Q2, Bilin.apply_sub_self g hg, LinearMap.BilinForm.sub_left,
-      LinearMap.BilinForm.smul_right, hk, hk', hg.eq kPrime k]
-    ring
-  obtain ⟨e, he, hekp, -, ht⟩ :=
-    exists_mem_tailEvents_of_photon hg .initialState (photon := (1 - z) • k)
-      (hk'.trans hk.symm) hpk' (by simp [hk])
-      (by rw [hphoton]; exact ⟨mul_nonneg (sub_nonneg.mpr hz1) hpk.le, hω⟩)
-      (by rw [htransfer]; linarith) (by rwa [hQ2, htransfer])
-  obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
-  refine mem_tailSupport_iff.2 ⟨e, he, by rw [hek, hep, hekp], ?_⟩
-  simpa only [hQ2, htransfer, ite_true, hbeam] using ht
+  let e := RadiativeEvent.ofPhoton k p kPrime ((1 - z) • k)
+  have hcol : e.photon = (1 - z) • e.k := rfl
+  have htransfer := e.apply_pX_sub_p_of_collinear_initialState g hcol
+  have hQ2 := e.trueInvariants_Q2_of_massless_collinear_initialState g hk hk' hcol
+  refine mem_tailSupport_iff.2 ⟨e, ?_, rfl, ?_⟩
+  · change e ∈ tailEvents g e.k e.p ω
+    refine mem_tailEvents_of_virtuality_le hg .initialState (hk'.trans hk.symm) hpk' ?_ ?_ ?_ ?_
+    · rw [hcol]
+      simp [show g e.k e.k = 0 from hk]
+    · rw [hcol, map_smul, smul_eq_mul]
+      exact ⟨mul_nonneg (sub_nonneg.mpr hz1) hpk.le, hω⟩
+    · rw [htransfer]
+      change 0 < g p p + (z * g p k - g p kPrime)
+      linarith
+    · rw [hQ2, htransfer]
+      exact hthreshold
+  · ext
+    · exact e.trueInvariants_x_of_collinear_initialState g hk hk' hcol
+    · exact hQ2
+    · exact e.trueInvariants_y_of_collinear_initialState g hcol
 
 /-- For massless leptons and a symmetric `g`, the electron-method tail support for initial-state
 emission at the measured invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` meets the elastic line

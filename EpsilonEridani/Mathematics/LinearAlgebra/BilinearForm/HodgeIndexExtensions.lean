@@ -27,10 +27,9 @@ so that a bound on the photon energy in the target rest frame bounds the shift i
 
 For a symmetric form with image of rank at least three that is negative semidefinite on
 `h^⊥`, the orthogonal complement of `h` and any other vector contains a negative direction when
-`B h h ≠ 0`. The two evaluations on the image give a linear map to a rank-two space.
-`Submodule.exists_mem_ker_ne_zero_of_rank_lt` gives a nonzero form in the common kernel, and
-`LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero` shows that its
-preimage has nonzero square.
+`B h h ≠ 0`. Adding a multiple of that direction changes the squared norm while preserving
+both prescribed pairings. This lets one adjust the squared norm when constructing an
+isotropic vector with those pairings.
 -/
 
 public section

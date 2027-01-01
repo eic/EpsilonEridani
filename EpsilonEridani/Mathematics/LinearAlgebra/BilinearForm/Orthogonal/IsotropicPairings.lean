@@ -10,7 +10,7 @@ public import Mathlib.Basic.Real.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.HodgeIndexExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
-import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Pairings with an isotropic vector
@@ -77,14 +77,12 @@ theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
   have hqz : g q z = -D :=
     (hg.eq _ _).trans ((g.map_orthogonalProjectionCompl_of_map_eq_zero hz q).symm.trans hzz)
   refine ⟨(u / g p p) • p + (-(d / D)) • z + scale • w, ?_, ?_, ?_⟩
-  · have houter := hg.polarization ((u / g p p) • p + (-(d / D)) • z) (scale • w)
-    have hinner := hg.polarization ((u / g p p) • p) ((-(d / D)) • z)
+  · rw [hg.apply_add_self, hg.apply_add_self, hscale]
     simp only [BilinForm.add_left _ _ (scale • w), BilinForm.smul_left,
-      BilinForm.smul_right, hpw, hzw, mul_zero, add_zero] at houter
-    simp only [BilinForm.smul_left, BilinForm.smul_right, hzp, hzz, mul_zero] at hinner
-    simp only [BilinForm.smul_left, BilinForm.smul_right] at hscale
-    linear_combination (norm := (field_simp [hp.ne']; ring))
-      -2 * houter - 2 * hinner + hscale + hcomponent_sq
+      BilinForm.smul_right, hpw, hzw, hzp, hzz, mul_zero, add_zero]
+    simp only [← mul_assoc, ← pow_two, hcomponent_sq]
+    field_simp [hp.ne']
+    ring
   · simp [map_add, map_smul, hzp, hpw, div_mul_cancel₀ _ hp.ne']
   · simp only [map_add, map_smul, smul_eq_mul, hqz, hqw, mul_zero, add_zero, hg.eq q p]
     rw [neg_mul_neg, hcancel]

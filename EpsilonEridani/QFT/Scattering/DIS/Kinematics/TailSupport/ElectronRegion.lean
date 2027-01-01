@@ -40,7 +40,8 @@ open RadiativeEvent
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
-/-- Every point of the electron-method tail has a photon contraction satisfying
+/-- If the form is symmetric and negative semidefinite on the orthogonal complement of the
+timelike target, every point of the electron-method tail has a photon contraction satisfying
 `0 ≤ p·ℓ ≤ ω` and `p·ℓ ≤ p·(k - k')`. Dividing the contractions by `√(p²)` gives the
 target-rest-frame energies. The true invariants satisfy the hadronic mass threshold and the
 angular bound for that contraction, for either emission line. -/
