@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.Complex.Laurent.Basic
 import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.ZPowExtensions
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
+import EpsilonEridani.Mathematics.Topology.Algebra.Module.LocalFactorizationExtensions
 import TauCeti.Analysis.Complex.Laurent.Expansion
 
 /-!

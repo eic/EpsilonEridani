@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Meromorphic.Order
-import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ZPowExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.ZPowExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.CircleParameter
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.ExpansionExtensions
@@ -15,6 +15,7 @@ import EpsilonEridani.Mathematics.Analysis.Complex.Parameter.Deriv
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
 import EpsilonEridani.Mathematics.Topology.Algebra.Module.Spaces.ContinuousLinearMapExtensions
 import EpsilonEridani.Mathematics.Topology.MetricSpace.EBallExtensions
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
@@ -50,12 +51,16 @@ valued in `E →L[ℝ] G`, is one too. The pole part of a complex-valued family 
 
 * `ContDiffOn.isMeromorphicFamilyOn_const_right`: a `C^m` function of the parameter alone is such a
   family, of order at least `0`.
-* `EpsilonEridani.isMeromorphicFamilyOn_zpow_smul`: `(z - a) ^ k • H p z` is such a family when `H`
-  is `C^m` on the product of `U` and the punctured disc, and holomorphic in `z` on the punctured
-  disc and analytic at `a`.
+* `DifferentiableOn.isMeromorphicFamilyOn_const_left`: a function of `z` alone, holomorphic on the
+  punctured disc and meromorphic at `a`, is such a family.
+* `ContDiffOn.isMeromorphicFamilyOn_zpow_smul`: `(z - a) ^ k • H p z` is such a family when `H` is
+  `C^m` on the product of `U` and the punctured disc, and holomorphic in `z` on the punctured disc
+  and analytic at `a`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.add`, `EpsilonEridani.IsMeromorphicFamilyOn.smul` and
   `EpsilonEridani.IsMeromorphicFamilyOn.continuousLinearMap_comp`: sums, products and images under a
   continuous linear map.
+* `EpsilonEridani.IsMeromorphicFamilyOn.comp_left`: the pullback along a `C^m` map of the
+  parameters.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left` and
   `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left_apply`: for `U` open, `r > 0` and values in a
   Banach space, the parameter derivative of a `C^(m+1)` family, and its value in one direction, are
@@ -91,7 +96,7 @@ structure IsMeromorphicFamilyOn (m : WithTop ℕ∞) (F : E → ℂ → G) (a : 
 /-- **Families with an explicit pole.** If `H` is jointly `C^m` on the product of `U` and the
 punctured disc of radius `r` about `a`, holomorphic in `z` there, and analytic in `z` at `a`, then
 `(z - a) ^ k • H p z` is a `C^m` family of functions meromorphic at `a` of order at least `k`. -/
-theorem isMeromorphicFamilyOn_zpow_smul {m : WithTop ℕ∞} {H : E → ℂ → G}
+theorem _root_.ContDiffOn.isMeromorphicFamilyOn_zpow_smul {m : WithTop ℕ∞} {H : E → ℂ → G}
     (hH : ContDiffOn ℝ m H.uncurry (U ×ˢ (eball a r \ {a})))
     (hol : ∀ p ∈ U, DifferentiableOn ℂ (H p) (eball a r \ {a}))
     (han : ∀ p ∈ U, AnalyticAt ℂ (H p) a) (k : ℤ) :
@@ -109,6 +114,17 @@ theorem _root_.ContDiffOn.isMeromorphicFamilyOn_const_right {m : WithTop ℕ∞}
   ⟨hc.comp contDiffOn_fst mapsTo_fst_prod, fun p _ ↦ differentiableOn_const (c p),
     fun p _ ↦ .const (c p) a,
     fun _ _ ↦ analyticAt_const.meromorphicOrderAt_nonneg⟩
+
+/-- A function of `z` alone, with values in a complex Banach space, is a family if it is holomorphic
+on the punctured disc and meromorphic at `a` of order at least `k`. Examples are the factors of a
+dimensionally regularised integral that depend only on the regulator. -/
+theorem _root_.DifferentiableOn.isMeromorphicFamilyOn_const_left [CompleteSpace G]
+    {m : WithTop ℕ∞} {g : ℂ → G} (hg : DifferentiableOn ℂ g (eball a r \ {a}))
+    (hmer : MeromorphicAt g a) (hk : (k : WithTop ℤ) ≤ meromorphicOrderAt g a) :
+    IsMeromorphicFamilyOn m (fun (_ : E) z ↦ g z) a r k U :=
+  ⟨((hg.contDiffOn (isOpen_eball.sdiff isClosed_singleton)).restrict_scalars ℝ).comp
+      contDiffOn_snd mapsTo_snd_prod,
+    fun _ _ ↦ hg, fun _ _ ↦ hmer, fun _ _ ↦ hk⟩
 
 /-- The zero function is a family, for every bound on the order. -/
 theorem isMeromorphicFamilyOn_zero {m : WithTop ℕ∞} (k : ℤ) :
@@ -128,6 +144,23 @@ theorem mono {m n : WithTop ℕ∞} {s : ℝ≥0∞} {j : ℤ} {V : Set E}
     fun p hp ↦ (h.differentiableOn p (hVU hp)).mono hD, fun p hp ↦ h.meromorphicAt p (hVU hp),
     fun p hp ↦ (WithTop.coe_le_coe.2 hjk).trans (h.le_meromorphicOrderAt p (hVU hp))⟩
 
+/-- **Change of parameter.** The pullback of a family along a `C^m` map `g` of the parameters is a
+family, on every set that `g` maps into `U`. For example, a family in the momenta and masses of a
+subgraph is one in those of the whole graph. -/
+theorem comp_left {m : WithTop ℕ∞} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {V : Set E'} {g : E' → E} (h : IsMeromorphicFamilyOn m F a r k U) (hg : ContDiffOn ℝ m g V)
+    (hgU : MapsTo g V U) : IsMeromorphicFamilyOn m (fun q z ↦ F (g q) z) a r k V :=
+  ⟨h.contDiffOn.comp ((hg.comp contDiffOn_fst mapsTo_fst_prod).prodMk contDiffOn_snd)
+      fun _ hx ↦ ⟨hgU hx.1, hx.2⟩,
+    fun q hq ↦ h.differentiableOn (g q) (hgU hq), fun q hq ↦ h.meromorphicAt (g q) (hgU hq),
+    fun q hq ↦ h.le_meromorphicOrderAt (g q) (hgU hq)⟩
+
+/-- A family is jointly `C^m` on the product of `U` and every circle of radius `0 < ρ < r` about
+`a`. -/
+theorem contDiffOn_sphere {m : WithTop ℕ∞} {ρ : ℝ} (h : IsMeromorphicFamilyOn m F a r k U)
+    (hρ : 0 < ρ) (hρr : ENNReal.ofReal ρ < r) : ContDiffOn ℝ m F.uncurry (U ×ˢ sphere a |ρ|) :=
+  h.contDiffOn.mono (prod_mono_right (sphere_abs_subset_eball_sdiff_singleton a hρ hρr))
+
 section Algebra
 
 variable {m : WithTop ℕ∞}
@@ -144,8 +177,7 @@ theorem congr (h : IsMeromorphicFamilyOn m F₁ a r k U) (hr : 0 < r)
     fun p hp ↦ (h.meromorphicAt p hp).congr (heq p hp),
     fun p hp ↦ (h.le_meromorphicOrderAt p hp).trans_eq (meromorphicOrderAt_congr (heq p hp))⟩
 
-/-- The sum of two families is a family, and its order is bounded by the smaller of the two
-bounds. -/
+/-- The sum of two families is a family, and its order is at least the smaller of the two bounds. -/
 theorem add {k₁ k₂ : ℤ} (h₁ : IsMeromorphicFamilyOn m F₁ a r k₁ U)
     (h₂ : IsMeromorphicFamilyOn m F₂ a r k₂ U) :
     IsMeromorphicFamilyOn m (fun p z ↦ F₁ p z + F₂ p z) a r (min k₁ k₂) U :=
@@ -219,7 +251,7 @@ theorem neg (h : IsMeromorphicFamilyOn m F a r k U) :
     IsMeromorphicFamilyOn m (fun p z ↦ -F p z) a r k U := by
   simpa only [neg_smul, one_smul] using h.const_smul (-1)
 
-/-- The difference of two families is a family, and its order is bounded by the smaller of the two
+/-- The difference of two families is a family, and its order is at least the smaller of the two
 bounds. -/
 theorem sub {k₁ k₂ : ℤ} (h₁ : IsMeromorphicFamilyOn m F₁ a r k₁ U)
     (h₂ : IsMeromorphicFamilyOn m F₂ a r k₂ U) :
@@ -239,7 +271,6 @@ theorem fderiv_left [CompleteSpace G] {m : WithTop ℕ∞} (h : IsMeromorphicFam
   have hol (p : E) (hp : p ∈ U) := differentiableOn_fderiv_slice_of_contDiffOn (hU.mem_nhds hp)
     (isOpen_eball.sdiff isClosed_singleton) h1 h.differentiableOn
   obtain ⟨ρ, hρ, hρr, hsphere⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
-  rw [← abs_of_pos hρ] at hsphere
   have hmer (p : E) (hp : p ∈ U) :=
     ((hol p hp).meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero hρ
       hρr k).2 fun n hn ↦ by

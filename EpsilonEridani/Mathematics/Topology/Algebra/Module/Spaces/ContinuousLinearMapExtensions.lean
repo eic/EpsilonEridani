@@ -12,8 +12,9 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 Mathlib's `ContinuousLinearMap.applyₗ` and `ContinuousLinearMap.apply` evaluate a continuous
 `𝕜`-linear map at a vector, as a map that is linear over `𝕜`. If the target is also a module over
-`S`, with an action that commutes with that of `𝕜`, then so is the space of continuous `𝕜`-linear
-maps, and evaluation is linear over `S`. For example, evaluation at a vector is a complex-linear map
+`S`, with an action that commutes with that of `𝕜`, and multiplication by each fixed element of `S`
+is continuous on the target, then the space of continuous `𝕜`-linear maps is also a module over `S`,
+and evaluation is linear over `S`. For example, evaluation at a vector is a complex-linear map
 from the real-linear maps with values in a complex vector space, so it can be composed with
 holomorphic and meromorphic functions valued in such maps.
 
@@ -31,12 +32,11 @@ variable {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂] {σ
   [TopologicalSpace F] [IsTopologicalAddGroup F]
 
 /-- Evaluation at `v` of the continuous semilinear maps from `E` to `F`, as a continuous linear map
-over any scalars `S` whose action on `F` commutes with that of `𝕜₂`. -/
+over any scalars `S` whose action on `F` commutes with that of `𝕜₂`, if multiplication by each fixed
+element of `S` is continuous on `F`. -/
 def evalCLM (S : Type*) [Semiring S] [Module S F] [SMulCommClass 𝕜₂ S F] [ContinuousConstSMul S F]
     (v : E) : (E →SL[σ] F) →L[S] F where
-  toFun L := L v
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  toLinearMap := (coeLMₛₗ (S₃ := S) σ).flip v
   cont := continuous_eval_const v
 
 @[simp]

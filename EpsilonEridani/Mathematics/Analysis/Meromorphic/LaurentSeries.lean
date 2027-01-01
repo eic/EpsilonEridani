@@ -88,6 +88,10 @@ theorem polePart_laurentSeries (φ : meromorphicGerms 𝕜 a) :
 
 /-- The coefficient of `X ^ (-k)` in the pole part of the Laurent expansion of a meromorphic germ is
 the coefficient of `(z - a)⁻¹ ^ k` in its principal part; for `k = 0` both vanish. -/
+-- The priority is above that of `LaurentSeries.coeff_polePart`, which matches the same terms and
+-- would leave a conditional on the sign of `-k`. For a degree that is not of the form `-k` that
+-- rule still applies.
+@[simp high]
 theorem coeff_polePart_laurentSeries_neg (φ : meromorphicGerms 𝕜 a) (k : ℕ) :
     (LaurentSeries.polePart 𝕜 (laurentSeries a φ)).coeff (-(k : ℤ)) =
       (principalPart φ).coeff k := by

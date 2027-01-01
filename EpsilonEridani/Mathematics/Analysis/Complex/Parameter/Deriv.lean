@@ -92,9 +92,9 @@ theorem differentiableOn_fderiv_slice_of_contDiffOn {E G : Type*} [NormedAddComm
     {U : Set E} {D : Set ℂ} {p : E} (hU : U ∈ 𝓝 p) (hD : IsOpen D)
     (hF : ContDiffOn ℝ 1 F.uncurry (U ×ˢ D)) (hol : ∀ q ∈ U, DifferentiableOn ℂ (F q) D) :
     DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) D := by
-  have hF' := hF.mono (prod_mono_left interior_subset)
-  obtain ⟨hd, hcont⟩ := hF'.differentiableOn_and_continuousOn_fderiv_left isOpen_interior
+  obtain ⟨hd, hcont⟩ := hF.differentiableOn_and_continuousOn_fderiv_left
   exact differentiableOn_fderiv_slice_of_continuousOn_fderiv (interior_mem_nhds.2 hU) hD
-    hF'.continuousOn hd hcont fun q hq ↦ hol q (interior_subset hq)
+    (hF.continuousOn.mono (prod_mono_left interior_subset)) hd hcont
+    fun q hq ↦ hol q (interior_subset hq)
 
 end EpsilonEridani

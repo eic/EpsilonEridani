@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Meromorphic.Order
+import EpsilonEridani.Mathematics.Topology.Algebra.Module.LocalFactorizationExtensions
 
 /-!
 # A lower bound on the order of a meromorphic function
@@ -17,8 +18,6 @@ where `g` may vanish, and deduces that a continuous linear map does not lower th
 
 ## Main statements
 
-* `EpsilonEridani.eventuallyEq_sub_zpow_smul_iff`: near `x`, off `x`, the factorisation
-  `f z = (z - x) ^ k • g z` is equivalent to `(z - x) ^ (-k) • f z = g z`.
 * `EpsilonEridani.meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt`: `f` is
   meromorphic at `x` of order at least `k` if and only if it is `(z - x) ^ k • g z` near `x`, off
   `x`, with `g` analytic at `x`.
@@ -34,13 +33,6 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] 
   {f : 𝕜 → E} {x : 𝕜}
 
 namespace EpsilonEridani
-
-/-- On a punctured neighbourhood of `x`, a factor `(z - x) ^ k` can be moved to the other side of an
-equation as `(z - x) ^ (-k)`. -/
-theorem eventuallyEq_sub_zpow_smul_iff {g : 𝕜 → E} {k : ℤ} :
-    f =ᶠ[𝓝[≠] x] (fun z ↦ (z - x) ^ k • g z) ↔ (fun z ↦ (z - x) ^ (-k) • f z) =ᶠ[𝓝[≠] x] g := by
-  refine eventually_congr (eventually_mem_nhdsWithin.mono fun z (hz : z ≠ x) ↦ ?_)
-  simp only [zpow_neg, inv_smul_eq_iff₀ (zpow_ne_zero k (sub_ne_zero.2 hz))]
 
 /-- A function is meromorphic at `x` of order at least `k` if and only if it agrees on a punctured
 neighbourhood of `x` with `(z - x) ^ k • g z` for a function `g` analytic at `x`. -/

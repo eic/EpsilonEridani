@@ -49,12 +49,12 @@ theorem EpsilonEridani.meromorphicGermOf_eval_inv (P : 𝕜[X]) :
 principal part, a polynomial in `(z - a)⁻¹`, agrees on a punctured neighbourhood of `a` with a
 function analytic at `a`. This is Tau Ceti's
 `TauCeti.meromorphicGerms.exists_analyticAt_coe_sub_evalInvSub_principalPart` for a function instead
-of a germ. -/
+of a germ: `f` and its principal part have the same principal part. -/
 theorem MeromorphicAt.exists_analyticAt_sub_eval_principalPart_inv_sub (hf : MeromorphicAt f a) :
     ∃ g : 𝕜 → 𝕜, AnalyticAt 𝕜 g a ∧
       (fun z ↦ f z - (principalPart (meromorphicGermOf f a)).eval (z - a)⁻¹) =ᶠ[𝓝[≠] a] g := by
-  obtain ⟨g, hg, hfg⟩ :=
-    meromorphicGerms.exists_analyticAt_coe_sub_evalInvSub_principalPart (meromorphicGermOf f a)
-  rw [AddSubgroupClass.coe_sub, coe_meromorphicGermOf hf, coe_evalInvSub, ← Germ.coe_sub,
-    Germ.coe_eq] at hfg
-  exact ⟨g, hg, hfg⟩
+  have hP := meromorphicAt_eval_inv_sub (principalPart (meromorphicGermOf f a)) a
+  refine (meromorphicGerms.principalPart_mk_eq_principalPart_mk_iff hf hP).1 ?_
+  rw [← meromorphicGermOf_eq_mk hf, ← meromorphicGermOf_eq_mk hP, meromorphicGermOf_eval_inv_sub,
+    meromorphicGerms.principalPart_evalInvSub_of_coeff_zero
+      (meromorphicGerms.coeff_zero_principalPart _)]

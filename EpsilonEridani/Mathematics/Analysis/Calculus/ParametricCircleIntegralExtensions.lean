@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ParametricCircleIntegral
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.Analysis.Contour.Curve.Circle.Basic
 
 /-!
 # Circle integrals of a family with a continuous parameter derivative
@@ -33,7 +34,7 @@ kernel of Cauchy's integral formula or of a Laurent coefficient.
 * `ContDiffOn.deriv_circleMap_smul`: the integrand of the interval integral that defines the circle
   integral of a family is as smooth, in the parameter and the angle, as the family is on the circle.
 * `ContDiffOn.parametric_circleIntegral`: on an open set of parameters, the circle integral of a
-  `C^n` family is `C^n`.
+  `C^n` family is `C^n`, for `n` finite or `∞`. The analytic index `ω` is not covered.
 -/
 
 public section
@@ -59,9 +60,8 @@ theorem hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv {𝕜 E H : Type*
   have hdiff {x : H} (hx : x ∈ interior u) (θ : ℝ) :
       DifferentiableAt 𝕜 (fun x ↦ f x (circleMap c R θ)) x :=
     (hd _ (circleMap_mem_sphere' c R θ)).differentiableAt (mem_interior_iff_mem_nhds.1 hx)
-  have hweight : Continuous fun θ ↦ deriv (circleMap c R) θ * g (circleMap c R θ) := by
-    simp only [deriv_circleMap]
-    exact ((continuous_circleMap 0 R).mul continuous_const).mul
+  have hweight : Continuous fun θ ↦ deriv (circleMap c R) θ * g (circleMap c R θ) :=
+    (Complex.continuous_deriv_circleMap c R).mul
       (hg.comp_continuous (continuous_circleMap c R) (circleMap_mem_sphere' c R))
   have hmaps : MapsTo (fun x : H × ℝ ↦ (x.1, circleMap c R x.2)) (interior u ×ˢ uIcc 0 (2 * π))
       (u ×ˢ sphere c |R|) := fun x hx ↦ ⟨interior_subset hx.1, circleMap_mem_sphere' c R x.2⟩
@@ -89,10 +89,9 @@ theorem hasFDerivAt_circleIntegral_smul_of_contDiffOn {g : ℂ → ℂ} {x₀ : 
     (hg : ContinuousOn g (sphere c |R|)) (hf : ContDiffOn ℝ 1 f.uncurry (u ×ˢ sphere c |R|)) :
     HasFDerivAt (fun x ↦ ∮ z in C(c, R), g z • f x z)
       (∮ z in C(c, R), g z • fderiv ℝ (fun x ↦ f x z) x₀) x₀ := by
-  have hf' := hf.mono (prod_mono_left interior_subset)
-  obtain ⟨hd, hcont⟩ := hf'.differentiableOn_and_continuousOn_fderiv_left isOpen_interior
+  obtain ⟨hd, hcont⟩ := hf.differentiableOn_and_continuousOn_fderiv_left
   exact hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv (interior_mem_nhds.2 hu) hg
-    hf'.continuousOn hd hcont
+    (hf.continuousOn.mono (prod_mono_left interior_subset)) hd hcont
 
 end EpsilonEridani
 
@@ -106,14 +105,14 @@ theorem ContDiffOn.deriv_circleMap_smul {E H : Type*} [NormedAddCommGroup E] [No
       (u ×ˢ t) := by
   have hc : ContDiff ℝ n fun p : H × ℝ ↦ circleMap c R p.2 :=
     (contDiff_circleMap c R).comp contDiff_snd
-  have hd : ContDiff ℝ n fun p : H × ℝ ↦ deriv (circleMap c R) p.2 := by
-    simp only [deriv_circleMap]
-    exact ((contDiff_circleMap 0 R).comp contDiff_snd).mul contDiff_const
+  have hd : ContDiff ℝ n fun p : H × ℝ ↦ deriv (circleMap c R) p.2 :=
+    (contDiff_circleMap c R).deriv'.comp contDiff_snd
   exact hd.contDiffOn.smul (hf.comp (contDiff_fst.prodMk hc).contDiffOn
     fun p hp ↦ ⟨hp.1, circleMap_mem_sphere' c R p.2⟩)
 
 /-- **Smoothness of a circle integral in a parameter.** If `(x, z) ↦ f x z` is `C^n` on
-`u × C(c, R)` with `u` open, then `x ↦ ∮ z in C(c, R), f x z` is `C^n` on `u`. -/
+`u × C(c, R)` with `u` open and `n` finite or `∞`, then `x ↦ ∮ z in C(c, R), f x z` is `C^n` on
+`u`. -/
 theorem ContDiffOn.parametric_circleIntegral {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [NormedAddCommGroup H] [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H} {n : ℕ∞}
     (hu : IsOpen u) (hf : ContDiffOn ℝ n f.uncurry (u ×ˢ sphere c |R|)) :
