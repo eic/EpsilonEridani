@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold.Moments
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Leading-order matching of the parton densities at a heavy-quark threshold
@@ -197,17 +198,9 @@ variable [Fintype Flavor]
 the species map `Species.map e`. -/
 theorem loMatchingMatrix_mulVec (v : Species Flavor → R) :
     loMatchingMatrix e *ᵥ v = Function.extend (Species.map e) v 0 := by
-  have he := Species.map_injective e.injective
   funext s
-  simp only [mulVec_apply_eq_sum, loMatchingMatrix_apply, ite_mul, one_mul, zero_mul]
-  -- Row `s` has one contributing term when `s` is the image of a light species, and none otherwise.
-  by_cases hs : ∃ t, Species.map e t = s
-  · obtain ⟨t, rfl⟩ := hs
-    rw [he.extend_apply, Finset.sum_eq_single t (fun u _ hu => ite_eq_right (he.ne hu.symm))
-      (fun h => absurd (Finset.mem_univ t) h)]
-    exact ite_eq_left rfl
-  · rw [Function.extend_apply' _ _ _ hs, Pi.zero_apply]
-    exact Finset.sum_eq_zero fun t _ => ite_eq_right fun h => hs ⟨t, h.symm⟩
+  simp only [(Species.map_injective e.injective).extend_zero_eq_sum_single, mulVec_apply_eq_sum,
+    loMatchingMatrix_apply, ite_mul, one_mul, zero_mul, Finset.sum_apply, Pi.single_apply]
 
 /-- Matching keeps the light species and the gluon: the matched vector at the image `t.map e` of a
 species `t` is the value at `t`. -/
@@ -284,7 +277,6 @@ theorem singletGluon_loMatchingMatrix_mulVec (v : Species Flavor → R) :
   simp [singletGluon_apply]
 
 /-- The matched vector is non-singlet exactly when the vector below the threshold is. -/
-@[simp]
 theorem loMatchingMatrix_mulVec_mem_nonSingletSector_iff {v : Species Flavor → R} :
     loMatchingMatrix e *ᵥ v ∈ nonSingletSector ↔ v ∈ nonSingletSector := by
   simp only [mem_nonSingletSector, singlet_loMatchingMatrix_mulVec, loMatchingMatrix_mulVec_gluon]
