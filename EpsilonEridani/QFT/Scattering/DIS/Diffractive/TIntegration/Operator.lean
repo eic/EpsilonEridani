@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration.Basic
 public import TauCeti.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Fredholm.Criteria
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The bounded momentum-transfer integration operator
@@ -61,6 +61,11 @@ theorem tIntegrateCLM_toLp {f : ℝ → ℝ} (hf : MemLp f 2 (volume.restrict (I
   rw [tIntegrateCLM_apply, tIntegrate_def, tIntegrate_def]
   exact integral_congr_ae hf.coeFn_toLp
 
+/-- A square-integrable profile belongs to the kernel exactly when its integral vanishes. -/
+theorem mem_ker_tIntegrateCLM_iff {f : Lp ℝ 2 (volume.restrict (Icc tLo tHi))} :
+    f ∈ (tIntegrateCLM tLo tHi).ker ↔ tIntegrate tLo tHi f = 0 := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, tIntegrateCLM_apply]
+
 /-- The exact operator norm is the square root of the integration range's Lebesgue measure. -/
 @[simp]
 theorem norm_tIntegrateCLM (tLo tHi : ℝ) :
@@ -79,8 +84,9 @@ theorem tIntegrateCLM_const (c : ℝ) :
     _ = _ := by
       rw [integral_const, measureReal_restrict_apply_univ, Real.volume_real_Icc, smul_eq_mul]
 
-/-- On a range of positive length every integrated value is realised by a constant profile. -/
-theorem surjective_tIntegrateCLM (h : tLo < tHi) : Function.Surjective (tIntegrateCLM tLo tHi) := by
+/-- On a range of positive length the integration functional is surjective.
+See `tIntegrateCLM_const` for its action on constants. -/
+theorem tIntegrateCLM_surjective (h : tLo < tHi) : Function.Surjective (tIntegrateCLM tLo tHi) := by
   intro c
   refine ⟨Lp.const 2 _ (c / (tHi - tLo)), ?_⟩
   rw [tIntegrateCLM_const, max_eq_left (sub_nonneg.mpr h.le),
@@ -89,56 +95,55 @@ theorem surjective_tIntegrateCLM (h : tLo < tHi) : Function.Surjective (tIntegra
 /-- The integration functional on a nondegenerate interval has rank one. -/
 theorem finrank_range_tIntegrateCLM (h : tLo < tHi) :
     Module.finrank ℝ (tIntegrateCLM tLo tHi).range = 1 := by
-  rw [LinearMap.range_eq_top.mpr (surjective_tIntegrateCLM h), finrank_top, Module.finrank_self]
+  rw [LinearMap.range_eq_top.mpr (tIntegrateCLM_surjective h), finrank_top, Module.finrank_self]
 
-/-- The integrated value fixes a coset of the kernel, which has codimension one. -/
+/-- On a range of positive length, the kernel of the integration functional has codimension one. -/
 theorem finrank_quotient_ker_tIntegrateCLM (h : tLo < tHi) :
     Module.finrank ℝ
       (Lp ℝ 2 (volume.restrict (Icc tLo tHi)) ⧸ (tIntegrateCLM tLo tHi).ker) = 1 := by
   rw [((tIntegrateCLM tLo tHi).toLinearMap.quotKerEquivOfSurjective
-    (surjective_tIntegrateCLM h)).finrank_eq, Module.finrank_self]
+    (tIntegrateCLM_surjective h)).finrank_eq, Module.finrank_self]
 
-/-- The difference between the normalised exponential profiles belongs to
-`L²` on the integration range. -/
-theorem memLp_normalizedExpProfile_sub (tLo tHi B₁ B₂ : ℝ) :
-    MemLp (fun t => normalizedExpProfile tLo tHi B₁ t - normalizedExpProfile tLo tHi B₂ t)
-      2 (volume.restrict (Icc tLo tHi)) := by
-  have hcont : Continuous (fun t => normalizedExpProfile tLo tHi B₁ t -
-      normalizedExpProfile tLo tHi B₂ t) := by fun_prop
-  exact (hcont.continuousOn.memLp_top_restrict_of_subset_isCompact
-    isCompact_Icc measurableSet_Icc subset_rfl).mono_exponent le_top
+/-- A normalised exponential profile is square-integrable on the integration range. -/
+theorem memLp_normalizedExpProfile (tLo tHi B : ℝ) :
+    MemLp (normalizedExpProfile tLo tHi B) 2 (volume.restrict (Icc tLo tHi)) :=
+  (continuous_normalizedExpProfile tLo tHi B).continuousOn.memLp_restrict_Icc 2
 
-/-- The difference between two normalised exponentials is in the kernel of integration. -/
+/-- The difference of the `L²` classes of two normalised exponentials lies in the kernel. -/
 theorem normalizedExpProfile_sub_mem_ker_tIntegrateCLM {B₁ B₂ : ℝ} :
-    (memLp_normalizedExpProfile_sub tLo tHi B₁ B₂).toLp _ ∈ (tIntegrateCLM tLo tHi).ker := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, tIntegrateCLM_toLp]
+    (memLp_normalizedExpProfile tLo tHi B₁).toLp _ -
+      (memLp_normalizedExpProfile tLo tHi B₂).toLp _ ∈ (tIntegrateCLM tLo tHi).ker := by
+  rw [← MemLp.toLp_sub, mem_ker_tIntegrateCLM_iff, ← tIntegrateCLM_apply, tIntegrateCLM_toLp]
   exact tIntegrate_normalizedExpProfile_sub_eq_zero B₁ B₂
 
-/-- Distinct normalised exponential profiles give distinct `L²` classes on a range of positive
-length, so their difference in the integration kernel is nonzero. -/
-theorem normalizedExpProfile_sub_toLp_ne_zero {B₁ B₂ : ℝ} (h : tLo < tHi) (hB : B₁ ≠ B₂) :
-    (memLp_normalizedExpProfile_sub tLo tHi B₁ B₂).toLp _ ≠ 0 := by
+/-- For distinct slopes, the difference of the `L²` classes on a range of positive length
+is nonzero. -/
+theorem normalizedExpProfile_toLp_sub_ne_zero {B₁ B₂ : ℝ} (h : tLo < tHi) (hB : B₁ ≠ B₂) :
+    (memLp_normalizedExpProfile tLo tHi B₁).toLp _ -
+      (memLp_normalizedExpProfile tLo tHi B₂).toLp _ ≠ 0 := by
+  rw [← MemLp.toLp_sub]
   intro hz
-  have hae := (memLp_normalizedExpProfile_sub tLo tHi B₁ B₂).coeFn_toLp
+  have hae := ((memLp_normalizedExpProfile tLo tHi B₁).sub
+    (memLp_normalizedExpProfile tLo tHi B₂)).coeFn_toLp
   rw [hz] at hae
   exact not_ae_eq_zero_normalizedExpProfile_sub h hB (hae.symm.trans (Lp.coeFn_zero _ _ _))
 
-/-- The bounded integration operator is not injective on a range of positive length. The
-explicit kernel element is the difference of the normalised profiles of slopes zero and one. -/
-theorem not_injective_tIntegrateCLM (h : tLo < tHi) :
+/-- On a range of positive length the integration functional is not injective.
+See `normalizedExpProfile_sub_mem_ker_tIntegrateCLM` for explicit kernel elements. -/
+theorem tIntegrateCLM_not_injective (h : tLo < tHi) :
     ¬ Function.Injective (tIntegrateCLM tLo tHi) := by
   intro hinj
   have hz := normalizedExpProfile_sub_mem_ker_tIntegrateCLM (tLo := tLo) (tHi := tHi)
     (B₁ := 0) (B₂ := 1)
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hz
-  exact normalizedExpProfile_sub_toLp_ne_zero h zero_ne_one (hinj (hz.trans (map_zero _).symm))
+  rw [mem_ker_tIntegrateCLM_iff, ← tIntegrateCLM_apply] at hz
+  exact normalizedExpProfile_toLp_sub_ne_zero h zero_ne_one (hinj (hz.trans (map_zero _).symm))
 
 /-- The kernel is infinite-dimensional on a range of positive length, even though its quotient
 is one-dimensional. -/
 theorem not_finiteDimensional_ker_tIntegrateCLM (h : tLo < tHi) :
     ¬ FiniteDimensional ℝ (tIntegrateCLM tLo tHi).ker := by
   intro hker
-  let e := (tIntegrateCLM tLo tHi).toLinearMap.quotKerEquivOfSurjective (surjective_tIntegrateCLM h)
+  let e := (tIntegrateCLM tLo tHi).toLinearMap.quotKerEquivOfSurjective (tIntegrateCLM_surjective h)
   have := e.symm.finiteDimensional
   have hfinite := Module.Finite.of_submodule_quotient (tIntegrateCLM tLo tHi).ker
   rw [← Measure.restrict_congr_set (Ioo_ae_eq_Icc (μ := volume))] at hfinite
@@ -148,7 +153,7 @@ theorem not_finiteDimensional_ker_tIntegrateCLM (h : tLo < tHi) :
 its kernel is infinite-dimensional. -/
 theorem not_isFredholm_tIntegrateCLM (h : tLo < tHi) :
     ¬ (tIntegrateCLM tLo tHi).IsFredholm := by
-  rw [TauCeti.isFredholm_iff_finite_ker_of_surjective (surjective_tIntegrateCLM h)]
+  rw [TauCeti.isFredholm_iff_finite_ker_of_surjective (tIntegrateCLM_surjective h)]
   exact not_finiteDimensional_ker_tIntegrateCLM h
 
 end QFT.Scattering.DIS.Diffractive
