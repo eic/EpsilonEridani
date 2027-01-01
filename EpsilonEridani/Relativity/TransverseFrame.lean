@@ -141,16 +141,21 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector (d + 1)) (hn : �
 
 /-- The Cartesian transverse frame of the standard light-front null direction and a
 longitudinal momentum with nonzero plus component. -/
-@[expose]
 noncomputable def TransverseFrame.ofLightFront {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     TransverseFrame (LightFront.ofLightFront 0 1 0) (LightFront.ofLightFront a b 0) where
   toLinearEquiv := LightFront.lightFrontTransverseEquiv ha b
   minkowskiProduct_eq k l := by
-    -- Expose the assigned equivalence so the Cartesian computation lemma matches under coercion.
+    -- State the assigned equivalence explicitly to use the Cartesian computation lemma.
     change ⟪(LightFront.lightFrontTransverseEquiv ha b k : Lorentz.Vector 3),
       (LightFront.lightFrontTransverseEquiv ha b l : Lorentz.Vector 3)⟫ₘ = -⟪k, l⟫_ℝ
     simp only [LightFront.lightFrontTransverseEquiv_apply,
       LightFront.minkowskiProduct_ofLightFront_left, LightFront.transversePart_ofLightFront,
       zero_mul, zero_add, zero_sub]
+
+/-- The Cartesian frame uses the standard light-front transverse linear equivalence. -/
+@[simp]
+theorem TransverseFrame.ofLightFront_toLinearEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    (TransverseFrame.ofLightFront ha b).toLinearEquiv = LightFront.lightFrontTransverseEquiv ha b :=
+  (rfl)
 
 end EpsilonEridani

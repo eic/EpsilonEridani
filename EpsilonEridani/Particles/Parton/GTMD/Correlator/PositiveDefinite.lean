@@ -9,7 +9,7 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
-import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront
+import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.PositiveDefinite
 import Mathlib.Analysis.Matrix.PosDef
 
 /-!

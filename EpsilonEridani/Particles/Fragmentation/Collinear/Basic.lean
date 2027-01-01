@@ -24,9 +24,10 @@ With the constants absorbed, the collinear quark prefactor is therefore `z`, as 
 when applied to the frequency density at `ω = 1 / z`.
 
 The pushforward to `z` already includes the Jacobian `1 / z²`. Thus the collinear density is
-`z ^ 3` times the Radon–Nikodym derivative of the fraction spectrum on `(0, 1]`.
-For a σ-finite frequency spectrum, the reciprocal density formula also applies in the presence
-of a singular component. The Fourier formula
+`z ^ 3` times the Radon–Nikodym derivative of the fraction spectrum on `(0, 1]` converted with
+`ENNReal.toReal`, which sends infinity to zero. For a frequency spectrum with a Lebesgue
+decomposition, the result is the quark weight `z` times the spectral derivative at `1 / z` converted
+in the same way, including when the spectrum has a singular component. The Fourier formula
 `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` uses the same frequency
 density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
 For a finite spectrum with integrable characteristic function, `Collinear.Fourier` expresses
@@ -169,7 +170,8 @@ theorem assumptions_collinearDensity {H F : Type}
   nonneg h i z Q _ _ := (C h i Q).collinearDensity_nonneg _ _ _ z
 
 /-- Lebesgue-almost everywhere on `(0, 1]`, the collinear density is the spectral
-Radon–Nikodym density at `1 / z` multiplied by the collinear quark prefactor `z`. -/
+Radon–Nikodym derivative at `1 / z` converted with `ENNReal.toReal` and multiplied by the
+collinear quark prefactor `z`. The conversion sends infinity to zero. -/
 theorem collinearDensity_ae_eq_mul
     [(K.spectralMeasure μ r A).HaveLebesgueDecomposition volume] :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]

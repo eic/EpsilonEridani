@@ -5,15 +5,11 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront
+public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
-import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The unintegrated off-forward quark correlator

@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
-import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront
 
 /-!
 # Transverse-momentum reduction of the gluon GTMD
@@ -39,8 +38,8 @@ theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
     (h : Integrable (GPD.gluonLightConeProfile W ρ F v u i j))
     (hGTMD : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j))
     (hTransverse : Integrable (regularGluonCorrelator W ρ F L Λ v u i j hGTMD x))
-    (hc : ContinuousAt (fun zT => ∫ s : ℝ, Complex.exp (↑(x * P⁺ * s) * Complex.I) *
-      gluonLightFrontProfile W ρ F L Λ v u i j (s, zT)) 0) :
+    (hc : ContinuousAt
+      (lightFrontLongitudinalFourier (x * P⁺) (gluonLightFrontProfile W ρ F L Λ v u i j)) 0) :
     GPD.regularGluonCorrelator W ρ F v u i j h x =
       (x : ℂ) * ∫ kT, regularGluonCorrelator W ρ F L Λ v u i j hGTMD x kT := by
   rcases eq_or_ne P⁺ 0 with hP | hP
@@ -58,7 +57,7 @@ theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
       rwa [← funext (regularGluonCorrelator_def W ρ F L Λ v u i j hGTMD x)])
   simp only [GPD.regularGluonCorrelator_eq_integral, regularGluonCorrelator_def,
     integral_const_mul, integral_lightFrontFourier _ hGTMD hFourier hc,
-    gluonLightFrontProfile_mk_zero]
+    lightFrontLongitudinalFourier_eq_integral, gluonLightFrontProfile_mk_zero]
   generalize (∫ s : ℝ, Complex.exp (↑(x * P⁺ * s) * Complex.I) *
     GPD.gluonLightConeProfile W ρ F v u i j s) = amplitude
   push_cast

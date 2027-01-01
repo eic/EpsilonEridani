@@ -6,24 +6,21 @@ Authors: witeg4, wdconinc
 module
 
 public import Mathlib.Analysis.Fourier.Inversion
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
-import TauCeti.Analysis.Bochner.Fourier.Criterion
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 
 /-!
 # The light-front Fourier transform
 
-The light-front Fourier transform factors into a longitudinal integral and a transverse Fourier
-transform by Tau Ceti's `Real.fourier_comp_addEquiv_symm_apply`. Transverse Fourier inversion
-at zero separation identifies the transverse momentum integral with the longitudinal transform.
-Positivity for positive-definite profiles follows from TauCeti’s Fourier positivity criterion.
+For an integrable profile, the light-front Fourier transform factors into a longitudinal
+transform and a transverse Fourier transform by Tau Ceti's
+`Real.fourier_comp_addEquiv_symm_apply`. The transverse momentum integral evaluates the
+longitudinal transform at zero transverse separation when the transverse Fourier slice is
+integrable and the longitudinal transform is continuous at zero.
 -/
 
 public section
@@ -33,7 +30,7 @@ noncomputable section
 namespace EpsilonEridani
 
 open MeasureTheory
-open scoped ComplexConjugate ComplexOrder FourierTransform InnerProductSpace
+open scoped ComplexConjugate FourierTransform InnerProductSpace
 
 local notation "Transverse" => EuclideanSpace ℝ (Fin 2)
 
@@ -170,49 +167,58 @@ theorem lightFrontFourier_eq_zero_of_not_integrable {φ : ℝ × Transverse → 
       WithLp.ofLp_toLp] using hint.comp_toLp_prod
   rw [lightFrontFourier_eq_fourier_withLp, Real.fourier_eq_zero_of_not_integrable h, Pi.zero_apply]
 
-/-- The light-front transform is the transverse Fourier transform of the longitudinal integral,
-evaluated at transverse frequency `kT / (2π)`. -/
+/-- The longitudinal transform of a light-front profile at frequency `ω`, leaving the
+transverse separation `b` fixed. The phase is `exp(i ω s)` for longitudinal separation `s`. -/
+def lightFrontLongitudinalFourier (ω : ℝ) (φ : ℝ × Transverse → ℂ) (b : Transverse) : ℂ :=
+  𝓕 (fun s : ℝ => φ (s, b)) (-(ω / (2 * Real.pi)))
+
+/-- The longitudinal transform as an integral with the positive light-front phase. -/
+theorem lightFrontLongitudinalFourier_eq_integral
+    (ω : ℝ) (φ : ℝ × Transverse → ℂ) (b : Transverse) :
+    lightFrontLongitudinalFourier ω φ b =
+      ∫ s : ℝ, Complex.exp (↑(ω * s) * Complex.I) * φ (s, b) := by
+  simp only [lightFrontLongitudinalFourier, Real.fourier_neg_div_two_pi, smul_eq_mul]
+
+/-- The light-front Fourier transform of any fixed profile is continuous jointly in both
+momentum coordinates. A nonintegrable profile gives the constant zero transform. -/
+@[fun_prop]
+theorem continuous_lightFrontFourier (φ : ℝ × Transverse → ℂ) :
+    Continuous fun p : ℝ × Transverse => lightFrontFourier p.1 p.2 φ := by
+  by_cases hφ : Integrable φ
+  · simp_rw [lightFrontFourier_eq_fourier_withLp]
+    exact hφ.comp_withLp_addEquiv.continuous_fourier.comp
+      ((WithLp.prod_continuous_toLp 2 ℝ Transverse).comp (by fun_prop))
+  · simpa only [lightFrontFourier_eq_zero_of_not_integrable hφ] using continuous_const
+
+/-- For an integrable profile, the light-front transform is the transverse Fourier transform
+of the longitudinal transform, evaluated at transverse frequency `kT / (2π)`. -/
 theorem lightFrontFourier_eq_fourier (kPlus : ℝ) (kT : Transverse)
     {φ : ℝ × Transverse → ℂ} (hφ : Integrable φ) :
     lightFrontFourier kPlus kT φ =
-      𝓕 (fun zT => ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, zT))
-        ((2 * Real.pi)⁻¹ • kT) := by
+      𝓕 (lightFrontLongitudinalFourier kPlus φ) ((2 * Real.pi)⁻¹ • kT) := by
   rw [lightFrontFourier_eq_fourier_withLp]
-  simpa only [WithLp.addEquiv_symm_apply, Real.fourier_neg_div_two_pi, smul_eq_mul] using
+  unfold lightFrontLongitudinalFourier
+  simpa only [WithLp.addEquiv_symm_apply] using
     Real.fourier_comp_addEquiv_symm_apply hφ (-(kPlus / (2 * Real.pi))) ((2 * Real.pi)⁻¹ • kT)
 
-/-- Integrating over transverse parton momentum restricts the profile to zero transverse
-separation. The factor `(2π)²` converts the transverse Fourier frequency to momentum. -/
+/-- Integrating over transverse parton momentum evaluates the longitudinal transform at zero
+transverse separation. The profile and transverse Fourier slice must be integrable, and the
+longitudinal transform must be continuous at zero. The factor `(2π)²` converts the transverse
+Fourier frequency to momentum. -/
 theorem integral_lightFrontFourier (kPlus : ℝ) {φ : ℝ × Transverse → ℂ} (hφ : Integrable φ)
     (hFourier : Integrable (fun kT => lightFrontFourier kPlus kT φ))
-    (hc : ContinuousAt (fun zT => ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, zT))
-      (0 : Transverse)) :
+    (hc : ContinuousAt (lightFrontLongitudinalFourier kPlus φ) (0 : Transverse)) :
     (∫ kT, lightFrontFourier kPlus kT φ) =
-      ((2 * Real.pi : ℝ) ^ 2 : ℂ) * ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, 0) := by
-  let longitudinal (zT : Transverse) := ∫ s : ℝ, Complex.exp (↑(kPlus * s) * Complex.I) * φ (s, zT)
-  have hLong : Integrable longitudinal := by
-    simpa only [Real.fourier_neg_div_two_pi, smul_eq_mul, longitudinal] using
-      Real.integrable_fourier_fst hφ (-(kPlus / (2 * Real.pi)))
+      ((2 * Real.pi : ℝ) ^ 2 : ℂ) * lightFrontLongitudinalFourier kPlus φ 0 := by
+  have hLong : Integrable (lightFrontLongitudinalFourier kPlus φ) :=
+    Real.integrable_fourier_fst hφ (-(kPlus / (2 * Real.pi)))
   have h2π : (2 * Real.pi) ≠ 0 := by positivity
   simp_rw [lightFrontFourier_eq_fourier kPlus _ hφ] at hFourier ⊢
-  have hFreq : Integrable (𝓕 longitudinal) :=
+  have hFreq : Integrable (𝓕 (lightFrontLongitudinalFourier kPlus φ)) :=
     (integrable_comp_smul_iff volume _ (inv_ne_zero h2π)).mp hFourier
   have h0 := hLong.fourierInv_fourier_eq hFreq hc
   rw [Real.fourierInv_apply_zero] at h0
   rw [Measure.integral_comp_smul, finrank_euclideanSpace_fin, inv_pow, inv_inv,
-    abs_of_nonneg (sq_nonneg _), Complex.real_smul, h0]
-  simp only [Complex.ofReal_pow, longitudinal]
-
-/-- The light-front Fourier transform of a continuous positive-definite profile is non-negative. -/
-theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transverse → ℂ}
-    (hc : Continuous φ) (hφ : TauCeti.IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : Transverse) :
-    0 ≤ lightFrontFourier kPlus kT φ := by
-  -- `ℝ × Transverse` carries the sup norm; the Fourier theory lives on the `L²` product.
-  let V := WithLp 2 (ℝ × Transverse)
-  have hpd : TauCeti.IsPositiveDefiniteSub fun v : V => φ v.ofLp :=
-    hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × Transverse)).toAddMonoidHom
-  rw [lightFrontFourier_eq_fourier_withLp, WithLp.coe_addEquiv]
-  exact TauCeti.fourier_nonneg_of_isPositiveDefiniteSub
-    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd _
+    abs_of_nonneg (sq_nonneg _), Complex.real_smul, h0, Complex.ofReal_pow]
 
 end EpsilonEridani

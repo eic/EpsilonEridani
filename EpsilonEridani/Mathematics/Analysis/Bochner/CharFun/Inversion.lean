@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
-# Support of the characteristic function inversion density
+# The characteristic function inversion density
 
 TauCeti's continuous inversion density vanishes outside the support of the measure
-(`EpsilonEridani.support_charFunDensity_subset`).
+(`EpsilonEridani.support_charFunDensity_subset`). For a finite measure with integrable
+characteristic function it agrees almost everywhere with the Radon–Nikodym derivative,
+after conversion to extended nonnegative reals.
 -/
 
 public section
@@ -21,6 +23,15 @@ public section
 open MeasureTheory Set
 
 namespace EpsilonEridani
+
+/-- A finite real measure with integrable characteristic function has Radon–Nikodym derivative
+given almost everywhere by the characteristic function inversion density. -/
+theorem rnDeriv_ae_eq_ofReal_charFunDensity {ν : Measure ℝ} [IsFiniteMeasure ν]
+    (hchar : Integrable (charFun ν)) :
+    ν.rnDeriv volume =ᵐ[volume] fun ω => ENNReal.ofReal (ν.charFunDensity ω) := by
+  nth_rw 1 [Measure.eq_withDensity_charFunDensity hchar]
+  exact Measure.rnDeriv_withDensity volume
+    Measure.continuous_charFunDensity.measurable.ennreal_ofReal
 
 /-- The function support of the continuous inversion density lies in the measure support. -/
 theorem support_charFunDensity_subset {ν : Measure ℝ} :

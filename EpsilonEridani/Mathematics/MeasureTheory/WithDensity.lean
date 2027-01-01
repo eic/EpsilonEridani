@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.MeasureTheory.Measure.WithDensity.Involutive
 
 /-!
 # Measures with a density
@@ -37,7 +36,7 @@ The reciprocal pushforward of an absolutely continuous real measure with a Lebes
 has a density given by the reciprocal change of variables, using TauCeti's
 `map_withDensity_abs_deriv_mul`. For a measure with a singular part,
 `rnDeriv_map_inv_restrict` gives the density of its absolutely continuous part, using TauCeti's
-`Measure.map_withDensity_of_involutive` to transport the density.
+`MeasurableEquiv.haveLebesgueDecomposition_map_spec` to transport the decomposition.
 `quasiMeasurePreserving_inv_volume` shows that taking reciprocals preserves Lebesgue-null sets
 under preimages.
 For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
@@ -56,6 +55,27 @@ open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
+/-- The reciprocal pushforward of weighted Lebesgue measure has the original weight evaluated
+at the reciprocal, multiplied by the inverse-square Jacobian. -/
+theorem map_inv_volume_withDensity (f : ℝ → ℝ≥0∞) :
+    (volume.withDensity f).map Inv.inv = volume.withDensity
+      (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * f z⁻¹) := by
+  have himage : (fun z : ℝ => z⁻¹) '' ({0}ᶜ : Set ℝ) = {0}ᶜ := by
+    rw [inv_involutive.image_eq_preimage_symm]
+    ext z
+    simp
+  -- Push the proposed density back to the original measure, then invert again.
+  have hmap := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul
+    (f := f) (measurableSet_singleton (0 : ℝ)).compl
+    (fun z hz => (hasDerivAt_inv (by simpa using hz : z ≠ 0)).hasDerivWithinAt)
+    inv_injective.injOn
+  rw [himage, restrict_compl_singleton] at hmap
+  have hback (μ : Measure ℝ) : (μ.map Inv.inv).map Inv.inv = μ := by
+    simpa only [MeasurableEquiv.symm_inv, MeasurableEquiv.inv_apply] using
+      (MeasurableEquiv.inv ℝ).map_symm_map (μ := μ)
+  simpa only [hback, abs_neg, abs_inv, abs_sq] using
+    (congrArg (Measure.map (Inv.inv : ℝ → ℝ)) hmap).symm
+
 /-- For an absolutely continuous real measure with a Lebesgue decomposition, the reciprocal
 pushforward has density given by evaluating the original density at the reciprocal and weighting
 by the inverse square. -/
@@ -63,25 +83,20 @@ theorem map_inv_eq_withDensity {ν : Measure ℝ} [ν.HaveLebesgueDecomposition 
     (hac : ν ≪ volume) :
     ν.map (fun ω : ℝ => ω⁻¹) = volume.withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
-  have himage : (fun z : ℝ => z⁻¹) '' ({0}ᶜ : Set ℝ) = {0}ᶜ := by
-    rw [inv_involutive.image_eq_preimage_symm]
-    ext z
-    simp
-  -- Push the proposed density back to the original measure, then invert again.
-  have hmap := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul
-    (f := ν.rnDeriv volume) (measurableSet_singleton (0 : ℝ)).compl
-    (fun z hz => (hasDerivAt_inv (by simpa using hz : z ≠ 0)).hasDerivWithinAt)
-    inv_injective.injOn
-  rw [himage, restrict_compl_singleton, Measure.withDensity_rnDeriv_eq _ _ hac] at hmap
-  simpa only [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
-    Measure.map_id, abs_neg, abs_inv, abs_sq] using
-    (congrArg (Measure.map (fun z : ℝ => z⁻¹)) hmap).symm
+  convert map_inv_volume_withDensity (ν.rnDeriv volume) using 2
+  exact (Measure.withDensity_rnDeriv_eq _ _ hac).symm
+
+private theorem map_inv_volume_eq_withDensity :
+    (volume : Measure ℝ).map Inv.inv =
+      volume.withDensity (fun z : ℝ => ENNReal.ofReal (z ^ 2)⁻¹) := by
+  simpa only [Pi.one_apply, withDensity_one, mul_one] using
+    map_inv_volume_withDensity (1 : ℝ → ℝ≥0∞)
 
 /-- Taking reciprocals is quasi-measure-preserving for Lebesgue measure on `ℝ`. -/
 theorem quasiMeasurePreserving_inv_volume :
     QuasiMeasurePreserving (fun ω : ℝ => ω⁻¹) volume volume :=
   Measure.quasiMeasurePreserving_of_map_eq_withDensity measurable_inv.aemeasurable
-    (map_inv_eq_withDensity (ν := volume) Measure.AbsolutelyContinuous.rfl)
+    map_inv_volume_eq_withDensity
 
 private theorem exists_map_inv_decomposition_restrict (ν : Measure ℝ)
     [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
@@ -90,28 +105,21 @@ private theorem exists_map_inv_decomposition_restrict (ν : Measure ℝ)
         (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
   let f : ℝ → ℝ≥0∞ := fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹
   let σ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ)
-  have hvol : (volume : Measure ℝ).map Inv.inv =
-      volume.withDensity (fun z : ℝ => ENNReal.ofReal (z ^ 2)⁻¹) := by
-    refine (map_inv_eq_withDensity Measure.AbsolutelyContinuous.rfl).trans
-      (withDensity_congr_ae ?_)
-    filter_upwards [quasiMeasurePreserving_inv_volume.ae_eq_comp
-      (Measure.rnDeriv_self (volume : Measure ℝ))] with z hz
-    simp [Function.comp_apply] at hz
-    simp [hz]
+  obtain ⟨hdensity, hsingular, htransport⟩ :=
+    (MeasurableEquiv.inv ℝ).haveLebesgueDecomposition_map_spec ν volume
+  simp only [MeasurableEquiv.symm_inv, MeasurableEquiv.inv_apply] at hdensity hsingular htransport
   have hmap : ν.map Inv.inv = σ + volume.withDensity f := by
-    conv_lhs => rw [ν.haveLebesgueDecomposition_add volume]
-    rw [Measure.map_add _ _ measurable_inv]
-    congr 1
-    exact Measure.map_withDensity_of_involutive measurable_inv.aemeasurable inv_involutive
-      (by fun_prop) hvol (Measure.measurable_rnDeriv _ _).aemeasurable
+    rw [htransport, map_inv_volume_eq_withDensity, ← withDensity_mul _
+      (f := fun z : ℝ => ENNReal.ofReal (z ^ 2)⁻¹) (by fun_prop) hdensity]
+    rfl
   have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map Inv.inv := by
     have h := quasiMeasurePreserving_inv_volume.absolutelyContinuous.map measurable_inv
-    rwa [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
-      Measure.map_id] at h
+    have hback := (MeasurableEquiv.inv ℝ).map_symm_map (μ := (volume : Measure ℝ))
+    simp only [MeasurableEquiv.symm_inv, MeasurableEquiv.inv_apply] at hback
+    rwa [hback] at h
   have hσ : σ ⟂ₘ volume.restrict s :=
-    ((MeasurableEquiv.inv ℝ).measurableEmbedding.mutuallySingular_map
-      (ν.mutuallySingular_singularPart volume)).mono_ac
-        Measure.AbsolutelyContinuous.rfl (Measure.restrict_le_self.absolutelyContinuous.trans hac)
+    hsingular.mono_ac Measure.AbsolutelyContinuous.rfl
+      (Measure.restrict_le_self.absolutelyContinuous.trans hac)
   -- The part of the density outside s is singular relative to volume restricted to s.
   have hcompl : (volume.withDensity f).restrict sᶜ ⟂ₘ volume.restrict s :=
     ⟨s, hs, by simp [Measure.restrict_apply, hs], by simp [Measure.restrict_apply, hs]⟩
