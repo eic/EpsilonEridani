@@ -12,13 +12,16 @@ import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Isotropi
 # The electron-method tail region
 
 At a fixed electron-method reconstruction, write `a = p·(k - k')` and
-`Q²_e = -(k - k')²`. A photon with target contraction `u = p·ℓ` leaves the true energy
-transfer `a - u`. It changes the virtuality by `2 (k - k')·ℓ`. In the target rest frame
-the angular range of this second contraction is the full range from parallel to antiparallel
-spatial momenta. The hadronic mass threshold clips this range at `Q² ≤ 2 (a - u)`.
+`Q²_e = -(k - k')²`. A photon with target contraction `u = p·ℓ` leaves the true transfer
+with target contraction `a - u` and target-rest-frame energy `(a - u) / √(p²)`. It changes
+the virtuality by `2 (k - k')·ℓ`.
 
-The resulting inequalities characterize the support for arbitrary photon directions, with the
-incoming and scattered lepton on the same mass shell. The underlying momentum-transfer identities
+For a symmetric nondegenerate form in finite dimension at least three, with a timelike target
+and negative semidefinite orthogonal complement, the angular range of the photon pairing runs
+from parallel to antiparallel spatial momenta in the target rest frame. The hadronic mass
+threshold clips this range at `Q² ≤ 2 (a - u)`. The resulting inequalities characterize the
+support with the incoming and scattered leptons on the same mass shell and positive scattered
+lepton target contraction. The underlying momentum-transfer identities
 are those used for the electron-method tail in Mo and Tsai, *Radiative corrections to elastic and
 inelastic ep and μp scattering*, Rev. Mod. Phys. **41** (1969) 205.
 -/
@@ -60,7 +63,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
           (electronMethod_y_mul_apply g e.k e.p e.kPrime hpk_event).symm
       _ = _ := by rw [hy, electronMethod_y_mul_apply g k p kPrime hpk.ne']
   have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p e.photon := by
-    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p), hep, ha]
+    rw [e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon g, hep, ha]
   have hQe := congrArg ReconstructedInvariants.Q2 hr
   have hdot : g (e.k - e.kPrime) e.photon =
       ((e.trueInvariants g l).Q2 - (electronMethod g k p kPrime).Q2) / 2 := by
@@ -79,8 +82,10 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
   · rw [trueInvariants_y_eq_apply_k_sub_kPrime_sub_div, hep, ha, hek]
 
-/-- At the reconstruction of a measured on-shell lepton of positive target-frame energy,
-the electron-method tail support consists exactly of the points obtained by
+/-- Let the form be symmetric and nondegenerate in finite dimension at least three, with a
+timelike target and negative semidefinite target orthogonal complement. At the reconstruction of
+a scattered lepton on the common mass shell with positive target contraction, the
+electron-method tail support consists exactly of the points obtained by
 choosing a photon contraction `u` in `[0, ω]`, with `u ≤ a = p·(k - k')`. Writing
 `c = (Q² - Q²_e)/2`, the angular restriction is
 `(c - a u / p²)² ≤ (a² / p² + Q²_e) (u² / p²)`. The hadronic mass restriction is
@@ -122,7 +127,10 @@ theorem mem_tailSupport_electronMethod_iff
   · rfl
   · exact hy.symm
 
-/-- For `x > 0` and `Q² > 0`, the electron-method tail reaches `(x, Q²)` exactly when
+/-- Let the form be symmetric and nondegenerate in finite dimension at least three, with a
+timelike target and negative semidefinite target orthogonal complement. For a scattered lepton on
+the common mass shell with positive target contraction, and for `x > 0` and `Q² > 0`, the
+electron-method tail reaches `(x, Q²)` exactly when
 `x ≤ 1` and the required photon contraction satisfies the cutoff and angular bounds.
 That contraction is `u = p·ℓ = a - Q²/(2x)`. The test is independent of which
 lepton line radiates. -/

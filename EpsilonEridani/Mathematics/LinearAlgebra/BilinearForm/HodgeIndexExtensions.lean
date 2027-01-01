@@ -6,9 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
+import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
-# An upper bound on the pairing of the closed positive cone
+# Hodge-index extensions
 
 This file extends `TauCeti.LinearAlgebra.BilinearForm.HodgeIndex`. Let `B` be a symmetric form
 that is negative semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`, and let `x`, `y` have
@@ -22,6 +23,11 @@ of two future-directed causal vectors is at most twice the product of their ener
 frame of `h`, with equality for two light-like vectors back to back. In the kinematics of
 radiative scattering it bounds the product `k·ℓ` of a lepton and a photon by `2 (p·k)(p·ℓ) / p²`,
 so that a bound on the photon energy in the target rest frame bounds the shift it induces.
+
+For a nondegenerate form in finite dimension at least three, the orthogonal complement of
+`h` and any other vector contains a negative direction when `B h h ≠ 0`.
+`TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank` supplies a common orthogonal
+direction, and `LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero` rules out zero square.
 -/
 
 public section
@@ -58,5 +64,28 @@ theorem apply_mul_apply_le_two_mul_apply_mul_apply (hB : B.IsSymm) {h : M} (hh :
     (by rw [hx'h]; exact mul_nonneg hh.le hxh) hyh
   rw [hx'y] at h0
   linarith
+
+section OrderedField
+
+variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
+  [Module K V] (g : LinearMap.BilinForm K V) {p q : V}
+
+/-- In finite dimension at least three, a symmetric nondegenerate form negative semidefinite on
+`p^⊥`, with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`. -/
+theorem exists_orthogonal_to_pair_apply_self_neg_of_two_lt_finrank
+    (hg : g.IsSymm) (hnd : g.Nondegenerate) (hdim : 2 < Module.finrank K V)
+    (hp : g p p ≠ 0) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
+    ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
+  obtain ⟨w, hw, hwzero⟩ :=
+    TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank ![g p, g q]
+      (by simpa using hdim)
+  have hpw : g p w = 0 := by simpa using hwzero 0
+  have hqw : g q w = 0 := by simpa using hwzero 1
+  have hwp := (hg.eq _ _).trans hpw
+  refine ⟨w, hpw, hqw, lt_of_le_of_ne (hneg _ hwp) ?_⟩
+  intro hzero
+  exact hw (hnd.1 _ (g.apply_eq_zero_of_apply_self_eq_zero hg hp hneg hwp hzero))
+
+end OrderedField
 
 end LinearMap.BilinForm

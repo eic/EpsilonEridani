@@ -150,10 +150,27 @@ def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
       0 < g p e.pX ∧ g p p ≤ g e.pX e.pX :=
   (Iff.rfl)
 
-/-- A null photon within the energy cutoff yields a tail event if the hadronic energy is
-positive and the true virtuality meets the hadronic mass threshold. The event
-has the given scattered lepton and photon, with the displayed hadronic energy, invariant mass
-and true invariants. -/
+private def radiativeEventOfPhoton (k p kPrime photon : V) : RadiativeEvent V :=
+  ⟨k, p, kPrime, photon, p + (k - kPrime - photon), by abel⟩
+
+private theorem mem_tailEvents_of_virtuality_le {g : Bilin V} (hg : g.IsSymm)
+    (l : EmissionLine) {e : RadiativeEvent V} {ω : ℝ}
+    (hk' : g e.kPrime e.kPrime = g e.k e.k) (hpk' : 0 < g e.p e.kPrime)
+    (hll : g e.photon e.photon = 0) (hu : g e.p e.photon ∈ Set.Icc 0 ω)
+    (henergy_pos : 0 < g e.p e.p + g e.p (e.pX - e.p))
+    (hW : (e.trueInvariants g l).Q2 ≤ 2 * g e.p (e.pX - e.p)) :
+    e ∈ tailEvents g e.k e.p ω := by
+  refine mem_tailEvents_iff.2 ⟨rfl, rfl, hk', hpk', hll, hu.1, hu.2, ?_, ?_⟩
+  · rw [map_sub] at henergy_pos
+    linarith
+  · rw [e.apply_pX_self g hg l]
+    linarith
+
+/-- For a symmetric form and a scattered lepton on the common lepton mass shell with positive
+target contraction, a null photon within the energy cutoff yields a tail event if the hadronic
+target contraction is positive and the true virtuality meets the hadronic mass threshold.
+The event has the given scattered lepton and photon, with the displayed hadronic target
+contraction, invariant mass and true invariants. -/
 theorem exists_mem_tailEvents_of_photon {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
     {k p kPrime photon : V} {ω : ℝ} (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
     (hll : g photon photon = 0) (hu : g p photon ∈ Set.Icc 0 ω)
@@ -166,23 +183,25 @@ theorem exists_mem_tailEvents_of_photon {g : Bilin V} (hg : g.IsSymm) (l : Emiss
       g p e.pX = g p p + ν ∧ g e.pX e.pX = g p p + 2 * ν - Q2 ∧
       e.trueInvariants g l = ⟨Q2 / (2 * ν), Q2,
         ν / (g p k - if l = .initialState then g p photon else 0)⟩ := by
-  let e : RadiativeEvent V := ⟨k, p, kPrime, photon, p + (k - kPrime - photon), by abel⟩
+  let e := radiativeEventOfPhoton k p kPrime photon
   have hQ2 : (e.trueInvariants g l).Q2 =
       (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon :=
     e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll
-  have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p photon := by
-    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub]
+  have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p photon :=
+    e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon g
   have henergy : g p e.pX = g p p + (g p (k - kPrime) - g p photon) := by
-    simp only [e, map_add, map_sub]
+    rw [map_sub (g e.p)] at htransfer
+    change g e.p e.pX = g e.p e.p + (g p (k - kPrime) - g p photon)
+    linarith
   have hmass : g e.pX e.pX =
       g p p + 2 * (g p (k - kPrime) - g p photon) -
         ((electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon) := by
     rw [e.apply_pX_self g hg l, htransfer, hQ2]
-  refine ⟨e, mem_tailEvents_iff.2 ⟨rfl, rfl, hk', hpk', hll, hu.1, hu.2, ?_, ?_⟩,
+    rfl
+  refine ⟨e, mem_tailEvents_of_virtuality_le hg l hk' hpk' hll hu ?_ ?_,
     rfl, rfl, henergy, hmass, ?_⟩
-  · rwa [henergy]
-  · rw [hmass]
-    linarith
+  · rwa [htransfer]
+  · rwa [hQ2, htransfer]
   · ext
     · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer, hQ2]
     · exact hQ2
@@ -287,26 +306,29 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
   have hpk : 0 < g p k := by
     by_contra! h
     linarith [mul_nonpos_of_nonneg_of_nonpos hz0.le h]
-  have hphoton : g p ((1 - z) • k) = (1 - z) * g p k := by simp
-  have htransfer : g p (k - kPrime) - g p ((1 - z) • k) = z * g p k - g p kPrime := by
-    rw [hphoton, map_sub]
-    ring
-  have hbeam : g p k - g p ((1 - z) • k) = z * g p k := by
-    rw [hphoton]
-    ring
-  have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) ((1 - z) • k) =
-      z * (electronMethod g k p kPrime).Q2 := by
-    simp only [electronMethod_Q2, LinearMap.sub_apply, map_sub, map_smul, smul_eq_mul,
-      hk, hk', hg.eq k kPrime]
-    ring
-  obtain ⟨e, he, hekp, -, -, -, ht⟩ :=
-    exists_mem_tailEvents_of_photon hg .initialState (photon := (1 - z) • k)
-      (hk'.trans hk.symm) hpk' (by simp [hk])
-      (by rw [hphoton]; exact ⟨mul_nonneg (sub_nonneg.mpr hz1) hpk.le, hω⟩)
-      (by rw [htransfer]; linarith) (by rwa [hQ2, htransfer])
-  obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
-  refine mem_tailSupport_iff.2 ⟨e, he, by rw [hek, hep, hekp], ht.trans ?_⟩
-  rw [hQ2, htransfer, ite_eq_left rfl, hbeam]
+  let e := radiativeEventOfPhoton k p kPrime ((1 - z) • k)
+  have hcol : e.photon = (1 - z) • e.k := rfl
+  have htransfer : g e.p (e.pX - e.p) = z * g p k - g p kPrime :=
+    e.apply_pX_sub_p_of_collinear_initialState g hcol
+  have hQ2 : (e.trueInvariants g .initialState).Q2 = z * (electronMethod g k p kPrime).Q2 := by
+    have h := e.trueInvariants_Q2_of_collinear_initialState g hcol
+    change (e.trueInvariants g .initialState).Q2 = z * (electronMethod g k p kPrime).Q2 +
+      (1 - z) * (z * g k k - g kPrime kPrime) at h
+    simpa only [hk, hk', mul_zero, sub_zero, add_zero] using h
+  refine mem_tailSupport_iff.2 ⟨e, ?_, rfl, ?_⟩
+  · refine mem_tailEvents_of_virtuality_le hg .initialState (hk'.trans hk.symm) hpk'
+      (show g ((1 - z) • k) ((1 - z) • k) = 0 by simp [hk]) ?_ ?_ ?_
+    · change g p ((1 - z) • k) ∈ Set.Icc 0 ω
+      rw [map_smul, smul_eq_mul]
+      exact ⟨mul_nonneg (sub_nonneg.mpr hz1) hpk.le, hω⟩
+    · rw [htransfer]
+      change 0 < g p p + (z * g p k - g p kPrime)
+      linarith
+    · rwa [hQ2, htransfer]
+  · ext
+    · exact e.trueInvariants_x_of_collinear_initialState g hk hk' hcol
+    · exact hQ2
+    · exact e.trueInvariants_y_of_collinear_initialState g hcol
 
 /-- For massless leptons and a symmetric `g`, the electron-method tail support for initial-state
 emission at the measured invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` meets the elastic line

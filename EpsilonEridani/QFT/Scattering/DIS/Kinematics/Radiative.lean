@@ -192,6 +192,12 @@ theorem pX_sub_p_eq_k_sub_kPrime_sub_photon : e.pX - e.p = e.k - e.kPrime - e.ph
     _ = e.k + e.p - e.kPrime - e.photon - e.p := by rw [e.conservation]
     _ = e.k - e.kPrime - e.photon := by abel
 
+/-- The target contraction of the true transfer is that of the measured lepton transfer
+minus the photon contraction. -/
+theorem apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon (g : Bilin V) :
+    g e.p (e.pX - e.p) = g e.p (e.k - e.kPrime) - g e.p e.photon := by
+  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
+
 /-- The energy balance of a radiative event as measured by any vector `a`, for any bilinear form:
 `a·k = a·(p_X - p) + a·k' + a·ℓ`. For the target, `a = p`, it splits the beam-lepton energy in the
 target rest frame into the energy transfer to the hadrons, the scattered-lepton energy and the
@@ -526,8 +532,8 @@ theorem trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub (g : Bilin V)
     (l : EmissionLine) :
     (e.trueInvariants g l).x =
       (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
-  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
-    map_sub (g e.p) (e.k - e.kPrime)]
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p,
+    e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon g]
 
 /-- The true inelasticity is the target contraction of the measured lepton transfer minus the
 photon contraction, divided by the target contraction of the incoming hard lepton. The latter
@@ -536,7 +542,7 @@ theorem trueInvariants_y_eq_apply_k_sub_kPrime_sub_div (g : Bilin V) (l : Emissi
     (e.trueInvariants g l).y =
       (g e.p (e.k - e.kPrime) - g e.p e.photon) /
         (g e.p e.k - if l = .initialState then g e.p e.photon else 0) := by
-  rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
+  rw [trueInvariants_y_eq_div_leptonIn, e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon g]
   cases l <;> simp [map_sub]
 
 /-! ### Initial-state radiation -/

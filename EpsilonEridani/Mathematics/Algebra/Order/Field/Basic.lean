@@ -19,9 +19,6 @@ two positive elements to their sum is less than one in absolute value
 For `0 < x` and `b * z < x` the quotient `x / z` lies outside `(0, b]`
 (`div_notMem_Ioc_of_mul_lt`): in a collinear convolution, a parent momentum fraction beyond the end
 of the support.
-
-The bound `d ^ 2 ≤ D * b` controls division by a nonnegative `D`, including `D = 0`
-(`EpsilonEridani.div_mul_cancel_and_sq_div_le_of_sq_le_mul`).
 -/
 
 public section
@@ -49,16 +46,3 @@ theorem div_notMem_Ioc_of_mul_lt {b x z : α} (hx : 0 < x) (h : b * z < x) :
   rintro ⟨h0, hb⟩
   have hz : 0 < z := (div_pos_iff_of_pos_left hx).mp h0
   exact h.not_ge ((div_le_iff₀ hz).mp hb)
-
-namespace EpsilonEridani
-
-/-- If `d ^ 2 ≤ D * b` for nonnegative `D` and `b`, then dividing `d` by `D` and
-multiplying back recovers `d`, and the quotient `d ^ 2 / D` is at most `b`.
-The square bound forces `d = 0` when `D = 0`. -/
-theorem div_mul_cancel_and_sq_div_le_of_sq_le_mul {d D b : α} (hD : 0 ≤ D) (hb : 0 ≤ b)
-    (hbound : d ^ 2 ≤ D * b) : d / D * D = d ∧ d ^ 2 / D ≤ b := by
-  refine ⟨div_mul_cancel_of_imp ?_, div_le_of_le_mul₀ hD hb (hbound.trans_eq (mul_comm _ _))⟩
-  intro hzero
-  exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using hbound)
-
-end EpsilonEridani
