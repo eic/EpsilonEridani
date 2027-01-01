@@ -20,8 +20,11 @@ and the Mellin moments of the regular parts converge for `1 < σ`, which is the 
 in the construction.
 
 The generator graph is characterised by multiplication by `gammaS` on the line `Re N = σ`,
-with the same moment identity at every index with `σ ≤ Re N`. This is the singlet block of the
-full-flavour moment generator described by `singletGluon_mellinDis_dglapGenerator_loKernelMatrix`.
+with the same moment identity at every index with `σ ≤ Re N`. When the number of quark flavours is
+the `n_f` of the colour factors, `(Fintype.card Flavor : ℂ) = c.nF`, this is the singlet block of
+the full-flavour moment generator described by
+`singletGluon_mellinDis_dglapGenerator_loKernelMatrix`; otherwise the quark-from-gluon entries
+differ.
 The generator acts by convolution with the leading-order matrix of splitting kernels on the
 densities `f` to which `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup` applies at
 `isEvolutionKernelMatrix_loSingletKernelMatrix`: the Mellin transforms of both components converge
@@ -34,7 +37,8 @@ to those of the initial densities, at every index with `σ ≤ Re N`; its closed
 The transforms on the line `Re N = σ` determine the evolved densities, and the inverse Mellin
 transform recovers them where the moment-space solution is integrable along that line. A left
 eigenvector of `γ^S(N)`, `σ ≤ Re N`, gives a combination of moments that evolves alone. At `N = 2`
-this is conservation of the total momentum, which holds on the whole density space for
+the vector `(1, 1)` is a left null vector (`one_vecMul_gammaS_two_eq_zero`), so the sum
+`M[Σ](2) + M[g](2)`, the total momentum, is conserved. This holds on the whole density space for
 `1 < σ ≤ 2`, where the second moment of every density converges.
 
 ## Main definitions
@@ -53,7 +57,8 @@ this is conservation of the total momentum, which holds on the whole density spa
   by inverse Mellin transform, almost everywhere on `(0, 1]`.
 * `dotProduct_mellinDisL_singletSemigroup_of_vecMul_eq_smul`,
   `sum_mellinDisL_two_singletSemigroup`: the evolution of a left eigenvector of `γ^S(N)` for
-  `σ ≤ Re N`, and conservation of momentum for `1 < σ ≤ 2`.
+  `σ ≤ Re N`, and conservation of the total momentum `M[Σ](2) + M[g](2)`, the combination of the
+  left null vector `(1, 1)`, for `1 < σ ≤ 2`.
 
 ## References
 

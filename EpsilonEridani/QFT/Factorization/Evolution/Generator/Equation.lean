@@ -19,10 +19,13 @@ This file states the evolution equation `∂_τ f = (α_s / 2π) C ⊗ f` in the
 the moments of its solutions, in general and for the leading-order kernels `loKernelMatrix`
 (`Evolution/Generator/LeadingOrder.lean`).
 
-The Mellin transform intertwines the generator with multiplication by the matrix of kernel moments,
-and so turns the integro-differential DGLAP system into the linear ordinary differential equations
-of `Evolution/MomentSpace.lean`. That module indexes moments by the power of `z`, so its index is
-`N - 1` in the convention of `mellinDis` used here.
+At an index where the Mellin transforms of the regular parts of the kernels and of the densities
+converge, and where the Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_t` of the entries with a plus part
+are absolutely integrable on the unit square, the Mellin transform intertwines the generator with
+multiplication by the matrix of kernel moments, and so turns the integro-differential DGLAP system
+into the linear ordinary differential equations of `Evolution/MomentSpace.lean`. That module
+indexes moments by the power of `z`, so its index is `N - 1` in the convention of `mellinDis` used
+here.
 
 ## Main definitions
 
@@ -63,8 +66,10 @@ of `Evolution/MomentSpace.lean`. That module indexes moments by the power of `z`
   at all log scales (`T = Set.univ`) solve that system.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_flavorBlindMatrix`: for the
   flavour-blind matrix of four kernels in normal form that intertwining holds with the
-  flavour-blind matrix of their complex moments at `n + 1`, so the `n`-th moments of a solution
-  solve the system with that matrix.
+  flavour-blind matrix of their complex moments at `n + 1`, provided that the Mellin transforms of
+  the four regular parts and of the densities converge at `n + 1` and the plus-part integrands are
+  absolutely integrable there. The `n`-th moments of a solution then solve the system with that
+  matrix.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`: the `n`-th
   moments, `n ≥ 1`, of a solution of the generator equation of `loKernelMatrix` solve the
   leading-order moment-space system.

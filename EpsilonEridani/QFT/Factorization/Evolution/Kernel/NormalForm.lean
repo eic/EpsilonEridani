@@ -758,21 +758,6 @@ theorem complexMoment_zero (N : ℂ) : (0 : KernelForm).complexMoment N = 0 := b
 
 /-! ### The weight of the plus part -/
 
-/-- The weight `p / (1 - z)` under the plus prescription is non-negative on `(0, 1]` when the plus
-coefficient `p` is. -/
-theorem ae_nonneg_plusWeight (P : KernelForm) (hp : 0 ≤ P.plusCoeff) :
-    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ P.plusCoeff * (1 - z)⁻¹ := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-  exact mul_nonneg hp (inv_nonneg.mpr (sub_nonneg.mpr hz.2))
-
-/-- The weight `p / (1 - z)` under the plus prescription is integrable on `(0, 1]` after
-multiplication by `1 - z`. -/
-theorem integrableOn_plusWeight_mul_one_sub (P : KernelForm) :
-    IntegrableOn (fun z => P.plusCoeff * (1 - z)⁻¹ * (1 - z)) (Ioc 0 1) := by
-  refine (integrableOn_const (C := P.plusCoeff) (by simp)).congr ?_
-  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz1
-  rw [mul_assoc, inv_mul_cancel₀ (sub_ne_zero.mpr hz1.symm), mul_one]
-
 /-! ### Uniqueness of the normal form -/
 
 section Uniqueness

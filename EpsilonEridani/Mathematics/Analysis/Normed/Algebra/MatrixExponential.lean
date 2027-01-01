@@ -27,6 +27,8 @@ exponential of a matrix `A`, including:
   the linear system `x' = A x` in matrix form;
 * its agreement with the exponential of the continuous linear operator of multiplication by
   `A` on a finite coordinate space over `ℝ` or `ℂ`;
+* its action on an eigenvector of `A`, which is multiplication by the scalar exponential of the
+  eigenvalue;
 * its action on selected rows when those rows of `A` vanish outside the corresponding principal
   block: the restricted vector evolves by the exponential of that block;
 * its entries on a row `i` whose off-diagonal entries vanish: such a row of `exp A` is
@@ -58,6 +60,8 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
 - `Matrix.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
   by `exp A` is the exponential of the operator of multiplication by `A`.
+- `Matrix.exp_smul_mulVec_of_mulVec_eq_smul`: if `A *ᵥ v = μ • v`, then
+  `exp (t • A) *ᵥ v = exp (t μ) • v`.
 - `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
   from omitted columns commutes with the action of the matrix exponential.
 - `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
@@ -75,6 +79,7 @@ The entrywise computation of `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follo
 `Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` in
 `TauCeti.Analysis.Normed.Algebra.MatrixExponential`.
 The matrix-to-operator exponential identity uses TauCeti's `ContinuousLinearMap.toMatrix_exp`.
+The action on an eigenvector uses TauCeti's `ContinuousLinearMap.exp_apply_of_apply_eq_smul`.
 The principal-block restriction uses TauCeti's `ContinuousLinearMap.comp_exp_of_comp_eq`.
 -/
 
@@ -96,6 +101,18 @@ theorem exp_mulVecLin_toContinuousLinearMap [Fintype m] [DecidableEq m] [RCLike 
     Matrix.toMatrix'_mulVecLin] at h
   apply ContinuousLinearMap.coe_injective
   rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
+
+/-- **The exponential of `t • A` acts on an eigenvector of `A` by a scalar.** If `A *ᵥ v = μ • v`,
+then `exp (t • A) *ᵥ v = exp (t μ) • v`. The vector `v` may be zero. -/
+theorem exp_smul_mulVec_of_mulVec_eq_smul [Fintype m] [DecidableEq m] [RCLike 𝕂]
+    {A : Matrix m m 𝕂} {v : m → 𝕂} {μ : 𝕂} (h : A *ᵥ v = μ • v) (t : 𝕂) :
+    NormedSpace.exp (t • A) *ᵥ v = NormedSpace.exp (t * μ) • v := by
+  -- TauCeti's `Matrix.exp_mulVec_of_mulVec_eq_smul` cannot be imported: its module declares
+  -- `Matrix.det_exp`, as does Physlib. The operator version has no such clash.
+  have hexp := (t • A).mulVecLin.toContinuousLinearMap.exp_apply_of_apply_eq_smul (x := v)
+    (μ := t * μ) (by simp [h, mul_smul])
+  rw [exp_mulVecLin_toContinuousLinearMap] at hexp
+  simpa using hexp
 
 /-- If the selected rows of a matrix vanish outside the columns selected by an injection,
 the restricted action of its exponential agrees with the action of the principal block

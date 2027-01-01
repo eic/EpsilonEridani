@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Basic
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator.LeadingOrder
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Basic
 
 /-!
 # Factorisation schemes of parton densities

@@ -12,8 +12,8 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimensi
 # The leading-order DGLAP generator
 
 This file specialises the generator `dglapGenerator C f = C ⊗ f` of a flavour-blind matrix of
-coefficient functionals (`Evolution/Generator/FlavorBlind.lean`) to the leading-order splitting
-kernels of QCD.
+coefficient functionals (`Evolution/Generator/FlavorBlind.lean`) to the matrix `loKernelMatrix c`
+of the leading-order splitting kernels of QCD (`Evolution/Kernel/LeadingOrder.lean`).
 
 The leading-order kernels are distributions, not functions: `P_qq` and `P_gg` carry a plus
 distribution `[1 / (1 - z)]₊` and a `δ(1 - z)` term. So they act on test functions by
@@ -28,17 +28,14 @@ flavour-blind matrix of the four anomalous dimensions. When `n_f` is the number 
 the quark singlet and gluon moments are governed by `γ^S(N)` (`gammaS`), and each non-singlet
 combination is governed by `γ_qq(N)`.
 
-The transforms of the densities must converge at the index, and entries carrying a plus part
-require absolute convergence of the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` over the unit
-square. The latter holds for densities `x ^ (-α) g x` with `g` Lipschitz on `(0, 1]`,
-`0 < Re N` and `α < Re N`, by the theorem
+The Mellin transforms of the regular parts of the four kernels converge for `1 < Re N`, and those of
+`P_qq` and `P_qg`, the two in the quark and antiquark rows, already for `0 < Re N`. The transforms
+of the densities must converge at the index, and entries carrying a plus part require absolute
+convergence of the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` over the unit square. The last
+condition holds for densities `x ^ (-α) g x` with `g` Lipschitz on `(0, 1]`, `0 < Re N` and
+`α < Re N`, by the theorem
 `integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`
 in `CoefficientFunctional`.
-
-## Main definitions
-
-* `loKernelMatrix c`: the leading-order kernel matrix on the parton species, with the per-flavour
-  kernels `P_qq`, `P_qg`, `P_gq` and `P_gg` in its four flavour-blind channels.
 
 ## Main results
 
@@ -52,9 +49,6 @@ in `CoefficientFunctional`.
 * `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
   `dglapGenerator_loKernelMatrix_gluon`: the rows of the leading-order generator, as convolutions
   with the four kernels.
-* `loKernelMatrix_apply_sub`: the leading-order kernels are subtractive on test functions for which
-  the integrals of the plus distribution converge; `loKernelMatrix_apply_mellinTestFunction_sub` is
-  its form for the test functions of two densities.
 
 ## References
 
@@ -78,79 +72,6 @@ open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
 section LeadingOrder
 
 variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
-
-/-- The leading-order splitting-kernel matrix on the parton species: `P_qq` between a quark (or
-antiquark) and itself, the per-flavour `P_qg` from the gluon to each quark and antiquark, `P_gq`
-from each quark and antiquark to the gluon, `P_gg` from the gluon to itself, and zero between
-different quark species. The entry in row `s` and column `t` is the kernel for finding `s` inside
-`t`, acting on test functions by `KernelForm.pairing`. -/
-noncomputable def loKernelMatrix :
-    Matrix (Species Flavor) (Species Flavor) CoefficientFunctional :=
-  flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing
-
-/-- Unfolding lemma for `loKernelMatrix`, whose body is not exposed. -/
-theorem loKernelMatrix_def :
-    loKernelMatrix (Flavor := Flavor) c =
-      flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing :=
-  (rfl)
-
-/-- Every entry of the leading-order kernel matrix depends only on the values of the test function
-on `(0, 1]`. -/
-theorem dependsOn_loKernelMatrix (s t : Species Flavor) :
-    DependsOn (loKernelMatrix c s t) (Ioc 0 1) := by
-  rw [loKernelMatrix_def]
-  exact dependsOn_flavorBlindMatrix_pairing _ _ _ _ s t
-
-/-- Every entry of the leading-order kernel matrix is homogeneous on arbitrary test functions. -/
-@[simp]
-theorem loKernelMatrix_apply_smul (s t : Species Flavor) (a : ℝ) (φ : ℝ → ℝ) :
-    loKernelMatrix c s t (a • φ) = a * loKernelMatrix c s t φ := by
-  rw [loKernelMatrix_def]
-  exact flavorBlindMatrix_pairing_apply_smul _ _ _ _ s t a φ
-
-/-- An entry of the leading-order kernel matrix is subtractive on test functions `φ` for which
-`φ z / z` is integrable on `[0, 1]`, provided that the entry has no plus part, as for `P_qg` and
-`P_gq`, or the integrands of both test functions against `[1 / (1 - z)]₊` converge. -/
-theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
-    (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1)
-    (hψ : IntervalIntegrable (fun z => ψ z / z) volume 0 1)
-    (hplus : flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
-        (pgg c).plusCoeff s t = 0 ∨
-      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
-        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
-    loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
-  -- The regular part of every channel is integrable against `χ` when `χ z / z` is integrable.
-  have hreg {χ : ℝ → ℝ} (hχ : IntervalIntegrable (fun z => χ z / z) volume 0 1) :
-      IntervalIntegrable (fun z => flavorBlindMatrix (pqq c).regular (pqg c).regular
-        (pgq c).regular (pgg c).regular s t z * χ z) volume 0 1 :=
-    flavorBlindMatrix_induction
-      (p := fun r : ℝ → ℝ => IntervalIntegrable (fun z => r z * χ z) volume 0 1)
-      (by simp) (intervalIntegrable_pqq_regular_mul c hχ.of_div_id)
-      (intervalIntegrable_pqg_regular_mul c hχ.of_div_id) (intervalIntegrable_pgq_regular_mul c hχ)
-      (intervalIntegrable_pgg_regular_mul c hχ) s t
-  rw [loKernelMatrix_def]
-  exact flavorBlindMatrix_pairing_apply_sub s t (hreg hφ) (hreg hψ) hplus
-
-/-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
-`0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
-the convolution converges; the remaining integrals then converge as well. -/
-theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g : ℝ → ℝ} {x : ℝ}
-    (hx : x ∈ Ioc (0 : ℝ) 1)
-    (hf : IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1)
-    (hg : IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction g x z - g x)) volume 0 1) :
-    loKernelMatrix c s t
-        (Convolution.mellinTestFunction f x - Convolution.mellinTestFunction g x) =
-      loKernelMatrix c s t (Convolution.mellinTestFunction f x) -
-        loKernelMatrix c s t (Convolution.mellinTestFunction g x) := by
-  rw [← Convolution.mellinTestFunction_one f hx.2] at hf
-  rw [← Convolution.mellinTestFunction_one g hx.2] at hg
-  exact loKernelMatrix_apply_sub c s t
-    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
-      (intervalIntegrable_of_plusOneMinus_integrand hf))
-    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
-      (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
 section Rows
 
@@ -189,21 +110,23 @@ end Rows
 variable [Fintype Flavor]
 
 /-- At an index `N` with `1 < Re N`, at which the transforms of the densities converge and the
-Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_t` converge absolutely for entries with a plus part,
-every component of the leading-order generator `A f` has a convergent Mellin transform. -/
+Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_t` converge absolutely for entries with a plus part in
+the row `s`, the component `(A f)_s` of the leading-order generator has a convergent Mellin
+transform. -/
 theorem mellinDisConvergent_dglapGenerator_loKernelMatrix {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hN : 1 < N.re) (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
-    (hint : ∀ s t,
+    (s : Species Flavor)
+    (hint : ∀ t,
       flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff (pgg c).plusCoeff
         s t = 0 ∨ IntegrableOn
           (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
-          (Ioc 0 1 ×ˢ Ioc 0 1)) (s : Species Flavor) :
+          (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.MellinDisConvergent (dglapGenerator (loKernelMatrix c) f s) N := by
   have hN0 : 0 < N.re := by linarith
   rw [loKernelMatrix_def]
   exact mellinDisConvergent_dglapGenerator_flavorBlindMatrix
     (mellinDisConvergent_pqq_regular c hN0) (mellinDisConvergent_pqg_regular c hN0)
-    (mellinDisConvergent_pgq_regular c hN) (mellinDisConvergent_pgg_regular c hN) hf hint s
+    (mellinDisConvergent_pgq_regular c hN) (mellinDisConvergent_pgg_regular c hN) hf s hint
 
 /-- The moment transform intertwines the leading-order generator with the anomalous-dimension
 matrix at every index with `1 < Re N` where the density transforms converge and, for each entry

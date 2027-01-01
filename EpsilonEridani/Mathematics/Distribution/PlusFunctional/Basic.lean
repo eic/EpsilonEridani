@@ -46,6 +46,9 @@ object.
   `z ∈ (0, 1]`.
 * `EpsilonEridani.intervalIntegrable_mul_pow_sub_one`: in particular the monomial moments
   `⟨[K]₊, z ^ n⟩` converge.
+* `EpsilonEridani.ae_nonneg_plusWeight`, `EpsilonEridani.integrableOn_plusWeight_mul_one_sub`: the
+  weight `p / (1 - z)` of `p [1 / (1 - z)]₊` is non-negative on `(0, 1]` for `0 ≤ p`, and integrable
+  there after multiplication by `1 - z`.
 * `EpsilonEridani.norm_plusFunctional_le`: the norm of the pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
 * `EpsilonEridani.intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith`,
@@ -142,6 +145,21 @@ theorem plusFunctional_def (K : ℝ → ℝ) (φ : ℝ → E) :
 theorem plusOneMinus_def (φ : ℝ → ℝ) :
     plusOneMinus φ = plusFunctional (fun z => (1 - z)⁻¹) φ :=
   (rfl)
+
+/-- The weight `p / (1 - z)` of the plus distribution `p [1 / (1 - z)]₊` is non-negative on `(0, 1]`
+when `p` is. -/
+theorem ae_nonneg_plusWeight {p : ℝ} (hp : 0 ≤ p) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ p * (1 - z)⁻¹ := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+  exact mul_nonneg hp (inv_nonneg.mpr (sub_nonneg.mpr hz.2))
+
+/-- The weight `p / (1 - z)` of the plus distribution `p [1 / (1 - z)]₊` is integrable on `(0, 1]`
+after multiplication by `1 - z`. -/
+theorem integrableOn_plusWeight_mul_one_sub (p : ℝ) :
+    IntegrableOn (fun z => p * (1 - z)⁻¹ * (1 - z)) (Ioc 0 1) := by
+  refine (integrableOn_const (C := p) (by simp)).congr ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz1
+  rw [mul_assoc, inv_mul_cancel₀ (sub_ne_zero.mpr hz1.symm), mul_one]
 
 private theorem ae_norm_plusFunctional_integrand_le {K : ℝ → ℝ} {φ : ℝ → E} {L : ℝ}
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖φ z - φ 1‖ ≤ L * (1 - z)) :

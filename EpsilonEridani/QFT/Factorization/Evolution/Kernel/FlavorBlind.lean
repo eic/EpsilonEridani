@@ -89,10 +89,9 @@ theorem flavorBlindMatrix_deltaCoeff (Pqq Pqg Pgq Pgg : KernelForm) (s t : Speci
 values of the test function on `(0, 1]`. -/
 theorem dependsOn_flavorBlindMatrix_pairing (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
     DependsOn (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
-      (Ioc 0 1) :=
-  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => DependsOn C (Ioc 0 1))
-    (fun _ _ _ => rfl)
-    Pqq.dependsOn_pairing Pqg.dependsOn_pairing Pgq.dependsOn_pairing Pgg.dependsOn_pairing s t
+      (Ioc 0 1) := by
+  rw [← map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero, map_apply]
+  exact KernelForm.dependsOn_pairing _
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form is homogeneous on
 arbitrary test functions. -/
@@ -100,11 +99,9 @@ arbitrary test functions. -/
 theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor)
     (a : ℝ) (φ : ℝ → ℝ) :
     flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (a • φ) =
-      a * flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ :=
-  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (a • φ) = a * C φ)
-    (mul_zero a).symm
-    (Pqq.pairing_apply_smul a φ) (Pqg.pairing_apply_smul a φ)
-    (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
+      a * flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ := by
+  rw [← map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero, map_apply]
+  exact KernelForm.pairing_apply_smul _ a φ
 
 /-- An entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
 functions against which the regular part of that entry is integrable, provided that the entry has
@@ -121,16 +118,10 @@ theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t 
         IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
       flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
-        flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
-  flavorBlindMatrix_induction₃
-    (p := fun (C : CoefficientFunctional) (r : ℝ → ℝ) (a : ℝ) =>
-      IntervalIntegrable (fun z => r z * φ z) volume 0 1 →
-      IntervalIntegrable (fun z => r z * ψ z) volume 0 1 →
-      (a = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
-        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) →
-      C (φ - ψ) = C φ - C ψ)
-    (fun _ _ _ => (sub_zero 0).symm)
-    Pqq.pairing_apply_sub Pqg.pairing_apply_sub Pgq.pairing_apply_sub Pgg.pairing_apply_sub s t
-    hφ hψ hplus
+        flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ := by
+  rw [← flavorBlindMatrix_regular] at hφ hψ
+  rw [← flavorBlindMatrix_plusCoeff] at hplus
+  rw [← map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero, map_apply]
+  exact KernelForm.pairing_apply_sub _ hφ hψ hplus
 
 end EpsilonEridani.QFT.Factorization.Evolution

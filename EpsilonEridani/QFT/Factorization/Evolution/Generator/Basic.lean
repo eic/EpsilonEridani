@@ -29,9 +29,9 @@ The Mellin transform intertwines `A` with multiplication by the matrix of kernel
   `M[A f](N) = γ(N) M[f](N)`.
 
 This is the convolution theorem of `KernelForm.mellinDis_convolve_pairing` applied entry by
-entry. The transforms of the densities must converge at the index, and entries carrying a plus
-part require absolute convergence of the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` over the unit
-square.
+entry. The Mellin transforms of the regular parts of the kernels and of the densities must converge
+at the index `N`, and entries carrying a plus part require absolute convergence of the Mellin
+integrand of `[1 / (1 - z)]₊ ⊗ f_t` over the unit square.
 
 ## Main definitions
 

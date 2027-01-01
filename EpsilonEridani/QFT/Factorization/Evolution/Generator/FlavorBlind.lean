@@ -18,10 +18,10 @@ normal form, its Mellin transform reduce to the four channels. Nothing here refe
 order of perturbation theory; the leading-order kernels are in
 `Evolution/Generator/LeadingOrder.lean`.
 
-The transforms of the densities must converge at the index, and entries carrying a plus part
-require absolute convergence of the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` over the unit
-square. The latter holds for densities `x ^ (-α) g x` with `g` Lipschitz on `(0, 1]`,
-`0 < Re N` and `α < Re N`, by the theorem
+The Mellin transforms of the regular parts of the kernels and of the densities must converge at the
+index `N`, and entries carrying a plus part require absolute convergence of the Mellin integrand of
+`[1 / (1 - z)]₊ ⊗ f_t` over the unit square. The last condition holds for densities
+`x ^ (-α) g x` with `g` Lipschitz on `(0, 1]`, `0 < Re N` and `α < Re N`, by the theorem
 `integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`
 in `CoefficientFunctional`.
 
@@ -118,28 +118,28 @@ theorem dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector
   simp only [dotProduct, hrow, Finset.sum_add_distrib, ← Finset.sum_mul, hsum, zero_mul, add_zero]
 
 /-- For four kernels in normal form whose regular parts converge at an index `N`, if the
-transforms of the densities converge at `N` and, for every entry with a plus part, the Mellin
-integrand of `[1 / (1 - z)]₊ ⊗ f_t` converges absolutely at `N`, then every component of the
-generator of their flavour-blind matrix has a convergent Mellin transform at `N`. -/
+transforms of the densities converge at `N` and, for every entry with a plus part in the row `s`,
+the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` converges absolutely at `N`, then the component `s`
+of the generator of their flavour-blind matrix has a convergent Mellin transform at `N`. -/
 theorem mellinDisConvergent_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm}
     {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hqq : Convolution.MellinDisConvergent Pqq.regular N)
     (hqg : Convolution.MellinDisConvergent Pqg.regular N)
     (hgq : Convolution.MellinDisConvergent Pgq.regular N)
     (hgg : Convolution.MellinDisConvergent Pgg.regular N)
-    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
-    (hint : ∀ s t,
+    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N) (s : Species Flavor)
+    (hint : ∀ t,
       flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
       IntegrableOn
         (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
-        (Ioc 0 1 ×ˢ Ioc 0 1)) (s : Species Flavor) :
+        (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.MellinDisConvergent
       (dglapGenerator (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s)
       N := by
   rw [← map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero]
   exact mellinDisConvergent_dglapGenerator_map_pairing s
     (mellinDisConvergent_flavorBlindMatrix_regular hqq hqg hgq hgg s) hf
-    fun t => by simpa only [flavorBlindMatrix_plusCoeff] using hint s t
+    fun t => by simpa only [flavorBlindMatrix_plusCoeff] using hint t
 
 /-- The Mellin transform of a flavour-blind generator acts by the matrix of complex kernel
 moments. The regular parts and density transforms must converge at `N`, and the Mellin integrand
