@@ -20,8 +20,9 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
   `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`;
   `setLIntegral_Icc_comp_div_div` is the same statement for lower integrals.
-- `setIntegral_Icc_eq_setIntegral_comp_div_sub`, `integrableOn_Icc_iff_comp_div_sub`: the
-  substitution `w = x / z - x` between `[ζ, 1 - x]` and `[x, x / (x + ζ)]`, for `0 < x` and `0 ≤ ζ`.
+- `image_div_sub_Icc`, `setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub`,
+  `integrableOn_Icc_iff_div_sq_smul_comp_div_sub`: the substitution `w = x / z - x` between
+  `[ζ, 1 - x]` and `[x, x / (x + ζ)]`, for `0 < x` and `0 ≤ ζ`.
 - `setIntegral_Icc_eq_intervalIntegral_of_eq_zero`: the integral over `[x, b]` of a function that
   vanishes on `(a, x)` is its integral from `a` to `b`;
   `intervalIntegral_eq_of_forall_mem_Ioc_eq_zero` is the analogue at the upper endpoint.
@@ -85,54 +86,54 @@ theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0
   congr 2
   field_simp
 
+private theorem strictAntiOn_div_sub {x : ℝ} (hx : 0 < x) :
+    StrictAntiOn (fun z => x / z - x) (Ioi 0) :=
+  fun _ ha _ _ hab => sub_lt_sub_right (div_lt_div_of_pos_left hx ha hab) x
+
 /-- The map `z ↦ x / z - x` carries `[x, x / (x + ζ)]` onto `[ζ, 1 - x]`, for `0 < x`, `0 ≤ ζ`. -/
-private theorem image_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
+theorem image_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     (fun z => x / z - x) '' Icc x (x / (x + ζ)) = Icc ζ (1 - x) := by
   have hxζ : 0 < x + ζ := by linarith
-  refine Subset.antisymm (image_subset_iff.2 fun z hz => ?_) fun w hw => ?_
-  · have hz0 : 0 < z := hx.trans_le hz.1
-    exact ⟨le_sub_iff_add_le'.2 ((le_div_comm₀ hz0 hxζ).1 hz.2),
-      sub_le_sub_right ((div_le_one hz0).2 hz.1) x⟩
-  · have hxw : 0 < x + w := by linarith [hw.1]
-    exact ⟨x / (x + w), ⟨(le_div_iff₀ hxw).2 (by nlinarith [hw.2]),
-      div_le_div_of_nonneg_left hx.le hxζ (by linarith [hw.1])⟩, by simp [div_div_cancel₀ hx.ne']⟩
-
-/-- For `0 ≤ ζ`, the interval `[x, x / (x + ζ)]` lies in `[x, 1]`. -/
-private theorem Icc_div_add_subset {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
-    Icc x (x / (x + ζ)) ⊆ Icc x 1 :=
-  Icc_subset_Icc_right ((div_le_one (by linarith)).2 (by linarith))
+  rcases le_or_gt ζ (1 - x) with h | h
+  · have hsub : Icc x (x / (x + ζ)) ⊆ Ioi 0 := fun z hz => hx.trans_le hz.1
+    have hcont : ContinuousOn (fun z => x / z - x) (Icc x (x / (x + ζ))) :=
+      (continuousOn_const.div continuousOn_id fun z hz => (hsub hz).ne').sub continuousOn_const
+    rw [hcont.image_Icc_of_antitoneOn ((le_div_iff₀ hxζ).2 (by nlinarith))
+      ((strictAntiOn_div_sub hx).antitoneOn.mono hsub)]
+    simp [div_div_cancel₀ hx.ne', hx.ne']
+  · rw [Icc_eq_empty (not_le.2 h), Icc_eq_empty (not_le.2 ((div_lt_iff₀ hxζ).2 (by nlinarith))),
+      image_empty]
 
 /-- The absolute Jacobian of `z ↦ x / z - x`. -/
 private theorem abs_neg_div_sq {x : ℝ} (hx : 0 < x) (z : ℝ) : |-x / z ^ 2| = x / z ^ 2 := by
   rw [neg_div, abs_neg, abs_of_nonneg (by positivity)]
 
-private theorem hasDerivWithinAt_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
-    ∀ z ∈ Icc x (x / (x + ζ)),
-      HasDerivWithinAt (fun z => x / z - x) (-x / z ^ 2) (Icc x (x / (x + ζ))) z := fun z hz =>
-  ((hasDerivWithinAt_div_Icc hx z (Icc_div_add_subset hx hζ hz)).mono
-    (Icc_div_add_subset hx hζ)).sub_const x
+private theorem hasDerivWithinAt_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) : ∀ z ∈ Icc x
+    (x / (x + ζ)), HasDerivWithinAt (fun z => x / z - x) (-x / z ^ 2) (Icc x (x / (x + ζ))) z :=
+  have hsub : Icc x (x / (x + ζ)) ⊆ Icc x 1 :=
+    Icc_subset_Icc_right ((div_le_one (by linarith)).2 (by linarith))
+  fun z hz => ((hasDerivWithinAt_div_Icc hx z (hsub hz)).mono hsub).sub_const x
 
-private theorem injOn_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
-    InjOn (fun z => x / z - x) (Icc x (x / (x + ζ))) := fun _ hu _ hv huv =>
-  (injOn_div_Icc hx).mono (Icc_div_add_subset hx hζ) hu hv (sub_left_inj.1 huv)
+private theorem injOn_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) :
+    InjOn (fun z => x / z - x) (Icc x (x / (x + ζ))) :=
+  (strictAntiOn_div_sub hx).injOn.mono fun _ hz => hx.trans_le hz.1
 
 /-- The substitution `w = x / z - x`: for `0 < x` and `0 ≤ ζ`,
 `∫_{[ζ, 1 - x]} H w dw = ∫_{[x, x / (x + ζ)]} (x / z²) • H (x / z - x) dz`. -/
-theorem setIntegral_Icc_eq_setIntegral_comp_div_sub {E : Type*} [NormedAddCommGroup E]
+theorem setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
-    ∫ w in Icc ζ (1 - x), H w =
-      ∫ z in Icc x (x / (x + ζ)), (x / z ^ 2) • H (x / z - x) := by
+    ∫ w in Icc ζ (1 - x), H w = ∫ z in Icc x (x / (x + ζ)), (x / z ^ 2) • H (x / z - x) := by
   rw [← image_div_sub_Icc hx hζ, integral_image_eq_integral_abs_deriv_smul measurableSet_Icc
-    (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx hζ)]
+    (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx)]
   simp only [abs_neg_div_sq hx]
 
 /-- Integrability is preserved by the substitution `w = x / z - x`, for `0 < x` and `0 ≤ ζ`. -/
-theorem integrableOn_Icc_iff_comp_div_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
+theorem integrableOn_Icc_iff_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     IntegrableOn H (Icc ζ (1 - x)) ↔
       IntegrableOn (fun z => (x / z ^ 2) • H (x / z - x)) (Icc x (x / (x + ζ))) := by
   rw [← image_div_sub_Icc hx hζ, integrableOn_image_iff_integrableOn_abs_deriv_smul
-    measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx hζ)]
+    measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (injOn_div_sub_Icc hx)]
   simp only [abs_neg_div_sq hx]
 
 /-- If `g` vanishes on `(a, x)`, with `a ≤ x` and `a ≤ b`, then its integral over the tail `[x, b]`

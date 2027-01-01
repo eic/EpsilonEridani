@@ -11,18 +11,18 @@ import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 /-!
 # A solution of the evolution equation that vanishes at one scale vanishes at every scale
 
-This file shows that a solution of the evolution equation that vanishes at one scale vanishes at
-every scale of an open interval on which the coupling is continuous, if it satisfies the regularity
-hypotheses `IsMomentRegular` and the Mellin transform intertwines the generator with a matrix at
-every moment `n ≥ 1`. For the leading-order kernels the matrix is that of the anomalous dimensions,
-and the intertwining follows from the convergence of the Mellin integral of the plus distribution.
+On an open interval of log scales with a continuous coupling, a solution of the evolution equation
+that satisfies the regularity hypotheses `IsMomentRegular` and vanishes at one scale vanishes at
+every scale, if the Mellin transform intertwines the generator with a matrix at every moment
+`n ≥ 1`. For the leading-order kernels this is the matrix of anomalous dimensions.
 
 The moments `n ≥ 1` of a solution satisfy linear ordinary differential equations, whose solution
-with zero initial value is zero. The moment `n = 0` is not available, because `P_gq` and `P_gg`
-behave as `1 / z` at small `z`; it is not needed, because the moments `n ≥ 1` of `f_i(x)` are those
-of the integrable function `x f_i(x)`, and determine it for almost every `x`. The conclusion holds
-at every `x` at which the integral of the plus distribution in the convolution converges, by
-`Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`.
+with zero initial value is zero (`sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero`). The moment
+`n = 0` is not available, because `P_gq` and `P_gg` behave as `1 / z` at small `z`; it is not
+needed, because the moments `n ≥ 1` of `f_i(x)` are those of the integrable function `x f_i(x)`, and
+determine it for almost every `x` (`ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero`). The
+conclusion holds at every `0 < x < 1` at which the integrand of `[1 / (1 - z)]₊` in the convolution
+is integrable, by `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`.
 
 ## Main definitions
 
@@ -43,10 +43,7 @@ at every `x` at which the integral of the plus distribution in the convolution c
 
 public section
 
-namespace EpsilonEridani
-namespace QFT
-namespace Factorization
-namespace Evolution
+namespace EpsilonEridani.QFT.Factorization.Evolution
 
 open MeasureTheory Set Matrix QCD Particles.Parton EpsilonEridani.QFT.Factorization.Convolution
 
@@ -69,11 +66,6 @@ structure IsMomentRegular (C : Matrix ι ι CoefficientFunctional) (αs : Runnin
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
       |x * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x
 
-/-- Moment regularity on `T` gives moment regularity on every subset of `T`. -/
-theorem IsMomentRegular.mono (hreg : IsMomentRegular C αs T f) {T' : Set ℝ} (h : T' ⊆ T) :
-    IsMomentRegular C αs T' f :=
-  ⟨fun j τ hτ => hreg.integrableOn j τ (h hτ), fun i τ hτ => hreg.dominated i τ (h hτ)⟩
-
 /-- For a moment-regular family all the moment integrands with `n ≥ 1` are integrable. -/
 theorem IsMomentRegular.integrableOn_pow_mul (hreg : IsMomentRegular C αs T f) {n : ℕ}
     (hn : 1 ≤ n) (j : ι) {τ : ℝ} (hτ : τ ∈ T) :
@@ -84,17 +76,18 @@ theorem IsMomentRegular.integrableOn_pow_mul (hreg : IsMomentRegular C αs T f) 
     ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn j τ hτ)) m
 
 /-- **The moments `n ≥ 1` of a moment-regular solution follow the moment equation** at a log scale
-`τ` of the open set `T`, with a matrix `γ` with which the Mellin transform at `n + 1` intertwines
-the generator at `τ`. -/
+`τ` of which `T` is a neighbourhood, with a matrix `γ` with which the Mellin transform at `n + 1`
+intertwines the generator at `τ`. -/
 theorem IsMomentRegular.hasDerivAt_momentVector (hreg : IsMomentRegular C αs T f)
-    (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) (hTo : IsOpen T) {n : ℕ} (hn : 1 ≤ n)
-    {γ : Matrix ι ι ℂ} {τ : ℝ} (hτ : τ ∈ T)
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ} (hn : 1 ≤ n)
+    {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : T ∈ nhds τ)
     (hγ : (fun i => mellinDis (dglapGenerator C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
       γ *ᵥ fun j => mellinDis (fun y => f j y (Real.exp τ)) ((n : ℂ) + 1)) :
     HasDerivAt (momentVector f n)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) τ := by
-  refine hf.hasDerivAt_momentVector (hTo.mem_nhds hτ)
-    (fun j => Filter.eventually_of_mem (hTo.mem_nhds hτ) fun s hs =>
+  have hτ := mem_of_mem_nhds hT
+  refine hf.hasDerivAt_momentVector hT
+    (fun j => Filter.eventually_of_mem hT fun s hs =>
       (hreg.integrableOn_pow_mul hn j hs).aestronglyMeasurable)
     (fun j => hreg.integrableOn_pow_mul hn j hτ) (fun j => ?_) hγ
   obtain ⟨ε, hε, bound, hb, hbd⟩ := hreg.dominated j τ hτ
@@ -103,6 +96,13 @@ theorem IsMomentRegular.hasDerivAt_momentVector (hreg : IsMomentRegular C αs T 
   refine le_trans ?_ (hx s hs)
   rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n), abs_of_pos hx01.1]
   exact mul_le_mul_of_nonneg_right (pow_le_of_le_one hx01.1.le hx01.2 (by lia)) (abs_nonneg _)
+
+omit [Fintype ι] in
+/-- A component of the moment vector vanishes if and only if the moment integral does. -/
+private theorem momentVector_apply_eq_zero_iff {n : ℕ} {τ : ℝ} {j : ι} :
+    momentVector f n τ j = 0 ↔ ∫ x in Icc 0 1, x ^ n * f j x (Real.exp τ) = 0 := by
+  rw [momentVector_apply, Complex.ofReal_eq_zero, PDF.mellinMoment_eq_intervalIntegral,
+    intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
 
 /-- **A moment-regular solution that vanishes at one scale vanishes at every scale**, for almost
 every `x`. The set `T` of log scales is an open interval, stated as an open preconnected set, on
@@ -121,26 +121,19 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ) = 0 := by
   -- All moments with `n ≥ 1` solve a linear system with zero initial value.
   have hmom (n : ℕ) (hn : 1 ≤ n) : momentVector f n τ = 0 := by
-    have h0 : momentVector f n τ₀ = 0 := by
-      funext j
-      rw [momentVector_apply, PDF.mellinMoment_eq_intervalIntegral,
-        intervalIntegral.integral_of_le zero_le_one, integral_eq_zero_of_ae, Complex.ofReal_zero,
-        Pi.zero_apply]
-      filter_upwards [h₀ j] with x hx
-      rw [hx, mul_zero, Pi.zero_apply]
+    have h0 : momentVector f n τ₀ = 0 := funext fun j => momentVector_apply_eq_zero_iff.2 <| by
+      rw [integral_Icc_eq_integral_Ioc]
+      exact integral_eq_zero_of_ae ((h₀ j).mono fun x hx => mul_eq_zero_of_right _ hx)
     simpa using sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (H := Unit) hTo hTc
       (hα.div_const (2 * Real.pi)) (F := fun _ => momentVector f n)
-      (fun _ s hs => hreg.hasDerivAt_momentVector hf hTo hn hs (hγ n hn s hs))
+      (fun _ s hs => hreg.hasDerivAt_momentVector hf hn (hTo.mem_nhds hs) (hγ n hn s hs))
       (Matrix.mulVec_zero _) hτ₀ hτ (by simpa using h0)
   -- So `x f_i(x)` has only vanishing moments.
   have hae := ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (μ := volume) (a := 0) (b := 1)
     (f := fun x => x * f i x (Real.exp τ))
     ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn i τ hτ)) fun n => by
-      have h := congrFun (hmom (n + 1) (Nat.le_add_left 1 n)) i
-      rw [momentVector_apply, Pi.zero_apply, Complex.ofReal_eq_zero,
-        PDF.mellinMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one,
-        ← integral_Icc_eq_integral_Ioc] at h
-      simpa only [pow_succ, mul_assoc] using h
+      simpa only [pow_succ, mul_assoc] using
+        momentVector_apply_eq_zero_iff.1 (congrFun (hmom (n + 1) (Nat.le_add_left 1 n)) i)
   rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc] at hae
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioc] with x hx hx01
   exact (mul_eq_zero.1 hx).resolve_left hx01.1.ne'
@@ -171,7 +164,4 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMat
       fun _ j => Or.inr (CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re
         (hplus j s hs) (hre hn).2)) hτ₀ hτ h₀ i
 
-end Evolution
-end Factorization
-end QFT
-end EpsilonEridani
+end EpsilonEridani.QFT.Factorization.Evolution

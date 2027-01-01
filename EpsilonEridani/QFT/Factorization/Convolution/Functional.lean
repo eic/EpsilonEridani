@@ -12,7 +12,6 @@ import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 import TauCeti.Analysis.MellinTransform
-import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Order.Group.Lattice
@@ -116,7 +115,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `Convolution.intervalIntegrable_plusOneMinus_integrand_one_sub_mul`: convergence of the integrals
   against `1 / z` and `[1 / (1 - z)]₊` for the densities `(y - x) f y` and `(1 - y) f y`.
 * `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`: a density that vanishes
-  almost everywhere vanishes wherever the integral of `[1 / (1 - z)]₊` in its convolution converges.
+  almost everywhere on `(0, 1]` vanishes at every `0 < x < 1` at which the integrand of
+  `[1 / (1 - z)]₊` in its convolution is integrable.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
@@ -390,8 +390,7 @@ theorem intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul {f : ℝ �
 /-- The test function at `x` of the density `(1 - y) f y` is that of `(1 - x) f y` minus that of
 `(y - x) f y`. -/
 theorem mellinTestFunction_one_sub_mul (f : ℝ → ℝ) (x : ℝ) :
-    mellinTestFunction (fun y => (1 - y) * f y) x =
-      mellinTestFunction (fun y => (1 - x) * f y) x -
+    mellinTestFunction (fun y => (1 - y) * f y) x = mellinTestFunction (fun y => (1 - x) * f y) x -
         mellinTestFunction (fun y => (y - x) * f y) x := by
   rw [← mellinTestFunction_sub]
   congr 1 with y

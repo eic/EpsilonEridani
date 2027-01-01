@@ -10,7 +10,6 @@ public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.Mathematics.Topology.Algebra.Support
 public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Distribution.Distribution
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
@@ -645,14 +644,16 @@ theorem pairing_eq_plusFunctional_add (P : KernelForm) {φ : ℝ → ℝ}
   ring
 
 /-- On a test function vanishing at `z = 1` the delta term drops out and the plus prescription
-subtracts nothing: if `r φ` and `φ / (1 - z)` are integrable on `[0, 1]`, then
+subtracts nothing: if `r φ` is integrable on `[0, 1]`, as is `φ / (1 - z)` unless `p = 0`, then
 `⟨P, φ⟩ = ∫₀¹ (r z + p / (1 - z)) φ z dz`. -/
 theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → ℝ} (h1 : φ 1 = 0)
     (hrφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
-    (hφ₁ : IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
+    (hφ₁ : P.plusCoeff = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
     P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
   simp only [pairing_def, plusOneMinus_def, plusFunctional_def, smul_eq_mul, h1, sub_zero,
     mul_zero, add_zero]
+  rcases hφ₁ with h0 | hφ₁
+  · simp [h0]
   rw [← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
   congr 1 with z
@@ -682,7 +683,7 @@ theorem pairing_eq_integral_of_tsupport_subset (P : KernelForm)
     ((continuousOn_const.sub continuousOn_id).inv₀ fun z (hz : z ∈ Ioo 0 1) =>
       sub_ne_zero.2 hz.2.ne').locallyIntegrableOn measurableSet_Ioo
   exact P.pairing_eq_integral_of_apply_one_eq_zero
-    (image_eq_zero_of_notMem_tsupport fun h => lt_irrefl _ (hφs h).2) (hint hP) (hint hinv)
+    (image_eq_zero_of_notMem_tsupport fun h => lt_irrefl _ (hφs h).2) (hint hP) (.inr (hint hinv))
 
 /-- **The reflection `z ↦ 1 - z` of a kernel on the open interval.** Let the functions
 `r_P(z) + p_P / (1 - z)` and `r_Q(z) + p_Q / (1 - z)` that two kernels are on `(0, 1)` be

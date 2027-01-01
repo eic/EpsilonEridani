@@ -34,6 +34,8 @@ module proves it for the three generators and shows that it is preserved by the 
   `φ a 1` is integrable in `a`.
 * `CoefficientFunctional.commutesWithIntegral_ofRegular`: the exchange for a regular kernel `K`,
   when `K z φ a z` is integrable in `(a, z)`.
+* `CoefficientFunctional.integral_const_mul_sub`: the integral of a weighted difference, when the
+  weight times the difference is integrable, as is the function subtracted.
 * `CoefficientFunctional.commutesWithIntegral_plusFunctional`: the exchange for the plus
   distribution `[K]₊`, when `φ a 1` is integrable in `a` and the subtracted integrand
   `K z (φ a z - φ a 1)` is integrable in `(a, z)`.
@@ -132,6 +134,19 @@ theorem commutesWithIntegral_ofRegular
     simp only [ofRegular_apply, ← integral_const_mul]
     exact (integral_integral_swap h).symm
 
+omit [SFinite ν] in
+/-- The integral of a weighted difference `k (u a - v a)`, when it and `v` are integrable: for
+`k ≠ 0` these control `u`. -/
+theorem integral_const_mul_sub (k : ℝ) {u v : κ → ℝ} (hv : Integrable v ν)
+    (h : Integrable (fun a => k * (u a - v a)) ν) :
+    ∫ a, k * (u a - v a) ∂ν = k * (∫ a, u a ∂ν - ∫ a, v a ∂ν) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp only [zero_mul, integral_zero]
+  have hu : Integrable u ν := by
+    simpa only [Pi.add_def, sub_add_cancel] using
+      ((integrable_const_mul_iff (IsUnit.mk0 _ hk) _).mp h).add hv
+  rw [integral_const_mul, integral_sub hu hv]
+
 /-- The plus distribution `[K]₊` commutes with the integral of a family of test functions whose
 subtracted integrand `K z (φ a z - φ a 1)` is integrable in `(a, z)`, when the values `φ a 1` are
 integrable in `a`. -/
@@ -145,15 +160,8 @@ theorem commutesWithIntegral_plusFunctional (h1 : Integrable (fun a => φ a 1) �
   apply_integral := by
     simp only [plusFunctional_def, smul_eq_mul, intervalIntegral.integral_of_le zero_le_one]
     rw [integral_integral_swap h]
-    refine integral_congr_ae (h.prod_left_ae.mono fun z hz => ?_)
-    simp only [integral_const_mul]
-    rcases eq_or_ne (K z) 0 with hKz | hKz
-    · simp only [hKz, zero_mul]
-    · -- Where `K z ≠ 0`, the subtracted integrand and `φ a 1` control `φ a z`.
-      have hd := (integrable_const_mul_iff (IsUnit.mk0 _ hKz) _).mp hz
-      have hφz : Integrable (fun a => φ a z) ν := by
-        simpa only [Pi.add_def, sub_add_cancel] using hd.add h1
-      rw [integral_sub hφz h1]
+    exact integral_congr_ae (h.prod_left_ae.mono fun z hz =>
+      (integral_const_mul_sub (K z) h1 hz).symm)
 
 /-- **The exchange for a plus distribution under a Lipschitz condition at the endpoint.** Let
 `K z (1 - z)` be integrable on `(0, 1]`. The plus distribution `[K]₊` commutes with the integral of
@@ -201,22 +209,18 @@ end CoefficientFunctional
 
 namespace Convolution
 
-/-- The integral of `[1 / (1 - z)]₊` in the convolution with `∫ gₐ dν(a)` at `x ≤ 1` converges when
+/-- The integral of `[1 / (1 - z)]₊` in the convolution with `∫ gₐ dν(a)` at `x` converges when
 its integrand for `gₐ` is integrable in `(a, z)` and `gₐ x` is integrable in `a`. -/
 theorem intervalIntegrable_plusOneMinus_integrand_integral [SFinite ν] {g : κ → ℝ → ℝ} {x : ℝ}
-    (hx : x ≤ 1) (h1 : Integrable (fun a => g a x) ν)
+    (h1 : Integrable (fun a => g a x) ν)
     (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction (g p.1) x p.2 - g p.1 x))
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun y => ∫ a, g a y ∂ν) x z - ∫ a, g a x ∂ν)) volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  refine h.integral_prod_right.congr ?_
-  have hφ := integrable_of_integrable_plusOneMinus_integrand
-    (φ := fun a => mellinTestFunction (g a) x)
-    (by simpa only [mellinTestFunction_one _ hx])
-    (by simpa only [mellinTestFunction_one _ hx])
-  filter_upwards [hφ.prod_left_ae] with z hz
-  rw [integral_const_mul, integral_sub hz h1, mellinTestFunction_integral]
+  refine h.integral_prod_right.congr (h.prod_left_ae.mono fun z hz => ?_)
+  simpa only [mellinTestFunction_integral] using
+    CoefficientFunctional.integral_const_mul_sub _ h1 hz
 
 /-- If the test functions at `x ≤ 1` of a family of densities are jointly integrable, then so are
 their products with a kernel that is continuous on `[x, 1]`: the test functions vanish below `x`. -/
@@ -227,15 +231,14 @@ theorem integrable_mul_mellinTestFunction_of_continuousOn {K : ℝ → ℝ}
     Integrable (fun p : κ × ℝ => K p.2 * mellinTestFunction (g p.1) x p.2)
       (ν.prod (volume.restrict (Ioc 0 1))) := by
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hK
-  have hmem (z : ℝ) : max x (min z 1) ∈ Icc x 1 :=
-    ⟨le_max_left _ _, max_le hx (min_le_right _ _)⟩
-  refine (hφ.bdd_mul (c := C) (f := fun p => K (max x (min p.2 1)))
-    ((hK.comp_continuous (by fun_prop) hmem).measurable.comp measurable_snd).aestronglyMeasurable
-    (.of_forall fun p => hC _ (hmem _))).congr ?_
+  refine (hφ.bdd_mul (c := C) (f := fun p => IccExtend hx ((Icc x 1).domRestrict K) p.2)
+    ((continuous_IccExtend_iff.2 hK.domRestrict).measurable.comp
+      measurable_snd).aestronglyMeasurable
+    (.of_forall fun p => hC _ (projIcc x 1 hx p.2).property)).congr ?_
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae
     (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
   rcases le_or_gt x p.2 with hxz | hzx
-  · rw [min_eq_left hp.2, max_eq_right hxz]
+  · rw [IccExtend_of_mem _ _ ⟨hxz, hp.2⟩, domRestrict_apply]
   · simp only [mellinTestFunction_of_lt _ hzx, mul_zero]
 
 end Convolution
