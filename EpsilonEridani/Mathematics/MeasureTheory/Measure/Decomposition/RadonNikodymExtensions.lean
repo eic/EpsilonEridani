@@ -12,8 +12,9 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 /-!
 # Extensions of the Radon-Nikodym theorem
 
-* `MeasureTheory.Measure.realDensityOn`: the real-valued density with respect to `μ` of the
-  absolutely continuous part of `ν` on a set `s`, extended by zero. For `ν`-null-measurable `s`,
+* `MeasureTheory.Measure.realDensityOn`: the `toReal` of the Radon–Nikodym derivative of
+  `ν.restrict s` with respect to `μ`, extended by zero outside `s`. Infinite derivative values
+  become zero. For `ν`-null-measurable `s`,
   it recovers the restriction when that restriction is absolutely continuous with respect to `μ`,
   has a Lebesgue decomposition, and has a finite derivative `μ`-almost everywhere
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). For measurable `s` and σ-finite

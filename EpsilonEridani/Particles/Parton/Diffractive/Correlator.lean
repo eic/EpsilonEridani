@@ -574,16 +574,27 @@ theorem integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal
   exact integral_eq_lintegral_of_nonneg_ae
     (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x)) (by fun_prop)
 
+private theorem ae_fst_ne_zero : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
+  rw [Measure.volume_eq_prod]
+  exact TauCeti.ae_of_ae_fst (Measure.ae_ne (volume : Measure ℝ) 0)
+
+/-- Lebesgue-almost everywhere equal densities in `(β, ξ, t)` have equal Jacobian-weighted
+`(ξ, t)` slices Lebesgue-almost everywhere, for Lebesgue-almost every `x = ξ β`. -/
+theorem ae_diffractiveDensity_slice_congr {d d' : ℝ × ℝ × ℝ → ℝ} (hd : d =ᵐ[volume] d') :
+    ∀ᵐ x : ℝ, (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) =ᵐ[volume]
+      (fun q : ℝ × ℝ => q.1⁻¹ * d' (x / q.1, q)) := by
+  rw [Measure.volume_eq_prod] at hd
+  have hdiv := quasiMeasurePreserving_div_prod measurable_fst.aemeasurable ae_fst_ne_zero
+  filter_upwards [Measure.ae_ae_of_ae_prod (hdiv.ae_eq_comp hd)] with x hx
+  exact hx.mono fun q hq => congrArg (q.1⁻¹ * ·) hq
+
 /-- Pushing the measure with diffractive density `D` forward to `x = ξ β` gives the density
 `diffractiveDensityMarginal`, the extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ`. -/
 theorem map_withDensity_diffractiveDensity :
     (volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q))).map
         (fun q => q.2.1 * q.1) =
       volume.withDensity (diffractiveDensityMarginal n a T) := by
-  have hξ : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
-    rw [Measure.volume_eq_prod]
-    exact TauCeti.ae_of_ae_fst (Measure.ae_ne (volume : Measure ℝ) 0)
-  have h := map_mul_withDensity_prod measurable_fst hξ
+  have h := map_mul_withDensity_prod measurable_fst ae_fst_ne_zero
     (measurable_diffractiveDensity n a T).ennreal_ofReal
   rw [← Measure.volume_eq_prod] at h
   rw [h]
@@ -676,21 +687,14 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
     (Measurable.tsum hg).aemeasurable).1
     ((withDensity_quarkDensity P n μ p a
       (hsum ▸ withDensity_absolutelyContinuous _ _)).trans hsum.symm)
-  have hξ : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
-    rw [Measure.volume_eq_prod]
-    exact TauCeti.ae_of_ae_fst (Measure.ae_ne (volume : Measure ℝ) 0)
-  have hdiv := quasiMeasurePreserving_div_prod measurable_fst.aemeasurable hξ
-  rw [Measure.volume_eq_prod] at hd
-  have hscaled : ∀ᵐ x : ℝ, ∀ i, ∀ᵐ q : ℝ × ℝ,
-      d i (x / q.1, q) = diffractiveDensity n a (T i) (x / q.1, q) :=
-    ae_all_iff.2 fun i => Measure.ae_ae_of_ae_prod (hdiv.ae_eq_comp (hd i))
+  have hscaled := ae_all_iff.2 fun i => ae_diffractiveDensity_slice_congr (hd i)
   filter_upwards [hae, hscaled] with x hfx hxeq
   have hne : ∑' i, g i x ≠ ∞ := hfx ▸ ENNReal.ofReal_ne_top
   have hreal := ENNReal.hasSum_toReal hne
   rw [← ENNReal.tsum_toReal_eq (ne_top_of_tsum_ne_top hne), ← hfx,
     ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] at hreal
   refine hreal.congr_fun fun i => ?_
-  refine (integral_congr_ae ((hxeq i).mono fun q hq => congrArg (q.1⁻¹ * ·) hq)).trans ?_
+  refine (integral_congr_ae (hxeq i)).trans ?_
   exact integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal x
 
 /-! ### The operator matrix element -/

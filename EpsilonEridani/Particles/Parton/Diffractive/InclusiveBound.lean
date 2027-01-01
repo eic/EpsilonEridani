@@ -6,9 +6,8 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
-import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -20,13 +19,13 @@ the tagged contribution at `x = ξ β` and the unselected contribution sum to th
 spectrum on `(0, 1]`.
 
 For domination it suffices to map the physical diffractive region to `x = ξ β ∈ (0, 1]`.
-The two maps must be almost everywhere measurable for the amplitude-weighted measures on the
-selected and inclusive final states, respectively. If the inclusive spectrum restricted to
-`(0, 1]` admits a Lebesgue decomposition with a finite almost-everywhere density, the
-parton-model bound controls `∫ D(x / ξ, ξ, t) dξ dt / ξ` by the inclusive quark density for
-almost every `x`. The real densities are formed from the Radon–Nikodym derivatives of the
-diffractive spectrum restricted to `diffractiveRegion` and the inclusive spectrum restricted to
-`(0, 1]`. The factor `1 / ξ` converts a density in `β` to one in `x`.
+The map `diffractiveVariables` must be almost everywhere measurable for the amplitude-weighted
+measure on the selected states, and `lightConeFractionLost` for the full weighted measure.
+If the inclusive spectrum restricted to `(0, 1]` admits a Lebesgue decomposition with an almost
+everywhere finite density, the parton-model bound controls `∫ D(x / ξ, ξ, t) dξ dt / ξ` by the
+inclusive quark density for almost every `x`. The real densities use the Radon–Nikodym derivatives
+of the diffractive spectrum restricted to `diffractiveRegion` and the inclusive spectrum restricted
+to `(0, 1]`. The factor `1 / ξ` converts a density in `β` to one in `x`.
 
 The restricted final-state construction follows Berera and Soper,
 *Phys. Rev. D* **53** (1996) 6162, as formalized in `Diffractive.Correlator`.
@@ -129,22 +128,17 @@ theorem ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
     (hfin : ∀ᵐ x, ((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume x < ∞) :
     ∀ᵐ x, Integrable (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) ∧
       (∫ q : ℝ × ℝ, q.1⁻¹ * d (x / q.1, q)) ≤ quarkDensity P n μ p a x := by
-  rw [Measure.volume_eq_prod] at hd
-  have hξ : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
-    rw [Measure.volume_eq_prod]
-    exact TauCeti.ae_of_ae_fst (Measure.ae_ne (volume : Measure ℝ) 0)
-  have hscaled := (quasiMeasurePreserving_div_prod measurable_fst.aemeasurable hξ).ae_eq_comp hd
   filter_upwards [ae_diffractiveDensityMarginal_le_ofReal_quarkDensity hv hx hfin,
-    Measure.ae_ae_of_ae_prod hscaled] with x hxle hxeq
-  have heq : (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) =ᵐ[volume]
-      (fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) :=
-    hxeq.mono fun q hq => congrArg (q.1⁻¹ * ·) hq
-  have hne := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hxle
-  exact ⟨((diffractiveDensityMarginal_ne_top_iff_integrable x).1 hne).congr heq.symm,
-    ((integral_congr_ae heq).trans
-      (integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal x)).trans_le
-      ((ENNReal.toReal_mono ENNReal.ofReal_ne_top hxle).trans_eq
-        (ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)))⟩
+    ae_diffractiveDensity_slice_congr hd] with x hxle heq
+  have hbound := TauCeti.MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
+    (μ := volume)
+    (f := fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q))
+    (E := ⟨quarkDensity P n μ p a x, quarkDensity_nonneg P n μ p a x⟩)
+    (by fun_prop) (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x)) (by
+      rw [diffractiveDensityMarginal_def,
+        ENNReal.ofReal_eq_coe_nnreal (quarkDensity_nonneg P n μ p a x)] at hxle
+      exact hxle)
+  exact ⟨hbound.1.congr heq.symm, (integral_congr_ae heq).trans_le hbound.2⟩
 
 namespace DiffractivePartonDistributions
 
