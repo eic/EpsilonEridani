@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import EpsilonEridani.Mathematics.LinearAlgebra.Eigenspace.CharpolyExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -102,19 +103,13 @@ theorem isRoot_charpoly_toMatrix_vectorSpinInsertion_iff (v : Lorentz.Vector) (c
   rw [charpoly_toMatrix_vectorSpinInsertion]
   simp [sub_eq_zero]
 
-/-- The eigenvalues of a spin insertion are the roots of the characteristic polynomial of its chiral
-matrix. -/
-private theorem hasEigenvalue_iff_isRoot_charpoly_toMatrix (A : Module.End ℂ Dirac) (c : ℂ) :
-    A.HasEigenvalue c ↔ (mat A).charpoly.IsRoot c := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, LinearMap.charpoly_toMatrix]
-
 /-- A complex number is an eigenvalue of `γ⁰ γ·v` exactly when it is `v⁰ + |𝐯|` or `v⁰ - |𝐯|`. -/
 @[simp]
 theorem hasEigenvalue_vectorSpinInsertion_iff (v : Lorentz.Vector) (c : ℂ) :
     (vectorSpinInsertion v).HasEigenvalue c ↔
       c = ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ) ∨
         c = ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ) := by
-  rw [hasEigenvalue_iff_isRoot_charpoly_toMatrix,
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly_toMatrix chiralBasis,
     isRoot_charpoly_toMatrix_vectorSpinInsertion_iff]
 
 /-- **The matrix of `γ⁰ γ·v` is positive semidefinite exactly on the closed future light cone**:
@@ -153,7 +148,7 @@ theorem exists_posSemidef_trace_vectorSpinInsertion_mul_neg_and_pos {v : Lorentz
         0 < (mat (vectorSpinInsertion v) * Φ').trace := by
   have hvec {c : ℂ} (hc : (vectorSpinInsertion v).HasEigenvalue c) :=
     isRoot_charpoly_iff_exists_mulVec_eq_smul.1
-      ((hasEigenvalue_iff_isRoot_charpoly_toMatrix _ c).1 hc)
+      ((Module.End.hasEigenvalue_iff_isRoot_charpoly_toMatrix chiralBasis _ c).1 hc)
   obtain ⟨a, b, ha, hb, hea, heb⟩ := exists_hasEigenvalue_vectorSpinInsertion_neg_and_pos hv
   obtain ⟨x, hx, hax⟩ := hvec hea
   obtain ⟨y, hy, hby⟩ := hvec heb
