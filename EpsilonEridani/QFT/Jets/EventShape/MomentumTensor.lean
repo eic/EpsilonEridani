@@ -154,7 +154,7 @@ theorem posSemidef_linearizedMomentumTensor (s : Multiset V) :
 denominator are sums of positively homogeneous functions of the momenta. -/
 theorem isCollinearSafe_linearizedMomentumTensor :
     IsCollinearSafe (F.linearizedMomentumTensor x) := by
-  delta linearizedMomentumTensor
+  rw [show F.linearizedMomentumTensor x = _ from funext (F.linearizedMomentumTensor_def x)]
   refine (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc p => ?_).map₂
     (fun (N : ℝ) (T : Matrix ι ι ℝ) => N⁻¹ • T)
     (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc p => ?_)
@@ -175,7 +175,7 @@ theorem rank_linearizedMomentumTensor_le (s : Multiset V) :
   -- since its columns are proportional to some `x p`.
   let S := (Submodule.span ℝ (x '' {p | p ∈ s})).comap
     (LinearMap.proj j ∘ₗ (colLinearEquiv ι ι ℝ ℝ).toLinearMap)
-  suffices h : F.linearizedMomentumTensor x s ∈ S from h
+  suffices h : F.linearizedMomentumTensor x s ∈ S by simpa [S] using h
   rw [linearizedMomentumTensor_def]
   refine S.smul_mem _ (multiset_sum_mem _ (Multiset.forall_mem_map_iff.2 fun p hp => ?_))
   refine S.smul_mem _ (Submodule.mem_comap.2 ?_)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 public import Mathlib.Basic.Real.Basic
+import Mathlib.LinearAlgebra.Quotient.Bilinear
 import Mathlib.LinearAlgebra.SesquilinearForm.Star
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -46,17 +47,17 @@ theorem IsPosSemidef.exists_linearMap_apply_eq_dotProduct_of_rank_range_le
   have hd' : Module.rank ℝ (V ⧸ LinearMap.ker B) ≤ d := B.quotKerEquivRange.rank_eq.trans_le hd
   have : Module.Finite ℝ (V ⧸ LinearMap.ker B) :=
     Module.rank_lt_aleph0_iff.1 (hd'.trans_lt Cardinal.natCast_lt_aleph0)
-  -- A linear section `s` of the quotient map `π` carries `B` to a form `C` on the quotient.
+  -- The form descends along the quotient map `π` to a form `C` on the quotient.
   let π := (LinearMap.ker B).mkQ
-  obtain ⟨s, hs⟩ := π.exists_rightInverse_of_surjective (Submodule.range_mkQ _)
-  have hs' (v : V) : B (s (π v)) = B v :=
-    LinearMap.sub_mem_ker_iff.1 ((Submodule.Quotient.eq _).1 (LinearMap.congr_fun hs (π v)))
-  let C : LinearMap.BilinForm ℝ (V ⧸ LinearMap.ker B) := B.compl₁₂ s s
-  have hC : C.IsPosSemidef :=
-    isPosSemidef_def.2 ⟨⟨fun v w => hB.isSymm.eq (s v) (s w)⟩, ⟨fun v => hB.nonneg (s v)⟩⟩
-  have hsymm (v w : V) : B v w = B w v := hB.isSymm.eq v w
+  let C : LinearMap.BilinForm ℝ (V ⧸ LinearMap.ker B) :=
+    LinearMap.IsRefl.liftQ₂ B (LinearMap.ker B) hB.isSymm.isRefl le_rfl
   have hBC (v w : V) : B v w = C (π v) (π w) := by
-    rw [LinearMap.compl₁₂_apply, hs', hsymm v, hsymm v, hs']
+    simp only [C, π, Submodule.mkQ_apply, LinearMap.liftQ₂_mk]
+  have hπ : Function.Surjective π := Submodule.mkQ_surjective _
+  have hC : C.IsPosSemidef := by
+    refine isPosSemidef_def.2 ⟨⟨hπ.forall₂.2 fun v w => ?_⟩, ⟨hπ.forall.2 fun v => ?_⟩⟩
+    · simpa only [← hBC, RingHom.id_apply] using hB.isSymm.eq v w
+    · simpa only [← hBC] using hB.nonneg v
   let b := Module.finBasis ℝ (V ⧸ LinearMap.ker B)
   have hM : (toMatrix b C).PosSemidef :=
     (LinearMap.isPosSemidef_iff_posSemidef_toMatrix b).1 (isPosSemidef_iff.1 hC)

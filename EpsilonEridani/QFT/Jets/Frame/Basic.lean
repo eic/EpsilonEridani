@@ -278,7 +278,7 @@ the momentum space. -/
 theorem finrank_range_spatialPart_add_one [Module.Finite ℝ V] :
     Module.finrank ℝ (LinearMap.range F.spatialPart) + 1 = Module.finrank ℝ V := by
   rw [F.range_spatialPart]
-  exact g.flip.finrank_orthogonal_span_singleton_add_one F.timelike.ne'
+  exact g.flip.finrank_orthogonal_span_singleton_add_one (by simpa using F.timelike.ne')
 
 /-- The momenta of zero energy are the spatial momenta: the kernel of the energy is the range
 `g.flip.orthogonal (ℝ ∙ n)` of the spatial projection. -/
@@ -911,7 +911,7 @@ variable (U : Submodule ℝ V) (hn : F.n ∈ U)
 /-- The restriction of a frame to a subspace of momenta containing the frame vector. -/
 def restrict : Frame (g.restrict U) where
   n := ⟨F.n, hn⟩
-  timelike := F.timelike
+  timelike := by simpa [LinearMap.BilinForm.restrict_apply] using F.timelike
 
 @[simp]
 theorem coe_n_restrict : ((F.restrict U hn).n : V) = F.n :=

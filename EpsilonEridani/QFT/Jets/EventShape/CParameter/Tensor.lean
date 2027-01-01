@@ -187,9 +187,8 @@ theorem cParameter_le_of_finrank_span_spatialPart_le
   let U := Submodule.span ℝ (insert F.n {p | p ∈ s})
   have hn : F.n ∈ U := Submodule.subset_span (Set.mem_insert _ _)
   have : Module.Finite ℝ U := Module.Finite.span_of_finite ℝ (s.finite_toSet.insert _)
-  obtain ⟨t, ht⟩ : ∃ t : Multiset U, t.map (↑) = s :=
-    ⟨s.attach.map fun p : {p // p ∈ s} =>
-      ⟨p, Submodule.subset_span (Set.mem_insert_of_mem _ p.property)⟩, by simp [Multiset.map_map]⟩
+  have hsU : ∀ p ∈ s, p ∈ U := fun p hp => Submodule.subset_span (Set.mem_insert_of_mem _ hp)
+  obtain ⟨t, ht⟩ : ∃ t : Multiset U, t.map (↑) = s := CanLift.prf s hsU
   rw [← ht, ← F.cParameter_restrict U hn]
   refine cParameter_le_of_rank_range_le
     ((F.restrict U hn).isSymm_restrict_range_spatialPart_iff.2 fun a b => ?_) (fun v => ?_) ?_ t
