@@ -46,8 +46,6 @@ open EpsilonEridani.QFT.Factorization.Convolution
 
 variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
 
-/-! ### The unregularised kernels -/
-
 /-- The leading-order kernels at `z < 1`, as functions of `z`: the regular part of each kernel plus
 `p / (1 - z)`, with `p` the coefficient of its plus distribution. The entry in row `s` and column
 `t` belongs to finding `s` inside `t`, as in the spacelike `loKernelMatrix`. -/
@@ -87,21 +85,23 @@ theorem loUnregularizedKernelMatrix_self_of_ne_gluon {s : Species Flavor} (hs : 
   rw [add_comm] at h
   cases s <;> first | exact (hs rfl).elim | simpa [loUnregularizedKernelMatrix_apply] using h
 
+/-- At leading order distinct quarks and antiquarks are not found in each other. -/
+@[simp]
+theorem loUnregularizedKernelMatrix_eq_zero_of_ne {s t : Species Flavor} (hs : s ≠ .gluon)
+    (ht : t ≠ .gluon) (hst : s ≠ t) (z : ℝ) : loUnregularizedKernelMatrix c s t z = 0 := by
+  cases s <;> cases t <;> simp_all [loUnregularizedKernelMatrix_apply]
+
 /-- At leading order `s` is not found in `t` unless `t` splits into `s` and another parton. -/
 theorem loUnregularizedKernelMatrix_eq_zero_of_forall_not_isCollinearSplitting
     {s t : Species Flavor} (h : ∀ k, ¬ IsCollinearSplitting t s k) (z : ℝ) :
     loUnregularizedKernelMatrix c s t z = 0 := by
-  rw [loUnregularizedKernelMatrix_apply]
-  rcases s with i | i | _ <;> rcases t with j | j | _
-  · simp [show i ≠ j by rintro rfl; exact h _ (.quark i)]
-  · simp
-  · exact (h _ (.quarkPair i)).elim
-  · simp
-  · simp [show i ≠ j by rintro rfl; exact h _ (.antiquark i)]
-  · exact (h _ (IsCollinearSplitting.quarkPair i).swap).elim
-  · exact (h _ (IsCollinearSplitting.quark j).swap).elim
-  · exact (h _ (IsCollinearSplitting.antiquark j).swap).elim
-  · exact (h _ .gluon).elim
+  refine loUnregularizedKernelMatrix_eq_zero_of_ne c ?_ ?_ ?_ z <;> rintro rfl
+  · cases t
+    exacts [h _ (.swap (.quark _)), h _ (.swap (.antiquark _)), h _ .gluon]
+  · cases s
+    exacts [h _ (.quarkPair _), h _ (.swap (.quarkPair _)), h _ .gluon]
+  · cases s
+    exacts [h _ (.quark _), h _ (.antiquark _), h _ .gluon]
 
 /-- The unregularised kernel for finding a quark or an antiquark in a gluon is
 `T_F (z² + (1 - z)²)`. -/
@@ -163,8 +163,6 @@ theorem loUnregularizedKernelMatrix_gluon_gluon_pos (hA : 0 < c.cA) {z : ℝ}
   have h1z : 0 < 1 - z := sub_pos.2 hz.2
   rw [loUnregularizedKernelMatrix_gluon_gluon c hz0.ne' hz.2.ne]
   positivity
-
-/-! ### The splitting functions -/
 
 open Classical in
 /-- The leading-order splitting function of `a → b(z) + k(1 - z)`, in which `b` carries the fraction

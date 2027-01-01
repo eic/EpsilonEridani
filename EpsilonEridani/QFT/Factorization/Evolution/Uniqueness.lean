@@ -115,7 +115,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T)
     (h₀ : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ₀) = 0) (i : ι) :
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ) = 0 := by
-  -- All moments with `n ≥ 1` solve a linear system with zero initial value.
+  -- The moments `n ≥ 1` solve a linear system with zero initial value, so they all vanish.
   have hmom (n : ℕ) (hn : 1 ≤ n) : momentVector f n τ = 0 := by
     have h0 : momentVector f n τ₀ = 0 := funext fun j => momentVector_apply_eq_zero_iff.2 <| by
       rw [integral_Icc_eq_integral_Ioc]
@@ -124,7 +124,6 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
       (hα.div_const (2 * Real.pi)) (F := fun _ => momentVector f n)
       (fun _ s hs => hreg.hasDerivAt_momentVector hf hn (hTo.mem_nhds hs) (hγ n hn s hs))
       (Matrix.mulVec_zero _) hτ₀ hτ (by simpa using h0)
-  -- So `x f_i(x)` has only vanishing moments.
   have hae := ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (μ := volume) (a := 0) (b := 1)
     (f := fun x => x * f i x (Real.exp τ))
     ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn i τ hτ)) fun n => by

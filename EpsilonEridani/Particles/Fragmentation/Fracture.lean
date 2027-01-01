@@ -191,6 +191,10 @@ every scale. -/
 def MomentumSumRule [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor) : Prop :=
   ∀ Q2, MomentumSumRuleAt M f Q2
 
+/-- The momentum sum rule is the sum rule at every scale. -/
+theorem momentumSumRule_iff_forall_momentumSumRuleAt [Fintype Hadron] {M : Fracture Hadron Flavor}
+    {f : Pdf Flavor} : MomentumSumRule M f ↔ ∀ Q2, MomentumSumRuleAt M f Q2 := Iff.rfl
+
 /-- Unfolding lemma for `MomentumSumRule`. -/
 theorem momentumSumRule_iff [Fintype Hadron] {M : Fracture Hadron Flavor} {f : Pdf Flavor} :
     MomentumSumRule M f ↔ ∀ (i : Flavor) (x Q2 : ℝ), 0 < x → x < 1 →
