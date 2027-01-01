@@ -11,6 +11,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.TargetLike
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Diffractive parton distributions as restricted final-state sums
@@ -36,10 +37,14 @@ of the lost momentum carried by the parton. Their squared matrix elements define
   of its momentum: `x ≤ ξ ≤ 1`. The states with `x > 0` have `0 < β ≤ 1` and `0 < ξ ≤ 1`. For these
   states the mass threshold of the target-like system gives `t ≤ 0`
   (`IsTargetLike.minkowskiProduct_sub_self_nonpos`).
-* **Reduction.** If countably many target selections partition the final states, the diffractive
-  spectra in the physical region, as measures in `x = ξ β`, add up to the inclusive one on `(0, 1]`.
-  If, on these sets, the inclusive spectrum is σ-finite and every diffractive one is absolutely
-  continuous, `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every `x`. Each `Dᵢ` has its `P'`.
+* **Reduction.** Let countably many target selections partition the final states up to zero
+  amplitude-weighted measure. Assume `n` is future-directed causal and `P · n > 0`. Each
+  `diffractiveVariables` map must be almost everywhere measurable for the amplitude-weighted
+  measure on its selection, and `lightConeFractionLost` for the full weighted measure. Then the
+  physical-region diffractive spectra, as measures in `x = ξ β`, add up to the inclusive spectrum on
+  `(0, 1]`. If the inclusive spectrum is σ-finite on `(0, 1]` and each diffractive spectrum is
+  absolutely continuous on the physical region, `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost
+  every `x`. Each `Dᵢ` has its own `P'`.
 
 The densities of squared matrix elements, `diffractiveDensity` and the inclusive `quarkDensity`, are
 those of the physical scheme, and they are non-negative. The formula for `f(x)` is about them.
@@ -555,18 +560,11 @@ theorem measurable_diffractiveDensityMarginal : Measurable (diffractiveDensityMa
   exact Measurable.lintegral_prod_right' (f := fun r : ℝ × ℝ × ℝ => ENNReal.ofReal
     (r.2.1⁻¹ * diffractiveDensity n a T (r.1 / r.2.1, r.2))) (by fun_prop)
 
-/-- The marginal is finite exactly when the Jacobian-weighted diffractive density is integrable
-over `(ξ, t)`. -/
-theorem diffractiveDensityMarginal_ne_top_iff_integrable (x : ℝ) :
-    diffractiveDensityMarginal n a T x ≠ ∞ ↔
-      Integrable (fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) := by
-  rw [diffractiveDensityMarginal_def]
-  exact lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
-    (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x))
-
 /-- The real integral of the Jacobian-weighted diffractive density is `ENNReal.toReal` of its
-extended nonnegative marginal. If the marginal is infinite, the integrand is nonintegrable by
-`diffractiveDensityMarginal_ne_top_iff_integrable` and both sides are zero by convention. -/
+extended nonnegative marginal. After rewriting with `diffractiveDensityMarginal_def`,
+`lintegral_ofReal_ne_top_iff_integrable` gives the finiteness criterion, using `fun_prop` for
+measurability and `inv_mul_diffractiveDensity_nonneg` for nonnegativity. For an infinite marginal,
+the integrand is nonintegrable and both sides are zero by convention. -/
 theorem integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal (x : ℝ) :
     (∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) =
       (diffractiveDensityMarginal n a T x).toReal := by
@@ -689,10 +687,11 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
       (hsum ▸ withDensity_absolutelyContinuous _ _)).trans hsum.symm)
   have hscaled := ae_all_iff.2 fun i => ae_diffractiveDensity_slice_congr (hd i)
   filter_upwards [hae, hscaled] with x hfx hxeq
-  have hne : ∑' i, g i x ≠ ∞ := hfx ▸ ENNReal.ofReal_ne_top
-  have hreal := ENNReal.hasSum_toReal hne
-  rw [← ENNReal.tsum_toReal_eq (ne_top_of_tsum_ne_top hne), ← hfx,
-    ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] at hreal
+  have hsumx : HasSum (fun i => g i x) (ENNReal.ofReal (quarkDensity P n μ p a x)) := by
+    rw [hfx]
+    exact CompleteLattice.summable.hasSum
+  have hreal := hsumx.toReal ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] at hreal
   refine hreal.congr_fun fun i => ?_
   refine (integral_congr_ae (hxeq i)).trans ?_
   exact integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal x

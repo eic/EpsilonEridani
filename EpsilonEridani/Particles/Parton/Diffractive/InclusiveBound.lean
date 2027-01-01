@@ -14,13 +14,14 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 # The inclusive bound for diffractive parton densities
 
 In the shared parton-model final-state sum, a target tag keeps only the squared matrix elements
-of the selected states. With a future-directed causal vector `n` satisfying `P · n > 0`,
-the tagged contribution at `x = ξ β` and the unselected contribution sum to the inclusive
-spectrum on `(0, 1]`.
+of the selected states. The map `diffractiveVariables` must be almost everywhere measurable for
+the amplitude-weighted measure on the selected states, and `lightConeFractionLost` for the full
+weighted measure. Under these hypotheses, with a future-directed causal vector `n` satisfying
+`P · n > 0`, the tagged contribution at `x = ξ β` and the unselected contribution sum to the
+inclusive spectrum on `(0, 1]`.
 
-For domination it suffices to map the physical diffractive region to `x = ξ β ∈ (0, 1]`.
-The map `diffractiveVariables` must be almost everywhere measurable for the amplitude-weighted
-measure on the selected states, and `lightConeFractionLost` for the full weighted measure.
+Under the same measurability hypotheses, mapping the physical diffractive region to
+`x = ξ β ∈ (0, 1]` gives a measure dominated by the inclusive spectrum on `(0, 1]`.
 If the inclusive spectrum restricted to `(0, 1]` admits a Lebesgue decomposition with an almost
 everywhere finite density, the parton-model bound controls `∫ D(x / ξ, ξ, t) dξ dt / ξ` by the
 inclusive quark density for almost every `x`. The real densities use the Radon–Nikodym derivatives
