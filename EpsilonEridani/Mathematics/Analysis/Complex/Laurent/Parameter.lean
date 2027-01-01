@@ -128,8 +128,7 @@ theorem ContDiffOn.fderiv_coeff_laurentSeries_apply {ρ : ℝ}
     fderiv ℝ (fun q ↦ (laurentSeries a (meromorphicGermOf (F q) a)).coeff n) p v =
       (laurentSeries a (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).coeff n := by
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere a |ρ|) :=
-    ContinuousOn.uncurry_left (f := fun q z ↦ fderiv ℝ (fun q' ↦ F q' z) q) p
-      (mem_interior_iff_mem_nhds.2 hU) hF.differentiableOn_and_continuousOn_fderiv_left.2
+    hF.continuousOn_fderiv_left_slice hU
   rw [(hF.hasFDerivAt_coeff_laurentSeries hol hmer hU hρ hρr n).fderiv,
     circleLaurentCoeff_fderiv_left_apply hcont.circleIntegrable' hder_v hρ hρr hv]
 

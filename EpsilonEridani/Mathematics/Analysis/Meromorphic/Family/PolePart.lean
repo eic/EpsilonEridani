@@ -158,8 +158,7 @@ theorem fderiv_coeff_polePart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU 
       (LaurentSeries.polePart ℂ (laurentSeries a
         (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a))).coeff n := by
   have hp : p ∈ interior U := mem_interior_iff_mem_nhds.2 hU
-  have h' := (h.mono (m := 0 + 1) (by simp) le_rfl le_rfl interior_subset).fderiv_left_apply
-    isOpen_interior hr v
+  have h' := h.fderiv_left_apply_interior hr v
   obtain ⟨ρ, hρ, hρr, -⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   exact (h.contDiffOn_sphere hρ hρr).fderiv_coeff_polePart_apply h.differentiableOn h.meromorphicAt
     hU hρ hρr (h'.differentiableOn p hp) (h'.meromorphicAt p hp) n
@@ -175,12 +174,10 @@ theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) 
       (principalPart
         (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).eval w := by
   have hp : p ∈ interior U := mem_interior_iff_mem_nhds.2 hU
-  have h' := (h.mono (m := 0 + 1) (by simp) le_rfl le_rfl interior_subset).fderiv_left_apply
-    isOpen_interior hr v
+  have h' := h.fderiv_left_apply_interior hr v
   obtain ⟨ρ, hρ, hρr, -⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere a |ρ|) :=
-    ContinuousOn.uncurry_left (f := fun q z ↦ fderiv ℝ (fun q' ↦ F q' z) q) p hp
-      (h.contDiffOn_sphere hρ hρr).differentiableOn_and_continuousOn_fderiv_left.2
+    (h.contDiffOn_sphere hρ hρr).continuousOn_fderiv_left_slice hU
   rw [(h.hasFDerivAt_eval_principalPart hU hρ hρr w).fderiv,
     meromorphicGerms.eval_principalPart_eq_sum
       (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)

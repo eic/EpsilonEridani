@@ -66,6 +66,9 @@ valued in `E →L[ℝ] G`, is one too. The pole part of a complex-valued family 
   `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left_apply`: for `U` open, `r > 0` and values in a
   Banach space, the parameter derivative of a `C^(m+1)` family, and its value in one direction, are
   `C^m` families.
+* `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left_apply_interior`: the value in one direction of
+  the parameter derivative of a `C¹` family is a `C⁰` family on the interior of `U`, without
+  assuming `U` open.
 -/
 
 public section
@@ -292,6 +295,16 @@ theorem fderiv_left_apply [CompleteSpace G] {m : WithTop ℕ∞}
     IsMeromorphicFamilyOn m (fun p z ↦ fderiv ℝ (fun q ↦ F q z) p v) a r k U := by
   simpa only [ContinuousLinearMap.evalCLM_apply] using
     (h.fderiv_left hU hr).continuousLinearMap_comp (ContinuousLinearMap.evalCLM ℂ v)
+
+/-- Let `r > 0`. The value in one direction of the parameter derivative of a `C¹` family is a `C⁰`
+family on the interior of `U`, with the same punctured disc and bound on the order. At a point of
+which `U` is a neighbourhood this gives a family on a neighbourhood of the point, without assuming
+`U` open. -/
+theorem fderiv_left_apply_interior [CompleteSpace G] (h : IsMeromorphicFamilyOn 1 F a r k U)
+    (hr : 0 < r) (v : E) :
+    IsMeromorphicFamilyOn 0 (fun p z ↦ fderiv ℝ (fun q ↦ F q z) p v) a r k (interior U) :=
+  (h.mono (m := 0 + 1) (by simp) le_rfl le_rfl interior_subset).fderiv_left_apply
+    isOpen_interior hr v
 
 end IsMeromorphicFamilyOn
 

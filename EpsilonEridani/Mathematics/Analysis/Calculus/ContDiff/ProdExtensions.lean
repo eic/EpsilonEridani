@@ -23,11 +23,14 @@ circle.
 * `ContDiffOn.uncurry_right`: the slices `x ↦ f x y` are `C^n` on `s`.
 * `ContDiffOn.differentiableOn_and_continuousOn_fderiv_left`: a jointly `C¹` family on `s ×ˢ t` is
   differentiable in `x` in the interior of `s`, with a jointly continuous derivative.
+* `ContinuousOn.fderiv_left_slice` and `ContDiffOn.continuousOn_fderiv_left_slice`: the derivative
+  in `x` is continuous in `y` on `t`, from joint continuity of the derivative on `s ×ˢ t`, resp.
+  from joint `C¹` smoothness when `s` is a neighbourhood of `x`.
 -/
 
 public section
 
-open Set
+open Set Topology
 
 variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -53,3 +56,19 @@ theorem ContDiffOn.differentiableOn_and_continuousOn_fderiv_left
   ⟨fun _ hy ↦ (hf.uncurry_right hy).differentiableOn_one.mono interior_subset,
     (ContDiffOn.fderiv_left (n := 0) isOpen_interior (by
       simpa only [zero_add] using hf.mono (prod_mono_left interior_subset))).continuousOn⟩
+
+omit [NormedSpace 𝕜 F] in
+/-- If the derivative of `f` in the first variable is continuous on `s ×ˢ t`, then it is continuous
+in the second variable on the slice through any point of `s`. This is the slice of the jointly
+continuous derivative, through `x`, in the second variable. -/
+theorem ContinuousOn.fderiv_left_slice
+    (h : ContinuousOn (fun x : E × F ↦ fderiv 𝕜 (fun x' ↦ f x' x.2) x.1) (s ×ˢ t)) {x : E}
+    (hx : x ∈ s) : ContinuousOn (fun y ↦ fderiv 𝕜 (fun x' ↦ f x' y) x) t :=
+  ContinuousOn.uncurry_left (f := fun x' y ↦ fderiv 𝕜 (fun x'' ↦ f x'' y) x') x hx h
+
+/-- If `(x, y) ↦ f x y` is `C¹` on `s ×ˢ t` and `s` is a neighbourhood of `x`, then the derivative
+of `x ↦ f x y` at `x` is continuous in `y` on `t`. -/
+theorem ContDiffOn.continuousOn_fderiv_left_slice (hf : ContDiffOn 𝕜 1 f.uncurry (s ×ˢ t))
+    {x : E} (hx : s ∈ 𝓝 x) : ContinuousOn (fun y ↦ fderiv 𝕜 (fun x' ↦ f x' y) x) t :=
+  hf.differentiableOn_and_continuousOn_fderiv_left.2.fderiv_left_slice
+    (mem_interior_iff_mem_nhds.2 hx)

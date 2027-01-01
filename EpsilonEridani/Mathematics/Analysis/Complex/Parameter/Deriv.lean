@@ -61,8 +61,7 @@ theorem differentiableOn_fderiv_slice_of_continuousOn_fderiv {𝕜 E G : Type*} 
   lift s to NNReal using hs.le
   have hsphere : sphere z₀ s ⊆ D := sphere_subset_closedBall.trans hsD
   have hcont : ContinuousOn (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p) (sphere z₀ s) :=
-    (ContinuousOn.uncurry_left (f := fun q z ↦ fderiv 𝕜 (fun q' ↦ F q' z) q) p
-      (mem_of_mem_nhds hU) hF').mono hsphere
+    (hF'.fderiv_left_slice (mem_of_mem_nhds hU)).mono hsphere
   -- Near `z₀` the parameter derivative is the Cauchy integral of its values on a circle:
   -- differentiate Cauchy's formula for `F q` under the integral sign.
   have hcauchy : ∀ z ∈ ball z₀ (s : ℝ), fderiv 𝕜 (fun q ↦ F q z) p =
