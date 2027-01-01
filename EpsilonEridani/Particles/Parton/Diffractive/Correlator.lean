@@ -202,9 +202,7 @@ theorem diffractiveVariables_mem_diffractiveRegion_iff (hn : causallyFollows 0 n
   have h₂ := lightConeFractionLost_le_of_causallyFollows hn hP h.causallyFollows_total
   rw [diffractiveVariables_def]
   constructor
-  · intro hmem
-    exact ⟨((div_mem_diffractiveRegion_iff (mem_diffractiveRegion_iff.1 hmem).2.1.1 _).1 hmem).1,
-      h₂.trans h₁⟩
+  · exact mem_Ioc_of_div_mem_diffractiveRegion
   · intro hx
     have hξ := hx.1.trans_le h₂
     exact (div_mem_diffractiveRegion_iff hξ _).2
@@ -313,7 +311,7 @@ theorem withDensity_diffractiveDensity
     (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
     volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) =
       (diffractiveSpectrum n a T).restrict diffractiveRegion :=
-  Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion hac
+  Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion.nullMeasurableSet hac
 
 variable {n a T} in
 /-- A non-negative density of the diffractive spectrum on the physical region agrees almost
@@ -541,9 +539,8 @@ theorem diffractiveDensityMarginal_of_notMem {x : ℝ} (hx : x ∉ Ioc 0 1) :
     diffractiveDensityMarginal n a T x = 0 := by
   rw [diffractiveDensityMarginal_def]
   refine lintegral_eq_zero_iff (by fun_prop) |>.2 (ae_of_all _ fun q => ?_)
-  have hq : (x / q.1, q) ∉ diffractiveRegion := fun hmem =>
-    have h := (div_mem_diffractiveRegion_iff (mem_diffractiveRegion_iff.1 hmem).2.1.1 q.2).1 hmem
-    hx ⟨h.1, h.2.1.trans h.2.2.1⟩
+  have hq : (x / q.1, q) ∉ diffractiveRegion :=
+    fun hmem => hx (mem_Ioc_of_div_mem_diffractiveRegion hmem)
   simp [diffractiveDensity_of_notMem _ _ _ hq]
 
 @[fun_prop]
@@ -551,6 +548,15 @@ theorem measurable_diffractiveDensityMarginal : Measurable (diffractiveDensityMa
   simp only [diffractiveDensityMarginal_def]
   exact Measurable.lintegral_prod_right' (f := fun r : ℝ × ℝ × ℝ => ENNReal.ofReal
     (r.2.1⁻¹ * diffractiveDensity n a T (r.1 / r.2.1, r.2))) (by fun_prop)
+
+/-- The marginal is finite exactly when the Jacobian-weighted diffractive density is integrable
+over `(ξ, t)`. -/
+theorem diffractiveDensityMarginal_ne_top_iff_integrable (x : ℝ) :
+    diffractiveDensityMarginal n a T x ≠ ∞ ↔
+      Integrable (fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) := by
+  rw [diffractiveDensityMarginal_def]
+  exact lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+    (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x))
 
 /-- The real integral of the Jacobian-weighted diffractive density is the real value of its
 extended nonnegative marginal. -/

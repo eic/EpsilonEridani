@@ -151,7 +151,7 @@ theorem withDensity_quarkDensity [SigmaFinite ((partonSpectrum P n μ p a).restr
     (hac : (partonSpectrum P n μ p a).restrict (Ioc 0 1) ≪ volume) :
     volume.withDensity (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) =
       (partonSpectrum P n μ p a).restrict (Ioc 0 1) :=
-  Measure.withDensity_ofReal_realDensityOn measurableSet_Ioc hac
+  Measure.withDensity_ofReal_realDensityOn measurableSet_Ioc.nullMeasurableSet hac
 
 variable {P n μ p a} in
 /-- A non-negative density of the inclusive spectrum on `(0, 1]` agrees almost everywhere there with

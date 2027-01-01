@@ -90,9 +90,8 @@ theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinit
   rw [map_inv_eq_withDensity_of_ae_one_le hac hν]
   exact withDensity_absolutelyContinuous _ _
 
-/-- Dividing the real coordinate by a measurable, almost everywhere nonzero factor depending
-on the second coordinate pulls back null sets of `volume.prod μ` to null sets. -/
-theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : Measurable c)
+private theorem quasiMeasurePreserving_div_prod_of_measurable [SFinite μ] {c : α → ℝ}
+    (hc : Measurable c)
     (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
     QuasiMeasurePreserving (fun p : ℝ × α => (p.1 / c p.2, p.2)) (volume.prod μ)
       (volume.prod μ) := by
@@ -107,6 +106,19 @@ theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : Meas
   filter_upwards [hsections, hc0] with a ha hca
   simpa only [div_eq_inv_mul, smul_eq_mul] using
     (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hca)).ae ha
+
+/-- Dividing the real coordinate by an almost everywhere measurable and nonzero factor depending
+on the second coordinate pulls back null sets of `volume.prod μ` to null sets. -/
+theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : AEMeasurable c μ)
+    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
+    QuasiMeasurePreserving (fun p : ℝ × α => (p.1 / c p.2, p.2)) (volume.prod μ)
+      (volume.prod μ) := by
+  have hc0' : ∀ᵐ a ∂μ, hc.mk c a ≠ 0 := by
+    filter_upwards [hc0, hc.ae_eq_mk] with a ha heq
+    simpa only [← heq] using ha
+  refine (quasiMeasurePreserving_div_prod_of_measurable hc.measurable_mk hc0').congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae_eq_comp hc.ae_eq_mk] with p hp
+  exact congrArg (fun z => (p.1 / z, p.2)) hp.symm
 
 /-- The pushforward of a measure with density `d` on `ℝ × α` under the fibrewise rescaling
 `(y, a) ↦ c a * y`, with `c a ≠ 0` almost everywhere, has the density

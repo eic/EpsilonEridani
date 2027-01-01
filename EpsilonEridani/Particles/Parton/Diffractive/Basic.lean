@@ -60,6 +60,13 @@ theorem div_mem_diffractiveRegion_iff {x ξ : ℝ} (hξ : 0 < ξ) (t : ℝ) :
     (x / ξ, ξ, t) ∈ diffractiveRegion ↔ 0 < x ∧ x ≤ ξ ∧ ξ ≤ 1 ∧ t ≤ 0 := by
   simp [div_pos_iff_of_pos_right hξ, div_le_one hξ, hξ, and_assoc]
 
+/-- Physical diffractive kinematics at `β = x / ξ` put `x` in the inclusive interval `(0, 1]`. -/
+theorem mem_Ioc_of_div_mem_diffractiveRegion {x ξ t : ℝ}
+    (h : (x / ξ, ξ, t) ∈ diffractiveRegion) : x ∈ Ioc 0 1 := by
+  obtain ⟨hx, hxξ, hξ, _⟩ :=
+    (div_mem_diffractiveRegion_iff (mem_diffractiveRegion_iff.1 h).2.1.1 t).1 h
+  exact ⟨hx, hxξ.trans hξ⟩
+
 @[measurability]
 theorem measurableSet_diffractiveRegion : MeasurableSet diffractiveRegion :=
   measurableSet_Ioc.prod (measurableSet_Ioc.prod measurableSet_Iic)
