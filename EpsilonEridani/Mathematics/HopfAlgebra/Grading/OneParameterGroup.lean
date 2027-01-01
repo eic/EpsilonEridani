@@ -84,7 +84,6 @@ theorem gradingFlow_apply (t : 𝕜) (x : H) :
 
 /-- The algebra map underlying the flow `θ_t` is Tau Ceti's rescaling of the graded algebra by the
 character `i ↦ exp (t * w i)`. -/
-@[simp]
 theorem toAlgHom_gradingFlow (t : 𝕜) :
     (gradingFlow w hΔ t : H →ₐ[𝕜] H) = (GradedAlgebra.rescale 𝒜 (w.expAddChar t)).toAlgHom :=
   AlgHom.ext (gradingFlow_apply w hΔ t)
@@ -152,6 +151,7 @@ theorem gradingFlowEquiv_add (s t : 𝕜) :
 /-- **The action of `θ_t` on characters**: composing a character of an `ℕ`-graded bialgebra with
 `θ_t` twists it by `exp (t * w 1)`. If `Y` multiplies an element of degree `n` by `n`, that is, if
 `w` is the cast `ℕ → 𝕜`, this is the twist by `exp t`. -/
+@[simp]
 theorem _root_.AlgHom.comp_gradingFlow {H A : Type*} [Semiring H] [Bialgebra 𝕜 H] [CommSemiring A]
     [Algebra 𝕜 A] {𝒜 : ℕ → Submodule 𝕜 H} [GradedAlgebra 𝒜] (φ : H →ₐ[𝕜] A) (w : ℕ →+ 𝕜)
     (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := 𝕜) (A := H)) 𝒜
