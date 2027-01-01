@@ -13,36 +13,22 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 /-!
 # Bare transverse reduction of the quark fragmentation correlator
 
-The abstract state-integrated profile models the projected, gauge-dressed final-state bilocal
-when the field and states are supplied by the quark application. Integrating its light-front
-transform over transverse momentum sets the transverse separation to zero. The supplied
-field and states then give the positive collinear spectrum under the hypotheses below.
-At `ω = 1/z` its frequency density is multiplied by `z`, in the quark normalization of
-`FragCorrelator.collinearDensity`.
+Integrating the light-front transform of the projected, gauge-dressed bilocal over transverse
+momentum sets the transverse separation to zero. At `ω = 1/z`, the quark normalization weights
+the spectral density by `z`. Transverse inversion uses a Lebesgue point at zero separation,
+where continuity suffices. Longitudinal inversion then identifies the collinear density.
 
-The state pairing must be integrable at almost every separation to interpret the profile as
-an absolutely convergent final-state sum. The integrable squared origin amplitude,
-almost-everywhere measurable spectral frequency and almost-everywhere light-cone translation
-law give absolute convergence of that sum at almost every zero-transverse separation by
-`FragCorrelator.integrable_lightConeProfile_integrand`.
-When the full profile and the tested transverse Fourier slice are integrable, transverse
-inversion requires zero transverse separation to be a Lebesgue point of the longitudinal
-transform. Continuity at zero suffices.
-Integrability of the zero-transverse slice ensures absolute convergence of the longitudinal
-spectral inversion used to identify the collinear density almost everywhere on `(0, 1]`.
-Pointwise physical support uses concentration of the spectrum on `[1, ∞)` and transverse
-inversion at the tested fraction. Almost-everywhere future-causal recoil implies this
-concentration by `FragCorrelator.ae_one_le_spectralMeasure`.
-The totalized density vanishes when the full profile or the Fourier slice is nonintegrable.
-The transverse momentum is conjugate to the transverse separation of the quark fields.
-As discussed after equations (41)–(43) of the reference below, rapidity regularization
-before transverse integration changes the relation, and the formal transverse integrals
-can have ultraviolet divergences. Matching a subtracted, renormalized TMD to the
-collinear density requires additional input.
+Interpreting the profile as a final-state sum requires integrability of the state pairing at
+almost every separation. At zero transverse separation, the phase law, almost-everywhere
+measurable frequency and integrable squared origin amplitude give this via
+`FragCorrelator.integrable_lightConeProfile_integrand`. Almost-everywhere future-causal recoil
+gives the spectral concentration for pointwise support via
+`FragCorrelator.ae_one_le_spectralMeasure`.
 
-See *Parton fragmentation functions*, arXiv:1607.02521,
-equations (8), (11), (13), (16) and (41). The identification of the longitudinal Fourier
-integral with a spectral density uses TauCeti's `Measure.eq_withDensity_charFunDensity`.
+See *Parton fragmentation functions*, arXiv:1607.02521, equations (8), (11), (13), (16) and (41).
+The discussion after (41)–(43) describes how rapidity regularization changes the relation and
+how ultraviolet divergences can arise. A subtracted, renormalized TMD needs a separate matching
+argument.
 -/
 
 public section
@@ -65,10 +51,8 @@ variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   (e : TransverseFrame K.lightConeDirection K.momentum)
   (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
 
-/-- At fraction `z`, take the real part of the transverse momentum integral
-`d²k_T / (2π)²` of the light-front transform at frequency `1/z`, with the longitudinal
-Fourier normalization `1/(2π)` and the quark weight `z`. The totalized Bochner integral
-returns zero when the transverse transform at that frequency is nonintegrable. -/
+/-- The real part of the light-front transform at `1/z` integrated against `d²k_T / (2π)²`,
+with longitudinal normalization `1/(2π)` and quark weight `z`. The integral is totalized. -/
 def transverseIntegratedDensity (z : ℝ) : ℝ :=
   (z / (2 * Real.pi)) *
     (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
@@ -126,10 +110,9 @@ variable (hphase : ∀ᵐ s ∂(volume : Measure ℝ), ∀ᵐ x ∂μ, ψ K (s �
   Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • ψ K 0 (u x))
 
 include hr hphase in
-/-- At zero transverse separation the profile agrees almost everywhere with the reflected
-characteristic function of the spectral measure, under the almost-everywhere light-cone phase
-law and almost-everywhere measurability of the frequency and state weights. The integrals are
-totalized and converge absolutely when the spectral measure is finite. -/
+/-- At zero transverse separation the light-cone phase law identifies the profile almost
+everywhere with the reflected characteristic function. The integrals are totalized and converge
+absolutely for finite spectral measures. -/
 theorem transverseProfile_zero_ae_eq_charFun
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) :
     (fun s : ℝ => K.transverseProfile μ e ψ u (s, 0)) =ᵐ[volume]
@@ -140,13 +123,9 @@ theorem transverseProfile_zero_ae_eq_charFun
   simpa only [amplitudeOfField_apply, zero_smul] using hs
 
 include hr hphase in
-/-- The bare transverse momentum integral gives `z` times the totalized inversion function
-`charFunDensity` of the positive collinear spectrum. This uses the almost-everywhere light-cone
-phase law and almost-everywhere measurability of spectral frequency and state weights. It also
-requires an integrable profile, an integrable transverse Fourier slice at frequency `z⁻¹`, and
-a Lebesgue value of the longitudinal transform at zero transverse separation. When the spectrum is
-finite and its characteristic function is integrable, the inversion function is its Lebesgue
-density by `Measure.eq_withDensity_charFunDensity`. -/
+/-- Transverse inversion identifies the bare transverse momentum integral with `z` times
+`charFunDensity` of the collinear spectrum. For finite spectra with integrable characteristic
+functions, `Measure.eq_withDensity_charFunDensity` identifies the Lebesgue density. -/
 theorem transverseIntegratedDensity_eq_mul_charFunDensity
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) (z : ℝ)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
@@ -179,10 +158,8 @@ private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity
   · exact Or.inl (K.transverseIntegratedDensity_eq_zero_of_not_integrable μ e ψ u z hφ)
 
 include hr hphase in
-/-- The density is nonnegative at nonnegative fractions by the light-cone translation law
-and transverse inversion. When the profile and Fourier slice are integrable, zero transverse
-separation must be a Lebesgue point of the longitudinal transform. The spectral frequency and
-state weights must be almost everywhere measurable. -/
+/-- At nonnegative fractions the totalized density is nonnegative by positivity of the spectrum
+and transverse inversion. -/
 theorem transverseIntegratedDensity_nonneg
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) {z : ℝ} (hz : 0 ≤ z)
     (hLebesgue : Integrable (K.transverseProfile μ e ψ u) →
@@ -196,10 +173,8 @@ theorem transverseIntegratedDensity_nonneg
     exact mul_nonneg hz (Measure.charFunDensity_nonneg _)
 
 include hr hphase in
-/-- The density vanishes off `[0, 1]`. For integrable profiles and Fourier slices, this follows
-by the light-cone translation law, concentration of the spectrum on `[1, ∞)`, and transverse
-inversion when zero transverse separation is a Lebesgue point of the longitudinal transform.
-The spectral frequency and state weights must be almost everywhere measurable. -/
+/-- Concentration of the spectrum on `[1, ∞)` gives pointwise vanishing off `[0, 1]` by
+transverse inversion in the integrable case. -/
 theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ)
     (hspectrum : ∀ᵐ ω ∂K.spectralMeasure μ r (amplitudeOfField ψ u), 1 ≤ ω)
@@ -212,25 +187,18 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
       hA z hLebesgue with hzero | hdensity
   · exact hzero
   simp only [mem_Icc, not_and_or, not_le] at hz
-  have hinv : z⁻¹ < 1 :=
-    inv_lt_one_iff₀.mpr (hz.imp le_of_lt id)
   have hnull : K.spectralMeasure μ r (amplitudeOfField ψ u) (Iio (1 : ℝ)) = 0 := by
-    simpa only [ae_iff, not_le, Iio_def] using
-      hspectrum
+    simpa only [ae_iff, not_le, Iio_def] using hspectrum
   have hzero : (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ = 0 := by
     by_contra hne
-    exact Measure.subset_compl_support_of_isOpen isOpen_Iio hnull hinv
-      (support_charFunDensity_subset hne)
+    exact Measure.subset_compl_support_of_isOpen isOpen_Iio hnull
+      (inv_lt_one_iff₀.mpr (hz.imp le_of_lt id)) (support_charFunDensity_subset hne)
   rw [hdensity, hzero, mul_zero]
 
 include hr hstate hphase in
-/-- The transverse momentum integral and the collinear density agree almost everywhere on
-`(0, 1]` under the light-cone translation law and almost-everywhere measurability of the spectral
-frequency. The squared origin amplitude and the full profile
-are integrable. Integrability of the zero-transverse slice gives absolute convergence of the
-longitudinal spectral inversion. For almost every `z ∈ (0, 1]`, the
-light-front transform at frequency `z⁻¹` is integrable and zero transverse separation is a
-Lebesgue point of the longitudinal transform. -/
+/-- The transverse momentum integral agrees with the collinear density almost everywhere on
+`(0, 1]`. Integrability of the zero-transverse slice gives absolute convergence of longitudinal
+spectral inversion, while `hreg` supplies transverse inversion almost everywhere. -/
 theorem transverseIntegratedDensity_ae_eq_collinearDensity
     (hφ : Integrable (K.transverseProfile μ e ψ u))
     (hline : Integrable fun s : ℝ => K.transverseProfile μ e ψ u (s, 0))
@@ -256,10 +224,8 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hphase hA z hφ
     hzreg.1 hzreg.2, hDz]
 
-/-- The transverse density has physical support and nonnegativity when the frequency and state
-weights are almost everywhere measurable, the light-cone translation law holds, and the spectrum
-is concentrated on `[1, ∞)`. At nonzero fractions with integrable profiles and Fourier slices,
-zero transverse separation must be a Lebesgue point of the longitudinal transform. -/
+/-- The transverse density satisfies the fragmentation assumptions by pointwise support and
+nonnegativity. At zero fraction the quark weight makes the density vanish. -/
 theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
     (C : Hadr → Flav → ℝ → FragCorrelator Hadr Flav)
     (m : Hadr → Flav → ℝ → Measure X)
