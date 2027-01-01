@@ -70,17 +70,15 @@ theorem charpoly_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
     charpoly_smul_one_add_vectorMatrix_of_sq_eq (v.timeComponent : ℂ)
       (r := (‖v.spatialPart‖ : ℂ)) (a := a) (by rw [ha, Complex.ofReal_pow])
   have hs := EuclideanSpace.dotProduct_ofLp_self v.spatialPart
-  have hv : v.spatialPart.ofLp = fun i => v (Sum.inr i) := by
-    rw [spatialPart, WithLp.ofLp_toLp]
-  have hupper : ∑ μ, v μ • pauliMatrix μ =
-      (v.timeComponent : ℂ) • 1 + vectorMatrix v.spatialPart.ofLp := by
-    rw [hv]
-    simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one, timeComponent]
-  have hlower : ∑ μ, (minkowskiMatrix μ μ * v μ) • pauliMatrix μ =
-      (v.timeComponent : ℂ) • 1 + vectorMatrix (-v.spatialPart.ofLp) := by
-    rw [hv]
-    simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one, timeComponent]
-  rw [toMatrix_vectorSpinInsertion, hupper, hlower, ← reindex_apply, charpoly_reindex,
+  have hv : (fun i => v (Sum.inr i)) = v.spatialPart.ofLp :=
+    (funext (spatialPart_apply_eq_toCoord v)).symm
+  have hv' : (fun i => minkowskiMatrix (Sum.inr i) (Sum.inr i) * v (Sum.inr i)) =
+      -v.spatialPart.ofLp := by
+    rw [← hv]
+    ext i
+    simp
+  rw [toMatrix_vectorSpinInsertion, sum_smul_pauliMatrix_eq, sum_smul_pauliMatrix_eq, hv, hv',
+    minkowskiMatrix.inl_0_inl_0, one_mul, ← reindex_apply, charpoly_reindex,
     charpoly_fromBlocks_zero₁₂, h hs, h (by rw [neg_dotProduct_neg, hs]),
     Complex.ofReal_add, Complex.ofReal_sub]
   ring
@@ -159,12 +157,14 @@ theorem exists_posSemidef_trace_vectorSpinInsertion_mul_neg_and_pos {v : Lorentz
   obtain ⟨a, b, ha, hb, hea, heb⟩ := exists_hasEigenvalue_vectorSpinInsertion_neg_and_pos hv
   obtain ⟨x, hx, hax⟩ := hvec hea
   obtain ⟨y, hy, hby⟩ := hvec heb
+  have htr {c : ℂ} {z : Fin 4 → ℂ} (hz : mat (vectorSpinInsertion v) *ᵥ z = c • z) :
+      (mat (vectorSpinInsertion v) * vecMulVec z (star z)).trace = c * (star z ⬝ᵥ z) := by
+    rw [trace_mul_comm, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hz, dotProduct_smul,
+      smul_eq_mul]
   refine ⟨_, _, posSemidef_vecMulVec_self_star x, posSemidef_vecMulVec_self_star y, ?_, ?_⟩
-  · rw [trace_mul_comm, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hax, dotProduct_smul,
-      smul_eq_mul]
+  · rw [htr hax]
     exact mul_neg_of_neg_of_pos (by exact_mod_cast ha) (dotProduct_star_self_pos_iff.2 hx)
-  · rw [trace_mul_comm, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hby, dotProduct_smul,
-      smul_eq_mul]
+  · rw [htr hby]
     exact mul_pos (by exact_mod_cast hb) (dotProduct_star_self_pos_iff.2 hy)
 
 end EpsilonEridani

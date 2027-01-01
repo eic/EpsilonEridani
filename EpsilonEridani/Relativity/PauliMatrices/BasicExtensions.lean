@@ -39,6 +39,7 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
   by its determinant.
 * `PauliMatrix.sum_pauliMatrix_inr_mul_self`: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`.
 * `PauliMatrix.vectorMatrix_add`, `PauliMatrix.vectorMatrix_smul`: `a · σ` is real-linear in `a`.
+* `PauliMatrix.sum_smul_pauliMatrix_eq`: `∑ μ, w μ σ^μ = w⁰ + 𝐰 · σ` for a real four-tuple `w`.
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
 * `EpsilonEridani.vectorMatrix_mul_vectorMatrix_mul_self`: the product of `b · σ` with
   `a · σ` on both sides is a linear combination of the two Pauli vectors.
@@ -114,6 +115,13 @@ theorem vectorMatrix_smul (c : ℝ) (a : Fin 3 → ℝ) :
     vectorMatrix (c • a) = (c : ℂ) • vectorMatrix a := by
   simp only [vectorMatrix, Finset.smul_sum, smul_smul, Pi.smul_apply, smul_eq_mul,
     Complex.ofReal_mul]
+
+/-- A real combination of the four Pauli matrices is a scalar plus a Pauli vector:
+`∑ μ, w μ σ^μ = w⁰ + 𝐰 · σ`. -/
+theorem sum_smul_pauliMatrix_eq (w : Fin 1 ⊕ Fin 3 → ℝ) :
+    ∑ μ, w μ • pauliMatrix μ =
+      (w (Sum.inl 0) : ℂ) • 1 + vectorMatrix fun i => w (Sum.inr i) := by
+  simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one]
 
 /-- The Pauli vector of the standard basis vector `eᵢ` is the Pauli matrix `σᵢ`. -/
 @[simp]
