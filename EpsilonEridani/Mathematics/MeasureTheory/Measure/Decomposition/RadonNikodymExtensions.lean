@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Extensions of the Radon-Nikodym theorem
@@ -17,6 +18,9 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). If `μ` is σ-finite, every almost
   everywhere measurable non-negative density of the restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
+* Without these hypotheses, the measure defined by the density is dominated by `ν.restrict s`
+  (`EpsilonEridani.withDensity_ofReal_realDensityOn_le`). For measurable `s` of finite `ν`-mass,
+  the real density is integrable (`EpsilonEridani.integrable_realDensityOn`).
 -/
 
 public section
@@ -85,6 +89,7 @@ end MeasureTheory.Measure
 namespace EpsilonEridani
 
 open MeasureTheory
+open scoped ENNReal
 
 /-- The real density of the absolutely continuous part of a restricted measure defines
 a measure dominated by the restriction. -/
@@ -97,5 +102,15 @@ theorem withDensity_ofReal_realDensityOn_le {α : Type*} [MeasurableSpace α]
   by_cases hx : x ∈ s
   · simpa only [indicator_of_mem hx] using ENNReal.ofReal_toReal_le
   · simp [indicator_of_notMem hx]
+
+/-- The real density on a measurable set of finite mass is integrable against the reference
+measure, even when the restricted measure has a singular part. -/
+theorem integrable_realDensityOn {α : Type*} [MeasurableSpace α] {ν μ : Measure α}
+    {s : Set α} (hs : MeasurableSet s) (h : ν s ≠ ∞) :
+    Integrable (ν.realDensityOn μ s) μ := by
+  have hfin : ν.restrict s univ ≠ ∞ := by simpa using h
+  have hint := integrableOn_univ.mp (Measure.integrableOn_toReal_rnDeriv (ν := μ) hfin)
+  rw [Measure.realDensityOn_def]
+  exact hint.indicator hs
 
 end EpsilonEridani
