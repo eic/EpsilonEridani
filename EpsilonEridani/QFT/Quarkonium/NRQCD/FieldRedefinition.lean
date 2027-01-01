@@ -20,6 +20,11 @@ relative to the integrated pairing, with boundary conditions that allow integrat
 The inverse mass factors and the Wilson coefficients at the chosen coupling order remain in
 the operator coefficients.
 
+Between on-shell states, a matrix element vanishes on products with the leading operator
+at either end. Every such matrix element is invariant under the field redefinition, and
+a nonzero value on the kinetic square determines its coefficient. A free Fourier mode
+of nonzero spatial momentum supplies such a matrix element.
+
 For the leading operator `T + K`, with temporal part `T` and spatial kinetic part `K`, all
 Hermitian quadratic corrections in these two operators reduce to a multiple of `K²`. An
 independent correction can be carried along. In the quark bilinear, `K²` is the relativistic
@@ -102,21 +107,19 @@ theorem iff_exists_dualNumber_unit {L P Q : A} :
     rw [← hs]
     abel
 
-/-- The change of field leaves the subleading matrix element unchanged between factors
-annihilated by the leading equation of motion on the respective sides. -/
-theorem mul_eq_mul_of_onShell {L P Q x y : A} (h : FieldRedefinitionEquiv L P Q)
-    (hx : x * L = 0) (hy : L * y = 0) :
-    x * P * y = x * Q * y := by
+/-- The change of field preserves a matrix element whose bra and ket obey the
+leading equation of motion, expressed by vanishing with `L` at either end. -/
+theorem matrixElement_eq [Module ℂ A] {L P Q : A} (h : FieldRedefinitionEquiv L P Q)
+    (φ : A →ₗ[ℂ] ℂ) (hbra : ∀ X, φ (L * X) = 0) (hket : ∀ X, φ (X * L) = 0) :
+    φ P = φ Q := by
   obtain ⟨X, rfl⟩ := h
-  simp [mul_add, add_mul, mul_assoc, hy, ← mul_assoc x L, hx]
-
-variable [Algebra ℂ A]
+  simp [hbra, hket]
 
 /-- The Hermitian quadratic correction in `T` and `K` reduces to a spatial kinetic square.
 The temporal square and the two ordered mixed products transfer their coefficients to the
 spatial square, while the independent correction `R` is unaffected. -/
-theorem quadratic_kinetic [StarModule ℂ A] {T K : A} (hT : IsSelfAdjoint T) (hK : IsSelfAdjoint K)
-    (a c : ℝ) (z : ℂ) (R : A) :
+theorem quadratic_kinetic [Algebra ℂ A] [StarModule ℂ A] {T K : A}
+    (hT : IsSelfAdjoint T) (hK : IsSelfAdjoint K) (a c : ℝ) (z : ℂ) (R : A) :
     FieldRedefinitionEquiv (T + K)
       (R + (a : ℂ) • T ^ 2 + z • (T * K) + star z • (K * T) + (c : ℂ) • K ^ 2)
       (R + ((c : ℂ) + a - (z + star z)) • K ^ 2) := by
@@ -128,18 +131,64 @@ theorem quadratic_kinetic [StarModule ℂ A] {T K : A} (hT : IsSelfAdjoint T) (h
 
 /-- A nonzero on-shell matrix element of the kinetic square fixes its coefficient
 uniquely under graded field redefinition. -/
-theorem kinetic_sq_coeff_eq {L K R x y : A} {a b : ℂ}
+theorem kinetic_sq_coeff_eq [Module ℂ A] {L K R : A} {a b : ℂ}
     (h : FieldRedefinitionEquiv L (R + a • K ^ 2) (R + b • K ^ 2))
-    (hx : x * L = 0) (hy : L * y = 0) (hK : x * K ^ 2 * y ≠ 0) : a = b := by
+    (φ : A →ₗ[ℂ] ℂ) (hbra : ∀ X, φ (L * X) = 0) (hket : ∀ X, φ (X * L) = 0)
+    (hK : φ (K ^ 2) ≠ 0) : a = b := by
   apply smul_left_injective ℂ hK
-  simpa only [mul_add, add_mul, smul_mul_assoc, mul_smul_comm, add_right_inj]
-    using h.mul_eq_mul_of_onShell hx hy
+  simpa only [map_add, map_smul, add_right_inj] using h.matrixElement_eq φ hbra hket
 
 end FieldRedefinitionEquiv
 
 end
 
 namespace BilinearTerm
+
+-- Free constant-coefficient differential operators act by multiplication on each Fourier mode.
+-- The derivatives have symbols `-iE` and `ipⱼ`. The spin-up matrix element at one mode is
+-- the first diagonal entry of the symbol at that mode.
+example (m : {x : ℝ // 0 < x}) (p : Fin 3 → ℝ) (hp : p ≠ 0) :
+    let Dt : (ℝ × (Fin 3 → ℝ)) → ℂ := fun q => -Complex.I * q.1
+    let D (j : Fin 3) : (ℝ × (Fin 3 → ℝ)) → ℂ := fun q => Complex.I * q.2 j
+    let T := operator m Dt D timeDeriv
+    let K := operator m Dt D kinetic
+    ∃ φ : Matrix (Fin 2) (Fin 2) ((ℝ × (Fin 3 → ℝ)) → ℂ) →ₗ[ℂ] ℂ,
+      (∀ X, φ ((T + K) * X) = 0) ∧ (∀ X, φ (X * (T + K)) = 0) ∧ φ (K ^ 2) ≠ 0 := by
+  intro Dt D T K
+  let E : ℝ := (∑ j, p j ^ 2) / (2 * m.val)
+  let ev : ((ℝ × (Fin 3 → ℝ)) → ℂ) →ₐ[ℂ] ℂ := Pi.evalAlgHom ℂ _ (E, p)
+  let F : Matrix (Fin 2) (Fin 2) ((ℝ × (Fin 3 → ℝ)) → ℂ) →ₐ[ℂ]
+      Matrix (Fin 2) (Fin 2) ℂ := ev.mapMatrix
+  let φ := Matrix.entryLinearMap ℂ ℂ 0 0 ∘ₗ F.toLinearMap
+  have hT : F T = (E : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    change (T.map ev) = _
+    rw [show T = operator m Dt D timeDeriv from rfl, operator_map]
+    simp [ev, Dt, Matrix.scalar, Matrix.smul_one_eq_diagonal, ← mul_assoc, Complex.I_mul_I]
+  have hK : F K = -(E : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    change (K.map ev) = _
+    rw [show K = operator m Dt D kinetic from rfl, operator_map]
+    rw [Matrix.smul_one_eq_diagonal, operator_kinetic, Matrix.scalar_apply,
+      ← Matrix.diagonal_smul]
+    congr 1
+    funext j
+    simp [ev, D, E, mul_pow, Complex.I_sq, Finset.sum_neg_distrib,
+      div_eq_mul_inv, mul_comm]
+  have hL : F (T + K) = 0 := by simp [hT, hK]
+  have hE : E ≠ 0 := by
+    apply div_ne_zero _ (mul_ne_zero two_ne_zero m.property.ne')
+    obtain ⟨j, hj⟩ : ∃ j, p j ≠ 0 := by simpa [funext_iff] using hp
+    exact ne_of_gt (Finset.sum_pos' (fun i _ => sq_nonneg (p i))
+      ⟨j, Finset.mem_univ _, sq_pos_of_ne_zero hj⟩)
+  refine ⟨φ, ?_, ?_, ?_⟩
+  · intro X
+    change (F ((T + K) * X)) 0 0 = 0
+    simp [hL]
+  · intro X
+    change (F (X * (T + K))) 0 0 = 0
+    simp [hL]
+  · change (F (K ^ 2)) 0 0 ≠ 0
+    have hEc : (E : ℂ) ≠ 0 := by exact_mod_cast hE
+    simp [hK, smul_pow, hEc]
 
 /-- At velocity order four, the quark bilinear correction quadratic in the leading
 temporal and spatial kinetic terms can be absorbed into the relativistic kinetic term.
