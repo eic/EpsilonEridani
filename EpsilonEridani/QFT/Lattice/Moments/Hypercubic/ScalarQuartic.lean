@@ -45,29 +45,25 @@ local notation "Harmonics" d "," n => harmonicSubmodule (Fin d) ℂ n
 
 variable {d : ℕ}
 
-private theorem expand_two_psum (k : ℕ) :
-    expand 2 (psum (Fin d) ℂ k) = psum (Fin d) ℂ (2 * k) := by
-  simp only [psum, map_sum, map_pow, expand_X, pow_mul]
-
 private theorem expand_two_psum_one : expand 2 (psum (Fin d) ℂ 1) = normSq (Fin d) ℂ :=
-  (expand_two_psum 1).trans (by rw [normSq_def, psum])
+  (expand_psum 2 1).trans psum_two_eq_normSq
 
 private theorem exists_eq_psum_four_add_normSq_sq_of_mem_invariants {p : Harmonics d,4}
     (hp : p ∈ (harmonicRepresentation d 4).invariants) :
     ∃ a b : ℂ, a • psum (Fin d) ℂ 4 + b • normSq (Fin d) ℂ ^ 2 = p.val := by
   obtain ⟨q, hsym, hhom, hq⟩ := (mem_invariants_iff_exists_expand (n := 2)).mp hp
   have hmem : q ∈ Submodule.span ℂ {psum (Fin d) ℂ 2, psum (Fin d) ℂ 1 ^ 2} := by
-    rw [span_psum_two_eq_symmetricHomogeneousSubmodule]
+    rw [span_pair_psum_eq_symmetricHomogeneousSubmodule_two]
     exact TauCeti.mem_symmetricHomogeneousSubmodule.mpr ⟨hsym, hhom⟩
   obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hmem
   refine ⟨a, b, ?_⟩
   have h := (congrArg (expand 2) hab).trans hq
-  simpa only [map_add, map_smul, map_pow, expand_two_psum_one, expand_two_psum 2] using h
+  simpa only [map_add, map_smul, map_pow, expand_two_psum_one, expand_psum 2 2] using h
 
 private theorem laplacian_psum_four :
     laplacian (psum (Fin d) ℂ 4) = (12 : ℂ) • normSq (Fin d) ℂ := by
   rw [laplacian_psum, ← Nat.cast_smul_eq_nsmul ℂ]
-  norm_num [psum, normSq_def]
+  norm_num [psum_two_eq_normSq]
 
 private theorem laplacian_normSq_sq :
     laplacian (normSq (Fin d) ℂ ^ 2) = (4 * ((d : ℂ) + 2)) • normSq (Fin d) ℂ := by
@@ -101,7 +97,7 @@ def scalarHarmonicQuartic (d : ℕ) : Harmonics d,4 :=
     rw [smul_eq_C_mul, smul_eq_C_mul]
     exact ((TauCeti.isHomogeneous_psum (σ := Fin d) ℂ 2).C_mul _).sub
       (((TauCeti.isHomogeneous_psum (σ := Fin d) ℂ 1).pow 2).C_mul _)
-  · simp only [q, map_sub, map_smul, map_pow, expand_two_psum_one, expand_two_psum 2,
+  · simp only [q, map_sub, map_smul, map_pow, expand_two_psum_one, expand_psum 2 2,
       scalarHarmonicQuartic_val]
 
 /-- Every hypercubic point symmetry acts trivially on the scalar quartic. -/
@@ -134,11 +130,11 @@ theorem scalarHarmonicQuartic_ne_zero (hd : 2 ≤ d) : scalarHarmonicQuartic d �
 theorem fourthDerivativeIntertwiner_scalarHarmonicQuartic_val (d : ℕ) :
     (fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)).val =
       C (24 * (d : ℂ) * ((d : ℂ) - 1)) := by
-  let p := fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)
-  have hdeg := (mem_harmonicSubmodule_iff.mp p.property).1
-  change p.val.IsHomogeneous 0 at hdeg
-  have hp := totalDegree_eq_zero_iff_eq_C.mp
-    ((totalDegree_zero_iff_isHomogeneous (p := p.val)).mpr hdeg)
+  have hdeg : (fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)).val.IsHomogeneous 0 := by
+    simpa only [Nat.sub_self] using (mem_harmonicSubmodule_iff.mp
+      (fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)).property).1
+  have hp := hdeg.eq_C_constantCoeff
+  have hsum := fourthDerivativeIntertwiner_apply (scalarHarmonicQuartic d)
   have hterm (i : Fin d) :
       eval 0 ((pderiv i)^[4] (scalarHarmonicQuartic d).val) = 24 * ((d : ℂ) - 1) := by
     rw [eval_iterate_pderiv_eq_factorial_mul, eval_zero, constantCoeff_eq, hasseDeriv_coeff]
@@ -146,10 +142,7 @@ theorem fourthDerivativeIntertwiner_scalarHarmonicQuartic_val (d : ℕ) :
     simp only [zero_apply, zero_add, Nat.choose_self, Finsupp.prod, Finset.prod_const_one,
       Nat.cast_one, one_mul, hhom.coeff_single_eq_eval, eval_scalarHarmonicQuartic_single]
     norm_num [Nat.factorial]
-  change p.val = _
-  rw [hp, ← constantCoeff_eq, ← eval_zero,
-    show p.val = ∑ i, (pderiv i)^[4] (scalarHarmonicQuartic d).val from
-      fourthDerivativeIntertwiner_apply _, map_sum]
+  rw [hp, ← eval_zero, hsum, map_sum]
   apply congrArg C
   simp only [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring

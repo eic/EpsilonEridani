@@ -12,8 +12,9 @@ import TauCeti.Combinatorics.Enumerative.Partition.Small
 /-!
 # Power sums of symmetric polynomials
 
-The power sums give a two-element spanning set for the symmetric homogeneous quadratics.
-The Laplacian on power sums lowers the degree by two.
+Over a `ℚ`-algebra the second power sum and the square of the first power sum span the symmetric
+homogeneous quadratics. This reduces calculations on these quadratics to power sums, for which
+variable expansion and the Laplacian have explicit formulas.
 -/
 
 public section
@@ -24,9 +25,18 @@ open MvPolynomial
 
 variable {σ R : Type*} [Fintype σ]
 
+/-- Substituting `X i ^ p` for each variable multiplies the index of a power sum by `p`. -/
+@[simp] theorem expand_psum [CommSemiring R] (p k : ℕ) :
+    expand p (psum σ R k) = psum σ R (p * k) := by
+  simp only [psum, map_sum, map_pow, expand_X, pow_mul]
+
+/-- The second power sum is the squared coordinate norm. -/
+theorem psum_two_eq_normSq [CommSemiring R] : psum σ R 2 = normSq σ R := by
+  rw [psum, normSq_def]
+
 /-- Over a rational algebra, the symmetric homogeneous quadratics are spanned by the second
 power sum and the square of the first power sum. -/
-theorem span_psum_two_eq_symmetricHomogeneousSubmodule [CommRing R] [Algebra ℚ R] :
+theorem span_pair_psum_eq_symmetricHomogeneousSubmodule_two [CommRing R] [Algebra ℚ R] :
     Submodule.span R {psum σ R 2, psum σ R 1 ^ 2} =
       TauCeti.symmetricHomogeneousSubmodule σ R 2 := by
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
@@ -48,9 +58,14 @@ theorem span_psum_two_eq_symmetricHomogeneousSubmodule [CommRing R] [Algebra ℚ
       rw [Multiset.sort_eq] at hparts <;>
       simp [psumPart, hparts, pow_two]
 
-/-- The Laplacian of the `k`-th power sum is `k (k - 1)` times the `(k - 2)`-nd power sum. -/
+/-- The Laplacian of the `k`-th power sum is `k (k - 1)` times the `(k - 2)`-nd power sum,
+by applying TauCeti’s `MvPolynomial.laplacian_X_pow_mul` to each summand. -/
 theorem laplacian_psum [CommSemiring R] (k : ℕ) :
-    laplacian (psum σ R k) = (k * (k - 1)) • psum σ R (k - 2) :=
-  laplacian_sum_X_pow k
+    laplacian (psum σ R k) = (k * (k - 1)) • psum σ R (k - 2) := by
+  simp only [psum]
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simpa using laplacian_X_pow_mul i (h := (1 : MvPolynomial σ R))
+    (by simpa using laplacian_C (1 : R)) (by simp) k
 
 end EpsilonEridani

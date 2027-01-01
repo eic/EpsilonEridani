@@ -50,6 +50,7 @@ of the harmonic homogeneous polynomials of degree `l` in three variables.
   evaluates them, and `MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq` evaluates them
   at the image of a point under a ring hom.
 
+* `EpsilonEridani.laplacian_normSq_pow`: `Δ r^(2(k+1)) = 2 (k+1) (n + 2 k) r^(2k)`.
 * `EpsilonEridani.X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne`: powers of an isotropic
   linear form in two distinct variables are harmonic.
 
@@ -211,16 +212,6 @@ namespace EpsilonEridani
 open MvPolynomial
 
 variable {σ R : Type*} [Fintype σ] [CommSemiring R]
-
-/-- The Laplacian of a sum of coordinate powers lowers each exponent by two and multiplies the
-sum by `k (k - 1)`. This specializes TauCeti's `MvPolynomial.laplacian_X_pow_mul`. -/
-theorem laplacian_sum_X_pow (k : ℕ) :
-    laplacian (∑ i : σ, (X i : MvPolynomial σ R) ^ k) =
-      (k * (k - 1)) • ∑ i : σ, (X i : MvPolynomial σ R) ^ (k - 2) := by
-  rw [map_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simpa using laplacian_X_pow_mul i (h := (1 : MvPolynomial σ R))
-    (by simpa using laplacian_C (1 : R)) (by simp) k
 
 /-- The Laplacian of `r^(2(k+1))` in `n` variables is
 `2 (k+1) (n + 2 k) r^(2k)`. This specializes TauCeti's
