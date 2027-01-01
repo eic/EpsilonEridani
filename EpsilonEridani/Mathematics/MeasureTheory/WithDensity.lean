@@ -108,6 +108,12 @@ theorem quasiMeasurePreserving_prod_fibrewise {β γ : Type*} [MeasurableSpace �
   filter_upwards [hsections, hfibre] with a ha hfa
   exact hfa.ae ha
 
+/-- The real first coordinate is nonzero almost everywhere for product volume. -/
+theorem ae_fst_ne_zero_volume {β : Type*} [MeasureSpace β] :
+    ∀ᵐ q : ℝ × β, q.1 ≠ 0 := by
+  rw [Measure.volume_eq_prod]
+  exact Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume 0)
+
 /-- Dividing the real coordinate by an almost everywhere measurable and nonzero factor depending
 on the second coordinate pulls back null sets of `volume.prod μ` to null sets. -/
 theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : AEMeasurable c μ)

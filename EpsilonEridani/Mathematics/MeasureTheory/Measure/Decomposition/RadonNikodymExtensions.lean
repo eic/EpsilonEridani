@@ -74,20 +74,20 @@ theorem ofReal_realDensityOn_ae_eq_rnDeriv (hs : NullMeasurableSet s ν)
   have houtside : (ν.restrict s).rnDeriv μ =ᵐ[μ.restrict sᶜ] 0 :=
     (ae_restrict_iff (Measure.measurable_rnDeriv _ _ (measurableSet_singleton 0))).2
       (Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero hzero)
-  refine Filter.EventuallyEq.trans ?_ (indicator_ae_eq_of_restrict_compl_ae_eq_zero' houtside)
-  filter_upwards [ofReal_toReal_ae_eq hfin] with x hx
-  by_cases hxs : x ∈ s <;> simp [Measure.realDensityOn_def, hxs, hx]
+  rw [Measure.realDensityOn_def, ← Function.comp_def ENNReal.ofReal,
+    ← Set.indicator_comp_of_zero ENNReal.ofReal_zero]
+  exact (ofReal_toReal_ae_eq hfin).indicator.trans
+    (indicator_ae_eq_of_restrict_compl_ae_eq_zero' houtside)
 
 /-- Weighting `μ` by the embedded real density on `s` gives a measure bounded by `ν.restrict s`.
 This bound holds for every set `s`. -/
 theorem withDensity_ofReal_realDensityOn_le :
     μ.withDensity (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) ≤ ν.restrict s := by
+  rw [Measure.realDensityOn_def, ← Function.comp_def ENNReal.ofReal,
+    ← Set.indicator_comp_of_zero ENNReal.ofReal_zero]
   refine (withDensity_mono (g := (ν.restrict s).rnDeriv μ) (ae_of_all _ fun x => ?_)).trans
     (Measure.withDensity_rnDeriv_le _ _)
-  by_cases hx : x ∈ s
-  · rw [Measure.realDensityOn_def, indicator_of_mem hx]
-    exact ENNReal.ofReal_toReal_le
-  · simp [Measure.realDensityOn_of_notMem _ _ hx]
+  exact Set.indicator_apply_le fun _ => ENNReal.ofReal_toReal_le
 
 /-- In the Lebesgue decomposition of `ν` with respect to `μ`, the absolutely continuous part
 dominates every measure below `ν` that is absolutely continuous with respect to `μ`. -/
