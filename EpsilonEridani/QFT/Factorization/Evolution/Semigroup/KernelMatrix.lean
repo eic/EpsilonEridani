@@ -320,21 +320,6 @@ theorem mellinDisL_kernelMatrixSemigroup (hP : IsEvolutionKernelMatrix P σ) (hN
   simp only [hmap] at h
   exact congrFun h i
 
-/-- The exponential of a matrix of complex numbers acts on an eigenvector by the exponential of the
-eigenvalue: if `M *ᵥ v = μ • v`, then `exp M *ᵥ v = exp μ • v`. The vector may be zero.
-
-This is the eigenvector action of the matrix exponential, read off TauCeti's operator form
-`ContinuousLinearMap.exp_apply_of_apply_eq_smul` through
-`Matrix.exp_mulVecLin_toContinuousLinearMap`; the module that states it directly for matrices
-cannot be imported here, since its `Matrix.det_exp` clashes with the one Physlib re-declares. -/
-private theorem exp_mulVec_eq_smul_of_mulVec_eq_smul {m : Type*} [Fintype m] [DecidableEq m]
-    {M : Matrix m m ℂ} {v : m → ℂ} {μ : ℂ} (h : M *ᵥ v = μ • v) :
-    NormedSpace.exp M *ᵥ v = NormedSpace.exp μ • v := by
-  have hexp := M.mulVecLin.toContinuousLinearMap.exp_apply_of_apply_eq_smul (x := v) (μ := μ)
-    (by simpa using h)
-  rw [exp_mulVecLin_toContinuousLinearMap] at hexp
-  simpa using hexp
-
 omit [DecidableEq ι] in
 /-- **Moments in an eigenvector evolve by a factor.** If the vector of the Mellin transforms of the
 densities at an index `N` with `σ ≤ Re N` is an eigenvector of the matrix of kernel moments with
@@ -347,9 +332,11 @@ theorem mellinDisL_kernelMatrixSemigroup_of_mulVec_eq_smul (hP : IsEvolutionKern
     mellinDisL hN (kernelMatrixSemigroup hP τ f i) =
       Complex.exp (τ * κ) * mellinDisL hN (f i) := by
   classical
-  rw [mellinDisL_kernelMatrixSemigroup, exp_mulVec_eq_smul_of_mulVec_eq_smul
-    (μ := τ * κ) (by rw [smul_mulVec, h, smul_smul]), ← Complex.exp_eq_exp_ℂ, Pi.smul_apply,
-    smul_eq_mul]
+  have hexp := ((τ : ℂ) • P.map (·.complexMoment N)).mulVecLin.toContinuousLinearMap
+    |>.exp_apply_of_apply_eq_smul (x := fun j => mellinDisL hN (f j)) (μ := τ * κ)
+      (by simp [h, mul_smul])
+  rw [exp_mulVecLin_toContinuousLinearMap, ← Complex.exp_eq_exp_ℂ] at hexp
+  simpa using congrFun hexp i
 
 /-- **The evolved densities are determined by the moment-space solution.** A vector `g` of densities
 is the evolution of `f` exactly when its Mellin transforms on the line `Re N = σ` are
@@ -412,18 +399,20 @@ theorem dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul
   -- `w` is an eigenvector of the transposed matrix, on which its exponential acts by a scalar.
   have hexp : w ᵥ* NormedSpace.exp ((τ : ℂ) • P.map (·.complexMoment N)) =
       Complex.exp (τ * κ) • w := by
-    rw [← mulVec_transpose, ← Matrix.exp_transpose]
-    rw [exp_mulVec_eq_smul_of_mulVec_eq_smul (μ := τ * κ)
-      (by rw [mulVec_transpose, vecMul_smul, hw, smul_smul]), Complex.exp_eq_exp_ℂ]
+    have h := ((τ : ℂ) • P.map (·.complexMoment N))ᵀ.mulVecLin.toContinuousLinearMap
+      |>.exp_apply_of_apply_eq_smul (x := w) (μ := τ * κ)
+        (by simp [hw, mul_smul])
+    rw [exp_mulVecLin_toContinuousLinearMap, ← Complex.exp_eq_exp_ℂ, Matrix.exp_transpose] at h
+    simpa [mulVec_transpose] using h
   simp only [mellinDisL_kernelMatrixSemigroup]
   rw [dotProduct_mulVec, hexp, smul_dotProduct, smul_eq_mul]
 
 /-! ### The action on densities -/
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- Each entry either has no plus coefficient or an integrable plus-convolution integrand: off the
-diagonal the plus coefficient vanishes by `plusCoeff_eq_zero_of_ne`, and on the diagonal
-integrability at the weight `σ` implies it at every index on the line `Re N = σ`. -/
+/-- If every diagonal entry `P_jj` has no plus part or an absolutely integrable Mellin integrand of
+`[1 / (1 - z)]₊ ⊗ f_j` at `σ`, then the same alternative holds for every entry `P_ij` at every index
+with `Re N = σ`. -/
 private theorem plusCoeff_eq_zero_or_integrableOn_plusConvolveIntegrand_of_diag
     (hP : IsEvolutionKernelMatrix P σ)
     {f : ι → ℝ → ℝ} (hint : ∀ j, (P j j).plusCoeff = 0 ∨
