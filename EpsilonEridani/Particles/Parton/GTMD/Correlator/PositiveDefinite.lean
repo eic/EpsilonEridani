@@ -243,8 +243,8 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
   refine tendsto_quarkCorrelatorFourier_profileOfLink ρ ψ A f
     (fun Λ a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b)) (v α).val (v β).val
     (x * plusComponent p) kT
-    (.of_forall fun Λ i j => hProfile Λ E[i,j] ▸ h.integrable Λ α β E[i,j]) ?_
-  intro i j
+    (.of_forall fun Λ i j _ => hProfile Λ E[i,j] ▸ h.integrable Λ α β E[i,j]) ?_
+  intro i j _
   simpa only [hProfile, quarkCorrelatorFourier_def] using
     (h.tendsto_lightFrontFourier (α, i) (β, j) (x * plusComponent p) kT).const_mul
       ((16 * (Real.pi : ℂ) ^ 3)⁻¹)

@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import Mathlib.Analysis.InnerProductSpace.LinearMap

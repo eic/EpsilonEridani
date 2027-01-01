@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic

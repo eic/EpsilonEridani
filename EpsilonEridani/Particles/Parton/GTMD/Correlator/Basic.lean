@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
@@ -480,6 +480,15 @@ theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGener
       fun_prop
     exact (hc.continuousAt.tendsto.comp (hkPlus.prodMk_nhds hkT)).mul hz
 
+/-- Almost-everywhere equal profiles have the same light-front Fourier transform. -/
+theorem lightFrontFourier_congr_ae (kPlus : ℝ) (kT : Transverse)
+    {φ ψ : ℝ × Transverse → ℂ} (h : φ =ᵐ[volume] ψ) :
+    lightFrontFourier kPlus kT φ = lightFrontFourier kPlus kT ψ := by
+  simp only [lightFrontFourier_def]
+  apply integral_congr_ae
+  filter_upwards [h] with z hz
+  rw [hz]
+
 /-- Multiplying a profile by a constant multiplies its light-front Fourier transform. -/
 theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)
     (c : ℂ) (φ : ℝ × Transverse → ℂ) :
@@ -501,7 +510,7 @@ theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
   simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
 
 /-- The light-front Fourier phase and separation measure are invariant under a simultaneous
-transverse isometry of momentum and separation. -/
+transverse linear isometry of momentum and separation. -/
 theorem lightFrontFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
     (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
     lightFrontFourier kPlus (R kT) φ =
@@ -604,15 +613,11 @@ theorem quarkCorrelatorFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transv
       ∑ i ∈ s, quarkCorrelatorFourier kPlus kT (φ i) := by
   simp only [quarkCorrelatorFourier_def, lightFrontFourier_finsetSum kPlus kT s φ h, Finset.mul_sum]
 
-/-- In a frame with zero average hadron transverse momentum, the GTMD transverse argument
-`kT` equals the parton's ordinary transverse momentum `transversePart k`. -/
-theorem quarkCorrelatorFourier_ofMomenta (p p' k : Lorentz.Vector)
-    (hT : transversePart (p + p') = 0) (φ : ℝ × Transverse → ℂ) :
-    quarkCorrelatorFourier ((Kinematics.ofMomenta p p' k).x *
-        plusComponent ((2⁻¹ : ℝ) • (p + p'))) (Kinematics.ofMomenta p p' k).kT φ =
-      quarkCorrelatorFourier (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p')) *
-        plusComponent ((2⁻¹ : ℝ) • (p + p'))) (transversePart k) φ := by
-  simp only [quarkCorrelatorFourier_def, lightFrontFourier_ofMomenta p p' k hT]
+/-- Almost-everywhere equal profiles have the same normalized Fourier transform. -/
+theorem quarkCorrelatorFourier_congr_ae (kPlus : ℝ) (kT : Transverse)
+    {φ ψ : ℝ × Transverse → ℂ} (h : φ =ᵐ[volume] ψ) :
+    quarkCorrelatorFourier kPlus kT φ = quarkCorrelatorFourier kPlus kT ψ := by
+  simp only [quarkCorrelatorFourier_def, lightFrontFourier_congr_ae kPlus kT h]
 
 /-- Conjugating and reflecting a profile conjugates its normalized transform. -/
 theorem quarkCorrelatorFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}
@@ -622,7 +627,8 @@ theorem quarkCorrelatorFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse
     lightFrontFourier_eq_conj_of_eq_conj_neg h]
   simp [map_ofNat (starRingEnd ℂ) 16]
 
-/-- Acting by a transverse isometry on momentum is equivalent to composing the profile with it. -/
+/-- Acting by a transverse linear isometry on momentum is equivalent to composing the profile
+with it. -/
 theorem quarkCorrelatorFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
     (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
     quarkCorrelatorFourier kPlus (R kT) φ =
@@ -645,16 +651,20 @@ theorem tendsto_quarkCorrelatorFourier {X : Type*} {l : Filter X} [l.IsCountably
   exact (tendsto_lightFrontFourier hkPlus hkT hΦ hBound hb hLim).const_mul _
 
 /-- The normalized transform of an endpoint-link profile expands in matrix units when the
-sixteen elementary profiles are integrable. -/
+elementary profiles with nonzero spin coefficients are integrable. -/
 theorem quarkCorrelatorFourier_profileOfLink_eq_sum_single
     (link : Lorentz.Vector → Lorentz.Vector → G) (v u : H) (kPlus : ℝ) (kT : Transverse)
-    (h : ∀ i j : Fin 4, Integrable (quarkLightFrontProfileOfLink ρ ψ E[i,j] f link v u)) :
+    (h : ∀ i j : Fin 4, mat A i j ≠ 0 →
+      Integrable (quarkLightFrontProfileOfLink ρ ψ E[i,j] f link v u)) :
     quarkCorrelatorFourier kPlus kT (quarkLightFrontProfileOfLink ρ ψ A f link v u) =
       ∑ i, ∑ j, mat A i j *
         quarkCorrelatorFourier kPlus kT (quarkLightFrontProfileOfLink ρ ψ E[i,j] f link v u) := by
   let φ (i j : Fin 4) (z : ℝ × Transverse) :=
     mat A i j * quarkLightFrontProfileOfLink ρ ψ E[i,j] f link v u z
-  have hi (i j : Fin 4) : Integrable (φ i j) := (h i j).const_mul _
+  have hi (i j : Fin 4) : Integrable (φ i j) := by
+    by_cases hij : mat A i j = 0
+    · simp [φ, hij]
+    · exact (h i j hij).const_mul _
   have hProfile : quarkLightFrontProfileOfLink ρ ψ A f link v u = fun z => ∑ i, ∑ j, φ i j z :=
     funext (quarkLightFrontProfileOfLink_eq_sum_single ρ ψ A f link v u)
   have hFourier (i : Fin 4) := quarkCorrelatorFourier_finsetSum kPlus kT Finset.univ (φ i)
@@ -665,12 +675,13 @@ theorem quarkCorrelatorFourier_profileOfLink_eq_sum_single
 
 open Filter Topology in
 /-- Assemble the normalized endpoint-link correlator limit from the Fourier limits of its
-elementary spin projections when their profiles are integrable eventually along the filter. -/
+elementary spin projections with nonzero coefficients whose profiles are eventually integrable. -/
 theorem tendsto_quarkCorrelatorFourier_profileOfLink {X : Type*} {l : Filter X}
     (link : X → Lorentz.Vector → Lorentz.Vector → G) (v u : H) (kPlus : ℝ) (kT : Transverse)
-    (h : ∀ᶠ y in l, ∀ i j, Integrable (quarkLightFrontProfileOfLink ρ ψ E[i,j] f (link y) v u))
+    (h : ∀ᶠ y in l, ∀ i j, mat A i j ≠ 0 →
+      Integrable (quarkLightFrontProfileOfLink ρ ψ E[i,j] f (link y) v u))
     {F : Fin 4 → Fin 4 → ℂ}
-    (hLim : ∀ i j, Tendsto (fun y => quarkCorrelatorFourier kPlus kT
+    (hLim : ∀ i j, mat A i j ≠ 0 → Tendsto (fun y => quarkCorrelatorFourier kPlus kT
       (quarkLightFrontProfileOfLink ρ ψ E[i,j] f (link y) v u)) l
       (𝓝 ((16 * (Real.pi : ℂ) ^ 3)⁻¹ * F i j))) :
     Tendsto (fun y => quarkCorrelatorFourier kPlus kT
@@ -680,7 +691,12 @@ theorem tendsto_quarkCorrelatorFourier_profileOfLink {X : Type*} {l : Filter X}
     (quarkCorrelatorFourier_profileOfLink_eq_sum_single ρ ψ A f (link y) v u kPlus kT hy).symm) ?_
   simpa only [Finset.mul_sum, mul_left_comm _ ((16 * (Real.pi : ℂ) ^ 3)⁻¹)] using
     tendsto_finsetSum Finset.univ fun i _ => tendsto_finsetSum Finset.univ fun j _ =>
-      (hLim i j).const_mul (mat A i j)
+      show Tendsto (fun y => mat A i j * quarkCorrelatorFourier kPlus kT
+        (quarkLightFrontProfileOfLink ρ ψ E[i,j] f (link y) v u)) l
+        (𝓝 (mat A i j * ((16 * (Real.pi : ℂ) ^ 3)⁻¹ * F i j))) from by
+          by_cases hij : mat A i j = 0
+          · simpa only [hij, zero_mul] using (tendsto_const_nhds (x := (0 : ℂ)))
+          · exact (hLim i j hij).const_mul (mat A i j)
 
 /-- **The unintegrated off-forward quark correlator** along the link path `L`, at momentum
 fraction `x` and transverse parton momentum `k_T`:
@@ -707,18 +723,25 @@ theorem regularQuarkCorrelator_forward {v u : MomentumEigenstate T p}
         (quarkLightFrontProfile W ρ ψ A f L Λ v u) := by
   rw [regularQuarkCorrelator_def, ← two_smul ℝ p, inv_smul_smul₀ two_ne_zero]
 
-/-- The scalar correlator for any spin insertion is the corresponding linear combination of
-the correlators for elementary chiral matrix insertions. -/
+/-- The scalar correlator is the linear combination of elementary chiral correlators for
+the nonzero entries of the spin insertion. -/
 theorem regularQuarkCorrelator_eq_sum_single
-    (hAll : ∀ B, Integrable (quarkLightFrontProfile W ρ ψ B f L Λ v u))
+    (hSingle : ∀ i j, mat A i j ≠ 0 → Integrable (quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u))
     (x : ℝ) (kT : Transverse) :
-    regularQuarkCorrelator W ρ ψ A f L Λ v u (hAll A) x kT =
-      ∑ i, ∑ j, mat A i j * regularQuarkCorrelator W ρ ψ E[i,j] f L Λ v u (hAll _) x kT := by
+    regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT =
+      ∑ i, ∑ j : {j : Fin 4 // mat A i j ≠ 0},
+        mat A i j *
+          regularQuarkCorrelator W ρ ψ E[i,j] f L Λ v u (hSingle i j j.property) x kT := by
   have hProfile (B : Module.End ℂ Dirac) :=
     funext (quarkLightFrontProfile_eq_ofLink W ρ ψ B f L Λ v u)
   simp only [regularQuarkCorrelator_def, hProfile]
-  exact quarkCorrelatorFourier_profileOfLink_eq_sum_single ρ ψ A f _ _ _ _ _ fun i j => by
-    simpa only [hProfile] using hAll E[i,j]
+  rw [quarkCorrelatorFourier_profileOfLink_eq_sum_single ρ ψ A f _ _ _ _ _ (fun i j hij => by
+    simpa only [hProfile] using hSingle i j hij)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_filter_of_ne (p := fun j => mat A i j ≠ 0),
+    Finset.sum_subtype (p := fun j => mat A i j ≠ 0) _ (by simp)]
+  intro j _ hj hzero
+  exact hj (by simp [hzero])
 
 /-- The phase of the correlator is `e^{i k·z}` for every parton momentum `k` with plus component
 `x P⁺` and transverse part `k_T`, since `z⁺ = 0`. -/
@@ -740,8 +763,8 @@ theorem regularQuarkCorrelator_ofMomenta (k : Lorentz.Vector) (hT : transversePa
         (Kinematics.ofMomenta p p' k).kT =
       regularQuarkCorrelator W ρ ψ A f L Λ v u h
         (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p'))) (transversePart k) := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def,
-    quarkCorrelatorFourier_ofMomenta p p' k hT]
+  simp only [regularQuarkCorrelator_def, quarkCorrelatorFourier_def,
+    lightFrontFourier_ofMomenta p p' k hT]
 
 /-- Rescaling the spin insertion rescales the correlator. -/
 @[simp]

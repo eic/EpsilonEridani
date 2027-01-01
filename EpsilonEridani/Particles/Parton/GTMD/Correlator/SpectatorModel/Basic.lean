@@ -12,7 +12,6 @@ public import Physlib.Mathematics.Calculus.Divergence
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import EpsilonEridani.Particles.Parton.TMD.GaugeLink.SeparableIntegral
 import EpsilonEridani.Relativity.LightConeBasis
-import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
@@ -73,8 +72,8 @@ open scoped InnerProductSpace ComplexConjugate Matrix
 private def potential (t : ℝ) : ℝ := t / √(1 + t ^ 2)
 
 /-- The raised four-potential centred at the spectator's longitudinal position `sMinus`.
-Its contraction with `w` is
-`φ(z⁻ - s⁻) q · w_T`, where `φ(t) = t / √(1 + t²)`. -/
+Its Minkowski contraction with `w` is `φ(z⁻ - s⁻) ⟪q, w_T⟫`,
+where `φ(t) = t / √(1 + t²)`. -/
 def gaugePotential (q : Transverse) (sMinus : ℝ) (z : Lorentz.Vector) : Lorentz.Vector :=
   potential (minusComponent z - sMinus) • ofLightFront 0 0 (-q)
 
@@ -83,7 +82,7 @@ theorem gaugePotential_def (q : Transverse) (sMinus : ℝ) (z : Lorentz.Vector) 
       ((minusComponent z - sMinus) / √(1 + (minusComponent z - sMinus) ^ 2)) •
         ofLightFront 0 0 (-q) := (rfl)
 
-/-- Contracting the raised potential with `w` pairs its transverse direction with `w_T`. -/
+/-- The Minkowski contraction of the potential with `w` is `φ(z⁻ - s⁻) ⟪q, w_T⟫`. -/
 @[simp]
 theorem minkowskiProduct_gaugePotential (q : Transverse) (sMinus : ℝ)
     (z w : Lorentz.Vector) :
@@ -473,6 +472,10 @@ theorem stapleLink_def (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) :
       (ofLightFront 0 1 0) Λ (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
       (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))) := (rfl)
 
+/-- The two transverse half-separations add to the full separation. -/
+private theorem half_add_half (zT : Transverse) :
+    (2 : ℝ)⁻¹ • zT + (2 : ℝ)⁻¹ • zT = zT := by module
+
 /-- At each spectator position, the equal-leg-length staple evaluates to the Wilson phase
 along its far segment. -/
 theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Transverse) :
@@ -483,9 +486,8 @@ theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Transverse) :
   rw [stapleLink_def, TMD.LinkPath.cutoffPath_stapleFuture,
     hAxial.pathLink_staplePath_sub_eq_transverseLink,
     TMD.GaugeLink.transverseLink_def, gaugeLink_apply]
-  have hz : (2 : ℝ)⁻¹ • z.2 + (2 : ℝ)⁻¹ • z.2 = z.2 := by module
   have hb : -(z.1 / 2) + Λ + z.1 - s.1 = z.1 / 2 + Λ - s.1 := by ring
-  simp [hz, hb]
+  simp [half_add_half, hb]
 
 /-- The equal-leg-length staple converges pointwise in the spectator position to the transverse
 link at infinity. -/
@@ -496,7 +498,7 @@ theorem tendsto_stapleLink (q : Transverse) (z s : ℝ × Transverse) :
     (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) s
   simp only [stapleLink_def]
   rwa [transversePart_sub, transversePart_ofLightFront, transversePart_ofLightFront,
-    show (2 : ℝ)⁻¹ • z.2 - -((2 : ℝ)⁻¹ • z.2) = z.2 by module] at h
+    sub_neg_eq_add, half_add_half] at h
 
 /-- The matrix-unit spectator profile with a supplied value of the gauge link. -/
 private def stapleProfile (p : Lorentz.Vector) (u : ι × Fin 4 → E)
@@ -683,9 +685,7 @@ theorem tendsto_quarkCorrelatorFourier_staple [DecidableEq ι] (q : Transverse)
       ((∫ s : ℝ × Transverse, prodGaussian 2 s) * (∑ c, ‖u c‖) ^ 2))
     (ae_of_all _ fun z => tendsto_stapleProfile q p u a b z (r z)))
   filter_upwards [hLink] with Λ hΛ
-  simp only [quarkCorrelatorFourier_def, lightFrontFourier_def]
-  congr 1
-  apply integral_congr_ae
+  apply quarkCorrelatorFourier_congr_ae
   filter_upwards [hΛ] with z hz
   rw [quarkLightFrontProfileOfLink_eq, hz]
 
@@ -814,12 +814,11 @@ theorem tendsto_re_of_tendsto_diagonal_limit (q : Transverse) (p : Lorentz.Vecto
         (momentumDensity q p x kT * ⟪u (α, j), u (α, k)⟫_ℂ)))) :
     Tendsto (fun Λ => (C Λ).re) atTop
       (𝓝 ((16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2))) := by
-  have hSingle := Matrix.trace_single_mul i i (1 : ℂ) (Matrix.of fun j k =>
-    momentumDensity q p x kT * ⟪u (α, j), u (α, k)⟫_ℂ)ᵀ
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply,
-    Matrix.of_apply, smul_eq_mul, one_mul] at hSingle
-  rw [Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single, hSingle] at h
-  have hre := (Complex.continuous_re.tendsto _).comp h
+  have hDiagonal : Tendsto C atTop (𝓝 ((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
+      (momentumDensity q p x kT * ⟪u (α, i), u (α, i)⟫_ℂ))) := by
+    simpa [Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single,
+      Matrix.single_apply, ite_and] using h
+  have hre := (Complex.continuous_re.tendsto _).comp hDiagonal
   simpa [Function.comp_def, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_mul,
     ← Complex.ofReal_inv, ← Complex.ofReal_pow] using hre
 

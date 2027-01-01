@@ -17,9 +17,9 @@ two field points are on the light front, the far segment is purely transverse. T
 along that segment converges pointwise in the spectator position to `transverseLinkAtInfinity`.
 The two longitudinal links are trivial in axial gauge. Deleting the far segment gives the
 same correlator as setting the link parameter `q` to zero, with the original fields and
-target states. The common-minus-cutoff staple and the staple cut at equal leg lengths
-have the same complex limit in each spin channel (`tendsto_correlatorTransverseStaple` and
-`tendsto_correlator`).
+target states. The correlators for the common-minus-cutoff staple and the equal-leg-length
+staple converge to the same complex value in each spin channel
+(`tendsto_correlatorTransverseStaple` and `tendsto_correlator`).
 
 The potential satisfies the Lorenz condition (`divergence_gaugePotential`), and the segment
 links are Wilson phases (`gaugeLink_apply_eq_exp_neg_integral`). The same representative therefore
@@ -49,10 +49,10 @@ local notation "E[" i "," j "]" =>
   Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
 
 local notation "minusCutoffEndpoint" =>
-  TMD.LinkPath.cutoffEndpoint (minus (minkowskiAxis 2)) (ofLightFront 0 1 0) (by simp)
+  TMD.LinkPath.cutoffEndpoint (minus (minkowskiAxis 2)) (ofLightFront 0 1 0)
 
 local notation "minusCutoffStaple" =>
-  TMD.LinkPath.staplePathAtCutoff (minus (minkowskiAxis 2)) (ofLightFront 0 1 0) (by simp)
+  TMD.LinkPath.staplePathAtCutoff (minus (minkowskiAxis 2)) (ofLightFront 0 1 0)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -132,7 +132,26 @@ theorem correlatorTransverseStaple_def (q : Transverse) (p : Lorentz.Vector) (u 
       quarkCorrelatorFourier (x * plusComponent p) kT (transverseStapleProfile q p u A Λ α β) :=
   (rfl)
 
-/-- The common-minus-cutoff staple and the equal-leg-length staple have the same complex limit. -/
+/-- The common-minus-cutoff correlator is invariant under a simultaneous gauge transformation
+of the fields and the link. -/
+theorem correlatorTransverseStaple_gaugeLink_smul (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse)
+    (Ω : Lorentz.Vector → C(ℝ × Transverse, Circle)) :
+    let ρ := phaseMul (E := E) (p := 2) (μ := volume)
+    let ψΩ := fun f z =>
+      (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (quarkField p u f z)
+    quarkCorrelatorFourier (x * plusComponent p) kT
+      (quarkLightFrontProfileOfLink ρ ψΩ A ()
+        (fun a b => (Ω • gaugeLink q).pathLink (minusCutoffStaple Λ a b))
+        (targetState p α).val (targetState p β).val) =
+      correlatorTransverseStaple q p u A Λ α β x kT := by
+  rw [correlatorTransverseStaple_def, transverseStapleProfile_def]
+  apply congrArg (quarkCorrelatorFourier (x * plusComponent p) kT)
+  funext z
+  simp [TMD.LinkPath.staplePathAtCutoff_def]
+
+/-- The common-minus-cutoff correlator converges to the same complex limit as the
+equal-leg-length correlator in `tendsto_correlator`. -/
 theorem tendsto_correlatorTransverseStaple (q : Transverse) (p : Lorentz.Vector)
     (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι) (x : ℝ) (kT : Transverse) :
     Tendsto (fun Λ => correlatorTransverseStaple q p u A Λ α β x kT) atTop
@@ -144,15 +163,16 @@ theorem tendsto_correlatorTransverseStaple (q : Transverse) (p : Lorentz.Vector)
   refine tendsto_quarkCorrelatorFourier_profileOfLink phaseMul (quarkField p u) A ()
     (fun Λ a b => (gaugeLink q).pathLink (minusCutoffStaple Λ a b))
     (targetState p α).val (targetState p β).val (x * plusComponent p) kT ?_ ?_
-  · refine .of_forall fun Λ i j => ?_
+  · refine .of_forall fun Λ i j _ => ?_
     simpa only [transverseStapleProfile_def] using
       integrable_transverseStapleProfile_single q p u Λ α β i j
-  · intro i j
+  · intro i j _
     simpa only [quarkCorrelatorFourier_def] using
       tendsto_quarkCorrelatorFourier_staple q p u (α, i) (β, j) x kT (r := fun _ => 0)
         aemeasurable_const (.of_forall fun Λ => ae_of_all _ (pathLink_staplePathAtMinusCutoff q Λ))
 
-/-- The real part in a diagonal channel has the same limit for both cutoff prescriptions. -/
+/-- The real part of the diagonal common-minus-cutoff correlator converges to the same limit as
+the equal-leg-length correlator in `tendsto_re_correlator_diagonal`. -/
 theorem tendsto_re_correlatorTransverseStaple_diagonal (q : Transverse) (p : Lorentz.Vector)
     (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (x : ℝ) (kT : Transverse) :
     Tendsto (fun Λ =>
@@ -204,57 +224,55 @@ theorem correlatorWithoutTransverseLink_eq_correlator_zero (q : Transverse)
           (TMD.LinkPath.stapleFuture.cutoffPath (ofLightFront 0 1 0) Λ a b) := by
     simp only [TMD.LinkPath.cutoffPath_stapleFuture, TMD.GaugeLink.pathLink_staplePath,
       TMD.GaugeLink.transverseLink_def, gaugeLink_zero_apply,
-      TMD.LinkPath.cutoffEndpoint_def,
-      hAxial.stapleLegs_mul_eq_one (Λ - (minkowskiAxis 2).minus a)
-        (Λ - (minkowskiAxis 2).minus b) a b, mul_one]
-  congr 2
-  funext z
-  rw [quarkLightFrontProfile_eq_ofLink]
+      TMD.LinkPath.cutoffEndpoint_def, minkowskiAxis_two_minus_eq_minusComponent,
+      minusComponent_ofLightFront, div_one,
+      hAxial.stapleLegs_mul_eq_one (Λ - minusComponent a)
+        (Λ - minusComponent b) a b, mul_one]
+  have hProfile := funext (quarkLightFrontProfile_eq_ofLink (gaugeLink 0) phaseMul
+    (quarkField p u) A () TMD.LinkPath.stapleFuture Λ (targetState p α) (targetState p β))
+  rw [hProfile]
   simp only [hLink]
 
 private theorem exists_tendsto_re_correlatorTransverseStaple_lt
-    {q : Transverse} (hq : q ≠ 0) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
-    (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) :
+    (q : Transverse) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
+    (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) (kT : Transverse)
+    (hk : ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2) :
     let A := chiralBasis.end (i, i)
-    let kT := transversePart p
     ∃ full omitted : ℝ,
       Tendsto (fun Λ => (correlator q p u A Λ α α x kT).re) atTop (𝓝 full) ∧
       Tendsto (fun Λ => (correlatorTransverseStaple q p u A Λ α α x kT).re)
         atTop (𝓝 full) ∧
       Tendsto (fun Λ => (correlatorWithoutTransverseLink q p u A Λ α α x kT).re)
         atTop (𝓝 omitted) ∧ full < omitted := by
-  have hk := (momentumDensity_lt_momentumDensity_zero_iff _ _ _ _).1
-    (momentumDensity_lt_momentumDensity_zero_at_transversePart hq p x)
   obtain ⟨full, omitted, hFull, hOmitted, hlt⟩ :=
-    exists_tendsto_re_correlator_diagonal_lt_re_correlator_zero q p u α i hu x (transversePart p) hk
+    exists_tendsto_re_correlator_diagonal_lt_re_correlator_zero q p u α i hu x kT hk
   have hOmitted' : Tendsto (fun Λ =>
-      (correlatorWithoutTransverseLink q p u (chiralBasis.end (i, i)) Λ α α x
-        (transversePart p)).re)
+      (correlatorWithoutTransverseLink q p u (chiralBasis.end (i, i)) Λ α α x kT).re)
       atTop (𝓝 omitted) := by
     simpa only [correlatorWithoutTransverseLink_eq_correlator_zero] using hOmitted
-  have hRegular := tendsto_re_correlator_diagonal q p u α i x (transversePart p)
-  have hTransverse := tendsto_re_correlatorTransverseStaple_diagonal q p u α i x (transversePart p)
+  have hRegular := tendsto_re_correlator_diagonal q p u α i x kT
+  have hTransverse := tendsto_re_correlatorTransverseStaple_diagonal q p u α i x kT
   rw [← tendsto_nhds_unique hFull hRegular] at hTransverse
   exact ⟨full, omitted, hFull, hTransverse, hOmitted', hlt⟩
 
-/-- At the target transverse momentum, the diagonal common-minus-cutoff staple correlator has
-strictly smaller real part than the correlator with the transverse link omitted at every
-sufficiently large cutoff, when `q ≠ 0` and the diagonal spectator amplitude is nonzero. -/
+/-- The diagonal common-minus-cutoff correlator has strictly smaller real part than the
+correlator with the transverse link omitted at every sufficiently large cutoff when the shift
+increases the squared transverse distance and the diagonal spectator amplitude is nonzero. -/
 theorem eventually_re_correlatorTransverseStaple_lt_re_correlatorWithoutTransverseLink
-    {q : Transverse} (hq : q ≠ 0) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
-    (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) :
+    (q : Transverse) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
+    (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) (kT : Transverse)
+    (hk : ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2) :
     let A := chiralBasis.end (i, i)
-    let kT := transversePart p
     ∀ᶠ Λ in atTop, (correlatorTransverseStaple q p u A Λ α α x kT).re <
       (correlatorWithoutTransverseLink q p u A Λ α α x kT).re := by
   obtain ⟨_, _, _, hFull, hOmitted, hlt⟩ :=
-    exists_tendsto_re_correlatorTransverseStaple_lt hq p u α i hu x
+    exists_tendsto_re_correlatorTransverseStaple_lt q p u α i hu x kT hk
   exact hFull.eventually_lt hOmitted hlt
 
 /-- At the target transverse momentum in the diagonal channel `(α, i)`, the full staple with
 equal leg lengths and the full staple with common minus cutoff have the same real-part limit.
-The equal-leg-length correlator can be evaluated in any gauge transform of the spectator
-representative, which itself satisfies the Lorenz condition. Deleting the far segment from the
+Both full correlators can be evaluated in any gauge transform of the spectator representative,
+which satisfies the Lorenz condition. Deleting the far segment from the
 common-minus-cutoff staple in light-cone gauge gives a strictly larger real-part limit when
 `q ≠ 0` and `u (α, i) ≠ 0`. -/
 theorem gauge_link_transverse_not_removable {q : Transverse} (hq : q ≠ 0)
@@ -271,17 +289,23 @@ theorem gauge_link_transverse_not_removable {q : Transverse} (hq : q ≠ 0)
         (integrable_quarkLightFrontProfile_gaugeLink_smul _ _ _ _ _ _ _ _ _
           ((isCutoffLimit_stapleFuture q p u ()).integrable Λ α α A) Ω) x (transversePart p)).re)
         atTop (𝓝 full) ∧
-      Tendsto (fun Λ => (correlatorTransverseStaple q p u A Λ α α x (transversePart p)).re)
+      Tendsto (fun Λ => (quarkCorrelatorFourier (x * plusComponent p) (transversePart p)
+        (quarkLightFrontProfileOfLink ρ ψΩ A ()
+          (fun a b => (Ω • gaugeLink q).pathLink (minusCutoffStaple Λ a b)) v.val v.val)).re)
         atTop (𝓝 full) ∧
       Tendsto (fun Λ => (correlatorWithoutTransverseLink q p u A Λ α α x (transversePart p)).re)
         atTop (𝓝 omitted) ∧ full < omitted := by
+  have hk := (momentumDensity_lt_momentumDensity_zero_iff _ _ _ _).1
+    (momentumDensity_lt_momentumDensity_zero_at_transversePart hq p x)
   obtain ⟨full, omitted, hFull, hTransverse, hOmitted, hlt⟩ :=
-    exists_tendsto_re_correlatorTransverseStaple_lt hq p u α i hu x
-  refine ⟨full, omitted, hFull.congr fun Λ => ?_, hTransverse, hOmitted, hlt⟩
-  rw [correlator_def]
-  exact congrArg Complex.re (regularQuarkCorrelator_gaugeLink_smul (gaugeLink q)
-    (phaseMul (E := E) (p := 2) (μ := volume)) (quarkField p u) (chiralBasis.end (i, i)) ()
-    TMD.LinkPath.stapleFuture Λ (targetState p α) (targetState p α)
-    ((isCutoffLimit_stapleFuture q p u ()).integrable Λ α α _) Ω x (transversePart p)).symm
+    exists_tendsto_re_correlatorTransverseStaple_lt q p u α i hu x (transversePart p) hk
+  refine ⟨full, omitted, hFull.congr fun Λ => ?_, hTransverse.congr fun Λ => ?_, hOmitted, hlt⟩
+  · rw [correlator_def]
+    exact congrArg Complex.re (regularQuarkCorrelator_gaugeLink_smul (gaugeLink q)
+      (phaseMul (E := E) (p := 2) (μ := volume)) (quarkField p u) (chiralBasis.end (i, i)) ()
+      TMD.LinkPath.stapleFuture Λ (targetState p α) (targetState p α)
+      ((isCutoffLimit_stapleFuture q p u ()).integrable Λ α α _) Ω x (transversePart p)).symm
+  · exact congrArg Complex.re
+      (correlatorTransverseStaple_gaugeLink_smul q p u _ Λ α α x (transversePart p) Ω).symm
 
 end EpsilonEridani.Particles.Parton.GTMD.SpectatorModel

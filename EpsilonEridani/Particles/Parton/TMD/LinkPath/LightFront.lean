@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath.Basic
 public import EpsilonEridani.Relativity.LightConeBasis
 
 /-!
@@ -24,9 +24,9 @@ open LightFront Lorentz.Vector LinearMap.BilinForm.LightConeBasis
 component. -/
 @[simp]
 theorem cutoffEndpoint_ofLightFront_minus (a t Λ : ℝ) (kT : EuclideanSpace ℝ (Fin 2)) :
-    cutoffEndpoint (minus (minkowskiAxis 2)) (ofLightFront 0 1 0) (by simp) Λ
+    cutoffEndpoint (minus (minkowskiAxis 2)) (ofLightFront 0 1 0) Λ
         (ofLightFront a t kT) = ofLightFront a Λ kT := by
-  rw [cutoffEndpoint_def, minkowskiAxis_two_minus_eq_minusComponent,
-    minusComponent_ofLightFront, ofLightFront_add_smul_minus]
+  simp only [cutoffEndpoint_def, minkowskiAxis_two_minus_eq_minusComponent,
+    minusComponent_ofLightFront, div_one, ofLightFront_add_smul_minus]
 
 end EpsilonEridani.Particles.Parton.TMD.LinkPath

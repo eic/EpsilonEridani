@@ -14,7 +14,6 @@ public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # Straight-link quark light-cone correlators
@@ -309,10 +308,7 @@ theorem quarkBilocalOfLink_single (i j : Fin 4) (U : G) (a b : Lorentz.Vector) (
         (Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))) f U a b v u =
       ⟪ψ f a v (chiralBasis.coord i), ρ U (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
   rw [quarkBilocalOfLink_eq_sum, LinearMap.toMatrix_toLin]
-  simpa only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply,
-    Matrix.of_apply, smul_eq_mul, one_mul] using
-    Matrix.trace_single_mul i j (1 : ℂ) (Matrix.of fun k l =>
-      ⟪ψ f a v (chiralBasis.coord k), ρ U (ψ f b u (chiralBasis.coord l))⟫_ℂ)ᵀ
+  simp [Matrix.single_apply, ite_and]
 
 /-- The bilocal with a given link element is additive in the spin insertion. -/
 @[simp]
