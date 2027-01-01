@@ -35,15 +35,18 @@ compares against. -/
 theorem tendsto_neg_log_nhdsGT_zero : Tendsto (fun x : ℝ ↦ -log x) (𝓝[>] 0) atTop :=
   tendsto_neg_atBot_atTop.comp tendsto_log_nhdsGT_zero
 
-/-- A positive rescaling preserves the leading logarithm as `x → 0⁺`. -/
-theorem isEquivalent_neg_log_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
+/-- A nonzero rescaling preserves the leading logarithm as `x → 0⁺`. -/
+theorem isEquivalent_neg_log_const_mul_nhdsGT_zero {c : ℝ} (hc : c ≠ 0) :
     (fun x : ℝ ↦ -log (c * x)) ~[𝓝[>] 0] fun x ↦ -log x := by
-  have hratio : Tendsto (fun x : ℝ ↦ (c * x)⁻¹ / x⁻¹) (𝓝[>] 0) (𝓝 c⁻¹) := by
+  have hratio : Tendsto (fun x : ℝ ↦ (|c| * x)⁻¹ / x⁻¹) (𝓝[>] 0) (𝓝 |c|⁻¹) := by
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
     field_simp
-  simpa only [log_inv] using
-    TauCeti.Real.isEquivalent_log_of_tendsto_div (inv_pos.mpr hc) hratio tendsto_inv_nhdsGT_zero
+  refine (?_ : (fun x : ℝ ↦ -log (|c| * x)) ~[𝓝[>] 0] fun x ↦ -log x).congr_left ?_
+  · simpa only [log_inv] using TauCeti.Real.isEquivalent_log_of_tendsto_div
+      (inv_pos.mpr (abs_pos.mpr hc)) hratio tendsto_inv_nhdsGT_zero
+  · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+    rw [← abs_of_pos hx, ← abs_mul, log_abs, abs_of_pos hx]
 
 /-- For `a ≠ 0`, `log (x / a) → ∞` as `x → ∞`: for `a < 0` the quotient tends to `-∞`, and
 `log` is even. -/

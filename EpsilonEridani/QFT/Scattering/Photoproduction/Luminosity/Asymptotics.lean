@@ -11,13 +11,14 @@ import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 /-!
 # Small-mass two-photon luminosity
 
-For positive photon energies, radial cuts and Lorentz factors, the luminosity removed by a
-survival probability with integrable deficit, multiplied by both energies, is bounded uniformly
+For positive photon energies, radial cuts and Lorentz factors, the absolute luminosity deficit
+of a separation weight with integrable deficit, multiplied by both energies, is bounded uniformly
 in the energies. This includes a black-disk survival factor with an independent nonnegative
 separation cut. The estimate uses the radial tail integrability and integral from TauCeti and
-the measure-preserving shears from Mathlib.
+the convolution integrability and integral formulas from Mathlib.
 
-At fixed rapidity, `W * L / (log W)²` tends to `8 Z₁² Z₂² α² / π²` as `W → 0⁺`, where `L` is
+At fixed rapidity, with positive radial cuts and Lorentz factors and a separation weight with
+integrable deficit, `W * L / (log W)²` tends to `8 Z₁² Z₂² α² / π²` as `W → 0⁺`, where `L` is
 the mass–rapidity luminosity. The uniform deficit bound makes the survival correction vanish
 in this limit, leaving the product of the two single-source logarithms and the photon-pair
 Jacobian.
@@ -39,28 +40,13 @@ open EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.ChargedSource
 
 variable {s t : ChargedSource} {α R₁ R₂ : ℝ}
 
-private theorem tendsto_mul_photonFlux_const_mul_div_neg_log (hγ : 0 < s.gamma) {R c : ℝ}
-    (hR : 0 < R) (hc : 0 < c) :
-    Tendsto (fun W ↦ c * W * s.photonFlux α R (c * W) / (-log W)) (𝓝[>] 0)
-      (𝓝 (2 * s.charge ^ 2 * α / π)) := by
-  have hscale : Tendsto (fun W ↦ c * W) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hc).ge
-  have hne := tendsto_neg_log_nhdsGT_zero.eventually_ne_atTop 0
-  have hlog := (isEquivalent_iff_tendsto_one hne).mp
-    (isEquivalent_neg_log_const_mul_nhdsGT_zero hc)
-  have h := ((s.tendsto_mul_photonFlux_div_neg_log hγ hR α).comp hscale).mul hlog
-  rw [mul_one] at h
-  refine h.congr' ?_
-  filter_upwards [hscale.eventually hne] with W hW
-  simp only [Function.comp_apply, Pi.div_apply]
-  exact div_mul_div_cancel₀ hW
-
-/-- At fixed rapidity the limit of `W * L / (log W)²` as `W → 0⁺` is
-`8 Z₁² Z₂² α² / π²` for the mass–rapidity luminosity `L` weighted by a survival probability
-with integrable deficit. The coefficient is zero if a charge or the coupling vanishes. -/
+/-- At fixed rapidity and with positive radial cuts and Lorentz factors, the limit of
+`W * L / (log W)²` as `W → 0⁺` is `8 Z₁² Z₂² α² / π²` for the mass–rapidity luminosity `L`
+with an integrable separation deficit. The coefficient is zero if a charge or the coupling
+vanishes. -/
 theorem tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq {P : Space 2 → ℝ}
     (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂)
-    (hP₀ : ∀ᵐ b, 0 ≤ P b) (hP₁ : ∀ᵐ b, P b ≤ 1) (hP : Integrable (1 - P)) (y : ℝ) :
+    (hP : Integrable (1 - P)) (y : ℝ) :
     Tendsto (fun W ↦ W * twoPhotonLuminosityMassRapidity s t α R₁ R₂ P (W, y) /
       (log W) ^ 2) (𝓝[>] 0) (𝓝 (8 * s.charge ^ 2 * t.charge ^ 2 * α ^ 2 / π ^ 2)) := by
   let energy₁ := fun W ↦ (photonPairEnergies (W, y)).1
@@ -69,12 +55,12 @@ theorem tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq {P : Space 2 → 
   let L := fun W ↦
     twoPhotonLuminosity s t α R₁ R₂ P (energy₁ W) (energy₂ W)
   let C := (s.charge ^ 2 * α / π ^ 2) * (t.charge ^ 2 * α / π ^ 2) *
-    ((∫ b, (1 - P) b) * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2)
+    ((∫ b, |(1 - P) b|) * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2)
   have hprod : Tendsto (fun W ↦ energy₁ W * energy₂ W * F W / (log W) ^ 2) (𝓝[>] 0)
       (𝓝 ((2 * s.charge ^ 2 * α / π) * (2 * t.charge ^ 2 * α / π))) := by
-    refine ((tendsto_mul_photonFlux_const_mul_div_neg_log (α := α) hs hR₁
+    refine ((s.tendsto_mul_photonFlux_const_mul_div_neg_log hs hR₁ α
       (div_pos (exp_pos y) two_pos)).mul
-      (tendsto_mul_photonFlux_const_mul_div_neg_log (α := α) ht hR₂
+      (t.tendsto_mul_photonFlux_const_mul_div_neg_log ht hR₂ α
         (div_pos (exp_pos (-y)) two_pos))).congr ?_
     intro W
     have henergy (x : ℝ) : W / 2 * exp x = exp x / 2 * W := by ring
@@ -85,17 +71,14 @@ theorem tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq {P : Space 2 → 
   have herror : Tendsto (fun W ↦ energy₁ W * energy₂ W * (F W - L W) / (log W) ^ 2)
       (𝓝[>] 0) (𝓝 0) := by
     have hbounds : ∀ᶠ W in 𝓝[>] (0 : ℝ),
-        0 ≤ energy₁ W * energy₂ W * (F W - L W) ∧
-          energy₁ W * energy₂ W * (F W - L W) ≤ C := by
+        |energy₁ W * energy₂ W * (F W - L W)| ≤ C := by
       filter_upwards [self_mem_nhdsWithin] with W (hW : 0 < W)
       have henergy := Set.mem_prod.mp (photonPairEnergies_mem_Ioi_prod_Ioi (p := (W, y)) hW)
       have hk₁ : 0 < energy₁ W := henergy.1
       have hk₂ : 0 < energy₂ W := henergy.2
-      exact ⟨mul_nonneg (mul_nonneg hk₁.le hk₂.le) (sub_nonneg.mpr
-        (twoPhotonLuminosity_le_photonFlux_mul hs ht hR₁ hR₂ hk₁ hk₂ hP₀ hP₁)),
-        mul_photonFlux_mul_sub_twoPhotonLuminosity_le hs ht hR₁ hR₂ hk₁ hk₂ hP₀ hP₁ hP⟩
-    exact tendsto_bdd_div_atTop_nhds_zero (hbounds.mono fun _ h ↦ h.1)
-      (hbounds.mono fun _ h ↦ h.2) hlog
+      exact abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le hs ht hR₁ hR₂ hk₁ hk₂ hP
+    exact tendsto_bdd_div_atTop_nhds_zero (hbounds.mono fun _ h ↦ (abs_le.mp h).1)
+      (hbounds.mono fun _ h ↦ (abs_le.mp h).2) hlog
   have h := (hprod.sub herror).const_mul 2
   have hcoef : 2 * ((2 * s.charge ^ 2 * α / π) * (2 * t.charge ^ 2 * α / π)) =
       8 * s.charge ^ 2 * t.charge ^ 2 * α ^ 2 / π ^ 2 := by ring
@@ -110,7 +93,8 @@ theorem tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq {P : Space 2 → 
   simp only [L, energy₁, energy₂]
   ring
 
-/-- For black-disk survival and fixed rapidity, `W * L / (log W)²` tends to
+/-- For black-disk survival at fixed rapidity and with positive radial cuts and Lorentz factors,
+`W * L / (log W)²` tends to
 `8 Z₁² Z₂² α² / π²` as `W → 0⁺`, where `L` is the mass–rapidity luminosity. -/
 theorem tendsto_mul_twoPhotonLuminosityMassRapidity_blackDiskSurvival_div_log_sq {D : ℝ}
     (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (y : ℝ) :
@@ -118,7 +102,6 @@ theorem tendsto_mul_twoPhotonLuminosityMassRapidity_blackDiskSurvival_div_log_sq
       (blackDiskSurvival D) (W, y) / (log W) ^ 2) (𝓝[>] 0)
       (𝓝 (8 * s.charge ^ 2 * t.charge ^ 2 * α ^ 2 / π ^ 2)) :=
   tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq hs ht hR₁ hR₂
-    (.of_forall fun _ ↦ blackDiskSurvival_nonneg) (.of_forall fun _ ↦ blackDiskSurvival_le_one)
     (integrable_one_sub_blackDiskSurvival D) y
 
 end EpsilonEridani.QFT.Scattering.Photoproduction

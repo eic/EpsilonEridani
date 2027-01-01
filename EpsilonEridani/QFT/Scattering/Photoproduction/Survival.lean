@@ -231,12 +231,11 @@ theorem measurable_blackDiskSurvival (R : ℝ) : Measurable (blackDiskSurvival R
 /-- The separation deficit of the black-disk survival factor is the excluded-disc indicator. -/
 theorem one_sub_blackDiskSurvival (D : ℝ) :
     1 - blackDiskSurvival D = (closedBall (0 : Space 2) D).indicator 1 := by
-  ext b
-  simp only [Pi.sub_apply, Pi.one_apply]
-  rcases le_or_gt ‖b‖ D with hb | hb
-  · rw [blackDiskSurvival_of_le hb, sub_zero, indicator_of_mem (by simpa using hb)]
-    rfl
-  · rw [blackDiskSurvival_of_lt hb, sub_self, indicator_of_notMem (by simpa using hb.not_ge)]
+  rw [blackDiskSurvival_def]
+  have hcompl : {b : Space 2 | D < ‖b‖}ᶜ = closedBall 0 D := by
+    ext b
+    simp
+  simpa only [hcompl] using (indicator_compl {b : Space 2 | D < ‖b‖} (1 : Space 2 → ℝ)).symm
 
 /-- The separation deficit of the black-disk survival factor is integrable. -/
 theorem integrable_one_sub_blackDiskSurvival (D : ℝ) :
@@ -246,10 +245,15 @@ theorem integrable_one_sub_blackDiskSurvival (D : ℝ) :
     isClosed_closedBall.measurableSet
 
 /-- The integrated deficit of the black-disk survival factor is the area of the excluded disc. -/
+@[simp]
 theorem integral_one_sub_blackDiskSurvival {D : ℝ} (hD : 0 ≤ D) :
-    ∫ b, (1 - blackDiskSurvival D) b = π * D ^ 2 := by
-  rw [one_sub_blackDiskSurvival, integral_indicator_one isClosed_closedBall.measurableSet,
-    Space.volume_real_closedBall_two _ hD]
+    ∫ b, 1 - blackDiskSurvival D b = π * D ^ 2 := by
+  calc
+    _ = ∫ b, (closedBall (0 : Space 2) D).indicator (1 : Space 2 → ℝ) b :=
+      congrArg (fun f : Space 2 → ℝ ↦ ∫ b, f b) (one_sub_blackDiskSurvival D)
+    _ = _ := by
+      rw [integral_indicator_one isClosed_closedBall.measurableSet,
+        Space.volume_real_closedBall_two _ hD]
 
 /-- The pointwise bound on the difference between the survival factor and the black disk whose
 integral over the transverse plane is

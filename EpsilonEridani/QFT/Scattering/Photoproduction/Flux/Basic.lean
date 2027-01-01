@@ -12,6 +12,7 @@ import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The integrated equivalent-photon flux of a point source
@@ -292,10 +293,9 @@ theorem isEquivalent_photonFluxProfile_neg_log :
 `photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺`. -/
 theorem isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
     (fun ξ ↦ photonFluxProfile (c * ξ)) ~[𝓝[>] (0 : ℝ)] photonFluxProfile := by
-  have hscale : Tendsto (fun ξ : ℝ ↦ c * ξ) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hc).ge
+  have hscale := TauCeti.tendsto_const_mul_nhdsGT_zero hc
   exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans
-    (isEquivalent_neg_log_const_mul_nhdsGT_zero hc)).trans
+    (isEquivalent_neg_log_const_mul_nhdsGT_zero hc.ne')).trans
     isEquivalent_photonFluxProfile_neg_log.symm
 
 end Flux
@@ -445,19 +445,20 @@ theorem isEquivalent_photonFlux_mul_log_div (s : ChargedSource) (hγ : 0 < s.gam
   · simp only [Function.comp_apply]
     rw [← log_inv, inv_div]
 
-/-- As the photon energy `k → 0⁺`, the flux multiplied by `k / (-log k)` tends to
-`2 Z² α / π`. This normalization also applies when the charge or coupling vanishes. -/
+/-- For a positive minimum impact parameter `bMin` and Lorentz factor `s.gamma`, the flux
+multiplied by `k / (-log k)` tends to `2 Z² α / π` as `k → 0⁺`. This normalization also
+applies when the charge or coupling vanishes. -/
 theorem tendsto_mul_photonFlux_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamma)
     (hb : 0 < bMin) (α : ℝ) :
     Tendsto (fun k ↦ k * s.photonFlux α bMin k / (-log k)) (𝓝[>] 0)
       (𝓝 (2 * s.charge ^ 2 * α / π)) := by
   let C := 2 * s.charge ^ 2 * α / π
   have hlog : (fun k ↦ log (s.gamma / (k * bMin))) ~[𝓝[>] 0] fun k ↦ -log k := by
-    refine (isEquivalent_neg_log_const_mul_nhdsGT_zero (div_pos hb hγ)).congr_left ?_
+    refine (isEquivalent_neg_log_const_mul_nhdsGT_zero (div_pos hb hγ).ne').congr_left ?_
     apply Eventually.of_forall
     intro k
-    change -log (bMin / s.gamma * k) = log (s.gamma / (k * bMin))
-    rw [← log_inv, show bMin / s.gamma * k = k * bMin / s.gamma by ring, inv_div]
+    have harg : bMin / s.gamma * k = k * bMin / s.gamma := by ring
+    simp only [harg, ← log_inv, inv_div]
   have h : (fun k ↦ k * s.photonFlux α bMin k) ~[𝓝[>] 0] fun k ↦ C * (-log k) := by
     refine ((IsEquivalent.refl (u := id)).mul
       (s.isEquivalent_photonFlux_mul_log_div hγ hb α)).congr_right ?_ |>.trans
@@ -470,6 +471,24 @@ theorem tendsto_mul_photonFlux_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamm
     filter_upwards [tendsto_neg_log_nhdsGT_zero.eventually_ne_atTop 0] with k hk
     exact mul_div_cancel_right₀ _ hk
   exact hq.symm.tendsto_nhds tendsto_const_nhds
+
+/-- For positive Lorentz factor, minimum impact parameter and energy scale `c`, the
+normalized flux at energy `c * k` still tends to `2 Z² α / π` when divided by the leading
+logarithm of the unscaled energy. -/
+theorem tendsto_mul_photonFlux_const_mul_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamma)
+    (hb : 0 < bMin) (α : ℝ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun W ↦ c * W * s.photonFlux α bMin (c * W) / (-log W)) (𝓝[>] 0)
+      (𝓝 (2 * s.charge ^ 2 * α / π)) := by
+  have hscale := TauCeti.tendsto_const_mul_nhdsGT_zero hc
+  have hne := tendsto_neg_log_nhdsGT_zero.eventually_ne_atTop 0
+  have hlog := (isEquivalent_iff_tendsto_one hne).mp
+    (isEquivalent_neg_log_const_mul_nhdsGT_zero hc.ne')
+  have h := ((s.tendsto_mul_photonFlux_div_neg_log hγ hb α).comp hscale).mul hlog
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [hscale.eventually hne] with W hW
+  simp only [Function.comp_apply, Pi.div_apply]
+  exact div_mul_div_cancel₀ hW
 
 end Kinematics.ChargedSource
 

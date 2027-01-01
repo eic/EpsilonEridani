@@ -189,7 +189,7 @@ theorem measurable_photonFluxImpact :
   fun_prop
 
 /-- The energy times the impact-parameter flux is bounded by the inverse-square spectrum.
-The bound is uniform in the photon energy. -/
+For nonnegative coupling `α`, the bound is uniform in the photon energy. -/
 theorem mul_photonFluxImpact_le_div_sq (hα : 0 ≤ α) :
     k * s.photonFluxImpact α bSep k ≤ s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
   let ξ := k * bSep / s.gamma

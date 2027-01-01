@@ -43,10 +43,10 @@ variable {s t : ChargedSource} {α R₁ R₂ : ℝ} {P Q : Space 2 → ℝ}
 /-- The mass–rapidity luminosity is nonnegative at nonnegative invariant mass
 for an almost everywhere nonnegative separation weight. -/
 theorem twoPhotonLuminosityMassRapidity_nonneg {p : ℝ × ℝ} (hW : 0 ≤ p.1)
-    (hα : 0 ≤ α) (hP : ∀ᵐ b, 0 ≤ P b) :
+    (hP : ∀ᵐ b, 0 ≤ P b) :
     0 ≤ twoPhotonLuminosityMassRapidity s t α R₁ R₂ P p := by
   rw [twoPhotonLuminosityMassRapidity_def]
-  refine mul_nonneg (by positivity) (twoPhotonLuminosity_nonneg hα ?_ ?_ hP) <;>
+  refine mul_nonneg (by positivity) (twoPhotonLuminosity_nonneg ?_ ?_ hP) <;>
     rw [photonPairEnergies_def] <;> positivity
 
 /-- The luminosity is jointly measurable in mass and rapidity. -/

@@ -8,7 +8,6 @@ module
 public import Physlib.SpaceAndTime.Space.Integrals.Basic
 public import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The volume of a closed ball in `Space`, and the plane integral of a half-chord
@@ -81,26 +80,6 @@ lemma volume_real_closedBall_three (x : Space) {R : ℝ} (hR : 0 ≤ R) :
 lemma volume_real_closedBall_two (x : Space 2) {R : ℝ} (hR : 0 ≤ R) :
     volume.real (closedBall x R) = π * R ^ 2 := by
   simp [Measure.addHaar_real_closedBall _ _ hR, finrank_eq_dim, volume_metricBall_two_real]
-  ring
-
-/-- The inverse fourth power of the norm is integrable outside a positive-radius disc.
-This is the planar specialization of TauCeti's radial tail integrability criterion. -/
-lemma integrableOn_inv_norm_pow_four_compl_closedBall {R : ℝ} (hR : 0 < R) :
-    IntegrableOn (fun b : Space 2 ↦ (‖b‖ ^ 4)⁻¹) (closedBall 0 R)ᶜ := by
-  have hdim : (-4 : ℝ) < -(Module.finrank ℝ (Space 2) : ℝ) := by
-    norm_num [finrank_eq_dim]
-  simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_ofNat] using
-    (TauCeti.integrableOn_norm_rpow_compl_closedBall_iff (mu := volume) hR).2 hdim
-
-/-- The inverse-fourth radial tail outside a disc of radius `R > 0` integrates to `π / R²`.
-This is the planar specialization of TauCeti's radial tail integral. -/
-lemma integral_inv_norm_pow_four_compl_closedBall {R : ℝ} (hR : 0 < R) :
-    ∫ b : Space 2 in (closedBall 0 R)ᶜ, (‖b‖ ^ 4)⁻¹ = π / R ^ 2 := by
-  have hdim : (-4 : ℝ) < -(Module.finrank ℝ (Space 2) : ℝ) := by
-    norm_num [finrank_eq_dim]
-  simp_rw [← Real.rpow_ofNat, ← Real.rpow_neg (norm_nonneg _)]
-  rw [TauCeti.integral_norm_rpow_compl_closedBall (mu := volume) hdim hR]
-  norm_num [finrank_eq_dim, volume_metricBall_two_real, Real.rpow_neg hR.le]
   ring
 
 /-- The plane integral of a power of the half-chord: for `0 ≤ R`,
