@@ -6,8 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
-public import Mathlib.LinearAlgebra.Dimension.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Prod.Ker
 
 /-!
 # Hodge-index extensions
@@ -25,12 +25,12 @@ frame of `h`, with equality for two light-like vectors back to back. In the kine
 radiative scattering it bounds the product `k·ℓ` of a lepton and a photon by `2 (p·k)(p·ℓ) / p²`,
 so that a bound on the photon energy in the target rest frame bounds the shift it induces.
 
-For a symmetric nondegenerate form of rank at least three that is negative semidefinite on
+For a symmetric form with image of rank at least three that is negative semidefinite on
 `h^⊥`, the orthogonal complement of `h` and any other vector contains a negative direction when
-`B h h ≠ 0`. The two pairings give a linear map to a rank-two space.
-`LinearMap.lift_rank_le_of_injective` forces the map to have a nontrivial kernel, and
-`LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero` rules out zero square for a nonzero
-vector in that kernel.
+`B h h ≠ 0`. The two evaluations on the image give a linear map to a rank-two space.
+`Submodule.exists_mem_ker_ne_zero_of_rank_lt` gives a nonzero form in the common kernel, and
+`LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero` shows that its
+preimage has nonzero square.
 -/
 
 public section
@@ -73,26 +73,24 @@ section OrderedField
 variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
   [Module K V] (g : LinearMap.BilinForm K V) {p q : V}
 
-/-- In rank at least three, a symmetric nondegenerate form negative semidefinite on
-`p^⊥`, with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`. -/
+/-- A symmetric form with image of rank at least three, negative semidefinite on
+`p^⊥` and with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`. -/
 theorem exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank
-    (hg : g.IsSymm) (hnd : g.Nondegenerate) (hdim : 2 < Module.rank K V)
+    (hg : g.IsSymm) (hrank : 2 < Module.rank K (LinearMap.range g))
     (hp : g p p ≠ 0) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
     ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
-  let f := (g p).prod (g q)
-  have hker : LinearMap.ker f ≠ ⊥ := by
-    intro hbot
-    have hrank := f.lift_rank_le_of_injective (LinearMap.ker_eq_bot.1 hbot)
-    rw [rank_prod', Module.rank_self, one_add_one_eq_two, Cardinal.lift_ofNat] at hrank
-    exact hdim.not_ge (Cardinal.lift_le_ofNat_iff.1 hrank)
-  obtain ⟨w, hwker, hw⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  have hwzero : f w = 0 := LinearMap.mem_ker.1 hwker
-  have hpw : g p w = 0 := congrArg Prod.fst hwzero
-  have hqw : g q w = 0 := congrArg Prod.snd hwzero
-  have hwp := (hg.eq _ _).trans hpw
-  refine ⟨w, hpw, hqw, lt_of_le_of_ne (hneg _ hwp) ?_⟩
+  let f := (LinearMap.applyₗ (R := K) (M₂ := K) p).prod (LinearMap.applyₗ q)
+  have hf : f.rank ≤ (2 : ℕ) := by
+    simpa only [rank_prod', Module.rank_self, one_add_one_eq_two, Nat.cast_ofNat] using
+      f.rank_le_range
+  obtain ⟨_, ⟨w, rfl⟩, hwker, hw⟩ :=
+    Submodule.exists_mem_ker_ne_zero_of_rank_lt (V := LinearMap.range g) (f := f) hrank hf
+  have hpair : g w p = 0 ∧ g w q = 0 := by
+    simpa only [LinearMap.applyₗ_apply_apply] using LinearMap.mem_ker_prod.mp hwker
+  refine ⟨w, (hg.eq _ _).trans hpair.1, (hg.eq _ _).trans hpair.2,
+    lt_of_le_of_ne (hneg w hpair.1) ?_⟩
   intro hzero
-  exact hw (hnd.1 _ (g.apply_eq_zero_of_apply_self_eq_zero hg hp hneg hwp hzero))
+  exact hw (LinearMap.ext (g.apply_eq_zero_of_apply_self_eq_zero hg hp hneg hpair.1 hzero))
 
 end OrderedField
 

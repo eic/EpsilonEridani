@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
-public import Mathlib.LinearAlgebra.Dimension.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.IsotropicPairings
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 
@@ -18,16 +17,19 @@ At a fixed electron-method reconstruction, write `a = p·(k - k')` and
 with target contraction `a - u` and target-rest-frame energy `(a - u) / √(p²)`. It changes
 the virtuality by `2 (k - k')·ℓ`.
 
-For a symmetric nondegenerate form of rank at least three, with a timelike target
-and negative semidefinite orthogonal complement, the angular range of the photon pairing runs
-from parallel to antiparallel spatial momenta in the target rest frame. The hadronic mass
+For a symmetric form with image of rank at least three, a timelike target, and a negative
+semidefinite target orthogonal complement, the angular range runs from parallel to antiparallel
+when both spatial projections have positive squared length in the negative of the form. The
+pairing interval collapses to one value when either squared length vanishes, including at the
+zero-photon endpoint. The hadronic mass
 threshold clips this range at `Q² ≤ 2 (a - u)`. The characterization also requires
 `0 ≤ u ≤ ω`, `u ≤ a`, `x = Q² / (2 (a - u))` and `y = (a - u) / (p·k_eff)`, where
-`k_eff = k - ℓ` for initial-state emission and `k_eff = k` for final-state emission. It assumes
-the incoming and scattered leptons are on the same mass shell and the scattered lepton has
-positive target contraction. The underlying momentum-transfer identities are those used for the
-electron-method tail in Mo and Tsai, *Radiative corrections to elastic and inelastic ep and μp
-scattering*, Rev. Mod. Phys. **41** (1969) 205.
+`k_eff = k - ℓ` for initial-state emission and `k_eff = k` for final-state emission. When `a = u`,
+Lean's division convention gives `x = 0`. The criterion assumes the incoming and scattered
+leptons are on the same mass shell and the scattered lepton has positive target contraction.
+The momentum-transfer identities are those used for the electron-method tail in Mo and Tsai,
+*Radiative corrections to elastic and inelastic ep and μp scattering*,
+Rev. Mod. Phys. **41** (1969) 205.
 -/
 
 public section
@@ -68,7 +70,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
           (electronMethod_y_mul_apply g e.k e.p e.kPrime hpk_event).symm
       _ = _ := by rw [hy, electronMethod_y_mul_apply g k p kPrime hpk.ne']
   have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p e.photon := by
-    rw [e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon g, hep, ha]
+    rw [e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon (g e.p), hep, ha]
   have hQe := congrArg ReconstructedInvariants.Q2 hr
   have hdot : g (e.k - e.kPrime) e.photon =
       ((e.trueInvariants g l).Q2 - (electronMethod g k p kPrime).Q2) / 2 := by
@@ -79,26 +81,27 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
   rw [hll, sub_zero] at hangle
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rwa [← ha, map_sub, hek]
-  · rw [e.apply_pX_self g hg l, htransfer, hep] at hW
-    linarith
+  · rw [← htransfer]
+    exact (e.apply_p_self_le_apply_pX_self_iff_Q2_le g hg l).1 (by simpa only [hep] using hW)
   · rw [ha, hdot] at hangle
     simpa only [← hQe, electronMethod_Q2, sub_eq_add_neg] using hangle
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
   · rw [trueInvariants_y_eq_apply_k_sub_kPrime_sub_div, hep, ha, hek]
 
-/-- Let the form be symmetric and nondegenerate, with rank at least three, a
+/-- Let the form be symmetric with image of rank at least three, a
 timelike target and negative semidefinite target orthogonal complement. At the reconstruction of
 a scattered lepton on the common mass shell with positive target contraction, the
 electron-method tail support consists exactly of the points obtained by
 choosing a photon contraction `u` in `[0, ω]`, with `u ≤ a = p·(k - k')`. Writing
 `c = (Q² - Q²_e)/2`, the angular restriction is
 `(c - a u / p²)² ≤ (a² / p² + Q²_e) (u² / p²)`. The hadronic mass restriction is
-`Q² ≤ 2 (a - u)`, and `x` and `y` are formed from that remaining transfer. The angular
-and hadronic restrictions on `(x, Q²)` apply to either emitting line. -/
+`Q² ≤ 2 (a - u)`, and `x` and `y` are formed from that remaining transfer. When `a = u`,
+Lean's division convention gives `x = 0`. The angular and hadronic restrictions on `(x, Q²)`
+apply to either emitting line. -/
 @[simp↓]
 theorem mem_tailSupport_electronMethod_iff
-    {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
-    (hdim : 2 < Module.rank ℝ V) {k p kPrime : V}
+    {g : Bilin V} (hg : g.IsSymm)
+    (hrank : 2 < Module.rank ℝ (LinearMap.range g)) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
     (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
     {l : EmissionLine} {ω : ℝ} {t : TrueInvariants} :
@@ -113,7 +116,7 @@ theorem mem_tailSupport_electronMethod_iff
   refine ⟨exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg, ?_⟩
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
   obtain ⟨photon, hll, hpl, hql⟩ :=
-    (g.exists_isotropic_with_pairings_iff (q := k - kPrime) hg hnd hdim hp hneg
+    (g.exists_isotropic_with_pairings_iff (q := k - kPrime) hg hrank hp hneg
       (c := (t.Q2 - (electronMethod g k p kPrime).Q2) / 2)).2
       (by simpa only [electronMethod_Q2, sub_eq_add_neg] using hangle)
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
@@ -131,7 +134,7 @@ theorem mem_tailSupport_electronMethod_iff
   · rfl
   · exact hy.symm
 
-/-- Let the form be symmetric and nondegenerate, with rank at least three, a
+/-- Let the form be symmetric with image of rank at least three, a
 timelike target and negative semidefinite target orthogonal complement. For a scattered lepton on
 the common mass shell with positive target contraction, and for `x > 0` and `Q² > 0`, the
 electron-method tail reaches `(x, Q²)` exactly when
@@ -140,8 +143,8 @@ That contraction is `u = p·ℓ = a - Q²/(2x)`. The test is independent of whic
 lepton line radiates. -/
 @[simp↓]
 theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
-    {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
-    (hdim : 2 < Module.rank ℝ V) {k p kPrime : V}
+    {g : Bilin V} (hg : g.IsSymm)
+    (hrank : 2 < Module.rank ℝ (LinearMap.range g)) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
     (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
     {l : EmissionLine} {ω x Q2 : ℝ} (hx : 0 < x) (hQ : 0 < Q2) :
@@ -178,7 +181,7 @@ theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
     have huv : g p (k - kPrime) - u = ν := sub_sub_cancel a ν
     have h2ν : 0 < 2 * ν := by positivity
     let t : TrueInvariants := ⟨x, Q2, ν / (g p k - if l = .initialState then u else 0)⟩
-    refine ⟨t, (mem_tailSupport_electronMethod_iff hg hnd hdim hp hneg hk' hpk').2
+    refine ⟨t, (mem_tailSupport_electronMethod_iff hg hrank hp hneg hk' hpk').2
       ⟨u, hu, sub_le_self _ hν.le, ?_, hangle, ?_, ?_⟩, rfl, rfl⟩
     · simp only [t, huv]
       exact hQu.trans_le (mul_le_of_le_one_right h2ν.le hx1)

@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.AccessMethods
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
+import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -212,11 +213,13 @@ theorem pX_sub_p_eq_k_sub_kPrime_sub_photon : e.pX - e.p = e.k - e.kPrime - e.ph
     _ = e.k + e.p - e.kPrime - e.photon - e.p := by rw [e.conservation]
     _ = e.k - e.kPrime - e.photon := by abel
 
-/-- The target contraction of the true transfer is that of the measured lepton transfer
-minus the photon contraction. -/
-theorem apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon (g : Bilin V) :
-    g e.p (e.pX - e.p) = g e.p (e.k - e.kPrime) - g e.p e.photon := by
-  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
+omit [Module ℝ V] in
+/-- Under an additive map, the true transfer is the image of the measured lepton transfer
+minus the image of the photon momentum. -/
+theorem apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon {W F : Type*}
+    [AddCommGroup W] [FunLike F V W] [AddMonoidHomClass F V W] (f : F) :
+    f (e.pX - e.p) = f (e.k - e.kPrime) - f e.photon := by
+  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub f]
 
 /-- The energy balance of a radiative event as measured by any vector `a`, for any bilinear form:
 `a·k = a·(p_X - p) + a·k' + a·ℓ`. For the target, `a = p`, it splits the beam-lepton energy in the
@@ -274,6 +277,14 @@ theorem apply_pX_self (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
   have h := (e.hardKinematics l).W2_eq_with_Q2 g hg
   rwa [DisKinematics.W2, ← trueInvariants_Q2, hardKinematics_p, hardKinematics_q,
     trueMomentumTransfer_def, add_sub_cancel] at h
+
+/-- The hadronic mass threshold `p² ≤ p_X²` is equivalent to `Q² ≤ 2 p·(p_X - p)`
+for a symmetric form and either emitting line. -/
+theorem apply_p_self_le_apply_pX_self_iff_Q2_le (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
+    g e.p e.p ≤ g e.pX e.pX ↔ (e.trueInvariants g l).Q2 ≤ 2 * g e.p (e.pX - e.p) := by
+  simpa only [DisKinematics.M2_def, DisKinematics.W2, hardKinematics_p, hardKinematics_q,
+    trueMomentumTransfer_def, add_sub_cancel, trueInvariants_Q2] using
+    (e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg
 
 /-- The true Bjorken variable is `Q² / (2 p·q)`, for the true momentum transfer `q = p_X - p`. -/
 theorem trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p (g : Bilin V) (l : EmissionLine) :
@@ -553,7 +564,7 @@ theorem trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub (g : Bilin V)
     (e.trueInvariants g l).x =
       (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
   rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p,
-    e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon g]
+    e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon (g e.p)]
 
 /-- The true inelasticity is the target contraction of the measured lepton transfer minus the
 photon contraction, divided by the target contraction of the incoming hard lepton. The latter
@@ -562,7 +573,7 @@ theorem trueInvariants_y_eq_apply_k_sub_kPrime_sub_div (g : Bilin V) (l : Emissi
     (e.trueInvariants g l).y =
       (g e.p (e.k - e.kPrime) - g e.p e.photon) /
         (g e.p e.k - if l = .initialState then g e.p e.photon else 0) := by
-  rw [trueInvariants_y_eq_div_leptonIn, e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon g]
+  rw [trueInvariants_y_eq_div_leptonIn, e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon (g e.p)]
   cases l <;> simp [map_sub]
 
 /-! ### Initial-state radiation -/
