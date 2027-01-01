@@ -13,9 +13,9 @@ public import EpsilonEridani.QFT.Jets.Algorithm.Durham.Basic
 At a hard event with positive initial pair distances, a sufficiently soft extra momentum
 first recombines with a hard particle. There are finitely many possible partners. Along each
 such branch, the recombined event tends to the same hard event. Distinct hard pseudojets,
-nonvanishing spatial norms, and strict closest-pair comparisons along the hard history let
-us follow its merges under perturbation. No separation between the possible soft partners
-is needed.
+nonvanishing spatial norms, and a unique closest pair let us follow each hard merge before
+the reported one. The reported scale is the minimum of finitely many continuous pair
+distances and allows ties. The soft merge also allows ties among hard partners.
 
 The Durham distance and the momentum-sum recombination used here are those of Catani,
 Dokshitzer, Olsson, Turnock and Webber, Phys. Lett. B **269** (1991), 432–438.
@@ -39,6 +39,32 @@ private theorem tendsto_durhamDist {X : Type*} {l : Filter X} {a b : X → V} {p
     Tendsto (fun x => F.durhamDist Q2 (a x) (b x)) l (𝓝 (F.durhamDist Q2 p q)) :=
   (F.continuousAt_durhamDist Q2 hp hq).tendsto.comp (ha.prodMk_nhds hb)
 
+omit [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] in
+/-- The unordered pair of momenta minimizing the Durham distance is unique whenever
+two pseudojets can be selected. Pair distances above the minimum may tie. -/
+def IsDurhamMinPairUnique (P : Multiset V) : Prop :=
+  ∀ a b r, a ::ₘ b ::ₘ r = P →
+    (∀ c d r', c ::ₘ d ::ₘ r' = P → F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
+    ∀ c d r', c ::ₘ d ::ₘ r' = P → F.durhamDist Q2 a b = F.durhamDist Q2 c d →
+      s(a, b) = s(c, d)
+
+private theorem eventually_forall_pairs {α X : Type*} {l : Filter X} {P : Multiset α}
+    {q : X → α → α → Prop}
+    (h : ∀ a b r, a ::ₘ b ::ₘ r = P → ∀ᶠ x in l, q x a b) :
+    ∀ᶠ x in l, ∀ a b r, a ::ₘ b ::ₘ r = P → q x a b := by
+  classical
+  have hp : ∀ᶠ x in l, ∀ a ∈ P.toFinset, ∀ b ∈ P.toFinset, a ::ₘ {b} ≤ P → q x a b := by
+    refine (Filter.eventually_all_finset _).2 fun a _ => ?_
+    refine (Filter.eventually_all_finset _).2 fun b _ => ?_
+    by_cases hab : a ::ₘ {b} ≤ P
+    · obtain ⟨r, hr⟩ := Multiset.exists_cons_cons_eq_iff.2 hab
+      exact (h a b r hr).mono fun _ hx _ => hx
+    · exact .of_forall fun _ h' => (hab h').elim
+  filter_upwards [hp] with x hx a b r hr
+  exact hx a (Multiset.mem_toFinset.2 (hr ▸ Multiset.mem_cons_self _ _))
+    b (Multiset.mem_toFinset.2 (hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)))
+    (Multiset.exists_cons_cons_eq_iff.1 ⟨r, hr⟩)
+
 private theorem eventually_lt_other_durhamDist {X : Type*} {l : Filter X}
     {s : Multiset (X → V)} {p : (X → V) → V} {a b : X → V} (ha : a ∈ s) (hb : b ∈ s)
     (ht : ∀ c ∈ s, Tendsto c l (𝓝 (p c))) (hn : ∀ c ∈ s, F.spatialNorm (p c) ≠ 0)
@@ -46,25 +72,15 @@ private theorem eventually_lt_other_durhamDist {X : Type*} {l : Filter X}
       F.durhamDist Q2 (p a) (p b) < F.durhamDist Q2 (p c) (p d)) :
     ∀ᶠ x in l, ∀ c d r, c ::ₘ d ::ₘ r = s → s(a, b) ≠ s(c, d) →
       F.durhamDist Q2 (a x) (b x) < F.durhamDist Q2 (c x) (d x) := by
-  classical
-  have h :
-      ∀ᶠ x in l, ∀ c ∈ s.toFinset, ∀ d ∈ s.toFinset,
-        c ::ₘ {d} ≤ s → s(a, b) ≠ s(c, d) →
-          F.durhamDist Q2 (a x) (b x) < F.durhamDist Q2 (c x) (d x) := by
-    refine (Filter.eventually_all_finset _).2 fun c hc => ?_
-    refine (Filter.eventually_all_finset _).2 fun d hd => ?_
-    by_cases hpair : c ::ₘ {d} ≤ s ∧ s(a, b) ≠ s(c, d)
-    · obtain ⟨r, hr⟩ := Multiset.exists_cons_cons_eq_iff.2 hpair.1
-      have hc' := Multiset.mem_toFinset.1 hc
-      have hd' := Multiset.mem_toFinset.1 hd
-      exact ((F.tendsto_durhamDist Q2 (ht a ha) (ht b hb) (hn a ha) (hn b hb)).eventually_lt
-        (F.tendsto_durhamDist Q2 (ht c hc') (ht d hd') (hn c hc') (hn d hd'))
-          (hmin c d r hr hpair.2)).mono fun _ hx _ _ => hx
-    · exact .of_forall fun _ hcd hne => (hpair ⟨hcd, hne⟩).elim
-  filter_upwards [h] with x hx c d r hr hne
-  exact hx c (Multiset.mem_toFinset.2 (hr ▸ Multiset.mem_cons_self _ _))
-    d (Multiset.mem_toFinset.2 (hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)))
-    (Multiset.exists_cons_cons_eq_iff.1 ⟨r, hr⟩) hne
+  apply eventually_forall_pairs
+  intro c d r hr
+  by_cases hpair : s(a, b) = s(c, d)
+  · exact .of_forall fun _ hne => (hne hpair).elim
+  have hc : c ∈ s := hr ▸ Multiset.mem_cons_self _ _
+  have hd : d ∈ s := hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
+  exact ((F.tendsto_durhamDist Q2 (ht a ha) (ht b hb) (hn a ha) (hn b hb)).eventually_lt
+    (F.tendsto_durhamDist Q2 (ht c hc) (ht d hd) (hn c hc) (hn d hd))
+      (hmin c d r hr hpair)).mono fun _ hx _ => hx
 
 omit [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] in
 /-- Strict comparison against every other pair forces the same first merge in every
@@ -107,9 +123,10 @@ private theorem eventually_dist_getElem_durhamHistory {X : Type*} {l : Filter X}
     {n k : ℕ} (hi : n < scales.length) (hcard : n + k < s.pseudojets.card)
     (hgood : ∀ u,
       ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 B) (eScheme V) (↑B)) s u →
-      k < u.pseudojets.card → u.pseudojets.Nodup ∧
+      k < u.pseudojets.card →
         (∀ p ∈ u.pseudojets, F.spatialNorm p ≠ 0) ∧
-          IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 B) (↑B) u.pseudojets)
+          (k + 1 < u.pseudojets.card →
+            u.pseudojets.Nodup ∧ F.IsDurhamMinPairUnique Q2 u.pseudojets))
     {P : Multiset (X → V)} {x₀ : X} (hP : P.map (fun a => a x₀) = s.pseudojets)
     (ht : ∀ a ∈ P, Tendsto a l (𝓝 (a x₀)))
     {ε : ℝ} (hε : 0 < ε) :
@@ -129,38 +146,57 @@ private theorem eventually_dist_getElem_durhamHistory {X : Type*} {l : Filter X}
     subst a₀
     subst b₀
     subst r₀
-    obtain ⟨hnd, hn, hsep⟩ := hgood s .refl (by omega)
+    obtain ⟨hn, huniq⟩ := hgood s .refl (by omega)
     have ha := Multiset.mem_cons_self a (b ::ₘ r)
     have hb := Multiset.mem_cons_of_mem (Multiset.mem_cons_self b r) (b := a)
     have hpa (c : X → V) (hc : c ∈ a ::ₘ b ::ₘ r) : c x₀ ∈ s.pseudojets :=
       hP ▸ Multiset.mem_map_of_mem _ hc
-    have hd := F.tendsto_durhamDist Q2 (ht a ha) (ht b hb) (hn _ (hpa a ha)) (hn _ (hpa b hb))
-    have hstrict : ∀ c d r', c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r → s(a, b) ≠ s(c, d) →
-        F.durhamDist Q2 (a x₀) (b x₀) < F.durhamDist Q2 (c x₀) (d x₀) := by
-      intro c d r' hcd hne'
-      have hcd₀ : c x₀ ::ₘ d x₀ ::ₘ r'.map (fun f => f x₀) = s.pseudojets := by
-        simpa only [Multiset.map_cons] using
-          (congrArg (Multiset.map (fun f => f x₀)) hcd).trans hP
-      refine lt_of_le_of_ne (by simpa using hmin _ _ _ hcd₀) fun heq => hne' ?_
-      have hc : c ∈ a ::ₘ b ::ₘ r := hcd ▸ Multiset.mem_cons_self _ _
-      have hd' : d ∈ a ::ₘ b ::ₘ r :=
-        hcd ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
-      have hinj := Multiset.inj_on_of_nodup_map (hP.symm ▸ hnd)
-      have hpair := hsep.eq_of_pairDist_eq _ _ _ _ _ _ hr₀ hcd₀ hcut (by simpa using heq)
-      rcases Sym2.eq_iff.1 hpair with
-        ⟨hac, hbd⟩ | ⟨had, hbc⟩
-      · exact Sym2.eq_iff.2 (Or.inl ⟨hinj a ha c hc hac, hinj b hb d hd' hbd⟩)
-      · exact Sym2.eq_iff.2 (Or.inr ⟨hinj a ha d hd' had, hinj b hb c hc hbc⟩)
-    have hcmp := F.eventually_lt_other_durhamDist Q2 ha hb ht (fun c hc => hn _ (hpa c hc))
-      hstrict
-    have hfirst := F.eventually_durhamHistory_merge hg hs Q2 hQ2 hcmp
+    have hmap (c d : X → V) (r' : Multiset (X → V)) (hcd : c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r) :
+        c x₀ ::ₘ d x₀ ::ₘ r'.map (fun f => f x₀) = s.pseudojets := by
+      simpa only [Multiset.map_cons] using
+        (congrArg (Multiset.map (fun f => f x₀)) hcd).trans hP
     cases n with
     | zero =>
-      have hclose := (Metric.tendsto_nhds.1 hd) ε hε
-      filter_upwards [hfirst, hclose] with x hx hdist cut J u ys hys hlen
-      obtain ⟨ys', rfl, _⟩ := hx cut J u ys hys (by rintro rfl; simp at hlen)
-      simpa using hdist
+      -- Each minimum is bounded above by the other minimum's pair, evaluated in its own event.
+      have hclose : ∀ᶠ x in l, ∀ c d r', c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r →
+          dist (F.durhamDist Q2 (c x) (d x)) (F.durhamDist Q2 (c x₀) (d x₀)) < ε := by
+        apply eventually_forall_pairs
+        intro c d r' hcd
+        have hc : c ∈ a ::ₘ b ::ₘ r := hcd ▸ Multiset.mem_cons_self _ _
+        have hd : d ∈ a ::ₘ b ::ₘ r :=
+          hcd ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
+        exact (Metric.tendsto_nhds.1
+          (F.tendsto_durhamDist Q2 (ht c hc) (ht d hd) (hn _ (hpa c hc)) (hn _ (hpa d hd)))) ε hε
+      filter_upwards [hclose] with x hx cut J u ys hys hlen
+      obtain ⟨c, d, r', ys', hcd, hmin', _, rfl, _⟩ :=
+        hys.exists_merge_of_ne_nil (fun _ => by simp) (by rintro rfl; simp at hlen)
+      obtain ⟨c', d', R, hR, rfl, rfl, rfl⟩ :=
+        Multiset.exists_cons_cons_eq_of_cons_cons_eq_map hcd
+      have hlow := hmin _ _ _ (hmap c' d' R hR)
+      have hupp := hmin' (a x) (b x) (r.map (fun f => f x)) (by simp)
+      have hc := hx c' d' R hR
+      have hab := hx a b r rfl
+      simp only [durhamMeasure_pairDist] at hlow hupp
+      simp only [durhamMeasure_pairDist, List.getElem_cons_zero, Real.dist_eq, abs_lt] at hc hab ⊢
+      exact ⟨hc.1.trans_le (sub_le_sub_left hlow _), (sub_le_sub_right hupp _).trans_lt hab.2⟩
     | succ n =>
+      obtain ⟨hnd, hsep⟩ := huniq (by omega)
+      have hstrict : ∀ c d r', c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r → s(a, b) ≠ s(c, d) →
+          F.durhamDist Q2 (a x₀) (b x₀) < F.durhamDist Q2 (c x₀) (d x₀) := by
+        intro c d r' hcd hne'
+        have hcd₀ := hmap c d r' hcd
+        refine lt_of_le_of_ne (by simpa using hmin _ _ _ hcd₀) fun heq => hne' ?_
+        have hc : c ∈ a ::ₘ b ::ₘ r := hcd ▸ Multiset.mem_cons_self _ _
+        have hd : d ∈ a ::ₘ b ::ₘ r :=
+          hcd ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
+        have hinj := Multiset.inj_on_of_nodup_map (hP.symm ▸ hnd)
+        have hpair := hsep _ _ _ hr₀ (by simpa using hmin) _ _ _ hcd₀ heq
+        rcases Sym2.eq_iff.1 hpair with ⟨hac, hbd⟩ | ⟨had, hbc⟩
+        · exact Sym2.eq_iff.2 (Or.inl ⟨hinj a ha c hc hac, hinj b hb d hd hbd⟩)
+        · exact Sym2.eq_iff.2 (Or.inr ⟨hinj a ha d hd had, hinj b hb c hc hbc⟩)
+      have hcmp := F.eventually_lt_other_durhamDist Q2 ha hb ht (fun c hc => hn _ (hpa c hc))
+        hstrict
+      have hfirst := F.eventually_durhamHistory_merge hg hs Q2 hQ2 hcmp
       have hstep := ClusterStep.merge (R := eScheme V) (a x₀) (b x₀) (r.map (fun f => f x₀))
         s.jets (fun c d rest' hcd => hmin c d rest' (hcd.trans hr₀))
         (fun _ _ => by simpa using hcut.le) hcut
@@ -191,21 +227,9 @@ private theorem eventually_durhamDist_soft_lt {s : Multiset V}
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b) :
     ∀ᶠ x in 𝓝 (0 : V), ∀ a b r, a ::ₘ b ::ₘ r = s →
       4 * F.energy x ^ 2 / Q2 < F.durhamDist Q2 a b := by
-  classical
   have he := ((F.continuous_energy.tendsto' 0 0 (map_zero _)).pow 2 |>.const_mul 4).div_const Q2
   simp only [zero_pow two_ne_zero, mul_zero, zero_div] at he
-  have h : ∀ᶠ x in 𝓝 (0 : V), ∀ a ∈ s.toFinset, ∀ b ∈ s.toFinset,
-      a ::ₘ {b} ≤ s → 4 * F.energy x ^ 2 / Q2 < F.durhamDist Q2 a b := by
-    refine (Filter.eventually_all_finset _).2 fun a _ => ?_
-    refine (Filter.eventually_all_finset _).2 fun b _ => ?_
-    by_cases hab : a ::ₘ {b} ≤ s
-    · obtain ⟨r, hr⟩ := Multiset.exists_cons_cons_eq_iff.2 hab
-      exact (he.eventually_lt_const (hpos a b r hr)).mono fun _ hx _ => hx
-    · exact .of_forall fun _ h => (hab h).elim
-  filter_upwards [h] with x hx a b r hr
-  exact hx a (Multiset.mem_toFinset.2 (hr ▸ Multiset.mem_cons_self _ _))
-    b (Multiset.mem_toFinset.2 (hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)))
-    (Multiset.exists_cons_cons_eq_iff.1 ⟨r, hr⟩)
+  exact eventually_forall_pairs fun a b r hr => he.eventually_lt_const (hpos a b r hr)
 
 omit [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] in
 include hg hs hQ2 in
@@ -228,17 +252,18 @@ private theorem exists_soft_partner_of_durham_min {s : Multiset V} {x a b : V} {
     ((hmin x p R (by rw [hR])).trans hbound)
 
 /-- The Durham scale for the merge to `k` jets is infrared safe at hard events whose initial
-pair distances are positive and whose hard clustering has distinct pseudojets of nonzero
-spatial norm and no tied pair distance. The hard-history conditions need only hold before the
-reported merge, at arbitrarily large cuts with beam distance equal to the cut. For inputs
-with at most `k` particles the soft estimate suffices on its own. -/
-theorem tendsto_durhamMergeScale_cons_of_isPairTieFree {s : Multiset V} {k : ℕ}
+pair distances are positive. At arbitrarily large cuts with beam distance equal to the cut,
+the hard pseudojets have nonzero spatial norms through the reported merge. Each preceding
+merge has distinct pseudojets and a unique closest pair. For inputs with at most `k`
+particles the soft estimate suffices on its own. -/
+theorem tendsto_durhamMergeScale_cons_of_uniqueMinPairs {s : Multiset V} {k : ℕ}
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b)
     (hgood : ∃ᶠ B : ℝ in atTop, ∀ u,
       ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 B) (eScheme V) (↑B)) (.init s) u →
-      k < u.pseudojets.card → u.pseudojets.Nodup ∧
+      k < u.pseudojets.card →
         (∀ p ∈ u.pseudojets, F.spatialNorm p ≠ 0) ∧
-          IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 B) (↑B) u.pseudojets) :
+          (k + 1 < u.pseudojets.card →
+            u.pseudojets.Nodup ∧ F.IsDurhamMinPairUnique Q2 u.pseudojets)) :
     Tendsto (fun x => F.durhamMergeScale hg hs Q2 hQ2 k (x ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamMergeScale hg hs Q2 hQ2 k s)) := by
   classical
@@ -307,18 +332,18 @@ theorem tendsto_durhamMergeScale_cons_of_isPairTieFree {s : Multiset V} {k : ℕ
   exact hnear' p (Multiset.mem_toFinset.2 hp) _ _ _ _ hy _
 
 /-- Adding a soft momentum leaves the Durham three-to-two scale unchanged in the limit under
-hard-event separation: positive initial pair distances, distinct hard pseudojets of nonzero
-spatial norm, and no tied pair distances through the three-to-two merge at arbitrarily
-large cuts. -/
-theorem tendsto_durhamY23_cons_of_isPairTieFree {s : Multiset V}
+positive initial hard pair distances and nonzero hard spatial norms through the three-to-two
+merge at arbitrarily large cuts. The earlier hard merges require distinct pseudojets and a
+unique closest pair. -/
+theorem tendsto_durhamY23_cons_of_uniqueMinPairs {s : Multiset V}
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b)
     (hgood : ∃ᶠ B : ℝ in atTop, ∀ u,
       ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 B) (eScheme V) (↑B)) (.init s) u →
-      2 < u.pseudojets.card → u.pseudojets.Nodup ∧
+      2 < u.pseudojets.card →
         (∀ p ∈ u.pseudojets, F.spatialNorm p ≠ 0) ∧
-          IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 B) (↑B) u.pseudojets) :
+          (3 < u.pseudojets.card → u.pseudojets.Nodup ∧ F.IsDurhamMinPairUnique Q2 u.pseudojets)) :
     Tendsto (fun x => F.durhamY23 hg hs Q2 hQ2 (x ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
-  F.tendsto_durhamMergeScale_cons_of_isPairTieFree hg hs Q2 hQ2 hpos hgood
+  F.tendsto_durhamMergeScale_cons_of_uniqueMinPairs hg hs Q2 hQ2 hpos hgood
 
 end EpsilonEridani.QFT.Jets.Frame
