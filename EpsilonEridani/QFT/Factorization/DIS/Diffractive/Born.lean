@@ -7,8 +7,9 @@ module
 
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 public import EpsilonEridani.Particles.Parton.Flavor
+public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
+public import EpsilonEridani.QFT.Factorization.DIS.Coefficient
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.HadronicTensor
-public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Elastic
 
 /-!
 # The Born term of diffractive DIS factorization
@@ -24,8 +25,7 @@ The observable reduction uses densities from a final-state selection that agrees
 almost everywhere. The identification of its `F₂^{D(4)}` with the Born convolution is an explicit
 hypothesis. For the factorization statement, see J. C. Collins, *Proof of factorization for
 diffractive hard scattering*, Phys. Rev. D **57** (1998) 3051 and its erratum. The partonic
-normalization is that of
-`Scattering.DIS.Inclusive.isLOFactorizedByCoefficient_f2LO`.
+normalization is that of `Factorization.DIS.isLOFactorizedByCoefficient_f2LO`.
 -/
 
 public section
@@ -40,13 +40,11 @@ open EpsilonEridani.Particles.Parton.Diffractive
   (DiffractiveDensityVersion DiffractivePartonDistributions TargetSelection diffractiveRegion
     mem_diffractiveRegion_iff)
 open EpsilonEridani.Particles.Parton.PDF
-  (FactorizationScheme quarkAddAntiquark quarkAddAntiquark_apply)
+  (FactorizationScheme Pdf quarkAddAntiquark quarkAddAntiquark_apply
+    sum_mul_quarkAddAntiquark_eq_zero)
 open EpsilonEridani.QFT.Scattering.DIS (f2LO f2LO_def)
 open EpsilonEridani.QFT.Scattering.DIS.Diffractive (F2D4 F2D4_def hadronicTensorD4_def)
 open EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics (beta tMom xi)
-open EpsilonEridani.QFT.Scattering.DIS.Inclusive
-  (bornF2Coefficient isLOFactorizedByCoefficient_f2LO
-    spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient)
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open EpsilonEridani.QFT.Scattering.DIS.Tensors (HadronicTensorDensity)
 open EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic (projectedF2)
@@ -59,13 +57,17 @@ theorem f2LO_slice_eq_zero_of_notMem_diffractiveRegion
     (D : DiffractivePartonDistributions (Species Flavor)) (charge : Flavor → ℝ)
     {β : ℝ} (μ2 : ℝ) {ξ t : ℝ} (h : (β, ξ, t) ∉ diffractiveRegion) :
     f2LO charge (quarkAddAntiquark (D.slice ξ t)) β μ2 = 0 := by
-  have hval (f : Species Flavor) : D.val f β μ2 ξ t = 0 := D.support f β μ2 ξ t h
-  simp [f2LO_def, quarkAddAntiquark_apply, hval]
+  have hval (f : Species Flavor) : D.slice ξ t f β μ2 = 0 := by
+    rw [DiffractivePartonDistributions.slice_apply]
+    exact D.support f β μ2 ξ t h
+  rw [f2LO_def, sum_mul_quarkAddAntiquark_eq_zero (s := Finset.univ)
+    (fun i _ => ⟨hval (.quark i), hval (.antiquark i)⟩), mul_zero]
 
-/-- Under the inclusive Born convolution hypothesis, the dissociation-bounded `F₂^{D(4)}`
-is `β` times the squared-charge-weighted sum of the quark and antiquark densities at
-factorization scale `μ²`. The selection `T` agrees with the mass cut `mY ≤ MYmax` almost
-everywhere, and the scheme is evaluated on the slice at the kinematics of `K`. -/
+/-- Assume the `F₂` projection of the tensor selected by `T` equals the convolution of the
+scheme-transformed diffractive densities with the inclusive Born coefficient. If `T` agrees
+with the mass cut `mY ≤ MYmax` almost everywhere, the dissociation-bounded `F₂^{D(4)}` is
+`β` times the squared-charge-weighted sum of those quark and antiquark densities at
+factorization scale `μ²` and the kinematics of `K`. -/
 theorem F2D4_eq_sum_of_eq_loCoefficientStructureFunction
     {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E] {ν : Measure Ω}
     (g : Bilin Lorentz.Vector) (K : DisKinematics Lorentz.Vector) (e : Lorentz.Vector)
@@ -84,14 +86,14 @@ theorem F2D4_eq_sum_of_eq_loCoefficientStructureFunction
         (d (.quark i) (beta g K) μ2 + d (.antiquark i) (beta g K) μ2) := by
   let d := Z.transform ⟨_, hZ⟩
   have hs (i : Flavor) (z s : ℝ) (hz : z < 0 ∨ 1 < z) : quarkAddAntiquark d i z s = 0 := by
+    have hIcc : z ∉ Set.Icc (0 : ℝ) 1 := by
+      simpa only [Set.mem_Icc, not_and_or, not_le] using hz
     have hregion : (z, xi g K, tMom g K) ∉ diffractiveRegion := fun hmem =>
-      let hβ := (mem_diffractiveRegion_iff.1 hmem).1
-      hz.elim (fun hneg => hneg.not_gt hβ.1) (fun hgt => hgt.not_ge hβ.2)
+      hIcc (Set.Ioc_subset_Icc_self (mem_diffractiveRegion_iff.1 hmem).1)
     have hd (f : Species Flavor) : d f z s = 0 :=
       D.transform_slice_eq_zero_of_notMem_diffractiveRegion Z hZ f s hregion
     simp only [quarkAddAntiquark_apply, hd, add_zero]
-  have hfactor := isLOFactorizedByCoefficient_f2LO charge one_ne_zero (quarkAddAntiquark d) hs
-  rw [spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient charge one_ne_zero] at hfactor
+  have hfactor := isLOFactorizedByCoefficient_f2LO charge (quarkAddAntiquark d) hs
   calc
     F2D4 g K e w mY MYmax =
         loCoefficientStructureFunction (bornF2Coefficient charge)
@@ -103,22 +105,20 @@ theorem F2D4_eq_sum_of_eq_loCoefficientStructureFunction
 
 /-- With three active flavours, the up weight is `4/9` and the down and strange weights are
 `1/9`. -/
-theorem f2LO_slice_lightFlavorCharge (D : DiffractivePartonDistributions (Species LightFlavor))
-    (β μ2 ξ t : ℝ) :
-    let q := fun i => quarkAddAntiquark (D.slice ξ t) i β μ2
-    f2LO LightFlavor.charge (quarkAddAntiquark (D.slice ξ t)) β μ2 =
-      β * (4 / 9 * q .u + 1 / 9 * q .d + 1 / 9 * q .s) := by
-  dsimp only
+theorem f2LO_lightFlavorCharge (q : Pdf LightFlavor) (β μ2 : ℝ) :
+    f2LO LightFlavor.charge q β μ2 =
+      β * (4 / 9 * q .u β μ2 + 1 / 9 * q .d β μ2 + 1 / 9 * q .s β μ2) := by
   norm_num [f2LO_def, LightFlavor.sum_univ]
 
 /-- With charm added as the fourth active flavour, its weight is `4/9`, the same as up. -/
-theorem f2LO_slice_lightFlavorCharge_charm
-    (D : DiffractivePartonDistributions (Species (LightFlavor ⊕ Unit))) (β μ2 ξ t : ℝ) :
-    let q := fun i => quarkAddAntiquark (D.slice ξ t) i β μ2
-    f2LO (Sum.elim LightFlavor.charge fun _ => 2 / 3) (quarkAddAntiquark (D.slice ξ t)) β μ2 =
-      β * (4 / 9 * q (.inl .u) + 1 / 9 * q (.inl .d) + 1 / 9 * q (.inl .s) +
-        4 / 9 * q (.inr ())) := by
-  dsimp only
-  norm_num [f2LO_def, Fintype.sum_sum_type, LightFlavor.sum_univ]
+theorem f2LO_lightFlavorCharge_charm (q : Pdf (LightFlavor ⊕ Unit)) (β μ2 : ℝ) :
+    f2LO (Sum.elim LightFlavor.charge fun _ => 2 / 3) q β μ2 =
+      β * (4 / 9 * q (.inl .u) β μ2 + 1 / 9 * q (.inl .d) β μ2 + 1 / 9 * q (.inl .s) β μ2 +
+        4 / 9 * q (.inr ()) β μ2) := by
+  rw [f2LO_def, Fintype.sum_sum_type, mul_add]
+  simp only [Sum.elim_inl, Sum.elim_inr, Fintype.sum_unique]
+  rw [← f2LO_def LightFlavor.charge (fun i => q (.inl i)) β μ2, f2LO_lightFlavorCharge,
+    ← mul_add]
+  norm_num
 
 end EpsilonEridani.QFT.Factorization.DIS.Diffractive

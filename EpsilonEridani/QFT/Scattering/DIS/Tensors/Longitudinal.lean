@@ -143,7 +143,7 @@ open EpsilonEridani.QFT.Factorization (CoefficientFunctional)
 open EpsilonEridani.QFT.Factorization.DIS (HardKernel loChannel loStructureFunction IsLOFactorized
   loCoefficientStructureFunction loCoefficientStructureFunction_def
   loCoefficientStructureFunction_of_mem IsLOFactorizedByCoefficient
-  isLOFactorizedByCoefficient_iff)
+  isLOFactorizedByCoefficient_iff bornF2Coefficient bornF2Coefficient_def)
 open EpsilonEridani.QFT.Factorization.Convolution
   (convolveAt integrand convolveAt_eq_zero_of_integrand_zero)
 open EpsilonEridani.Particles.Parton.PDF (Pdf)
@@ -525,6 +525,16 @@ theorem spinHalfChannel_hardF2Coefficient_elasticWeight (chargeSq : Flavor → �
     (spinHalfChannel chargeSq pq (elasticWeight pq)).hardF2Coefficient i x Q2 =
       CoefficientFunctional.deltaAtOne (x * chargeSq i) := by
   rw [ElasticChannel.hardF2Coefficient, spinHalfChannel_hardF2_elasticWeight chargeSq hpq]
+
+/-- The spin-half elastic realization gives the inclusive Born coefficient for every nonzero
+normalization parameter. -/
+theorem spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient (charge : Flavor → ℝ)
+    {pq : ℝ} (hpq : pq ≠ 0) :
+    (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient =
+      bornF2Coefficient charge := by
+  funext i x Q2
+  rw [bornF2Coefficient_def]
+  exact spinHalfChannel_hardF2Coefficient_elasticWeight _ hpq i x Q2
 
 /-- **The longitudinal remainder of the spin-1/2 channel, unconditionally.** No on-shell
 condition and no property of the weight are used: the factor `(z - x)` is what the elastic

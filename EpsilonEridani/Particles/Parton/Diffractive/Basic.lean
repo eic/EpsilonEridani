@@ -123,9 +123,14 @@ diffractive distributions. -/
 theorem isPartonDensity_slice {ξ t : ℝ}
     (h : ∀ f β μ2, 0 ≤ β → β ≤ 1 → 0 ≤ D.val f β μ2 ξ t) :
     PDF.IsPartonDensity (D.slice ξ t) where
-  support f _ μ2 hβ := D.val_eq_zero_of_notMem_Ioc ξ t f μ2 fun hmem =>
-    hβ.elim (fun hneg => hneg.not_gt hmem.1) (fun hgt => hgt.not_ge hmem.2)
-  nonneg := h
+  support f β μ2 hβ := by
+    rw [slice_apply]
+    have hIcc : β ∉ Icc (0 : ℝ) 1 := by
+      simpa only [mem_Icc, not_and_or, not_le] using hβ
+    exact D.val_eq_zero_of_notMem_Ioc ξ t f μ2 fun hmem => hIcc (Ioc_subset_Icc_self hmem)
+  nonneg f β μ2 h₀ h₁ := by
+    rw [slice_apply]
+    exact h f β μ2 h₀ h₁
 
 end DiffractivePartonDistributions
 
