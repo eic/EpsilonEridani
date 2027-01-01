@@ -400,9 +400,11 @@ variable {x τ : ℝ} (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) 
 
 include hf hM hreg hx hT hfi hfp h₀
 
-/-- For a regular solution (`IsLOFractureEvolutionRegular`) without the source, at a scale where the
-sum rule holds on `[x, 1)`, the defect has the derivative `-(α_s / 2π) W_i(x)`, when the test
-function of each parton density other than `f_i` at `x` is integrable and the integral of
+/-- On a neighbourhood `T` of `τ` let `f` solve the leading-order evolution equation and `M` that
+of the fracture functions without a source, with `IsLOFractureEvolutionRegular`. If at the scale
+`e^τ` the sum rule holds on `[x, 1)` for all partons, then the defect of `i` at `x`, as a function
+of the log scale, has the derivative `-(α_s / 2π) W_i(x)` at `τ`, when `0 < x < 1`, the test
+function of each parton density other than `f_i` at `x` is integrable, and the integral of
 `[1 / (1 - z)]₊` in the convolution with `f_i` converges at `x`. -/
 theorem hasDerivAt_momentumDefect_of_source_eq_zero :
     HasDerivAt (fun s => momentumDefect M f i x (Real.exp s))
