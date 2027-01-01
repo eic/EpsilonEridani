@@ -103,8 +103,7 @@ theorem regularGluonCorrelator_spaceTimeReflection {i j : Fin 2}
         x kT =
       conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) :=
   regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg W ρ F L Λ v u h _ rfl
-    (Filter.Eventually.of_forall
-      (gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u i j)) x kT
+    (gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u i j) x kT
 
 variable {ι κ : Type*}
 

@@ -96,21 +96,22 @@ theorem isLebesguePoint_comp_isometryEquiv_iff {A B F : Type*}
     (g : B → F) (x : A) :
     IsLebesguePoint μ (g ∘ e) x ↔ IsLebesguePoint ν g (e x) := by
   let m := e.toHomeomorph.toMeasurableEquiv
+  have hcoe : (⇑m : A → B) = e := rfl
+  have hball_preimage (r : ℝ) : e ⁻¹' ball (e x) r = ball x r :=
+    e.isometry.preimage_ball x r
   have hpres : MeasurePreserving m μ (c • ν) := ⟨m.measurable, he⟩
   have hmass (r : ℝ) : μ (ball x r) = c * ν (ball (e x) r) := by
-    simpa only [m, Homeomorph.toMeasurableEquiv_coe, IsometryEquiv.coe_toHomeomorph,
-      e.isometry.preimage_ball, smul_apply, smul_eq_mul] using
+    simpa only [hcoe, hball_preimage, smul_apply, smul_eq_mul] using
       hpres.measure_preimage (s := ball (e x) r) measurableSet_ball.nullMeasurableSet
   have hint (r : ℝ) :
       IntegrableOn (g ∘ e) (ball x r) μ ↔ IntegrableOn g (ball (e x) r) ν := by
-    simpa only [m, Homeomorph.toMeasurableEquiv_coe, IsometryEquiv.coe_toHomeomorph,
-      e.isometry.preimage_ball, IntegrableOn, Measure.restrict_smul, integrable_smul_measure hc hc']
-      using hpres.integrableOn_comp_preimage m.measurableEmbedding (f := g) (s := ball (e x) r)
+    simpa only [hcoe, hball_preimage, IntegrableOn, Measure.restrict_smul,
+      integrable_smul_measure hc hc'] using
+      hpres.integrableOn_comp_preimage m.measurableEmbedding (f := g) (s := ball (e x) r)
   have havg (r : ℝ) :
       (⨍ y in ball x r, ‖g (e y) - g (e x)‖ ∂μ) =
         ⨍ y in ball (e x) r, ‖g y - g (e x)‖ ∂ν := by
-    simpa only [m, Homeomorph.toMeasurableEquiv_coe, IsometryEquiv.coe_toHomeomorph,
-      e.isometry.preimage_ball] using
+    simpa only [hcoe, hball_preimage] using
       TauCeti.setAverage_comp_preimage_of_map_eq_smul hpres.map_eq hc hc'
         (fun y => ‖g y - g (e x)‖) (ball (e x) r)
   have hball (r : ℝ) : (0 < μ (ball x r) ∧ μ (ball x r) < ∞) ↔

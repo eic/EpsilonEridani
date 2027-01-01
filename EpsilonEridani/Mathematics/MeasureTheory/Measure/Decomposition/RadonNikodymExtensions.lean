@@ -17,15 +17,9 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). If `μ` is σ-finite, every almost
   everywhere measurable non-negative density of the restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
-* `EpsilonEridani.rnDeriv_withDensity_left_of_haveLebesgueDecomposition`: weighting a
-  decomposable measure multiplies its Radon–Nikodym derivative by the weight almost everywhere
-  when the weight is almost everywhere measurable for the σ-finite reference measure.
 -/
 
 public section
-
-open MeasureTheory
-open scoped ENNReal
 
 open Set
 
@@ -87,22 +81,3 @@ theorem realDensityOn_ae_eq_indicator {ν : Measure α} {s : Set α} (hs : Measu
   · rw [realDensityOn_of_notMem _ _ hxs, indicator_of_notMem hxs]
 
 end MeasureTheory.Measure
-
-namespace EpsilonEridani
-
-/-- Weighting a decomposable measure multiplies its Radon–Nikodym derivative by the weight
-almost everywhere when the weight is almost everywhere measurable for the σ-finite reference
-measure. -/
-theorem rnDeriv_withDensity_left_of_haveLebesgueDecomposition
-    {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
-    [μ.HaveLebesgueDecomposition ν] [SigmaFinite ν] {w : α → ℝ≥0∞}
-    (hw : AEMeasurable w ν) :
-    (μ.withDensity w).rnDeriv ν =ᵐ[ν] fun x => w x * μ.rnDeriv ν x := by
-  have hRN : AEMeasurable (μ.rnDeriv ν) ν := (μ.measurable_rnDeriv ν).aemeasurable
-  refine (Measure.eq_rnDeriv₀ (hw.mul hRN)
-    ((μ.mutuallySingular_singularPart ν).withDensity (f := w)) ?_).symm
-  conv_lhs => rw [μ.haveLebesgueDecomposition_add ν]
-  rw [withDensity_add_measure, ← withDensity_mul₀ hRN hw]
-  simp only [Pi.mul_def, mul_comm]
-
-end EpsilonEridani

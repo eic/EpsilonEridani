@@ -275,7 +275,7 @@ theorem regularGluonCorrelator_ofMomenta (i j : Fin 2)
   rw [regularGluonCorrelator_def, regularGluonCorrelator_def, lightFrontFourier_ofMomenta p p' k hT,
     Kinematics.x_ofMomenta_eq_div]
 
-/-- If a second profile is almost everywhere the conjugate of the original at opposite separation,
+/-- If a second profile is the conjugate of the original at opposite separation,
 and the external momentum sums agree, the correlators are conjugate at the same `x` and `kT`. -/
 theorem regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg
     {i j : Fin 2} (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j))
@@ -285,12 +285,12 @@ theorem regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg
     {v' : MomentumEigenstate T q'} {u' : MomentumEigenstate T q} {i' j' : Fin 2}
     (h' : Integrable (gluonLightFrontProfile W' ρ' F' L' Λ' v' u' i' j'))
     (hq : q + q' = p + p')
-    (hP : gluonLightFrontProfile W' ρ' F' L' Λ' v' u' i' j' =ᵐ[volume]
-      fun z => conj (gluonLightFrontProfile W ρ F L Λ v u i j (-z))) (x : ℝ) (kT : Transverse) :
+    (hP : ∀ z, gluonLightFrontProfile W' ρ' F' L' Λ' v' u' i' j' z =
+      conj (gluonLightFrontProfile W ρ F L Λ v u i j (-z))) (x : ℝ) (kT : Transverse) :
     regularGluonCorrelator W' ρ' F' L' Λ' v' u' i' j' h' x kT =
       conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) := by
   rw [regularGluonCorrelator_def, regularGluonCorrelator_def, hq, map_mul,
-    lightFrontFourier_eq_conj_of_eq_conj_neg hP]
+    lightFrontFourier_eq_conj_of_eq_conj_neg (Filter.Eventually.of_forall hP)]
   simp only [← Complex.ofReal_inv, Complex.conj_ofReal]
 
 /-- Hermiticity of the regular gluon correlator, for either topology and orientation. -/
@@ -300,7 +300,7 @@ theorem regularGluonCorrelator_swap {i j : Fin 2}
         (integrable_gluonLightFrontProfile_swap W ρ F L Λ v u h) x kT =
       conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) :=
   regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg W ρ F L Λ v u h _ (add_comm p' p)
-    (Filter.Eventually.of_forall (gluonLightFrontProfile_swap W ρ F L Λ v u i j)) x kT
+    (gluonLightFrontProfile_swap W ρ F L Λ v u i j) x kT
 
 /-- Profile integrability is invariant under simultaneous gauge transformations. -/
 @[simp]

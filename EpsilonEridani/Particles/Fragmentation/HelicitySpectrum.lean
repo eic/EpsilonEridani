@@ -39,7 +39,7 @@ The amplitudes are labelled by an arbitrary type `ι`, and the final states form
 momentum fraction `z = 1 / ((P_h + P_X) · n)` lies in a set `t`, with the collinear quark weight
 `z ^ 3`, gives the matrix
 `FragCorrelator.helicityFractionMatrix t`. It is positive semidefinite for every `t` when the
-frequency is almost everywhere measurable, the recoil is almost everywhere future causal, and
+frequency is measurable, the recoil is almost everywhere future causal, and
 the origin amplitudes are square integrable
 (`FragCorrelator.posSemidef_helicityFractionMatrix`), and its diagonal entries are `z ^ 3`-weighted
 single-helicity final-state sums
@@ -119,21 +119,21 @@ theorem helicityFractionMatrix_apply_self (t : Set ℝ) (a : ι) :
   exact integral_congr_ae (ae_of_all _ (K.fraction_pow_three_mul_inner_self r A a))
 
 /-- The `z ^ 3`-weighted pairing of two square-integrable amplitudes is integrable over the final
-states when frequency is almost everywhere measurable and the recoil is almost everywhere
+states when frequency is measurable and the recoil is almost everywhere
 future causal. The recoil condition gives `0 < z ≤ 1` almost everywhere. -/
-theorem integrable_fraction_pow_three_mul_inner (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
+theorem integrable_fraction_pow_three_mul_inner (hr : Measurable fun x => K.frequency (r x))
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a b : ι} (ha : MemLp (A a K 0) 2 μ)
     (hb : MemLp (A b K 0) 2 μ) :
     Integrable (fun x => (K.fraction (r x) : ℂ) ^ 3 * ⟪A a K 0 x, A b K 0 x⟫_ℂ) μ := by
   simpa only [Complex.real_smul, Complex.ofReal_pow] using
-    K.integrable_fraction_pow_smul μ r hr hX (ha.integrable_inner (𝕜 := ℂ) hb) 3
+    K.integrable_fraction_pow_smul μ r hr.aemeasurable hX (ha.integrable_inner (𝕜 := ℂ) hb) 3
 
 /-- **The final-state sum makes the helicity matrix positive semidefinite.** For square-integrable
-origin helicity amplitudes, almost-everywhere measurable frequency and almost-everywhere
+origin helicity amplitudes, measurable frequency and almost-everywhere
 future-causal recoil, the helicity matrix of the states with
 momentum fraction in any set `t` is positive semidefinite, being the `z ^ 3`-weighted final-state
 integral of the Gram matrices of the amplitudes. -/
-theorem posSemidef_helicityFractionMatrix (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
+theorem posSemidef_helicityFractionMatrix (hr : Measurable fun x => K.frequency (r x))
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) (hA : ∀ a, MemLp (A a K 0) 2 μ) (t : Set ℝ) :
     (K.helicityFractionMatrix μ r A t).PosSemidef := by
   have hM : ∀ᵐ x ∂μ.restrict ((fun x => K.fraction (r x)) ⁻¹' t),
@@ -155,10 +155,10 @@ theorem posSemidef_helicityFractionMatrix (hr : AEMeasurable (fun x => K.frequen
 /-- **The helicity matrix at a single momentum fraction is positive semidefinite.** If `ρ` is a
 density on `(0, 1]` with integrable entries whose integrals over `t ∩ (0, 1]` give
 `helicityFractionMatrix t` for every measurable `t`, then `ρ z` is positive semidefinite for almost
-every `z ∈ (0, 1]`. This assumes a countable helicity index, almost-everywhere measurable frequency,
+every `z ∈ (0, 1]`. This assumes a countable helicity index, measurable frequency,
 almost-everywhere future-causal recoil, and square-integrable origin amplitudes. -/
 theorem ae_posSemidef_of_setIntegral_eq_helicityFractionMatrix [Countable ι]
-    (hr : AEMeasurable (fun x => K.frequency (r x)) μ) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
     (hA : ∀ a, MemLp (A a K 0) 2 μ) {ρ : ℝ → Matrix ι ι ℂ}
     (hρ : ∀ a b, IntegrableOn (fun z => ρ z a b) (Ioc 0 1))
     (hdens : ∀ t, MeasurableSet t → ∀ a b,
@@ -170,12 +170,12 @@ theorem ae_posSemidef_of_setIntegral_eq_helicityFractionMatrix [Countable ι]
   rw [Matrix.of_apply, Measure.restrict_restrict ht, hdens t ht]
 
 /-- **The diagonal of the helicity density is the collinear density of the single helicity
-amplitudes.** Assume almost-everywhere measurable frequency and almost-everywhere future-causal
+amplitudes.** Assume measurable frequency and almost-everywhere future-causal
 recoil, and a square-integrable origin amplitude for helicity `a`. If the integrable entry
 `ρ z a a` gives the diagonal helicity-matrix set integrals on `(0, 1]`, it equals
 `collinearDensity` of `A a` almost everywhere on `(0, 1]`. -/
 theorem ae_eq_collinearDensity_of_setIntegral_eq_helicityFractionMatrix
-    (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
+    (hr : Measurable fun x => K.frequency (r x))
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a : ι}
     (ha : MemLp (A a K 0) 2 μ) {ρ : ℝ → Matrix ι ι ℂ}
     (hρ : IntegrableOn (fun z => ρ z a a) (Ioc 0 1))
@@ -183,7 +183,7 @@ theorem ae_eq_collinearDensity_of_setIntegral_eq_helicityFractionMatrix
       ∫ z in t ∩ Ioc 0 1, ρ z a a = K.helicityFractionMatrix μ r A t a a) :
     (fun z => ρ z a a) =ᵐ[volume.restrict (Ioc 0 1)]
       fun z => (K.collinearDensity μ r (A a) z : ℂ) :=
-  K.ae_eq_collinearDensity_of_setIntegral_eq μ r (A a) hr hX ha hρ fun t ht =>
+  K.ae_eq_collinearDensity_of_setIntegral_eq μ r (A a) hr.aemeasurable hX ha hρ fun t ht =>
     (hdens t ht).trans (K.helicityFractionMatrix_apply_self μ r A t a)
 
 end FragCorrelator

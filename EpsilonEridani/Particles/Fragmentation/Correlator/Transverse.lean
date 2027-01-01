@@ -109,14 +109,14 @@ theorem isLebesguePoint_lightFrontLongitudinalFourier_transverseProfile_iff_chan
 
 /-- At zero transverse separation the bilocal is the light-cone state integral. -/
 @[simp]
-theorem transverseProfile_zero (s : ℝ) :
+theorem transverseProfile_mk_zero (s : ℝ) :
     K.transverseProfile μ e ψ u (s, 0) =
       K.lightConeProfile μ (amplitudeOfField ψ u) s := by
   simp [transverseProfile_apply, lightConeProfile_def]
 
 /-- With the phase law and almost-everywhere measurable frequency and state weights, the
 zero-transverse profile equals the reflected characteristic function almost everywhere. -/
-theorem transverseProfile_zero_ae_eq_charFun
+theorem transverseProfile_mk_zero_ae_eq_charFun
     (r : X → Lorentz.Vector) (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hphase : ∀ᵐ s ∂(volume : Measure ℝ), ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection) (u x) =
       Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • ψ K 0 (u x))
@@ -124,9 +124,59 @@ theorem transverseProfile_zero_ae_eq_charFun
     (fun s : ℝ => K.transverseProfile μ e ψ u (s, 0)) =ᵐ[volume]
       fun s => charFun (K.spectralMeasure μ r (amplitudeOfField ψ u)) (-s) := by
   filter_upwards [hphase] with s hs
-  rw [K.transverseProfile_zero]
+  rw [K.transverseProfile_mk_zero]
   apply K.lightConeProfile_eq_charFun μ r _ hr hA
   simpa only [amplitudeOfField_apply, zero_smul] using hs
+
+/-- The real part of the totalized transverse momentum integral at `1/z` times `z/(2π)³`. -/
+def transverseIntegratedDensity (z : ℝ) : ℝ :=
+  (z / (2 * Real.pi)) *
+    (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
+      lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re
+
+/-- The normalized real part of the transverse integral of the light-front transform. -/
+theorem transverseIntegratedDensity_def (z : ℝ) :
+    K.transverseIntegratedDensity μ e ψ u z =
+      (z / (2 * Real.pi)) *
+        (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
+          lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re := (rfl)
+
+/-- The totalized transverse momentum integral vanishes for a nonintegrable Fourier slice. -/
+theorem transverseIntegratedDensity_eq_zero_of_not_integrable_slice (z : ℝ)
+    (hF : ¬ Integrable (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))) :
+    K.transverseIntegratedDensity μ e ψ u z = 0 := by
+  simp [transverseIntegratedDensity_def, integral_undef hF]
+
+/-- A nonintegrable full profile has zero light-front transform, hence zero integrated density. -/
+theorem transverseIntegratedDensity_eq_zero_of_not_integrable (z : ℝ)
+    (hφ : ¬ Integrable (K.transverseProfile μ e ψ u)) :
+    K.transverseIntegratedDensity μ e ψ u z = 0 := by
+  simp [transverseIntegratedDensity_def, lightFrontFourier_eq_zero_of_not_integrable hφ]
+
+/-- The integrated density is measurable in the fraction. -/
+@[fun_prop]
+theorem measurable_transverseIntegratedDensity :
+    Measurable (K.transverseIntegratedDensity μ e ψ u) := by
+  have hcont := continuous_lightFrontFourier (K.transverseProfile μ e ψ u)
+  have hm := hcont.stronglyMeasurable.integral_prod_right' (ν := (volume : Measure Transverse))
+  have hre := Complex.continuous_re.measurable.comp (hm.measurable.comp measurable_inv)
+  unfold transverseIntegratedDensity
+  simpa only [Complex.smul_re, smul_eq_mul, Function.comp_apply, id_eq] using
+    (measurable_id.div_const (2 * Real.pi)).fun_mul (hre.const_mul ((2 * Real.pi) ^ 2)⁻¹)
+
+/-- The quark weight makes the transverse density vanish at zero fraction. -/
+@[simp]
+theorem transverseIntegratedDensity_zero : K.transverseIntegratedDensity μ e ψ u 0 = 0 := by
+  simp [transverseIntegratedDensity_def]
+
+/-- The transverse momentum integral is independent of the orthonormal frame. -/
+theorem transverseIntegratedDensity_eq_of_frame
+    (e' : TransverseFrame K.lightConeDirection K.momentum) (z : ℝ) :
+    K.transverseIntegratedDensity μ e ψ u z = K.transverseIntegratedDensity μ e' ψ u z := by
+  simp_rw [transverseIntegratedDensity_def,
+    K.lightFrontFourier_transverseProfile_eq_comp_changeFrame μ e ψ u e' z⁻¹]
+  rw [MeasureTheory.integral_comp (e.changeFrame e')
+    (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))]
 
 end FragCorrelator
 end EpsilonEridani.Particles.Fragmentation

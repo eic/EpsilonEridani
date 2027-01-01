@@ -55,6 +55,18 @@ theorem TransverseFrame.minkowskiProduct_p_left_eq_zero (e : TransverseFrame n P
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (e.toLinearEquiv b).property).2
 
+/-- The first spanning vector is orthogonal to the frame vectors in the right argument. -/
+@[simp]
+theorem TransverseFrame.minkowskiProduct_n_right_eq_zero (e : TransverseFrame n P)
+    (b : EuclideanSpace ℝ (Fin d)) : ⟪(e.toLinearEquiv b : Lorentz.Vector (d + 1)), n⟫ₘ = 0 := by
+  rw [minkowskiProduct_symm _ n, e.minkowskiProduct_n_left_eq_zero]
+
+/-- The second spanning vector is orthogonal to the frame vectors in the right argument. -/
+@[simp]
+theorem TransverseFrame.minkowskiProduct_p_right_eq_zero (e : TransverseFrame n P)
+    (b : EuclideanSpace ℝ (Fin d)) : ⟪(e.toLinearEquiv b : Lorentz.Vector (d + 1)), P⟫ₘ = 0 := by
+  rw [minkowskiProduct_symm _ P, e.minkowskiProduct_p_left_eq_zero]
+
 /-- Change from the coordinates of `e'` to those of `e` on the same transverse plane. -/
 noncomputable def TransverseFrame.changeFrame (e e' : TransverseFrame n P) :
     EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) :=

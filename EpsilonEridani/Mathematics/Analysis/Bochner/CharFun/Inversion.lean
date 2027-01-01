@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 
 TauCeti's continuous inversion density vanishes outside the support of the measure
 (`EpsilonEridani.support_charFunDensity_subset`). For a finite measure with integrable
-characteristic function it agrees almost everywhere with the Radon–Nikodym derivative,
-after conversion to extended nonnegative reals.
+characteristic function, TauCeti's `Measure.eq_withDensity_charFunDensity` identifies both
+the Radon–Nikodym derivative and the support of the measure.
 -/
 
 public section

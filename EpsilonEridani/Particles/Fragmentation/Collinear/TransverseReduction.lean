@@ -21,8 +21,10 @@ zero. Continuity at zero supplies the Lebesgue point. At frequency `1/z`, the re
 by `z`. The light-cone phase, measurable frequency, integrable state weights and an integrable
 zero-transverse profile then give the collinear density almost everywhere on `(0, 1]`.
 
-The state pairing must be integrable at almost every separation to give a convergent final-state
-sum. At zero transverse separation this follows from `integrable_lightConeProfile_integrand`.
+The theorems use the totalized Bochner profile. Interpreting it as a convergent final-state sum
+at almost every separation requires almost-everywhere integrability of the state pairing.
+At zero transverse separation this follows from `integrable_lightConeProfile_integrand` under
+the phase, frequency measurability and squared-amplitude integrability assumptions.
 Future-causal recoil gives the spectral concentration via `ae_one_le_spectralMeasure`.
 
 See *Parton fragmentation functions*, arXiv:1607.02521, equations (8), (11), (13), (16) and (41).
@@ -50,56 +52,6 @@ variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   (e : TransverseFrame K.lightConeDirection K.momentum)
   (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
 
-/-- The totalized transverse momentum integral at `1/z`, normalized by `z/(2π)³`. -/
-def transverseIntegratedDensity (z : ℝ) : ℝ :=
-  (z / (2 * Real.pi)) *
-    (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
-      lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re
-
-/-- The formula for the transverse momentum integral in terms of the light-front transform. -/
-theorem transverseIntegratedDensity_def (z : ℝ) :
-    K.transverseIntegratedDensity μ e ψ u z =
-      (z / (2 * Real.pi)) *
-        (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
-          lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re := (rfl)
-
-/-- The totalized transverse momentum integral vanishes for a nonintegrable Fourier slice. -/
-theorem transverseIntegratedDensity_eq_zero_of_not_integrable_slice (z : ℝ)
-    (hF : ¬ Integrable (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))) :
-    K.transverseIntegratedDensity μ e ψ u z = 0 := by
-  simp [transverseIntegratedDensity_def, integral_undef hF]
-
-/-- A nonintegrable full profile has zero light-front transform, hence zero integrated density. -/
-theorem transverseIntegratedDensity_eq_zero_of_not_integrable (z : ℝ)
-    (hφ : ¬ Integrable (K.transverseProfile μ e ψ u)) :
-    K.transverseIntegratedDensity μ e ψ u z = 0 := by
-  simp [transverseIntegratedDensity_def, lightFrontFourier_eq_zero_of_not_integrable hφ]
-
-/-- The integrated density is measurable in the fraction. -/
-@[fun_prop]
-theorem measurable_transverseIntegratedDensity :
-    Measurable (K.transverseIntegratedDensity μ e ψ u) := by
-  have hcont := continuous_lightFrontFourier (K.transverseProfile μ e ψ u)
-  have hm := hcont.stronglyMeasurable.integral_prod_right' (ν := (volume : Measure Transverse))
-  have hre := Complex.continuous_re.measurable.comp (hm.measurable.comp measurable_inv)
-  unfold transverseIntegratedDensity
-  simpa only [Complex.smul_re, smul_eq_mul, Function.comp_apply, id_eq] using
-    (measurable_id.div_const (2 * Real.pi)).fun_mul (hre.const_mul ((2 * Real.pi) ^ 2)⁻¹)
-
-/-- The quark weight makes the transverse density vanish at zero fraction. -/
-@[simp]
-theorem transverseIntegratedDensity_zero : K.transverseIntegratedDensity μ e ψ u 0 = 0 := by
-  simp [transverseIntegratedDensity_def]
-
-/-- The transverse momentum integral is independent of the orthonormal frame. -/
-theorem transverseIntegratedDensity_eq_of_frame
-    (e' : TransverseFrame K.lightConeDirection K.momentum) (z : ℝ) :
-    K.transverseIntegratedDensity μ e ψ u z = K.transverseIntegratedDensity μ e' ψ u z := by
-  simp_rw [transverseIntegratedDensity_def,
-    K.lightFrontFourier_transverseProfile_eq_comp_changeFrame μ e ψ u e' z⁻¹]
-  rw [MeasureTheory.integral_comp (e.changeFrame e')
-    (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))]
-
 variable (r : X → Lorentz.Vector) (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
   (hstate : Integrable (fun x => (K.stateWeight (amplitudeOfField ψ u) x : ℝ)) μ)
 
@@ -118,11 +70,15 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity
       (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     K.transverseIntegratedDensity μ e ψ u z =
       z * (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ := by
-  rw [transverseIntegratedDensity_def, integral_lightFrontFourier z⁻¹ hφ hF hLebesgue,
-    finrank_euclideanSpace_fin, smul_smul, inv_mul_cancel₀ (by positivity), one_smul,
-    lightFrontLongitudinalFourier_eq_fourier,
-    Real.fourier_congr_ae (K.transverseProfile_zero_ae_eq_charFun μ e ψ u r hr hphase hA),
-    charFunDensity_eq_inv_two_pi_mul_re_fourier_charFun_comp_neg, div_eq_mul_inv, mul_assoc]
+  calc
+    _ = (z / (2 * Real.pi)) *
+        (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u) 0).re := by
+      rw [transverseIntegratedDensity_def, integral_lightFrontFourier z⁻¹ hφ hF hLebesgue,
+        finrank_euclideanSpace_fin, smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
+    _ = _ := by
+      rw [lightFrontLongitudinalFourier_eq_fourier,
+        Real.fourier_congr_ae (K.transverseProfile_mk_zero_ae_eq_charFun μ e ψ u r hr hphase hA),
+        charFunDensity_eq_inv_two_pi_mul_re_fourier_charFun_comp_neg, div_eq_mul_inv, mul_assoc]
 
 include hr hphase in
 private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity
@@ -196,7 +152,7 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
     (K.isFiniteMeasure_spectralMeasure_iff μ r _ hr).mpr <|
       hasFiniteIntegral_iff_ofNNReal.mp hstate.hasFiniteIntegral
   have hA := aemeasurable_coe_nnreal_real_iff.mp hstate.aemeasurable
-  have hline' := hline.congr (K.transverseProfile_zero_ae_eq_charFun μ e ψ u r hr hphase hA)
+  have hline' := hline.congr (K.transverseProfile_mk_zero_ae_eq_charFun μ e ψ u r hr hphase hA)
   have hchar : Integrable (charFun ν) := by simpa only [ν, neg_neg] using hline'.comp_neg
   have hD := K.collinearDensity_ae_eq_mul_charFunDensity μ r (amplitudeOfField ψ u) hchar
   filter_upwards [hD, hreg] with z hDz hzreg

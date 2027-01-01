@@ -56,6 +56,18 @@ theorem integral_lightFrontFourier [CompleteSpace F] (kPlus : ℝ) {φ : ℝ × 
   rw [Real.fourierInv_apply_zero] at hinv
   rw [Measure.integral_comp_inv_smul_of_nonneg _ (hR := by positivity), hinv]
 
+/-- For an integrable profile, continuity of its longitudinal transform at zero gives
+the Lebesgue point used in transverse inversion. -/
+theorem isLebesguePoint_lightFrontLongitudinalFourier_of_continuousAt (kPlus : ℝ)
+    {φ : ℝ × D → F} (hφ : Integrable φ)
+    (hc : ContinuousAt (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :
+    IsLebesguePoint volume (lightFrontLongitudinalFourier kPlus φ) 0 := by
+  apply isLebesguePoint_of_continuousAt hc
+  filter_upwards [self_mem_nhdsWithin] with r hr
+  refine ⟨?_, measure_ball_pos volume _ hr, measure_ball_lt_top⟩
+  exact (integrable_lightFrontLongitudinalFourier volume kPlus
+    (by simpa [Measure.volume_eq_prod] using hφ)).integrableOn
+
 /-- For an integrable profile and an integrable transverse Fourier slice, continuity of the
 longitudinal transform at zero supplies the Lebesgue-point hypothesis for transverse inversion. -/
 theorem integral_lightFrontFourier_of_continuousAt [CompleteSpace F] (kPlus : ℝ) {φ : ℝ × D → F}
@@ -63,11 +75,7 @@ theorem integral_lightFrontFourier_of_continuousAt [CompleteSpace F] (kPlus : �
     (hc : ContinuousAt (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :
     (∫ kT, lightFrontFourier kPlus kT φ) =
       (2 * Real.pi) ^ Module.finrank ℝ D • lightFrontLongitudinalFourier kPlus φ 0 := by
-  apply integral_lightFrontFourier kPlus hφ hFourier
-  apply isLebesguePoint_of_continuousAt hc
-  filter_upwards [self_mem_nhdsWithin] with r hr
-  refine ⟨?_, measure_ball_pos volume _ hr, measure_ball_lt_top⟩
-  exact (integrable_lightFrontLongitudinalFourier volume kPlus
-    (by simpa [Measure.volume_eq_prod] using hφ)).integrableOn
+  exact integral_lightFrontFourier kPlus hφ hFourier
+    (isLebesguePoint_lightFrontLongitudinalFourier_of_continuousAt kPlus hφ hc)
 
 end EpsilonEridani

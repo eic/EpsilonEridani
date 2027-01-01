@@ -296,9 +296,8 @@ theorem integrable_spectralMeasure_iff {F : Type*} [NormedAddCommGroup F] [Norme
     integrable_withDensity_iff_integrable_coe_smul₀ hA]
   simp only [Function.comp_def, coe_stateWeight]
 
-/-- For almost-everywhere measurable frequency and state weights, integrating an almost
-everywhere strongly measurable test function against the spectrum amounts to summing its values
-on the final states, weighted by the squared matrix elements. -/
+/-- The totalized Bochner integral against the spectral measure is the weighted state integral.
+See `integrable_spectralMeasure_iff` for absolute convergence. -/
 theorem integral_spectralMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → F}
@@ -467,20 +466,22 @@ theorem fractionMeasure_apply (hr : AEMeasurable (fun x => K.frequency (r x)) μ
       ∫⁻ x in (fun x => K.fraction (r x)) ⁻¹' t, (K.stateWeight A x : ℝ≥0∞) ∂μ := by
   rw [fractionMeasure_def, Measure.map_apply measurable_inv ht,
     K.spectralMeasure_apply μ r A hr (measurable_inv ht)]
-  rfl
+  simp only [← Set.preimage_comp, Function.comp_def, fraction_def]
 
 /-- The fraction spectrum is finite precisely when the frequency spectrum is finite. -/
 theorem isFiniteMeasure_fractionMeasure_iff :
     IsFiniteMeasure (K.fractionMeasure μ r A) ↔ IsFiniteMeasure (K.spectralMeasure μ r A) := by
   rw [fractionMeasure_def, Measure.isFiniteMeasure_map_iff measurable_inv.aemeasurable]
 
-/-- A square-integrable origin amplitude with almost-everywhere measurable frequency has a
-finite fraction spectrum. -/
-theorem isFiniteMeasure_fractionMeasure_of_memLp (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
-    (hA : MemLp (A K 0) 2 μ) : IsFiniteMeasure (K.fractionMeasure μ r A) := by
-  rw [isFiniteMeasure_fractionMeasure_iff, K.isFiniteMeasure_spectralMeasure_iff μ r A hr]
-  simpa only [← coe_stateWeight, ENNReal.ofReal_coe_nnreal] using
-    hA.norm.integrable_sq.lintegral_lt_top
+/-- A square-integrable origin amplitude has a finite totalized fraction spectrum. -/
+theorem isFiniteMeasure_fractionMeasure_of_memLp (hA : MemLp (A K 0) 2 μ) :
+    IsFiniteMeasure (K.fractionMeasure μ r A) := by
+  have : IsFiniteMeasure (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)) :=
+    isFiniteMeasure_withDensity (by
+      simpa only [← coe_stateWeight, ENNReal.ofReal_coe_nnreal] using
+        hA.norm.integrable_sq.lintegral_lt_top.ne)
+  rw [isFiniteMeasure_fractionMeasure_iff, spectralMeasure_def]
+  exact Measure.isFiniteMeasure_map _ _
 
 /-- The fraction spectrum inherits σ-finiteness from the frequency spectrum. -/
 instance instSigmaFiniteFractionMeasure [SigmaFinite (K.spectralMeasure μ r A)] :
@@ -516,9 +517,8 @@ theorem integrable_fractionMeasure_iff {F : Type*} [NormedAddCommGroup F] [Norme
   simpa only [fraction_def, Function.comp_def] using
     K.integrable_spectralMeasure_iff μ r A hr hA (hf.comp_measurable measurable_inv)
 
-/-- For almost-everywhere measurable frequency and state weights, integrating an almost everywhere
-strongly measurable test function against the fraction spectrum gives the weighted final-state
-sum of the test function evaluated at each state's momentum fraction. -/
+/-- The totalized Bochner integral against the fraction measure is the weighted state integral.
+See `integrable_fractionMeasure_iff` for absolute convergence. -/
 theorem integral_fractionMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
     (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → F}

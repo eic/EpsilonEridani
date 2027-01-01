@@ -70,7 +70,7 @@ theorem quasiMeasurePreserving_inv_volume :
 
 /-- The reciprocal decomposition relative to restricted Lebesgue measure combines the
 transported singular part and the density outside the restriction set in its singular part. -/
-theorem map_inv_decomposition_restrict {ν : Measure ℝ}
+theorem haveLebesgueDecomposition_map_inv_volume_restrict_spec {ν : Measure ℝ}
     [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
     let f : ℝ → ℝ≥0∞ := fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹
     let σ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ) +
@@ -80,9 +80,10 @@ theorem map_inv_decomposition_restrict {ν : Measure ℝ}
   dsimp only [σ]
   let τ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ)
   obtain ⟨hf, hsing, hmap⟩ := (MeasurableEquiv.inv ℝ).haveLebesgueDecomposition_map_spec ν volume
-  change Measurable (fun z : ℝ => ν.rnDeriv volume z⁻¹) at hf
-  change ν.map Inv.inv = τ + ((volume : Measure ℝ).map Inv.inv).withDensity
-    (fun z => ν.rnDeriv volume z⁻¹) at hmap
+  have hinv : (⇑(MeasurableEquiv.inv ℝ) : ℝ → ℝ) = Inv.inv :=
+    MeasurableEquiv.inv_apply ℝ
+  rw [MeasurableEquiv.symm_inv, hinv] at hf hmap
+  rw [hinv] at hsing
   rw [map_inv_volume_eq_withDensity, ← withDensity_mul _ (by fun_prop) hf] at hmap
   have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map Inv.inv := by
     simpa only [← Measure.inv_def, Measure.inv_inv] using
@@ -96,21 +97,26 @@ theorem map_inv_decomposition_restrict {ν : Measure ℝ}
   rw [← restrict_withDensity hs, add_assoc, Measure.restrict_compl_add_restrict hs]
   exact hmap
 
-/-- The reciprocal pushforward of a decomposable measure remains decomposable relative to
-Lebesgue measure restricted to any measurable set. -/
-theorem haveLebesgueDecomposition_map_inv_restrict {ν : Measure ℝ}
+/-- The reciprocal singular part relative to restricted Lebesgue measure is the transported
+singular part plus the transported density outside the restriction set. -/
+theorem singularPart_map_inv_volume_restrict {ν : Measure ℝ}
     [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
-    (ν.map Inv.inv).HaveLebesgueDecomposition (volume.restrict s) := by
-  obtain ⟨hσ, hmap⟩ := map_inv_decomposition_restrict (ν := ν) hs
-  exact ⟨⟨⟨_, _⟩, by fun_prop, hσ, hmap⟩⟩
+    (ν.map Inv.inv).singularPart (volume.restrict s) =
+      (ν.singularPart volume).map (Inv.inv : ℝ → ℝ) +
+        (volume.withDensity fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹).restrict
+          sᶜ := by
+  obtain ⟨hσ, hmap⟩ :=
+    haveLebesgueDecomposition_map_inv_volume_restrict_spec (ν := ν) hs
+  exact (Measure.eq_singularPart (by fun_prop) hσ hmap).symm
 
 /-- On a measurable set, the reciprocal Radon–Nikodym derivative is the original derivative
 evaluated at the reciprocal and weighted by the inverse square, almost everywhere. -/
-theorem rnDeriv_map_inv_restrict {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
+theorem rnDeriv_map_inv_volume_restrict {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
     {s : Set ℝ} (hs : MeasurableSet s) :
     (ν.map Inv.inv).rnDeriv (volume.restrict s) =ᵐ[volume.restrict s]
       fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹ := by
-  obtain ⟨hσ, hmap⟩ := map_inv_decomposition_restrict (ν := ν) hs
+  obtain ⟨hσ, hmap⟩ :=
+    haveLebesgueDecomposition_map_inv_volume_restrict_spec (ν := ν) hs
   exact (Measure.eq_rnDeriv (by fun_prop) hσ hmap).symm
 
 /-- For an absolutely continuous measure concentrated on `[a, ∞)` with positive `a`, the
