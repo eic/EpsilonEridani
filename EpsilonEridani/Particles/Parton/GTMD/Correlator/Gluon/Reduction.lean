@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
-import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
+public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
 
 /-!
 # Transverse-momentum reduction of the gluon GTMD
@@ -30,8 +30,8 @@ variable {c H G : Type*} [Fintype c] [DecidableEq c] [AddCommGroup H] [Module �
 local notation "P⁺" => plusComponent ((2⁻¹ : ℝ) • (p + p'))
 
 /-- The `x`-weighted transverse gluon GTMD integral recovers the straight-link gluon correlator.
-The longitudinal Fourier integral must be continuous at zero transverse separation, so that
-transverse Fourier inversion identifies the pointwise value there. At zero average plus momentum,
+Zero transverse separation must be a Lebesgue point of the longitudinal Fourier integral.
+At zero average plus momentum,
 both sides vanish by total division. -/
 theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
     (L : GluonLinkTopology) (Λ : ℝ) (i j : Fin 2) {x : ℝ}
@@ -39,7 +39,7 @@ theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
     (h : Integrable (GPD.gluonLightConeProfile W ρ F v u i j))
     (hGTMD : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j))
     (hTransverse : Integrable (regularGluonCorrelator W ρ F L Λ v u i j hGTMD x))
-    (hc : ContinuousAt
+    (hLebesgue : IsLebesguePoint
       (lightFrontLongitudinalFourier (x * P⁺) (gluonLightFrontProfile W ρ F L Λ v u i j)) 0) :
     GPD.regularGluonCorrelator W ρ F v u i j h x =
       (x : ℂ) * ∫ kT, regularGluonCorrelator W ρ F L Λ v u i j hGTMD x kT := by
@@ -57,9 +57,10 @@ theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
     (integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hNorm) _).mp (by
       rwa [← funext (regularGluonCorrelator_def W ρ F L Λ v u i j hGTMD x)])
   simp only [GPD.regularGluonCorrelator_eq_integral, regularGluonCorrelator_def,
-    integral_const_mul, integral_lightFrontFourier _ hGTMD hFourier hc,
+    integral_const_mul, integral_lightFrontFourier _ hGTMD hFourier hLebesgue,
     finrank_euclideanSpace_fin,
-    lightFrontLongitudinalFourier_eq_integral, gluonLightFrontProfile_mk_zero]
+    lightFrontLongitudinalFourier_eq_integral, gluonLightFrontProfile_mk_zero,
+    Complex.real_smul, Complex.ofReal_pow, smul_eq_mul]
   generalize (∫ s : ℝ, Complex.exp (↑(x * P⁺ * s) * Complex.I) *
     GPD.gluonLightConeProfile W ρ F v u i j s) = amplitude
   push_cast

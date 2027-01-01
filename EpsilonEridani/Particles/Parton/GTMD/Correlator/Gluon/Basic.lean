@@ -325,7 +325,7 @@ theorem regularGluonCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) {i j :
       L Λ v u i j h x kT =
       regularGluonCorrelator W ρ F L Λ v u i j
         ((integrable_gluonLightFrontProfile_gaugeLink_smul_iff W ρ F L Λ v u Ω i j).mp h) x kT := by
-  simp only [regularGluonCorrelator_def, lightFrontFourier_def,
+  simp only [regularGluonCorrelator_def, lightFrontFourier_def, smul_eq_mul,
     gluonLightFrontProfile_gaugeLink_smul W ρ F L Λ v u Ω]
 
 variable {ι κ : Type*}

@@ -6,14 +6,12 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-public import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Inversion of measures
 
 `ae_mem_Ioc_map_inv_of_ae_one_le` shows that reciprocation takes measures concentrated
-on `[1, ∞)` to measures concentrated on `(0, 1]`. TauCeti provides the inversion and
-negation invariance instances for product measures.
+on `[1, ∞)` to measures concentrated on `(0, 1]`.
 -/
 
 public section

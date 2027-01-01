@@ -186,7 +186,8 @@ variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
   (A : FragCorrelator Hadron Flavor → ℝ → X → E)
 
 /-- Weighting an integrable function on the final states by a power of the momentum fraction
-preserves integrability, since the fraction of every physical final state lies in `(0, 1]`. -/
+preserves integrability. The frequency must be almost everywhere measurable and the recoil
+almost everywhere future causal, which bounds the fraction by one. -/
 theorem integrable_fraction_pow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hr : AEMeasurable (fun x => K.frequency (r x)) μ) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
     {g : X → F} (hg : Integrable g μ) (n : ℕ) :

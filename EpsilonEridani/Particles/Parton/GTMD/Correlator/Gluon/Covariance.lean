@@ -127,8 +127,9 @@ theorem regularGluonCorrelator_transverseIsometry
     gluonLightFrontProfile_transverseIsometry ρ L R U hW hF hU Λ v u]
   rw [lightFrontFourier_finsetSum _ _ _ _
     (fun s _ => integrable_finsetSum _ fun t _ => (h s t).const_mul _)]
-  simp only [lightFrontFourier_finsetSum _ _ _ _ (fun t _ => (h _ t).const_mul _),
-    lightFrontFourier_const_mul, Finset.mul_sum]
+  simp only [lightFrontFourier_finsetSum _ _ _ _ (fun t _ => (h _ t).const_mul _)]
+  simp only [← smul_eq_mul, lightFrontFourier_const_smul]
+  simp only [smul_eq_mul, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro s _
   apply Finset.sum_congr rfl

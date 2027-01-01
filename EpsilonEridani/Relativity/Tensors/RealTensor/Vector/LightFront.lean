@@ -12,6 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
@@ -734,10 +735,8 @@ theorem range_lightFrontTransverseEmbedding {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
       LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
         (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront a b 0}) := by
   ext v
-  rw [mem_range_lightFrontTransverseEmbedding, LinearMap.BilinForm.orthogonal,
-    Submodule.mem_orthogonalBilin_span]
-  simp only [Set.forall_mem_insert, Set.forall_mem_singleton,
-    ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
+  rw [mem_range_lightFrontTransverseEmbedding, LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
+  simp only [ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
     zero_mul, one_mul, inner_zero_left, sub_zero, zero_add]
   constructor
   · rintro ⟨hplus, hminus⟩

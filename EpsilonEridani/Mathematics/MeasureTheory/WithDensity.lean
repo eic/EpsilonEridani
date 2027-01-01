@@ -97,8 +97,10 @@ theorem quasiMeasurePreserving_inv_volume :
   Measure.quasiMeasurePreserving_of_map_eq_withDensity measurable_inv.aemeasurable
     map_inv_volume_eq_withDensity
 
-/-- The singular component relative to restricted Lebesgue measure consists of the transported
-singular part and the transported density outside the restriction set. The remaining density
+/-- If the original measure decomposes relative to Lebesgue measure, its reciprocal pushforward
+has the following decomposition relative to restricted Lebesgue measure. Its singular component
+consists of the transported singular part and the transported density outside the restriction
+set. The remaining density
 is the reciprocal change-of-variables weight on the restriction set. -/
 theorem map_inv_decomposition_restrict (ν : Measure ℝ)
     [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
@@ -109,15 +111,16 @@ theorem map_inv_decomposition_restrict (ν : Measure ℝ)
   intro f σ
   dsimp only [σ]
   let τ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ)
-  have hmap : ν.map Inv.inv = τ + volume.withDensity f := by
-    conv_lhs => rw [ν.haveLebesgueDecomposition_add volume]
-    rw [Measure.map_add _ _ measurable_inv, map_inv_volume_withDensity]
+  obtain ⟨hf, hsing, hmap⟩ := (MeasurableEquiv.inv ℝ).haveLebesgueDecomposition_map_spec ν volume
+  change Measurable (fun z : ℝ => ν.rnDeriv volume z⁻¹) at hf
+  change ν.map Inv.inv = τ + (volume.map Inv.inv).withDensity
+    (fun z : ℝ => ν.rnDeriv volume z⁻¹) at hmap
+  rw [map_inv_volume_eq_withDensity, ← withDensity_mul _ (by fun_prop) hf] at hmap
   have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map Inv.inv := by
     simpa only [← Measure.inv_def, Measure.inv_inv] using
       quasiMeasurePreserving_inv_volume.absolutelyContinuous.map measurable_inv
   have hτ : τ ⟂ₘ volume.restrict s :=
-    ((MeasurableEquiv.inv ℝ).measurableEmbedding.mutuallySingular_map
-      (ν.mutuallySingular_singularPart volume)).mono_ac Measure.AbsolutelyContinuous.rfl
+    hsing.mono_ac Measure.AbsolutelyContinuous.rfl
       (Measure.restrict_le_self.absolutelyContinuous.trans hac)
   have hcompl : (volume.withDensity f).restrict sᶜ ⟂ₘ volume.restrict s :=
     ⟨s, hs, by simp [Measure.restrict_apply, hs], by simp [Measure.restrict_apply, hs]⟩
@@ -135,7 +138,7 @@ theorem haveLebesgueDecomposition_map_inv_restrict {ν : Measure ℝ}
 
 /-- Almost everywhere for Lebesgue measure on a measurable set, the derivative of the reciprocal
 pushforward is the original derivative evaluated at the reciprocal, weighted by the inverse square.
-The original measure may have a singular part. -/
+The original measure must admit a Lebesgue decomposition relative to Lebesgue measure. -/
 theorem rnDeriv_map_inv_restrict {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
     {s : Set ℝ} (hs : MeasurableSet s) :
     (ν.map Inv.inv).rnDeriv (volume.restrict s) =ᵐ[volume.restrict s]

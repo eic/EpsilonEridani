@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.LightConeBasis
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Orthonormal transverse frames
@@ -44,15 +45,13 @@ attribute [simp] TransverseFrame.minkowskiProduct_eq
 @[simp]
 theorem TransverseFrame.minkowskiProduct_n_left_eq_zero (e : TransverseFrame n P)
     (b : EuclideanSpace ℝ (Fin d)) : ⟪n, (e.toLinearEquiv b : Lorentz.Vector (d + 1))⟫ₘ = 0 := by
-  have h := (Submodule.mem_orthogonalBilin_span.mp (e.toLinearEquiv b).property)
-  simpa only [ContinuousLinearMap.toBilinForm_apply] using h (x := n) (by simp)
+  exact (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (e.toLinearEquiv b).property).1
 
 /-- Transverse frame vectors are orthogonal to the second spanning vector. -/
 @[simp]
 theorem TransverseFrame.minkowskiProduct_p_left_eq_zero (e : TransverseFrame n P)
     (b : EuclideanSpace ℝ (Fin d)) : ⟪P, (e.toLinearEquiv b : Lorentz.Vector (d + 1))⟫ₘ = 0 := by
-  have h := (Submodule.mem_orthogonalBilin_span.mp (e.toLinearEquiv b).property)
-  simpa only [ContinuousLinearMap.toBilinForm_apply] using h (x := P) (by simp)
+  exact (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (e.toLinearEquiv b).property).2
 
 /-- Change from the coordinates of `e'` to those of `e` on the same transverse plane. -/
 noncomputable def TransverseFrame.changeFrame (e e' : TransverseFrame n P) :
@@ -113,11 +112,13 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector (d + 1)) (hn : �
   have hdim :
       Module.finrank ℝ L.transverse = Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
     simpa using Nat.add_right_cancel L.finrank_transverse_minkowskiProduct_add_one_eq
+  have hB (x y : L.transverse) :
+      B x y = -⟪(x : Lorentz.Vector (d + 1)), (y : Lorentz.Vector (d + 1))⟫ₘ := by
+    simp only [B, LinearMap.BilinForm.neg_apply, LinearMap.BilinForm.restrict_apply,
+      LinearMap.domRestrict_apply, ContinuousLinearMap.toBilinForm_apply]
   have hpos : B.toQuadraticMap.PosDef := by
     intro w hw
-    simp only [LinearMap.BilinMap.toQuadraticMap_apply, B, LinearMap.BilinForm.neg_apply,
-      LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-      ContinuousLinearMap.toBilinForm_apply]
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, hB]
     exact neg_pos.mpr (L.minkowskiProduct_self_neg_of_mem_transverse w.property
       (fun hw0 => hw (Subtype.ext hw0)))
   have hsymm : B.IsSymm := (isSymm_toBilinForm_minkowskiProduct.restrict L.transverse).neg
@@ -135,8 +136,7 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector (d + 1)) (hn : �
     LinearEquiv.coe_ofEq_apply]
   have h := hφ (φ.symm x) (φ.symm y)
   rw [φ.apply_symm_apply, φ.apply_symm_apply] at h
-  simp only [B, LinearMap.BilinForm.neg_apply, LinearMap.BilinForm.restrict_apply,
-    LinearMap.domRestrict_apply, ContinuousLinearMap.toBilinForm_apply] at h
+  rw [hB] at h
   exact neg_eq_iff_eq_neg.mp h.symm
 
 /-- The Cartesian transverse frame of the standard light-front null direction and a

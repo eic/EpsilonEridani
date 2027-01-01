@@ -210,9 +210,10 @@ theorem posSemidef_lightFrontFourier [Finite ι] (hcov : IsNullPlaneCovariant W 
   have hnonneg := lightFrontFourier_nonneg_of_isPositiveDefiniteSub hc hpd kPlus kT
   rw [lightFrontFourier_finsetSum _ _ _ _ fun b _ => integrable_finsetSum _ fun a _ =>
     (h.integrable_limit a b).const_mul _] at hnonneg
-  simp only [lightFrontFourier_finsetSum _ _ _ _ fun a _ => (h.integrable_limit a _).const_mul _,
-    lightFrontFourier_const_mul] at hnonneg
-  simpa only [Matrix.dot_mulVec_eq_sum_sum, Matrix.of_apply,
+  simp only [lightFrontFourier_finsetSum _ _ _ _ fun a _ => (h.integrable_limit a _).const_mul _]
+    at hnonneg
+  simp only [← smul_eq_mul, lightFrontFourier_const_smul] at hnonneg
+  simpa only [Matrix.dot_mulVec_eq_sum_sum, Matrix.of_apply, smul_eq_mul,
     mul_right_comm _ (lightFrontFourier _ _ _)] using hnonneg
 
 /-- The correlator with any spin insertion `A` converges as the cutoff is removed. -/

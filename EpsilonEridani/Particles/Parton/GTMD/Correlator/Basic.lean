@@ -417,7 +417,9 @@ theorem regularQuarkCorrelator_eq_sum_single
   simp only [regularQuarkCorrelator_def, hProfile]
   rw [lightFrontFourier_finsetSum kPlus kT Finset.univ (fun i z => ∑ j, φ i j z)
     (fun i _ => integrable_finsetSum _ fun j _ => hi i j)]
-  simp only [hFourier, φ, lightFrontFourier_const_mul, Finset.mul_sum]
+  simp only [hFourier]
+  simp only [φ, ← smul_eq_mul, lightFrontFourier_const_smul]
+  simp only [smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   ring
 
@@ -429,7 +431,8 @@ theorem regularQuarkCorrelator_eq_integral_minkowskiProduct {k : Lorentz.Vector}
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
         Complex.exp (↑⟪k, ofLightFront 0 z.1 z.2⟫ₘ * Complex.I) *
           quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
-  simp [regularQuarkCorrelator_def, lightFrontFourier_def, minkowskiProduct_ofLightFront_right, hk]
+  simp [regularQuarkCorrelator_def, lightFrontFourier_def, smul_eq_mul,
+    minkowskiProduct_ofLightFront_right, hk]
 
 /-- **The correlator at the GTMD kinematics of the momenta**: when the average hadron momentum
 has no transverse part, the correlator at the momentum fraction and transverse parton momentum of
@@ -449,10 +452,10 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
         (integrable_quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u h c) x kT =
       c * regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
   have hP : quarkLightFrontProfile W ρ ψ (c • A) f L Λ v u =
-      fun z => c * quarkLightFrontProfile W ρ ψ A f L Λ v u z :=
+      fun z => c • quarkLightFrontProfile W ρ ψ A f L Λ v u z :=
     funext (quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u c)
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hP, lightFrontFourier_const_mul,
-    mul_left_comm _ c]
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hP, lightFrontFourier_const_smul,
+    smul_eq_mul, mul_left_comm _ c]
 
 /-- **Conjugate correlator of a reflected profile.** If a second profile, between states whose
 momenta have the same sum `p + p'`, is at every separation `z` the complex conjugate of the profile
@@ -490,7 +493,7 @@ theorem regularQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : �
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f L Λ v u (integrable_quarkLightFrontProfile_gaugeLink_smul W ρ ψ A f L Λ v u h Ω) x kT =
       regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
-  simp [regularQuarkCorrelator_def, lightFrontFourier_def]
+  simp [regularQuarkCorrelator_def, lightFrontFourier_def, smul_eq_mul]
 
 /-- Acting by the same spin endomorphism `S` on both fields transforms the insertion of the
 correlator by congruence. -/
@@ -500,7 +503,8 @@ theorem regularQuarkCorrelator_endLift (S : Module.End ℂ Dirac)
     regularQuarkCorrelator W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
         (integrable_quarkLightFrontProfile_endLift W ρ ψ A f L Λ v u S hS) x kT =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u hS x kT := by
-  simp only [regularQuarkCorrelator_def, lightFrontFourier_def, quarkLightFrontProfile_endLift]
+  simp only [regularQuarkCorrelator_def, lightFrontFourier_def, smul_eq_mul,
+    quarkLightFrontProfile_endLift]
 
 /-! ### The helicity matrix -/
 

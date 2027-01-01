@@ -25,14 +25,6 @@ open scoped FourierTransform
 
 namespace EpsilonEridani
 
-/-- The inversion density is the real part of the positive-phase transform of the reflected
-characteristic function, with the angular-frequency normalization `1 / (2π)`. -/
-theorem charFunDensity_eq_integral_charFun_neg (ν : Measure ℝ) (ω : ℝ) :
-    ν.charFunDensity ω = (2 * Real.pi)⁻¹ *
-      (∫ s : ℝ, Complex.exp (↑(ω * s) * Complex.I) * charFun ν (-s)).re := by
-  rw [Measure.charFunDensity_def, ← integral_neg_eq_self]
-  simp only [Complex.ofReal_neg, neg_mul, neg_neg, Complex.ofReal_mul, mul_comm (ω : ℂ)]
-
 /-- A finite real measure with integrable characteristic function has Radon–Nikodym derivative
 given almost everywhere by the characteristic function inversion density. -/
 theorem rnDeriv_ae_eq_ofReal_charFunDensity {ν : Measure ℝ} [IsFiniteMeasure ν]

@@ -296,17 +296,23 @@ theorem _root_.EpsilonEridani.nPlus_lightConeBasisOfNull :
 theorem _root_.EpsilonEridani.nMinus_lightConeBasisOfNull :
     (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).nMinus = P - (⅟2 * B P P) • n := (rfl)
 
+/-- The longitudinal subspace of the completed null basis is spanned by the input vectors. -/
+@[simp]
+theorem _root_.EpsilonEridani.longitudinal_lightConeBasisOfNull :
+    (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).longitudinal =
+      Submodule.span R {n, P} := by
+  rw [longitudinal_def, EpsilonEridani.nPlus_lightConeBasisOfNull,
+    EpsilonEridani.nMinus_lightConeBasisOfNull, Submodule.span_insert, Submodule.span_insert]
+  apply Submodule.sup_span_singleton_eq_of_sub_mem
+  rw [sub_right_comm, sub_self, zero_sub]
+  exact Submodule.neg_mem _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self n))
+
 /-- The resulting transverse subspace is the common orthogonal complement of `n` and `P`. -/
 @[simp]
 theorem _root_.EpsilonEridani.transverse_lightConeBasisOfNull :
     (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).transverse =
       B.orthogonal (Submodule.span R {n, P}) := by
-  rw [transverse_def, longitudinal_def, EpsilonEridani.nPlus_lightConeBasisOfNull,
-    EpsilonEridani.nMinus_lightConeBasisOfNull, Submodule.span_insert, Submodule.span_insert]
-  congr 1
-  apply Submodule.sup_span_singleton_eq_of_sub_mem
-  rw [sub_right_comm, sub_self, zero_sub]
-  exact Submodule.neg_mem _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self n))
+  rw [transverse_def, EpsilonEridani.longitudinal_lightConeBasisOfNull]
 
 end OfNull
 

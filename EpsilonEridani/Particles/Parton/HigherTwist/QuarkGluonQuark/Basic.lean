@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
-import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 import TauCeti.Analysis.Fourier.FinsetSum
 

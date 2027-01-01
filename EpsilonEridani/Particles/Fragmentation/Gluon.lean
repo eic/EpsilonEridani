@@ -209,8 +209,8 @@ namespace FragCorrelator
 
 variable (K : FragCorrelator Hadron Flavor)
 
-/-- The gluon operator weights a final state with the momentum fraction of the hadron in addition to
-the squared field strength. -/
+/-- The gluon operator multiplies the squared field-strength weight by `ENNReal.ofReal z`.
+This factor is the momentum fraction for positive fractions and zero for nonpositive fractions. -/
 @[simp]
 theorem coe_stateWeight_gluonAmplitude (x : X) :
     (K.stateWeight (gluonAmplitude r A) x : ℝ≥0∞) =

@@ -9,7 +9,7 @@ public import EpsilonEridani.Particles.Parton.HigherTwist.QuarkGluonQuark.Basic
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Relativity.Fermions.Dirac.SpaceTimeReflection
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Space-time reflection of the quark-gluon-quark correlator
