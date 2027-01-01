@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.ChiralEven
 public import EpsilonEridani.Particles.Parton.GPD.Tensor.Decomposition
 import Mathlib.Algebra.Ring.Semiconj
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Reflection criterion for the chiral-odd quark GPD decomposition
@@ -244,13 +243,11 @@ variable (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
 /-- The form of the tensor vertex along the orthogonalized transfer has no axial part. -/
 theorem onShellGpdDecomposition_symm_tensorGpdVertex_deltaOrthN_snd_eq_zero (c : Fin 4 → ℂ) :
     ((onShellGpdDecomposition K hm ht).symm (𝓑 (tensorGpdVertex K w c))).2 = 0 := by
-  obtain ⟨e, hee, hp, hp', hn⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm
-  have hee' : ⟪e, e⟫ₘ ≠ 0 := by simp [hee]
+  obtain ⟨e, he, hp, hp', hn⟩ := K.exists_ne_zero_orthogonal le_rfl hm
+  have hee := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
   have hew := K.minkowskiProduct_deltaOrthN_eq_zero_of_orthogonal hp hp'
-  refine onShellGpdDecomposition_symm_snd_eq_zero K hm ht
-    (LinearMap.BilinForm.ne_zero_of_not_isOrtho_self (B := minkowskiProduct.toBilinForm) e hee')
-    hp hp' hn fun v u => ?_
-  rw [diracBilinearForm_tensorGpdVertex_diracReflectionSolution K hee' hp hp' hn,
+  refine onShellGpdDecomposition_symm_snd_eq_zero K hm ht he hp hp' hn fun v u => ?_
+  rw [diracBilinearForm_tensorGpdVertex_diracReflectionSolution K hee hp hp' hn,
     reflection_apply_of_orthogonal hew]
 
 variable {e : Vector 3} (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)

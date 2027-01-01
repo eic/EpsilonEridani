@@ -422,6 +422,14 @@ theorem exists_minkowskiProduct_self_eq_neg_one_orthogonal (hd : 3 ≤ d) (hm : 
   exact ⟨e, he, (minkowskiProduct_symm _ _).trans hpe, (minkowskiProduct_symm _ _).trans (horth 1),
     (minkowskiProduct_symm _ _).trans (horth 0)⟩
 
+/-- In at least three space dimensions and at nonzero mass there is a nonzero normal to the
+kinematics: a vector orthogonal to the two hadron momenta and the light-cone direction. -/
+theorem exists_ne_zero_orthogonal (hd : 3 ≤ d) (hm : M ≠ 0) :
+    ∃ e : Vector d, e ≠ 0 ∧ ⟪e, K.p⟫ₘ = 0 ∧ ⟪e, K.pPrime⟫ₘ = 0 ∧
+      ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := by
+  obtain ⟨e, he, h⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal hd hm
+  exact ⟨e, by rintro rfl; simp at he, h⟩
+
 /-- At strict transfer in four-dimensional space-time, the normalized light-cone direction,
 the orthogonalized transfer, and a non-null vector orthogonal to both span the orthogonal
 complement of the light-cone direction. -/

@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.InvariantFunctions
 public import EpsilonEridani.Particles.Parton.GPD.Tensor.Transversity
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # The chiral-odd GPDs of the quark correlator
@@ -112,21 +111,33 @@ theorem tensorQuarkCorrelatorForm_normalizedLightConeDirection (x : ℝ)
 
 /-! ### The invariant functions -/
 
+/-- The chiral-odd coefficients read from the vector components of the tensor correlator along the
+transfer `w` and its axial components along a given normal `e ≠ 0` to the kinematics. -/
+private def tensorGpdCoefficientsOfNormal {e : Lorentz.Vector} (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0)
+    (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (x : ℝ) :
+    Fin 4 → ℂ :=
+  (2 : ℂ) • (onShellTensorGpdDecomposition K hm ht he hp hp' hn).symm
+    (((onShellGpdDecomposition K hm ht).symm (tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x
+      ⟨w, LinearMap.mem_ker.2
+        K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero⟩)).1,
+    ((onShellGpdDecomposition K hm ht).symm (tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x
+      ⟨e, LinearMap.mem_ker.2 ((minkowskiProduct_symm _ _).trans hn)⟩)).2)
+
 /-- The four chiral-odd coefficients `(H_T, E_T, Htilde_T, Etilde_T)` of the quark correlator at
 momentum fraction `x`: twice the coefficients that `onShellTensorGpdDecomposition` assigns to the
 vector components of the tensor correlator along the transfer `w` and its axial components along a
 normal `e` to the kinematics. The result is the same for every normal
 (`onShellTensorGpdDecomposition_tensorGpdCoefficients`). -/
 def tensorGpdCoefficients (x : ℝ) : Fin 4 → ℂ :=
-  have he := (K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm).choose_spec
-  (2 : ℂ) • (onShellTensorGpdDecomposition K hm ht
-      (LinearMap.BilinForm.ne_zero_of_not_isOrtho_self (B := minkowskiProduct.toBilinForm) _
-        (by simp [he.1])) he.2.1 he.2.2.1 he.2.2.2).symm
-      (((onShellGpdDecomposition K hm ht).symm (tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x
-        ⟨w, LinearMap.mem_ker.2
-          K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero⟩)).1,
-      ((onShellGpdDecomposition K hm ht).symm (tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x
-        ⟨_, LinearMap.mem_ker.2 ((minkowskiProduct_symm _ _).trans he.2.2.2)⟩)).2)
+  have he := (K.exists_ne_zero_orthogonal le_rfl hm).choose_spec
+  tensorGpdCoefficientsOfNormal W ρ ψ f K Φ' Φ hm ht hT he.1 he.2.1 he.2.2.1 he.2.2.2 x
+
+private theorem exists_tensorGpdCoefficients_eq_ofNormal (x : ℝ) :
+    ∃ (e : Lorentz.Vector) (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
+      (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0),
+      tensorGpdCoefficients W ρ ψ f K Φ' Φ hm ht hT x =
+        tensorGpdCoefficientsOfNormal W ρ ψ f K Φ' Φ hm ht hT he hp hp' hn x :=
+  ⟨_, _, _, _, _, rfl⟩
 
 /-- The chiral-odd GPD `H_T(x)` of a spin-half target at fixed kinematics: component 0 of
 `tensorGpdCoefficients`. Under the reflection covariance of `regularQuarkCorrelator_tensor_eq` it is
@@ -174,24 +185,21 @@ theorem onShellTensorGpdDecomposition_tensorGpdCoefficients (x : ℝ) :
           K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero⟩)).1,
       ((onShellGpdDecomposition K hm ht).symm (tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x
         ⟨e, LinearMap.mem_ker.2 ((minkowskiProduct_symm _ _).trans hn)⟩)).2) := by
-  have he₀ := (K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm).choose_spec
-  set e₀ := (K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm).choose
-  have hne := LinearMap.BilinForm.ne_zero_of_not_isOrtho_self
-    (B := minkowskiProduct.toBilinForm) e₀ (by simp [he₀.1])
+  obtain ⟨e₀, he₀, hp₀, hp₀', hn₀, hc⟩ :=
+    exists_tensorGpdCoefficients_eq_ofNormal W ρ ψ f K Φ' Φ hm ht hT x
   let e₀' : LinearMap.ker (minkowskiProduct n̂).toLinearMap :=
-    ⟨e₀, LinearMap.mem_ker.2 ((minkowskiProduct_symm _ _).trans he₀.2.2.2)⟩
-  obtain ⟨r, rfl⟩ :=
-    K.exists_eq_smul_of_orthogonal hm ht hne he₀.2.1 he₀.2.2.1 he₀.2.2.2 hp hp' hn
+    ⟨e₀, LinearMap.mem_ker.2 ((minkowskiProduct_symm _ _).trans hn₀)⟩
+  obtain ⟨r, rfl⟩ := K.exists_eq_smul_of_orthogonal hm ht he₀ hp₀ hp₀' hn₀ hp hp' hn
   -- the defining equation, for the normal `e₀` chosen in the definition
-  have h₀ : onShellTensorGpdDecomposition K hm ht hne he₀.2.1 he₀.2.2.1 he₀.2.2.2
+  have h₀ : onShellTensorGpdDecomposition K hm ht he₀ hp₀ hp₀' hn₀
       ((1 / 2 : ℂ) • tensorGpdCoefficients W ρ ψ f K Φ' Φ hm ht hT x) =
       (((onShellGpdDecomposition K hm ht).symm (tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x
         ⟨w, LinearMap.mem_ker.2
           K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero⟩)).1,
       ((onShellGpdDecomposition K hm ht).symm
         (tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x e₀')).2) := by
-    rw [tensorGpdCoefficients, smul_smul, one_div, inv_mul_cancel₀ two_ne_zero, one_smul]
-    exact LinearEquiv.apply_symm_apply _ _
+    rw [hc, tensorGpdCoefficientsOfNormal, smul_smul, one_div, inv_mul_cancel₀ two_ne_zero,
+      one_smul, LinearEquiv.apply_symm_apply]
   have hr : tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x
       ⟨r • e₀, LinearMap.mem_ker.2 ((minkowskiProduct_symm _ _).trans hn)⟩ =
         (r : ℂ) • tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x e₀' := by
@@ -217,9 +225,7 @@ theorem gpdHT_gpdET_gpdHTtilde_gpdETtilde_eq_of_forall {x : ℝ} {c : Fin 4 → 
         (hT a ha v u) x = 1 / 2 * diracBilinear v (tensorGpdVertex K a c) u) :
     ![gpdHT W ρ ψ f K Φ' Φ hm ht hT x, gpdET W ρ ψ f K Φ' Φ hm ht hT x,
       gpdHTtilde W ρ ψ f K Φ' Φ hm ht hT x, gpdETtilde W ρ ψ f K Φ' Φ hm ht hT x] = c := by
-  obtain ⟨e, hee, hp, hp', hn⟩ := K.exists_minkowskiProduct_self_eq_neg_one_orthogonal le_rfl hm
-  have he := LinearMap.BilinForm.ne_zero_of_not_isOrtho_self
-    (B := minkowskiProduct.toBilinForm) e (by simp [hee])
+  obtain ⟨e, he, hp, hp', hn⟩ := K.exists_ne_zero_orthogonal le_rfl hm
   have hB (a : LinearMap.ker (minkowskiProduct n̂).toLinearMap) :
       tensorQuarkCorrelatorForm W ρ ψ f K Φ' Φ hT x a =
         diracBilinearForm K.p K.pPrime M (tensorGpdVertex K a ((1 / 2 : ℂ) • c)) := by
