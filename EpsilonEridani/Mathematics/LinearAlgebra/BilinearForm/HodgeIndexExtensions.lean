@@ -73,7 +73,9 @@ variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCom
   [Module K V] (g : LinearMap.BilinForm K V) {p q : V}
 
 /-- A symmetric form with image of rank at least three, negative semidefinite on
-`p^⊥` and with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`. -/
+`p^⊥` and with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`.
+The proof uses TauCeti's `Submodule.exists_mem_ker_ne_zero_of_rank_lt` for the common
+kernel and `LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero` to exclude a null square. -/
 theorem exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank
     (hg : g.IsSymm) (hrank : 2 < Module.rank K (LinearMap.range g))
     (hp : g p p ≠ 0) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :

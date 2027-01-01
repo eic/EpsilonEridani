@@ -6,10 +6,10 @@ Authors: witeg4
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.HodgeIndexExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
+import Mathlib.Algebra.Order.Field.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -18,14 +18,16 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 For a symmetric form `g` with `g p p ≠ 0` that is negative semidefinite on `p^⊥`, the pairing
 `c = g q ℓ` of an isotropic vector `ℓ` with `q` is bounded in terms of `u = g p ℓ` by
 `(c - g p q * u / g p p)² ≤ ((g p q)² / g p p - g q q) * (u² / g p p)`.
-For a symmetric real form with image of rank at least three, `g p p > 0`, and negative
-semidefiniteness on `p^⊥`, this inequality is necessary and sufficient for an isotropic
-vector to realize both prescribed pairings. It also covers a vanishing projection of `q`
-onto `p^⊥`.
+For a symmetric form over a real closed field with image of rank at least three, `g p p > 0`,
+and negative semidefiniteness on `p^⊥`, this inequality is necessary and sufficient for an
+isotropic vector to realize both prescribed pairings. It also covers a vanishing projection of
+`q` onto `p^⊥`.
 
 ## References
 
 * `LinearMap.BilinForm.sub_apply_mul_div_sq_le` supplies the forward bound.
+* `LinearMap.BilinForm.orthogonalProjectionCompl_pairing` computes the square of the projection of
+  `q` onto `p^⊥`.
 * `LinearMap.BilinForm.exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank` supplies the
   common negative direction.
 -/
@@ -34,13 +36,14 @@ public section
 
 namespace LinearMap.BilinForm
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] (g : LinearMap.BilinForm ℝ V) {p q : V}
+variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K]
+  [AddCommGroup V] [Module K V] (g : LinearMap.BilinForm K V) {p q : V}
 
 /-- Given a negative direction `w` orthogonal to both `p` and `q`, the squared pairing
 bound suffices for an isotropic vector with pairings `g p ℓ = u` and `g q ℓ = c` for a
 symmetric form with `g p p > 0`. -/
-theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
-    {w : V} (hpw : g p w = 0) (hqw : g q w = 0) (hww : g w w < 0) {u c : ℝ}
+theorem exists_isotropic_with_pairings_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
+    {w : V} (hpw : g p w = 0) (hqw : g q w = 0) (hww : g w w < 0) {u c : K}
     (h : (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p)) :
     ∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c := by
   let D := (g p q) ^ 2 / g p p - g q q
@@ -67,9 +70,11 @@ theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
       _ = -((d / D) * (d / D * D)) := by ring
       _ = _ := by rw [hcancel]; ring
   have hroom : 0 ≤ u ^ 2 / g p p - d ^ 2 / D := sub_nonneg.mpr hprojected_sq
-  let scale := √(-(u ^ 2 / g p p - d ^ 2 / D) / g w w)
-  have hscale : g (scale • w) (scale • w) = -(u ^ 2 / g p p - d ^ 2 / D) :=
-    g.apply_smul_sqrt_div_self hww.ne (div_nonneg_of_nonpos (neg_nonpos.mpr hroom) hww.le)
+  obtain ⟨scale, hscale_sq⟩ := IsRealClosed.exists_eq_pow_of_nonneg
+    (div_nonneg_of_nonpos (neg_nonpos.mpr hroom) hww.le) (n := 2) (by decide)
+  have hscale : g (scale • w) (scale • w) = -(u ^ 2 / g p p - d ^ 2 / D) := by
+    rw [BilinForm.smul_left, BilinForm.smul_right, ← mul_assoc, ← pow_two, ← hscale_sq,
+      div_mul_cancel₀ _ hww.ne]
   have hzp : g p z = 0 := (hg.eq _ _).trans hz
   have hzw : g z w = 0 :=
     (hg.eq _ _).trans ((g.map_orthogonalProjectionCompl_of_map_eq_zero hwp q).trans
@@ -94,8 +99,8 @@ and `g` negative semidefinite on `p^⊥`. An isotropic vector with pairings `g p
 and `g q ℓ = c` exists exactly when the squared projected pairing is at most the product of
 the squared projected lengths. -/
 theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm)
-    (hrank : 2 < Module.rank ℝ (LinearMap.range g)) (hp : 0 < g p p)
-    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {u c : ℝ} :
+    (hrank : 2 < Module.rank K (LinearMap.range g)) (hp : 0 < g p p)
+    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {u c : K} :
     (∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c) ↔
       (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p) := by
   refine ⟨?_, ?_⟩
@@ -104,6 +109,6 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm)
   · intro h
     obtain ⟨w, hpw, hqw, hww⟩ :=
       exists_orthogonal_to_pair_apply_self_neg_of_two_lt_rank g (q := q) hg hrank hp.ne' hneg
-    exact exists_isotropic_of_sq_le g hg hp hpw hqw hww h
+    exact exists_isotropic_with_pairings_of_sq_le g hg hp hpw hqw hww h
 
 end LinearMap.BilinForm

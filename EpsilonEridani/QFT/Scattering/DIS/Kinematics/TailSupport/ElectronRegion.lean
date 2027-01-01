@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.IsotropicPairings
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
+import Mathlib.FieldTheory.IsRealClosed.Real
 
 /-!
 # The electron-method tail region
@@ -42,17 +43,17 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
 /-- If the form is symmetric and negative semidefinite on the orthogonal complement of the
 timelike target, every point of the electron-method tail has a photon contraction satisfying
-`0 ≤ p·ℓ ≤ ω` and `p·ℓ ≤ p·(k - k')`. Dividing the contractions by `√(p²)` gives the
+`0 ≤ p·ℓ ≤ ω` and `p·ℓ ≤ y_e (p·k)`, where `y_e` is the reconstructed inelasticity.
+Dividing the contractions by `√(p²)` gives the
 target-rest-frame energies. The true invariants satisfy the hadronic mass threshold and the
 angular bound for that contraction, for either emission line. -/
 theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
-    {g : Bilin V} (hg : g.IsSymm) {k p kPrime : V}
+    {g : Bilin V} (hg : g.IsSymm) {k p : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
-    {l : EmissionLine} {ω : ℝ} {t : TrueInvariants}
-    (ht : t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
-      (electronMethod g k p kPrime)) :
-    let a := g p (k - kPrime)
-    let Qe := (electronMethod g k p kPrime).Q2
+    {l : EmissionLine} {ω : ℝ} {r : ReconstructedInvariants} {t : TrueInvariants}
+    (ht : t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω r) :
+    let a := r.y * g p k
+    let Qe := r.Q2
     ∃ u ∈ Set.Icc 0 ω, u ≤ a ∧ t.Q2 ≤ 2 * (a - u) ∧
         ((t.Q2 - Qe) / 2 - a * u / g p p) ^ 2 ≤ (a ^ 2 / g p p + Qe) * (u ^ 2 / g p p) ∧
         t.x = t.Q2 / (2 * (a - u)) ∧
@@ -62,19 +63,19 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
   have hu_le := apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents hg hp hneg he
   have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
   obtain ⟨hek, hep, -, -, hll, hu0, huω, -, hW⟩ := mem_tailEvents_iff.1 he
-  have ha : g p (e.k - e.kPrime) = g p (k - kPrime) := by
+  have ha : g p (e.k - e.kPrime) = r.y * g p k := by
     have hy := congrArg ReconstructedInvariants.y hr
     have hpk_event : g e.p e.k ≠ 0 := by simpa only [hek, hep] using hpk.ne'
     calc
       _ = (electronMethod g e.k e.p e.kPrime).y * g p k := by
         simpa only [hek, hep] using
           (electronMethod_y_mul_apply g e.k e.p e.kPrime hpk_event).symm
-      _ = _ := by rw [hy, electronMethod_y_mul_apply g k p kPrime hpk.ne']
-  have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p e.photon := by
-    rw [e.apply_pX_sub_p_eq_apply_k_sub_kPrime_sub_photon (g e.p), hep, ha]
+      _ = _ := by rw [hy]
+  have htransfer : g e.p (e.pX - e.p) = r.y * g p k - g p e.photon := by
+    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p), hep, ha]
   have hQe := congrArg ReconstructedInvariants.Q2 hr
   have hdot : g (e.k - e.kPrime) e.photon =
-      ((e.trueInvariants g l).Q2 - (electronMethod g k p kPrime).Q2) / 2 := by
+      ((e.trueInvariants g l).Q2 - r.Q2) / 2 := by
     rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll, hQe]
     ring
   have hangle :=
@@ -83,7 +84,8 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rwa [← ha, map_sub, hek]
   · rw [← htransfer]
-    exact (e.apply_p_self_le_apply_pX_self_iff_Q2_le g hg l).1 (by simpa only [hep] using hW)
+    exact ((e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg).1
+      (by simpa only [DisKinematics.M2_def, hardKinematics_p, hardKinematics_W2, hep] using hW)
   · rw [ha, hdot] at hangle
     simpa only [← hQe, electronMethod_Q2, sub_eq_add_neg] using hangle
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
@@ -114,7 +116,12 @@ theorem mem_tailSupport_electronMethod_iff
         ((t.Q2 - Qe) / 2 - a * u / g p p) ^ 2 ≤ (a ^ 2 / g p p + Qe) * (u ^ 2 / g p p) ∧
         t.x = t.Q2 / (2 * (a - u)) ∧
         t.y = (a - u) / (g p k - if l = .initialState then u else 0) := by
-  refine ⟨exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg, ?_⟩
+  refine ⟨?_, ?_⟩
+  · intro ht
+    obtain ⟨e, he, -⟩ := mem_tailSupport_iff.1 ht
+    have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+    simpa only [electronMethod_y_mul_apply g k p kPrime hpk.ne'] using
+      exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg ht
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
   obtain ⟨photon, hll, hpl, hql⟩ :=
     (g.exists_isotropic_with_pairings_iff (q := k - kPrime) hg hrank hp hneg
@@ -160,7 +167,7 @@ theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
   constructor
   · rintro ⟨t, ht, rfl, rfl⟩
     obtain ⟨u, hu, -, hW, hangle, htx, -⟩ :=
-      exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg ht
+      (mem_tailSupport_electronMethod_iff hg hrank hp hneg hk' hpk').1 ht
     have hν : 0 < 2 * (g p (k - kPrime) - u) := hQ.trans_le hW
     have hu_eq : g p (k - kPrime) - t.Q2 / (2 * t.x) = u := by
       have heq := (eq_div_iff hν.ne').1 htx
