@@ -152,12 +152,13 @@ theorem IsDGLAPGeneratorLogScaleEquation.singletGluon_momentVector_eq_exp_mulVec
     singletGluon (momentVector f n τ) =
       NormedSpace.exp ((integratedCouplingLogScale (fun s => αs (Real.exp s)) τ₀ τ : ℂ) •
         gammaS c (n + 1)) *ᵥ singletGluon (momentVector f n τ₀) :=
-  eq_exp_mulVec_of_hasDerivAt_smul_mulVec hTo hTc hα
+  IsMomentSolutionOn.eq_exp_mulVec
     (F := fun s => singletGluon (momentVector f n s))
-    (fun s hs => hf.hasDerivAt_singletGluon_momentVector hnf hn (hTo.mem_nhds hs)
+    (isMomentSolutionOn_iff.2 fun s hs => (hf.hasDerivAt_singletGluon_momentVector hnf hn
+      (hTo.mem_nhds hs)
       (fun j => (hTo.eventually_mem hs).mono fun r hr => (hint j r hr).aestronglyMeasurable)
       (fun j => hint j s hs) (fun i j => (hplus i j).imp_right fun h => h s hs)
-      fun i => hbound i s hs) hτ₀ hτ
+      fun i => hbound i s hs).hasDerivWithinAt) hTc.ordConnected hα hτ₀ hτ
 
 /-- **The asymptotic momentum partition of a solution.** Let `f` solve the generator equation of
 `loKernelMatrix c` on an open interval `T` of log scales that contains `[τ₀, ∞)` and on which the

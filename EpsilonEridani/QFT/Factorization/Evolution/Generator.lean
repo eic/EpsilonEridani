@@ -147,31 +147,33 @@ open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
 
 section General
 
-variable {ι : Type*} [Fintype ι]
+variable {ι κ : Type*} [Fintype ι]
 
 /-- The action of a matrix `C = (C_st)` of coefficient functionals on a vector `f = (f_t)` of
 densities: `(C ⊗ f)_s (x) = ∑_t (C_st ⊗ f_t) (x)`, with each entry acting by the collinear
 convolution `CoefficientFunctional.convolve`. For the matrix of splitting kernels this is the
-right-hand side of the DGLAP system, without the coupling. -/
-noncomputable def dglapGenerator (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : ι)
+right-hand side of the DGLAP system, without the coupling. The matrix need not be square: the
+matching kernels at a flavour threshold take the densities of the flavours below it to those of the
+flavours above it. -/
+noncomputable def dglapGenerator (C : Matrix κ ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : κ)
     (x : ℝ) : ℝ :=
   ∑ t, CoefficientFunctional.convolve (C s t) (f t) x
 
 /-- Unfolding lemma for `dglapGenerator`, whose body is not exposed. -/
-theorem dglapGenerator_apply (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : ι)
+theorem dglapGenerator_apply (C : Matrix κ ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : κ)
     (x : ℝ) : dglapGenerator C f s x = ∑ t, CoefficientFunctional.convolve (C s t) (f t) x :=
   (rfl)
 
 /-- The zero matrix generates the zero vector. -/
 @[simp]
-theorem dglapGenerator_zero (f : ι → ℝ → ℝ) : dglapGenerator (0 : Matrix ι ι _) f = 0 := by
+theorem dglapGenerator_zero (f : ι → ℝ → ℝ) : dglapGenerator (0 : Matrix κ ι _) f = 0 := by
   funext s x
   simp only [dglapGenerator_apply, Matrix.zero_apply, CoefficientFunctional.convolve_zero,
     Finset.sum_const_zero, Pi.zero_apply]
 
 /-- The generator is additive in the matrix of coefficient functionals. -/
 @[simp]
-theorem dglapGenerator_add (C D : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
+theorem dglapGenerator_add (C D : Matrix κ ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
     dglapGenerator (C + D) f = dglapGenerator C f + dglapGenerator D f := by
   funext s x
   simp only [dglapGenerator_apply, Matrix.add_apply, CoefficientFunctional.convolve_add,
@@ -179,7 +181,7 @@ theorem dglapGenerator_add (C D : Matrix ι ι CoefficientFunctional) (f : ι �
 
 /-- The generator is homogeneous in the matrix of coefficient functionals. -/
 @[simp]
-theorem dglapGenerator_smul (a : ℝ) (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
+theorem dglapGenerator_smul (a : ℝ) (C : Matrix κ ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
     dglapGenerator (a • C) f = a • dglapGenerator C f := by
   funext s x
   simp only [dglapGenerator_apply, Matrix.smul_apply, CoefficientFunctional.convolve_smul,
@@ -187,7 +189,7 @@ theorem dglapGenerator_smul (a : ℝ) (C : Matrix ι ι CoefficientFunctional) (
 
 /-- The generator commutes with negation of the matrix of coefficient functionals. -/
 @[simp]
-theorem dglapGenerator_neg (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
+theorem dglapGenerator_neg (C : Matrix κ ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
     dglapGenerator (-C) f = -dglapGenerator C f := by
   funext s x
   simp only [dglapGenerator_apply, Matrix.neg_apply, CoefficientFunctional.convolve_neg,
@@ -195,7 +197,7 @@ theorem dglapGenerator_neg (C : Matrix ι ι CoefficientFunctional) (f : ι → 
 
 /-- The generator is subtractive in the matrix of coefficient functionals. -/
 @[simp]
-theorem dglapGenerator_sub (C D : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
+theorem dglapGenerator_sub (C D : Matrix κ ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
     dglapGenerator (C - D) f = dglapGenerator C f - dglapGenerator D f := by
   funext s x
   simp only [dglapGenerator_apply, Matrix.sub_apply, CoefficientFunctional.convolve_sub,
@@ -203,8 +205,8 @@ theorem dglapGenerator_sub (C D : Matrix ι ι CoefficientFunctional) (f : ι �
 
 /-- If every entry `C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N`, so does
 the component `(C ⊗ f)_s`. -/
-theorem mellinDisConvergent_dglapGenerator {C : Matrix ι ι CoefficientFunctional}
-    {f : ι → ℝ → ℝ} {N : ℂ} (s : ι)
+theorem mellinDisConvergent_dglapGenerator {C : Matrix κ ι CoefficientFunctional}
+    {f : ι → ℝ → ℝ} {N : ℂ} (s : κ)
     (hconv : ∀ t,
       Convolution.MellinDisConvergent (CoefficientFunctional.convolve (C s t) (f t)) N) :
     Convolution.MellinDisConvergent (dglapGenerator C f s) N := by
@@ -214,8 +216,8 @@ theorem mellinDisConvergent_dglapGenerator {C : Matrix ι ι CoefficientFunction
 /-- **The moment transform intertwines the generator with a moment matrix.** If every entry
 `C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N` equal to `m_st M[f_t](N)`,
 then `M[(C ⊗ f)_s](N) = (m *ᵥ M[f](N))_s`. -/
-theorem mellinDis_dglapGenerator {C : Matrix ι ι CoefficientFunctional} {f : ι → ℝ → ℝ} {N : ℂ}
-    {m : Matrix ι ι ℂ} (s : ι)
+theorem mellinDis_dglapGenerator {C : Matrix κ ι CoefficientFunctional} {f : ι → ℝ → ℝ} {N : ℂ}
+    {m : Matrix κ ι ℂ} (s : κ)
     (hconv : ∀ t,
       Convolution.MellinDisConvergent (CoefficientFunctional.convolve (C s t) (f t)) N)
     (hmul : ∀ t, Convolution.mellinDis (CoefficientFunctional.convolve (C s t) (f t)) N =

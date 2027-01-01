@@ -6,7 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.SingletDecomposition
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
+import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # Leading-order matching of the parton densities at a heavy-quark threshold
@@ -20,7 +23,8 @@ quark, light antiquark and gluon densities are continuous across the threshold, 
 heavy-quark and heavy-antiquark densities vanish there. Since `δ(1 - z)` convolves to the identity
 (`CoefficientFunctional.convolve_deltaAtOne`) and has every Mellin moment equal to one, this
 matching acts on the densities at each momentum fraction, and on their moments at each Mellin
-index, by one and the same matrix of zeros and ones.
+index, by one and the same matrix of zeros and ones. The kernels are `loMatchingKernel e`, and the
+two actions are `dglapGenerator_loMatchingKernel` and `mellinDis_dglapGenerator_loMatchingKernel`.
 
 The light flavours are embedded in the flavours above the threshold by an embedding
 `e : Flavor ↪ Flavor'`; for one heavy quark this is `Function.Embedding.some : Flavor ↪ Option
@@ -53,20 +57,31 @@ agree on the light species, and the momentum sum rule holds across the threshold
 treated: the flow across several thresholds at different scales (charm, then bottom) is not
 defined here.
 
-The heavy-quark moment, zero at the matching scale
-(`loMatchingMatrix_mulVec_quark_of_notMem_range`), does not stay zero. At the matching scale the
-derivative of the moment of any species is `S'.alphaSLogScale τm / (2π)` times the columns of the
-anomalous-dimension matrix for the light species and the gluon, applied to the light moments
+The operator `thresholdMomentEvolution` takes two systems whose couplings are continuous at all log
+scales. A one-loop coupling diverges at its Landau pole, and each system describes the evolution on
+its own side of the threshold only. The results on `IsMomentSolutionOn` therefore take a solution on
+an interval of log scales below the matching scale and one on an interval above it, both containing
+`τm`, with each coupling continuous on its own interval: the evolution across the threshold
+(`IsMomentSolutionOn.eq_exp_mul_mul_exp_mulVec`), the conserved functionals and the sum rule, and
+the derivatives at the threshold, which are then one-sided.
+
+The heavy-quark moment vanishes at the matching scale
+(`loMatchingMatrix_mulVec_quark_of_notMem_range`). At the matching scale the derivative of the
+moment of any species is `S'.alphaSLogScale τm / (2π)` times the columns of the anomalous-dimension
+matrix for the light species and the gluon, applied to the light moments
 (`IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec`). With a flavour-blind
 anomalous-dimension matrix, as at leading order, the heavy quark's derivative there is
-`S'.alphaSLogScale τm / (2π)` times the quark-from-gluon entry `qg` times the gluon moment
-`v gluon` (`IsMomentSolution.hasDerivAt_apply_of_notMem_range`, with the quark and antiquark
-forms `IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range` and `_antiquark_`).
+`S'.alphaSLogScale τm / (2π)` times the quark-from-gluon entry `qg` times the gluon moment `v gluon`
+(`IsMomentSolution.hasDerivAt_apply_of_notMem_range`, with the quark and antiquark forms
+`IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range` and `_antiquark_`): gluon splitting is the
+only contribution to it. When this derivative is nonzero the heavy-quark moment is nonzero
+immediately above the threshold (`IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range`).
 
 ## Main definitions
 
 * `loMatchingMatrix e`: the leading-order matching matrix, the extension by zero from the species
   of `Flavor` to the species of `Flavor'`.
+* `loMatchingKernel e`: the matrix of leading-order matching kernels, `δ(1 - z)` or zero.
 * `thresholdMomentEvolution S S' M N τ₀ τm τ`: the moment-space evolution across a threshold at
   `τm` with matching matrix `M`.
 
@@ -80,6 +95,9 @@ forms `IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range` and `_antiquark_
 * `singlet_loMatchingMatrix_mulVec`, `singletGluon_loMatchingMatrix_mulVec`: the quark singlet and
   the gluon are continuous across the threshold.
 * `loMatchingMatrix_trans`: matching at two thresholds is matching along the composite embedding.
+* `dglapGenerator_loMatchingKernel`, `mellinDis_dglapGenerator_loMatchingKernel`,
+  `momentVector_eq_loMatchingMatrix_mulVec`: convolution with the matching kernels acts on the
+  densities, and on their moments, by the matching matrix.
 * `IsMomentSolution.eq_thresholdMomentEvolution_mulVec` and
   `isMomentSolution_thresholdMomentEvolution_mulVec`: the composite flow is the unique continuation
   of a moment-space solution across the threshold.
@@ -88,11 +106,21 @@ forms `IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range` and `_antiquark_
   `IsMomentSolution.sum_eq_sum_of_eq_mulVec`,
   `IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec`: conserved functionals, the momentum
   sum rule among them, are conserved across the threshold.
-* `IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec`: the derivative of a moment
+* `IsMomentSolutionOn.eq_exp_mul_mul_exp_mulVec`,
+  `IsMomentSolutionOn.dotProduct_eq_dotProduct_of_eq_mulVec`,
+  `IsMomentSolutionOn.sum_eq_sum_of_eq_mulVec`,
+  `IsMomentSolutionOn.sum_eq_sum_of_eq_loMatchingMatrix_mulVec`: the evolution across the threshold
+  and its conservation laws for solutions on an interval on either side of it.
+* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec`,
+  `IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec`: the derivative of a moment
   at the matching scale involves only the columns of the anomalous-dimension matrix for the light
   species and the gluon.
-* `IsMomentSolution.hasDerivAt_apply_of_notMem_range` (and the quark and antiquark forms): with a
-  flavour-blind anomalous-dimension matrix, the heavy-quark moment is generated from the gluon.
+* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`,
+  `IsMomentSolution.hasDerivAt_apply_of_notMem_range` (and the quark and antiquark forms): with a
+  flavour-blind anomalous-dimension matrix, gluon splitting is the only contribution to the
+  derivative of the heavy-quark moment at the matching scale.
+* `IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range`: the heavy-quark moment is nonzero
+  near the matching scale when that derivative is nonzero.
 
 ## References
 
@@ -279,6 +307,84 @@ end Observable
 
 end Matching
 
+/-! ### The matching kernels -/
+
+section Kernel
+
+open CoefficientFunctional
+
+variable [DecidableEq Flavor'] (e : Flavor ↪ Flavor')
+
+/-- The leading-order matching kernels at a heavy-quark threshold: `δ(1 - z)` from each light
+species and the gluon to its image under `Species.map e`, and zero otherwise, in particular into the
+heavy quarks and antiquarks. The densities above the threshold are the convolutions
+`dglapGenerator (loMatchingKernel e) f` of the densities `f` below it. -/
+def loMatchingKernel : Matrix (Species Flavor') (Species Flavor) CoefficientFunctional :=
+  (loMatchingMatrix e).map deltaAtOne
+
+/-- The entries of the matrix of matching kernels. -/
+theorem loMatchingKernel_apply (s : Species Flavor') (t : Species Flavor) :
+    loMatchingKernel e s t = if s = t.map e then deltaAtOne 1 else 0 := by
+  rw [loMatchingKernel, Matrix.map_apply, loMatchingMatrix_apply, apply_ite deltaAtOne,
+    deltaAtOne_zero]
+
+variable [Fintype Flavor]
+
+/-- **Matching by convolution is the matching matrix at each momentum fraction.** For `x ≤ 1`, the
+convolution of the matching kernels with the densities `f` below the threshold is
+`loMatchingMatrix e` applied to the vector of the values of `f` at `x`. -/
+theorem dglapGenerator_loMatchingKernel (f : Species Flavor → ℝ → ℝ) (s : Species Flavor') {x : ℝ}
+    (hx : x ≤ 1) :
+    dglapGenerator (loMatchingKernel e) f s x = (loMatchingMatrix e *ᵥ fun t => f t x) s := by
+  simp only [dglapGenerator_apply, loMatchingKernel, Matrix.map_apply, convolve_deltaAtOne _ _ hx,
+    mulVec, dotProduct]
+
+variable [Finite Flavor']
+
+/-- **The Mellin transform turns the matching kernels into the matching matrix.** At every complex
+index `N` the Mellin transforms of the matched densities are `loMatchingMatrix e` applied to the
+Mellin transforms of the densities below the threshold. No convergence is assumed, since each
+matched density is one of the densities below the threshold or zero. -/
+theorem mellinDis_dglapGenerator_loMatchingKernel (f : Species Flavor → ℝ → ℝ) (N : ℂ)
+    (s : Species Flavor') :
+    Convolution.mellinDis (dglapGenerator (loMatchingKernel e) f s) N =
+      (loMatchingMatrix e *ᵥ fun t => Convolution.mellinDis (f t) N) s := by
+  have h : dglapGenerator (loMatchingKernel e) f s
+      =ᵐ[MeasureTheory.volume.restrict (Set.Ioc 0 1)]
+        fun x => (loMatchingMatrix e *ᵥ fun t => f t x) s :=
+    (MeasureTheory.ae_restrict_mem measurableSet_Ioc).mono fun x hx =>
+      dglapGenerator_loMatchingKernel e f s hx.2
+  rw [Convolution.mellinDis_congr_ae h]
+  by_cases hs : s ∈ Set.range (Species.map e)
+  · obtain ⟨t, rfl⟩ := hs
+    simp only [loMatchingMatrix_mulVec_map]
+  · simp only [loMatchingMatrix_mulVec_of_notMem_range e _ hs, Convolution.mellinDis_zero]
+
+/-- **The moments of matched densities.** If at the log scale `τ` the densities `g` above the
+threshold are on `[0, 1]` the convolutions of the matching kernels with the densities `f` below it,
+then the vector of `n`-th moments of `g` at `τ` is `loMatchingMatrix e` applied to that of `f`. This
+is the matching condition on moments in the results on evolution across the threshold. -/
+theorem momentVector_eq_loMatchingMatrix_mulVec {f : Particles.Parton.PDF.Pdf (Species Flavor)}
+    {g : Particles.Parton.PDF.Pdf (Species Flavor')} {τ : ℝ}
+    (h : ∀ s, ∀ x ∈ Set.Icc (0 : ℝ) 1, g s x (Real.exp τ) =
+      dglapGenerator (loMatchingKernel e) (fun t z => f t z (Real.exp τ)) s x) (n : ℕ) :
+    momentVector g n τ = loMatchingMatrix e *ᵥ momentVector f n τ := by
+  funext s
+  have h' (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+      g s x (Real.exp τ) = (loMatchingMatrix e *ᵥ fun t => f t x (Real.exp τ)) s :=
+    (h s x hx).trans (dglapGenerator_loMatchingKernel e _ s hx.2)
+  by_cases hs : s ∈ Set.range (Species.map e)
+  · obtain ⟨t, rfl⟩ := hs
+    rw [loMatchingMatrix_mulVec_map, momentVector_apply, momentVector_apply,
+      Particles.Parton.PDF.mellinMoment_congr (g := f) (j := t) fun x hx => by
+        simpa using h' x hx]
+  · rw [loMatchingMatrix_mulVec_of_notMem_range e _ hs, momentVector_apply,
+      Particles.Parton.PDF.mellinMoment_congr (g := fun (_ : Unit) _ _ => 0) (j := ())
+        fun x hx => by simpa [loMatchingMatrix_mulVec_of_notMem_range e _ hs] using h' x hx]
+    simp [Particles.Parton.PDF.mellinMoment]
+
+end Kernel
+
 /-! ### Moment-space evolution across a threshold -/
 
 section Threshold
@@ -365,6 +471,57 @@ theorem vecMul_thresholdMomentEvolution_of_vecMul_eq_zero {w : ι → ℂ} {w' :
     vecMul_momentEvolution_of_vecMul_eq_zero S' N hw', hww',
     vecMul_momentEvolution_of_vecMul_eq_zero S N hw]
 
+/-- **Evolution across a threshold on intervals.** Let `F` solve the system with matrix `γ` and
+coupling `a` on an interval `T` of log scales, and `G` the system with `γ'` and `a'` on an interval
+`T'`, both stated as order-connected sets containing the matching scale `τm`, with `a` continuous on
+`T` and `a'` on `T'`. If `G τm = M *ᵥ F τm`, then for `τ₀ ∈ T` and `τ ∈ T'` the value of `G` at `τ`
+is the exponential evolution from `τ₀` to `τm` below the threshold, the matching by `M` and the
+exponential evolution from `τm` to `τ` above it, applied to `F τ₀`. With `T` ending and `T'`
+starting at `τm`, neither system is used on the other side of the threshold, and neither coupling
+need be continuous outside its interval. -/
+theorem IsMomentSolutionOn.eq_exp_mul_mul_exp_mulVec {γ : Matrix ι ι ℂ} {γ' : Matrix ι' ι' ℂ}
+    {a a' : ℝ → ℝ} {T T' : Set ℝ} {F : ℝ → ι → ℂ} {G : ℝ → ι' → ℂ}
+    (hF : IsMomentSolutionOn γ a T F) (hG : IsMomentSolutionOn γ' a' T' G) (hT : T.OrdConnected)
+    (hT' : T'.OrdConnected) (ha : ContinuousOn a T) (ha' : ContinuousOn a' T') {τm : ℝ}
+    (hτm : τm ∈ T) (hτm' : τm ∈ T') (hm : G τm = M *ᵥ F τm) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T)
+    (hτ : τ ∈ T') :
+    G τ = (NormedSpace.exp ((integratedCouplingLogScale a' τm τ : ℂ) • γ') * M *
+      NormedSpace.exp ((integratedCouplingLogScale a τ₀ τm : ℂ) • γ)) *ᵥ F τ₀ := by
+  rw [hG.eq_exp_mulVec hT' ha' hτm' hτ, hm, hF.eq_exp_mulVec hT ha hτ₀ hτm, Matrix.mulVec_mulVec,
+    Matrix.mulVec_mulVec]
+
+omit [DecidableEq ι] [DecidableEq ι'] in
+/-- **Conserved functionals across a threshold on intervals.** Let `F` solve the system with matrix
+`γ` on an interval `T` of log scales and `G` the system with `γ'` on an interval `T'`, both
+containing the matching scale `τm`, with `G τm = M *ᵥ F τm`. If `w` and `w'` are left null vectors
+of `γ` and `γ'` with `w' ᵥ* M = w`, the value of `w'` on `G` at any scale in `T'` equals the value
+of `w` on `F` at any scale in `T`. -/
+theorem IsMomentSolutionOn.dotProduct_eq_dotProduct_of_eq_mulVec {γ : Matrix ι ι ℂ}
+    {γ' : Matrix ι' ι' ℂ} {a a' : ℝ → ℝ} {T T' : Set ℝ} {F : ℝ → ι → ℂ} {G : ℝ → ι' → ℂ}
+    (hF : IsMomentSolutionOn γ a T F) (hG : IsMomentSolutionOn γ' a' T' G) (hT : T.OrdConnected)
+    (hT' : T'.OrdConnected) {τm : ℝ} (hτm : τm ∈ T) (hτm' : τm ∈ T') (hm : G τm = M *ᵥ F τm)
+    {w : ι → ℂ} {w' : ι' → ℂ} (hw : w ᵥ* γ = 0) (hw' : w' ᵥ* γ' = 0) (hww' : w' ᵥ* M = w)
+    {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T') :
+    w' ⬝ᵥ G τ = w ⬝ᵥ F τ₀ := by
+  rw [hG.dotProduct_eq_of_vecMul_eq_zero hT' hw' hτ hτm', hm, dotProduct_mulVec, hww',
+    hF.dotProduct_eq_of_vecMul_eq_zero hT hw hτm hτ₀]
+
+omit [DecidableEq ι] [DecidableEq ι'] in
+/-- **The sum rule across a threshold on intervals.** If the matrices `γ` and `γ'` of the systems on
+the two sides both have vanishing column sums and every column of the matching matrix `M` sums to
+one, the total moment of `G` at any scale in `T'` equals that of `F` at any scale in `T`. -/
+theorem IsMomentSolutionOn.sum_eq_sum_of_eq_mulVec {γ : Matrix ι ι ℂ} {γ' : Matrix ι' ι' ℂ}
+    {a a' : ℝ → ℝ} {T T' : Set ℝ} {F : ℝ → ι → ℂ} {G : ℝ → ι' → ℂ}
+    (hF : IsMomentSolutionOn γ a T F) (hG : IsMomentSolutionOn γ' a' T' G) (hT : T.OrdConnected)
+    (hT' : T'.OrdConnected) {τm : ℝ} (hτm : τm ∈ T) (hτm' : τm ∈ T') (hm : G τm = M *ᵥ F τm)
+    (hcol : ∀ j, ∑ i, γ i j = 0) (hcol' : ∀ j, ∑ i, γ' i j = 0) (hM : 1 ᵥ* M = 1) {τ₀ τ : ℝ}
+    (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T') :
+    ∑ s, G τ s = ∑ t, F τ₀ t := by
+  simpa [one_dotProduct] using
+    hF.dotProduct_eq_dotProduct_of_eq_mulVec hG hT hT' hτm hτm' hm
+      (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol j)
+      (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol' j) hM hτ₀ hτ
+
 omit [DecidableEq ι] [DecidableEq ι'] in
 /-- **Conserved functionals of solutions across a threshold.** Let `w` and `w'` be left null
 vectors of the anomalous-dimension matrices of `S` and `S'` at `N` with `w' ᵥ* M = w`. For
@@ -374,9 +531,10 @@ theorem IsMomentSolution.dotProduct_eq_dotProduct_of_eq_mulVec {F : ℝ → ι �
     (hF : IsMomentSolution S N F) (hG : IsMomentSolution S' N G) {τm : ℝ}
     (hm : G τm = M *ᵥ F τm) {w : ι → ℂ} {w' : ι' → ℂ} (hw : w ᵥ* S.gamma N = 0)
     (hw' : w' ᵥ* S'.gamma N = 0) (hww' : w' ᵥ* M = w) (τ₀ τ : ℝ) :
-    w' ⬝ᵥ G τ = w ⬝ᵥ F τ₀ := by
-  rw [hG.dotProduct_eq_of_vecMul_eq_zero hw' τ τm, hm, dotProduct_mulVec, hww',
-    hF.dotProduct_eq_of_vecMul_eq_zero hw τm τ₀]
+    w' ⬝ᵥ G τ = w ⬝ᵥ F τ₀ :=
+  (isMomentSolution_iff_isMomentSolutionOn.1 hF).dotProduct_eq_dotProduct_of_eq_mulVec
+    (isMomentSolution_iff_isMomentSolutionOn.1 hG) Set.ordConnected_univ Set.ordConnected_univ
+    (Set.mem_univ τm) (Set.mem_univ τm) hm hw hw' hww' (Set.mem_univ τ₀) (Set.mem_univ τ)
 
 omit [DecidableEq ι] [DecidableEq ι'] in
 /-- **The sum rule across a threshold.** If the anomalous-dimension matrices of `S` and `S'` both
@@ -387,11 +545,10 @@ theorem IsMomentSolution.sum_eq_sum_of_eq_mulVec {F : ℝ → ι → ℂ} {G : �
     (hF : IsMomentSolution S N F) (hG : IsMomentSolution S' N G) {τm : ℝ}
     (hm : G τm = M *ᵥ F τm) (hcol : ∀ j, ∑ i, S.gamma N i j = 0)
     (hcol' : ∀ j, ∑ i, S'.gamma N i j = 0) (hM : 1 ᵥ* M = 1) (τ₀ τ : ℝ) :
-    ∑ s, G τ s = ∑ t, F τ₀ t := by
-  simpa [one_dotProduct] using
-    hF.dotProduct_eq_dotProduct_of_eq_mulVec hG hm
-      (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol j)
-      (funext fun j => by simpa [Matrix.vecMul_apply_eq_sum] using hcol' j) hM τ₀ τ
+    ∑ s, G τ s = ∑ t, F τ₀ t :=
+  (isMomentSolution_iff_isMomentSolutionOn.1 hF).sum_eq_sum_of_eq_mulVec
+    (isMomentSolution_iff_isMomentSolutionOn.1 hG) Set.ordConnected_univ Set.ordConnected_univ
+    (Set.mem_univ τm) (Set.mem_univ τm) hm hcol hcol' hM (Set.mem_univ τ₀) (Set.mem_univ τ)
 
 end Threshold
 
@@ -412,15 +569,76 @@ theorem IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec {F : ℝ → S
     ∑ s, G τ s = ∑ t, F τ₀ t :=
   hF.sum_eq_sum_of_eq_mulVec hG hm hcol hcol' (one_vecMul_loMatchingMatrix e) τ₀ τ
 
+/-- **The momentum sum rule across a heavy-quark threshold on intervals.** The same for a solution
+`F` on an interval `T` of log scales and a solution `G` on an interval `T'`, both containing the
+matching scale `τm`. -/
+theorem IsMomentSolutionOn.sum_eq_sum_of_eq_loMatchingMatrix_mulVec
+    {γ : Matrix (Species Flavor) (Species Flavor) ℂ}
+    {γ' : Matrix (Species Flavor') (Species Flavor') ℂ} {a a' : ℝ → ℝ} {T T' : Set ℝ}
+    {F : ℝ → Species Flavor → ℂ} {G : ℝ → Species Flavor' → ℂ}
+    (hF : IsMomentSolutionOn γ a T F) (hG : IsMomentSolutionOn γ' a' T' G) (hT : T.OrdConnected)
+    (hT' : T'.OrdConnected) {τm : ℝ} (hτm : τm ∈ T) (hτm' : τm ∈ T')
+    (hm : G τm = loMatchingMatrix e *ᵥ F τm) (hcol : ∀ j, ∑ i, γ i j = 0)
+    (hcol' : ∀ j, ∑ i, γ' i j = 0) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T') :
+    ∑ s, G τ s = ∑ t, F τ₀ t :=
+  hF.sum_eq_sum_of_eq_mulVec hG hT hT' hτm hτm' hm hcol hcol' (one_vecMul_loMatchingMatrix e) hτ₀
+    hτ
+
 end LeadingOrder
 
-/-! ### Generation of the heavy quark above the threshold -/
+/-! ### The heavy-quark moment at the threshold -/
 
 section Generation
 
 variable [Fintype Flavor] [Fintype Flavor'] [DecidableEq Flavor']
   {S' : DglapMomentSystem (Species Flavor')} {e : Flavor ↪ Flavor'} {N : ℂ}
   {G : ℝ → Species Flavor' → ℂ} {qq qg gq gg : ℂ} {τm : ℝ} {v : Species Flavor → ℂ} {h : Flavor'}
+  {γ' : Matrix (Species Flavor') (Species Flavor') ℂ} {a' : ℝ → ℝ} {T' : Set ℝ}
+
+/-- **The derivative at the matching scale, within a set of log scales.** Let `G` solve the system
+with matrix `γ'` and coupling `a'` on a set `T'` of log scales containing `τm`, and take at `τm` the
+matched value of a vector `v` on the light species. Within `T'` the derivative at `τm` of the moment
+of any species `s` is `a' τm / (2π)` times `∑ₜ γ' s (t.map e) * v t`: only the columns of `γ'`
+belonging to the light species and the gluon contribute. For an interval `T'` starting at `τm` this
+is the right derivative at the threshold, and nothing is assumed below it. -/
+theorem IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec
+    (hG : IsMomentSolutionOn γ' a' T' G) (hτm : τm ∈ T') (hm : G τm = loMatchingMatrix e *ᵥ v)
+    (s : Species Flavor') :
+    HasDerivWithinAt (fun τ => G τ s) (((a' τm / (2 * Real.pi) : ℝ) : ℂ) *
+      ∑ t, γ' s (t.map e) * v t) T' τm := by
+  have hd := hasDerivWithinAt_pi.1 (isMomentSolutionOn_iff.1 hG τm hτm) s
+  rw [hm, Matrix.mulVec_mulVec, mul_loMatchingMatrix] at hd
+  simpa [mulVec, dotProduct] using hd
+
+/-- **Gluon splitting is the only contribution to the heavy species at the threshold.** Let `G`
+solve on a set `T'` of log scales containing `τm` a system whose matrix is flavour-blind, as at
+leading order, and take at `τm` the matched value of a vector `v` on the light species. Within `T'`
+the derivative at `τm` of the moment of a heavy species, one outside the range of `Species.map e`,
+is `a' τm / (2π)` times `qg`, the quark-from-gluon entry, times the gluon moment. -/
+theorem IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range
+    (hG : IsMomentSolutionOn (flavorBlindMatrix qq qg gq gg) a' T' G) (hτm : τm ∈ T')
+    (hm : G τm = loMatchingMatrix e *ᵥ v) {s : Species Flavor'}
+    (hs : s ∉ Set.range (Species.map e)) :
+    HasDerivWithinAt (fun τ => G τ s) (((a' τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon))
+      T' τm := by
+  have hd := hasDerivWithinAt_pi.1 (isMomentSolutionOn_iff.1 hG τm hτm) s
+  rw [hm] at hd
+  cases s
+  case gluon => exact absurd ⟨gluon, Species.map_gluon _⟩ hs
+  all_goals simpa [-Matrix.mulVec_mulVec, loMatchingMatrix_mulVec_of_notMem_range e v hs] using hd
+
+/-- **When the heavy species appear.** In the situation of
+`IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`, if the coupling at the matching scale,
+the quark-from-gluon entry `qg` and the gluon moment are all nonzero, then the moment of a heavy
+species, which vanishes at `τm`, is nonzero at every other log scale of `T'` close enough to
+`τm`. -/
+theorem IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range
+    (hG : IsMomentSolutionOn (flavorBlindMatrix qq qg gq gg) a' T' G) (hτm : τm ∈ T')
+    (hm : G τm = loMatchingMatrix e *ᵥ v) {s : Species Flavor'}
+    (hs : s ∉ Set.range (Species.map e)) (ha : a' τm ≠ 0) (hqg : qg ≠ 0) (hv : v gluon ≠ 0) :
+    ∀ᶠ τ in nhdsWithin τm (T' \ {τm}), G τ s ≠ 0 :=
+  (hG.hasDerivWithinAt_apply_of_notMem_range hτm hm hs).eventually_ne
+    (mul_ne_zero (by exact_mod_cast div_ne_zero ha (by positivity)) (mul_ne_zero hqg hv))
 
 /-- **The derivative at the matching scale.** Let `G` solve the moment-space system `S'` and take
 at the log-scale `τm` the matched value of a vector `v` on the light species. At `τm` the
@@ -430,30 +648,27 @@ gluon contribute. -/
 theorem IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec
     (hG : IsMomentSolution S' N G) (hm : G τm = loMatchingMatrix e *ᵥ v) (s : Species Flavor') :
     HasDerivAt (fun τ => G τ s) (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) *
-      ∑ t, S'.gamma N s (t.map e) * v t) τm := by
-  have hd := hG s τm
-  rw [momentRhs_eq_smul_mulVec, hm, Matrix.mulVec_mulVec, mul_loMatchingMatrix] at hd
-  simpa [mulVec, dotProduct] using hd
+      ∑ t, S'.gamma N s (t.map e) * v t) τm :=
+  hasDerivWithinAt_univ.1 <| (isMomentSolution_iff_isMomentSolutionOn.1
+    hG).hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec (Set.mem_univ τm) hm s
 
-/-- **The heavy species are generated from the gluon.** Let `G` solve a moment-space system whose
-anomalous-dimension matrix at `N` is flavour-blind, as at leading order, and take at the log-scale
-`τm` the matched value of a vector `v` on the light species. The derivative at `τm` of the moment
-of a heavy species, one outside the range of `Species.map e`, is the coupling `α_s / (2π)` times
-`qg`, the quark-from-gluon entry, times the gluon moment: at the threshold the heavy-quark moment
-starts to be generated by gluon splitting alone. That the moment itself vanishes at `τm` is
+/-- **The derivative of the heavy species at the threshold.** Let `G` solve a moment-space system
+whose anomalous-dimension matrix at `N` is flavour-blind, as at leading order, and take at the
+log-scale `τm` the matched value of a vector `v` on the light species. The derivative at `τm` of the
+moment of a heavy species, one outside the range of `Species.map e`, is the coupling `α_s / (2π)`
+times `qg`, the quark-from-gluon entry, times the gluon moment: gluon splitting is the only
+contribution to it. That the moment itself vanishes at `τm` is
 `loMatchingMatrix_mulVec_of_notMem_range`. -/
 theorem IsMomentSolution.hasDerivAt_apply_of_notMem_range (hG : IsMomentSolution S' N G)
     (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg) (hm : G τm = loMatchingMatrix e *ᵥ v)
     {s : Species Flavor'} (hs : s ∉ Set.range (Species.map e)) :
     HasDerivAt (fun τ => G τ s)
       (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon)) τm := by
-  have hd := hG s τm
-  rw [momentRhs_eq_smul_mulVec, hm, hγ] at hd
-  cases s
-  case gluon => exact absurd ⟨gluon, Species.map_gluon _⟩ hs
-  all_goals simpa [-Matrix.mulVec_mulVec, loMatchingMatrix_mulVec_of_notMem_range e v hs] using hd
+  have h := isMomentSolution_iff_isMomentSolutionOn.1 hG
+  rw [hγ] at h
+  exact hasDerivWithinAt_univ.1 (h.hasDerivWithinAt_apply_of_notMem_range (Set.mem_univ τm) hm hs)
 
-/-- **The heavy quark is generated from the gluon.** With a flavour-blind anomalous-dimension
+/-- **The derivative of the heavy quark at the threshold.** With a flavour-blind anomalous-dimension
 matrix, the derivative at the matching scale of the moment of a heavy quark is the coupling
 `α_s / (2π)` times `qg` times the gluon moment. That the moment itself vanishes at `τm` is
 `loMatchingMatrix_mulVec_quark_of_notMem_range`. -/
@@ -464,8 +679,9 @@ theorem IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range (hG : IsMomentSo
       (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon)) τm :=
   hG.hasDerivAt_apply_of_notMem_range hγ hm (mt Species.quark_mem_range_map_iff.1 hh)
 
-/-- The heavy antiquark is generated from the gluon at the same rate as the heavy quark. That the
-moment itself vanishes at `τm` is `loMatchingMatrix_mulVec_antiquark_of_notMem_range`. -/
+/-- The moment of a heavy antiquark has at the threshold the same derivative as that of the heavy
+quark. That the moment itself vanishes at `τm` is
+`loMatchingMatrix_mulVec_antiquark_of_notMem_range`. -/
 theorem IsMomentSolution.hasDerivAt_apply_antiquark_of_notMem_range
     (hG : IsMomentSolution S' N G) (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg)
     (hm : G τm = loMatchingMatrix e *ᵥ v) (hh : h ∉ Set.range e) :

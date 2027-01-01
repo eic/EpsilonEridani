@@ -48,8 +48,11 @@ here.
 - `momentSolution_exists_unique` is well-posedness: a unique global solution for each initial
   condition, and `IsMomentSolution.eq_momentEvolution_mulVec` identifies every solution with
   the evolution operator applied to its value at a reference scale.
-- `eq_exp_mulVec_of_hasDerivAt_smul_mulVec` is the same closed form on an open interval of log
-  scales on which the coupling is continuous, such as the scales above a Landau pole.
+- `IsMomentSolutionOn γ a T F` is the same system on a set `T` of log scales, with the derivative
+  taken within `T`, for a matrix `γ` and a log-scale coupling `a`; `IsMomentSolution` is the case
+  `T = Set.univ` (`isMomentSolution_iff_isMomentSolutionOn`). On an interval on which the coupling
+  is continuous, such as the scales above a Landau pole, `isMomentSolutionOn_exp_mulVec` and
+  `IsMomentSolutionOn.eq_exp_mulVec` are existence and the closed form.
 - `IsMomentSolution.apply_eq_exp_mul_of_gamma_row_apply_eq_zero_of_ne` is the closed form for a
   channel whose evolution receives no contribution from any other channel (row `i` of `γ(N)` has
   no off-diagonal entries): it evolves by the scalar exponential of the integrated coupling
@@ -59,7 +62,8 @@ here.
   anomalous-dimension matrix.
 - `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul`: the combination of a solution
   along a left eigenvector of `γ(N)` evolves alone, at the rate of its eigenvalue.
-- `IsMomentSolution.dotProduct_eq_of_vecMul_eq_zero`: the combination along a left null vector of
+- `IsMomentSolutionOn.dotProduct_eq_of_vecMul_eq_zero`,
+  `IsMomentSolution.dotProduct_eq_of_vecMul_eq_zero`: the combination along a left null vector of
   `γ(N)` is conserved.
 - `sumRule_conserved` is the conservation law: if the anomalous-dimension matrix has
   vanishing column sums at `N`, then `∑ i, F i` is `τ`-independent.
@@ -164,6 +168,39 @@ differentiable in `τ = log Q2` with derivative the corresponding component of
 def IsMomentSolution {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ)
     (F : ℝ → ι → ℂ) : Prop :=
   ∀ i τ, HasDerivAt (fun s => F s i) (momentRhs S N τ (F τ) i) τ
+
+/-- `F` solves on the set `T` of log scales the linear system with matrix `γ` and log-scale
+coupling `a`: at every `τ ∈ T` it has within `T` the derivative `(a τ / (2 * π)) • (γ *ᵥ F τ)`.
+
+The set is needed because a perturbative coupling need not exist at every scale, and because the
+systems on either side of a flavour threshold each hold on their own side only. At an endpoint of an
+interval the derivative is one-sided. The system of a `DglapMomentSystem` at all log scales is the
+case `T = Set.univ` (`isMomentSolution_iff_isMomentSolutionOn`). -/
+def IsMomentSolutionOn {ι : Type} [Fintype ι] (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (T : Set ℝ)
+    (F : ℝ → ι → ℂ) : Prop :=
+  ∀ τ ∈ T, HasDerivWithinAt F (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ F τ)) T τ
+
+/-- Characterisation of `IsMomentSolutionOn`, whose body is not exposed. -/
+theorem isMomentSolutionOn_iff {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ}
+    {F : ℝ → ι → ℂ} :
+    IsMomentSolutionOn γ a T F ↔
+      ∀ τ ∈ T, HasDerivWithinAt F (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ F τ)) T τ :=
+  Iff.rfl
+
+/-- A solution on a set of log scales is a solution on every subset. -/
+theorem IsMomentSolutionOn.mono {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ} {a : ℝ → ℝ}
+    {T T' : Set ℝ} {F : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F) (h : T' ⊆ T) :
+    IsMomentSolutionOn γ a T' F :=
+  fun τ hτ => (hF τ (h hτ)).mono h
+
+/-- A solution of the moment-space system of `S` at Mellin index `N` is a solution at all log scales
+of the linear system with matrix `S.gamma N` and the coupling of `S`. -/
+theorem isMomentSolution_iff_isMomentSolutionOn {ι : Type} [Fintype ι] {S : DglapMomentSystem ι}
+    {N : ℂ} {F : ℝ → ι → ℂ} :
+    IsMomentSolution S N F ↔ IsMomentSolutionOn (S.gamma N) S.alphaSLogScale Set.univ F := by
+  simp only [IsMomentSolution, IsMomentSolutionOn, Set.mem_univ, true_imp_iff,
+    hasDerivWithinAt_univ, hasDerivAt_pi, momentRhs_eq_smul_mulVec]
+  exact forall_comm
 
 /-! ## B. Well-posedness
 
@@ -369,25 +406,38 @@ theorem IsMomentSolution.eq_momentEvolution_mulVec {S : DglapMomentSystem ι} {N
   momentSolution_unique S N hF (isMomentSolution_momentEvolution_mulVec S N τ₀ (F τ₀)) τ₀
     (by rw [momentEvolution_self, Matrix.one_mulVec]) τ
 
-/-- **The closed form on an open interval.** Let `F` solve the linear system
-`F' = (a(τ) / 2π) γ F` on an open interval `T` of log scales, stated as an open preconnected set,
-with a log-scale coupling `a` continuous on `T`. Then `F` at `τ ∈ T` is the exponential of the
-integrated coupling from `τ₀ ∈ T` to `τ` times `γ`, applied to `F` at `τ₀`. For a coupling
-continuous at all log scales this is `IsMomentSolution.eq_momentEvolution_mulVec`. -/
-theorem eq_exp_mulVec_of_hasDerivAt_smul_mulVec {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ}
-    (hTo : IsOpen T) (hTc : IsPreconnected T) (ha : ContinuousOn a T) {F : ℝ → ι → ℂ}
-    (hF : ∀ τ ∈ T, HasDerivAt F (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ F τ)) τ) {τ₀ τ : ℝ}
-    (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
+/-- **Existence on an interval.** On an interval `T` of log scales, stated as an order-connected
+set, on which the coupling `a` is continuous, the exponential of the integrated coupling from `τ₀ ∈
+T` times `γ`, applied to a fixed vector, solves the linear system. -/
+theorem isMomentSolutionOn_exp_mulVec (γ : Matrix ι ι ℂ) {a : ℝ → ℝ} {T : Set ℝ}
+    (hT : T.OrdConnected) (ha : ContinuousOn a T) {τ₀ : ℝ} (hτ₀ : τ₀ ∈ T) (F₀ : ι → ℂ) :
+    IsMomentSolutionOn γ a T fun τ =>
+      NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) *ᵥ F₀ := by
+  intro τ hτ
+  have hI := (hasDerivWithinAt_integratedCouplingLogScale hT ha hτ₀ hτ).ofReal_comp
+  have hE := ((hasDerivAt_id (integratedCouplingLogScale a τ₀ τ : ℂ)).matrix_exp_smul_const'
+    γ).mulVec_const F₀
+  simpa [-Complex.ofReal_div, Function.comp_def, Matrix.mulVec_mulVec] using
+    hE.scomp_hasDerivWithinAt τ hI
+
+/-- **The closed form on an interval.** Let `F` solve the linear system with matrix `γ` and coupling
+`a` on an interval `T` of log scales, stated as an order-connected set, on which `a` is continuous.
+Then `F` at `τ ∈ T` is the exponential of the integrated coupling from `τ₀ ∈ T` to `τ` times `γ`,
+applied to `F` at `τ₀`. For a coupling continuous at all log scales this is
+`IsMomentSolution.eq_momentEvolution_mulVec`. -/
+theorem IsMomentSolutionOn.eq_exp_mulVec {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ}
+    {F : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F) (hT : T.OrdConnected)
+    (ha : ContinuousOn a T) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
     F τ = NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) *ᵥ F τ₀ := by
   -- Both sides solve the same linear system and agree at `τ₀`.
-  refine hTo.eqOn_of_hasDerivAt_clm_apply hTc
+  refine hT.convex.eqOn_of_hasDerivWithinAt_clm_apply
     (A := fun s => (a s / (2 * Real.pi)) • (Matrix.mulVecCLM γ).restrictScalars ℝ)
     (w := fun s => NormedSpace.exp ((integratedCouplingLogScale a τ₀ s : ℂ) • γ) *ᵥ F τ₀)
     ((ha.div_const _).smul continuousOn_const)
-    (fun s hs => by simpa [-Complex.ofReal_div] using hF s hs) (fun s hs => ?_) hτ₀ (by simp) hτ
-  have ht := hasDerivAt_integratedCouplingLogScale_of_continuousOn hTo hTc ha hτ₀ hs
-  simpa [-Complex.ofReal_div, Matrix.smul_mulVec, Matrix.mulVec_mulVec] using
-    (ht.ofReal_comp.matrix_exp_smul_const' γ).mulVec_const (F τ₀)
+    (fun s hs => by simpa [-Complex.ofReal_div] using hF s hs)
+    (fun s hs => by
+      simpa [-Complex.ofReal_div] using isMomentSolutionOn_exp_mulVec γ hT ha hτ₀ (F τ₀) s hs)
+    hτ₀ (by simp) hτ
 
 /-- **The evolution operator of an unmixed channel.** If the off-diagonal entries of row `i` of
 the anomalous-dimension matrix at `N` vanish, row `i` of the evolution operator is the scalar
@@ -478,15 +528,31 @@ theorem IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul {ι : Type} [Fi
   rw [momentRhs_eq_smul_mulVec, dotProduct_smul, Matrix.dotProduct_mulVec, hw] at hd
   simpa [smul_dotProduct, mul_assoc] using hd
 
+/-- **Conserved linear functionals on an interval.** If `w` is a left null vector of the matrix `γ`,
+`w ᵥ* γ = 0`, then `w ⬝ᵥ F` takes the same value at any two log scales of an interval `T`, stated as
+an order-connected set, on which `F` solves the system. The coupling need not be continuous. -/
+theorem IsMomentSolutionOn.dotProduct_eq_of_vecMul_eq_zero {ι : Type} [Fintype ι]
+    {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ} {F : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F)
+    (hT : T.OrdConnected) {w : ι → ℂ} (hw : w ᵥ* γ = 0) {τ₁ τ₂ : ℝ} (hτ₁ : τ₁ ∈ T)
+    (hτ₂ : τ₂ ∈ T) : w ⬝ᵥ F τ₁ = w ⬝ᵥ F τ₂ := by
+  have hd (τ : ℝ) (hτ : τ ∈ T) : HasDerivWithinAt (fun s => w ⬝ᵥ F s) 0 T τ := by
+    have h : HasDerivWithinAt (fun s => w ⬝ᵥ F s)
+        (w ⬝ᵥ (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ F τ))) T τ := by
+      simp only [dotProduct]
+      exact HasDerivWithinAt.fun_sum fun i _ =>
+        (hasDerivWithinAt_pi.1 (hF τ hτ) i).const_mul (w i)
+    rwa [dotProduct_smul, Matrix.dotProduct_mulVec, hw, zero_dotProduct, smul_zero] at h
+  have h := hT.convex.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd (by simp) hτ₂ hτ₁
+  simpa [sub_eq_zero] using h
+
 /-- **Conserved linear functionals.** If `w` is a left null vector of the anomalous-dimension
 matrix at `N`, `w ᵥ* γ(N) = 0`, then `w ⬝ᵥ F` is independent of the log scale for every solution
 `F`. -/
 theorem IsMomentSolution.dotProduct_eq_of_vecMul_eq_zero {ι : Type} [Fintype ι]
     {S : DglapMomentSystem ι} {N : ℂ} {F : ℝ → ι → ℂ} (hF : IsMomentSolution S N F)
     {w : ι → ℂ} (hw : w ᵥ* S.gamma N = 0) (τ₁ τ₂ : ℝ) : w ⬝ᵥ F τ₁ = w ⬝ᵥ F τ₂ := by
-  have hw₀ : w ᵥ* S.gamma N = (0 : ℂ) • w := by rw [hw, zero_smul]
-  exact eq_of_hasDerivAt_zero
-    (fun τ => by simpa using hF.hasDerivAt_dotProduct_of_vecMul_eq_smul hw₀ τ) τ₁ τ₂
+  exact (isMomentSolution_iff_isMomentSolutionOn.1 hF).dotProduct_eq_of_vecMul_eq_zero
+    Set.ordConnected_univ hw (Set.mem_univ τ₁) (Set.mem_univ τ₂)
 
 /-- **Sum-rule conservation in moment space.** If the anomalous-dimension matrix at Mellin
 index `N` has vanishing column sums, `∑ i, γ i j N = 0` for every `j`, then the total moment
