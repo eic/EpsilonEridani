@@ -163,6 +163,45 @@ def cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) : List V :=
   | staplePast => staplePath ((-Λ) • n) (y - x) x y
   | straight => [x, y]
 
+/-- The endpoint reached by moving from `x` along `n` to cutoff coordinate `Λ`.
+The cutoff form `f` is normalized by `f n = 1`. -/
+def cutoffEndpoint (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x : V) : V :=
+  x + (Λ - f x) • n
+
+theorem cutoffEndpoint_def (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x : V) :
+    cutoffEndpoint f n Λ x = x + (Λ - f x) • n := (rfl)
+
+/-- Both far endpoints have cutoff coordinate `Λ` for a normalized direction. -/
+theorem apply_cutoffEndpoint {f : Module.Dual ℝ V} {n : V} (hn : f n = 1) (Λ : ℝ) (x : V) :
+    f (cutoffEndpoint f n Λ x) = Λ := by
+  simp [cutoffEndpoint_def, hn]
+
+/-- A staple whose legs end at the same coordinate `Λ` of the normalized cutoff form `f`.
+The leg lengths are determined separately from the two field points. -/
+def staplePathAtCutoff (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x y : V) : List V :=
+  staplePath ((Λ - f x) • n) (cutoffEndpoint f n Λ y - cutoffEndpoint f n Λ x) x y
+
+theorem staplePathAtCutoff_def (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x y : V) :
+    staplePathAtCutoff f n Λ x y =
+      staplePath ((Λ - f x) • n) (cutoffEndpoint f n Λ y - cutoffEndpoint f n Λ x) x y := (rfl)
+
+/-- In axial gauge a staple at a common cutoff carries its link on the far segment. -/
+theorem pathLink_staplePathAtCutoff_of_isAxialGauge {G : Type*} [Group G]
+    {W : GaugeLink V G} {n : V} (hW : W.IsAxialGauge n)
+    (f : Module.Dual ℝ V) (Λ : ℝ) (x y : V) :
+    W.pathLink (staplePathAtCutoff f n Λ x y) =
+      W (cutoffEndpoint f n Λ x) (cutoffEndpoint f n Λ y) := by
+  have hfar : x + (Λ - f x) • n + (cutoffEndpoint f n Λ y - cutoffEndpoint f n Λ x) =
+      cutoffEndpoint f n Λ y := by
+    rw [← cutoffEndpoint_def]
+    abel
+  have hleg := GaugeLink.isAxialGauge_iff.mp hW
+  rw [staplePathAtCutoff_def,
+    W.pathLink_staplePath_eq_transverseLink_of_legs_eq_one (hleg x (Λ - f x)) (by
+      rw [hfar, cutoffEndpoint_def, W.apply_swap_eq_inv y, hleg, inv_one]),
+    GaugeLink.transverseLink_def, hfar]
+  simp only [cutoffEndpoint_def]
+
 @[simp]
 theorem cutoffPath_stapleFuture (n : V) (Λ : ℝ) (x y : V) :
     stapleFuture.cutoffPath n Λ x y = staplePath (Λ • n) (y - x) x y := (rfl)

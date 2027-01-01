@@ -302,6 +302,20 @@ theorem quarkBilocalOfLink_eq_sum (U : G) (a b : Lorentz.Vector) (v u : H) :
   simp only [quarkBilocalOfLink_def, quarkBilocalOfOperator_eq_sum, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
 
+/-- The chiral matrix of a basis endomorphism selects one entry of a weighted spin sum. -/
+theorem sum_toMatrix_chiralBasis_end_mul (i j : Fin 4) (m : Fin 4 → Fin 4 → ℂ) :
+    (∑ k, ∑ l, LinearMap.toMatrix chiralBasis chiralBasis (chiralBasis.end (i, j)) k l * m k l) =
+      m i j := by
+  simp [Module.Basis.end_apply, Matrix.stdBasis_eq_single, Matrix.single_apply, ite_and]
+
+/-- An elementary chiral spin insertion selects one color pairing for the given link. -/
+theorem quarkBilocalOfLink_single (i j : Fin 4) (U : G) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ
+        (Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))) f U a b v u =
+      ⟪ψ f a v (chiralBasis.coord i), ρ U (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
+  rw [← Matrix.stdBasis_eq_single, ← Module.Basis.end_apply, quarkBilocalOfLink_eq_sum]
+  exact sum_toMatrix_chiralBasis_end_mul i j _
+
 /-- The bilocal with a given link element is additive in the spin insertion. -/
 @[simp]
 theorem quarkBilocalOfLink_add_spin (A' : Module.End ℂ Dirac) (U : G) (a b : Lorentz.Vector)

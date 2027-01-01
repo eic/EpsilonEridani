@@ -599,6 +599,11 @@ lemma ofLightFront_neg (a b : ℝ) (kT : E²) :
     ofLightFront (-a) (-b) (-kT) = -ofLightFront a b kT :=
   map_neg lightFrontEquiv.symm (a, b, kT)
 
+/-- Shifting along the minus direction to `Λ` replaces only the minus component. -/
+lemma ofLightFront_add_smul_minus (a t Λ : ℝ) (kT : E²) :
+    ofLightFront a t kT + (Λ - t) • ofLightFront 0 1 0 = ofLightFront a Λ kT := by
+  apply ext_lightFront <;> simp [plusComponent_smul, minusComponent_smul, transversePart_smul]
+
 /-- Adding a vector with only a minus component `b` to `x` times a vector with only a plus
 component `a` gives the light-front components `(x a, b, 0)`. -/
 lemma smul_ofLightFront_zero_add_ofLightFront_zero (a b x : ℝ) :

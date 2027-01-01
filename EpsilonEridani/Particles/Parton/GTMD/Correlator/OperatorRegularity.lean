@@ -64,16 +64,14 @@ theorem continuousOn_regularQuarkCorrelatorMatrix
     ContinuousOn (fun a : Args => regularQuarkCorrelatorMatrix W ρ ψ A f L Λ
       (v (fromArgs a)) (u (fromArgs a)) (hIntegrable (fromArgs a)) a.1 a.2.2.1) physical := by
   refine continuousOn_pi.2 fun i => continuousOn_pi.2 fun j a ha => ?_
-  simp only [regularQuarkCorrelatorMatrix_apply, regularQuarkCorrelator_def,
-    quarkCorrelatorFourier_def]
+  simp only [regularQuarkCorrelatorMatrix_apply, regularQuarkCorrelator_def]
   obtain ⟨bound, hb, hbd⟩ := hBound a ha i j
   have hkPlus : ContinuousWithinAt (fun b : Args => b.1 * avgPlus b) physical a :=
     continuous_fst.continuousWithinAt.mul (hPlus a ha)
   have hkT : ContinuousWithinAt (fun b : Args => b.2.2.1) physical a := by fun_prop
-  exact continuousWithinAt_const.mul
-    (tendsto_lightFrontFourier hkPlus hkT
-      (.of_forall fun b => (hIntegrable (fromArgs b) i j).aestronglyMeasurable)
-      hbd hb (hCont a ha i j))
+  exact tendsto_quarkCorrelatorFourier hkPlus hkT
+    (.of_forall fun b => (hIntegrable (fromArgs b) i j).aestronglyMeasurable)
+    hbd hb (hCont a ha i j)
 
 /-- If the average hadron plus momentum is continuous on the physical domain and the profiles
 are jointly continuous in kinematics and separation there, the quark helicity matrix is jointly
