@@ -39,7 +39,12 @@ finite cutoff `Λ` of its legs, because of its rung. The statements are therefor
   bound, to a limit that is continuous at zero separation. A correlator with a rapidity divergence
   does not satisfy this, and needs a regulator before the limit is taken.
 
-None of these is a positivity assumption, and the limit is not asserted to exist. The model of
+None of these is a positivity assumption. That the profiles have such a limit is part of the third
+hypothesis and is not proved here for a general link. Given this limit, the correlator, the spin
+matrix and the Dirac matrix converge as well, by
+`GTMD.IsCutoffLimit.tendsto_regularQuarkCorrelator`,
+`GTMD.IsCutoffLimit.tendsto_regularQuarkSpinMatrix` and
+`GTMD.IsCutoffLimit.tendsto_regularQuarkDiracMatrix`. The model of
 `EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel` satisfies all three, with a staple
 that differs from the identity in the limit when its parameter `q` is non-zero.
 
@@ -58,8 +63,10 @@ that differs from the identity in the limit when its parameter `q` is non-zero.
   `GTMD.IsCutoffLimit.posSemidef_of_tendsto_regularQuarkSpinMatrix`: positivity in momentum space.
 * `GTMD.IsCutoffLimit.nonneg_of_tendsto_regularQuarkCorrelator`: between equal states, the
   correlator with a spin insertion whose chiral matrix is positive semidefinite is non-negative.
-* `GTMD.IsCutoffLimit.tendsto_regularQuarkDiracMatrix`: the Dirac matrix converges as `Λ → ∞`, with
-  its limit in terms of the Fourier transforms of the limiting profiles.
+* `GTMD.IsCutoffLimit.comp`: the limit restricts to a subfamily of the hadron states.
+* `GTMD.IsCutoffLimit.tendsto_regularQuarkSpinMatrix`,
+  `GTMD.IsCutoffLimit.tendsto_regularQuarkDiracMatrix`: the spin matrix and the Dirac matrix
+  converge as `Λ → ∞`, with limits in terms of the Fourier transforms of the limiting profiles.
 * `GTMD.IsCutoffLimit.trace_mul_nonneg_of_tendsto_regularQuarkDiracMatrix`: between equal states,
   `Tr(Γ Φ)` is real and non-negative when the chiral matrix of `γ⁰ Γ` is positive semidefinite.
 * `GTMD.IsCutoffLimit.trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix`: between
@@ -269,7 +276,8 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
     (h.tendsto_lightFrontFourier (α, i) (β, j) _ kT).const_mul _).const_mul _
 
 /-- The spin matrix converges as the cutoff is removed. It has its ket index first, so the limit is
-the transpose, in the Dirac indices, of the Fourier transform of `F`. -/
+`(8 π³)⁻¹` times the transpose, in the Dirac indices, of the light-front Fourier transform of `F` at
+`k⁺ = x p⁺`. -/
 theorem tendsto_regularQuarkSpinMatrix (α β : ι) (x : ℝ) (kT : Transverse) :
     Tendsto (fun Λ => regularQuarkSpinMatrix W ρ ψ f L Λ (v α) (v β) (h.integrable Λ α β) x kT)
       atTop (𝓝 ((8 * Real.pi ^ 3)⁻¹ • Matrix.of fun i j =>
@@ -320,8 +328,7 @@ cutoff limit of the profiles (`IsCutoffLimit`), let the link and the quark field
 the null-plane translations (`IsNullPlaneCovariant`), and let the link be asymptotically flat along
 `L` (`TMD.LinkPath.IsAsymptoticallyFlat`). Let the chiral matrix of the spin insertion `A` be
 positive semidefinite, and let the correlator with insertion `A` between the state `v α` and itself
-converge to `c` as `Λ → ∞`. Then `c` is real and non-negative. The sum over Dirac indices is
-non-negative by `Matrix.PosSemidef.sum_sum_mul_nonneg` from TauCeti. -/
+converge to `c` as `Λ → ∞`. Then `c` is real and non-negative. -/
 theorem nonneg_of_tendsto_regularQuarkCorrelator
     (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
@@ -333,6 +340,7 @@ theorem nonneg_of_tendsto_regularQuarkCorrelator
   rw [tendsto_nhds_unique hc (h.tendsto_regularQuarkCorrelator A α α x kT)]
   have hP := ((h.comp fun _ : Unit => α).posSemidef_lightFrontFourier hcov hflat
     (x * plusComponent p) kT).submatrix (Prod.mk ())
+  -- The entrywise pairing of two positive-semidefinite matrices is non-negative (TauCeti).
   have hsum := hA.sum_sum_mul_nonneg hP
   simp only [Matrix.submatrix_apply, Matrix.of_apply, Prod.map_apply, id] at hsum
   exact mul_nonneg (by exact_mod_cast (by positivity : 0 ≤ (16 * Real.pi ^ 3)⁻¹)) hsum
