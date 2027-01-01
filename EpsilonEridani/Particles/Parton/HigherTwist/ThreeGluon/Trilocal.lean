@@ -23,7 +23,8 @@ For generators with `Tr(Tᵃ Tᵇ) = δᵃᵇ / 2` the weights are `dᵃᵇᶜ` 
 
 The transport uses an external classical (c-number) gauge link `W` acting through the
 complex colour representation `ρ`. This models the transport of the QCD operator with
-classical links. The operator accepts arbitrary insertion points and matrix-valued fields.
+classical links. Staple links are realized with a finite light-cone cutoff `Λ` along `n`.
+The operator accepts arbitrary insertion points and matrix-valued fields.
 The twist-three application takes the insertions on a common lightlike line and chooses
 the `F^{+i}` components. When the collinear links are trivial in axial gauge,
 `trilocal_eq_contract_of_isAxialGauge` gives the link-free QCD colour contraction.
@@ -49,14 +50,15 @@ section Contract
 
 variable [NonUnitalNonAssocRing A] [Module ℂ A] [SMulCommClass ℂ A A] [IsScalarTower ℂ A A]
 
-/-- Contract three colour matrices linearly in each input, with operator factors ordered
-`X, Y, Z`. -/
+/-- The trilinear colour contraction `2 (Tr(XYZ) ± Tr(XᵀYᵀZᵀ))` uses the plus sign in the
+symmetric channel and the minus sign in the antisymmetric channel. The factor of 2 gives the
+weights `dᵃᵇᶜ` and `i fᵃᵇᶜ` for generators normalized by `Tr(Tᵃ Tᵇ) = δᵃᵇ / 2`. -/
 def ColorChannel.contract (c : ColorChannel) :
     Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] A :=
-  let forward := traceTrilinearMap (ι := ι) (A := A) (R := ℂ)
+  let forward := LinearMap.traceTrilinearMap (ι := ι) (A := A) (R := ℂ)
     LinearMap.id LinearMap.id LinearMap.id
   let transposeMap := (Matrix.transposeLinearEquiv ι ι ℂ A).toLinearMap
-  let transposed := traceTrilinearMap transposeMap transposeMap transposeMap
+  let transposed := LinearMap.traceTrilinearMap transposeMap transposeMap transposeMap
   match c with
   | .symmetric => (2 : ℂ) • (forward + transposed)
   | .antisymmetric => (2 : ℂ) • (forward + (-1 : ℂ) • transposed)
@@ -110,19 +112,23 @@ variable [DecidableEq ι]
 /-- Both contractions are invariant under simultaneous conjugation by an invertible complex
 colour matrix. -/
 @[simp]
-theorem ColorChannel.contract_conjLinearOfAlgebraMap (c : ColorChannel) (U : (Matrix ι ι ℂ)ˣ)
+theorem ColorChannel.contract_conjAlgAutOfAlgebraMap (c : ColorChannel) (U : (Matrix ι ι ℂ)ˣ)
     (X Y Z : Matrix ι ι A) :
-    c.contract (conjLinearOfAlgebraMap ℂ U X) (conjLinearOfAlgebraMap ℂ U Y)
-      (conjLinearOfAlgebraMap ℂ U Z) = c.contract X Y Z := by
+    c.contract (conjAlgAutOfAlgebraMap ℂ U X) (conjAlgAutOfAlgebraMap ℂ U Y)
+      (conjAlgAutOfAlgebraMap ℂ U Z) = c.contract X Y Z := by
   cases c <;> simp only [symmetric_contract, antisymmetric_contract,
-    transpose_conjLinearOfAlgebraMap, ← conjLinearOfAlgebraMap_mul, trace_conjLinearOfAlgebraMap]
+    transpose_conjAlgAutOfAlgebraMap, ← map_mul (conjAlgAutOfAlgebraMap ℂ U),
+    ← map_mul (conjAlgAutOfAlgebraMap ℂ (GeneralLinearGroup.inverseTranspose U)),
+    trace_conjAlgAutOfAlgebraMap]
 
 variable {V G : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
 
 /-- Gauge-linked trilocal colour contraction of three matrix-valued fields at `x, y, z`.
 The external classical (c-number) gauge link `W` acts through `ρ` to transport the second and
-third fields to `x` along `L₁` and `L₂`, respectively. In the twist-three application the
-insertions lie on a lightlike line and the fields are `F^{+i}` components. For trivial
+third fields to `x` along `L₁` and `L₂`, respectively. Staple legs extend along `n` or `-n`
+with finite light-cone cutoff `Λ`. Straight paths are independent of `n` and `Λ`.
+In the twist-three application the insertions lie on a lightlike line and the fields are
+`F^{+i}` components. For trivial
 collinear links, `trilocal_eq_contract_of_isAxialGauge` gives the link-free contraction.
 The operator is complex-linear in each field. -/
 def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
@@ -130,7 +136,8 @@ def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι 
     (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ]
       (V → V → V → A) := by
   let transport (L : TMD.LinkPath) (x p : V) : (V → Matrix ι ι A) →ₗ[ℂ] Matrix ι ι A :=
-    (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p)))).comp (LinearMap.proj p)
+    (conjAlgAutOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p)))).toLinearMap.comp
+      (LinearMap.proj p)
   refine LinearMap.mk₂ ℂ (fun F₁ F₂ ↦
     LinearMap.pi fun x ↦ LinearMap.pi fun y ↦ LinearMap.pi fun z ↦
       (c.contract (F₁ x) (transport L₁ x y F₂)).comp (transport L₂ x z)) ?_ ?_ ?_ ?_
@@ -153,10 +160,10 @@ def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι 
 theorem trilocal_apply (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
     (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z =
-      c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₁.cutoffPath n Λ x y))) (F₂ y))
-        (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₂.cutoffPath n Λ x z))) (F₃ z)) := by
+      c.contract (F₁ x) (conjAlgAutOfAlgebraMap ℂ (ρ (W.pathLink (L₁.cutoffPath n Λ x y))) (F₂ y))
+        (conjAlgAutOfAlgebraMap ℂ (ρ (W.pathLink (L₂.cutoffPath n Λ x z))) (F₃ z)) := by
   simp only [trilocal, LinearMap.mk₂_apply, LinearMap.pi_apply, LinearMap.comp_apply,
-    LinearMap.proj_apply]
+    LinearMap.proj_apply, AlgEquiv.toLinearMap_apply]
 
 -- Simplify gauge transformations before evaluating straight links.
 /-- With two straight paths the operator uses the direct links from the insertion points. -/
@@ -164,8 +171,8 @@ theorem trilocal_apply (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (
 theorem trilocal_straight (c : ColorChannel) (W : TMD.GaugeLink V G)
     (ρ : G →* (Matrix ι ι ℂ)ˣ) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ .straight .straight n Λ F₁ F₂ F₃ x y z =
-      c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W x y)) (F₂ y))
-        (conjLinearOfAlgebraMap ℂ (ρ (W x z)) (F₃ z)) := by
+      c.contract (F₁ x) (conjAlgAutOfAlgebraMap ℂ (ρ (W x y)) (F₂ y))
+        (conjAlgAutOfAlgebraMap ℂ (ρ (W x z)) (F₃ z)) := by
   simp [trilocal_apply]
 
 /-- For collinear insertions in the path direction, both links reduce to straight links. -/
@@ -186,18 +193,18 @@ theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
     (ρ : G →* (Matrix ι ι ℂ)ˣ) (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (Ω : V → G)
     (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c (Ω • W) ρ L₁ L₂ n Λ
-      (fun p ↦ conjLinearOfAlgebraMap ℂ (ρ (Ω p)) (F₁ p))
-      (fun p ↦ conjLinearOfAlgebraMap ℂ (ρ (Ω p)) (F₂ p))
-      (fun p ↦ conjLinearOfAlgebraMap ℂ (ρ (Ω p)) (F₃ p)) x y z =
+      (fun p ↦ conjAlgAutOfAlgebraMap ℂ (ρ (Ω p)) (F₁ p))
+      (fun p ↦ conjAlgAutOfAlgebraMap ℂ (ρ (Ω p)) (F₂ p))
+      (fun p ↦ conjAlgAutOfAlgebraMap ℂ (ρ (Ω p)) (F₃ p)) x y z =
       trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z := by
   have transport (L : TMD.LinkPath) (p : V) (X : Matrix ι ι A) :
-      conjLinearOfAlgebraMap ℂ (ρ ((Ω • W).pathLink (L.cutoffPath n Λ x p)))
-          (conjLinearOfAlgebraMap ℂ (ρ (Ω p)) X) =
-        conjLinearOfAlgebraMap ℂ (ρ (Ω x))
-          (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p))) X) := by
-    simp only [TMD.LinkPath.pathLink_cutoffPath_smul, ← mul_apply_eq_comp,
+      conjAlgAutOfAlgebraMap ℂ (ρ ((Ω • W).pathLink (L.cutoffPath n Λ x p)))
+          (conjAlgAutOfAlgebraMap ℂ (ρ (Ω p)) X) =
+        conjAlgAutOfAlgebraMap ℂ (ρ (Ω x))
+          (conjAlgAutOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p))) X) := by
+    simp only [TMD.LinkPath.pathLink_cutoffPath_smul, ← AlgEquiv.mul_apply,
       ← map_mul, inv_mul_cancel_right]
-  simp only [trilocal_apply, transport, ColorChannel.contract_conjLinearOfAlgebraMap]
+  simp only [trilocal_apply, transport, ColorChannel.contract_conjAlgAutOfAlgebraMap]
 
 /-- On the line through the anchor in direction `n`, the gauge-linked operator reduces to
 the direct colour contraction in axial gauge. For lightlike `n` this is light-cone gauge. -/

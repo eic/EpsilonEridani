@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.Algebra.Algebra.Bilinear
 
 import Mathlib.Algebra.Module.BigOperators
@@ -28,9 +28,9 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
   sees the symmetric part of `X`.
 - `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`: the full contraction
   `trace (A * X * A * Yᵀ)` of two tensors through a symmetric `A` is symmetric in `X` and `Y`.
-- `EpsilonEridani.traceTrilinearMap`: a curried trace of three factors, with a linear map
+- `LinearMap.traceTrilinearMap`: a curried trace of three factors, with a linear map
   applied to each factor before multiplication.
-- `EpsilonEridani.trace_mul_mul_map_smul`: the trace of three entrywise-scaled matrices
+- `Matrix.trace_mul_mul_map_smul`: the trace of three entrywise-scaled matrices
   factors into the base trace and the ordered product of the scaling coefficients.
 -/
 
@@ -52,13 +52,22 @@ theorem IsSymm.trace_mul_mul_mul_transpose_comm {n R : Type*} [Fintype n] [CommS
     trace (A * X * A * Yᵀ) = trace (A * Y * A * Xᵀ) := by
   simpa [Matrix.mul_assoc, transpose_mul, hA.eq] using (hA.trace_mul_transpose (X * A * Yᵀ)).symm
 
+variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- The trace of three matrices weighted entrywise by algebra elements factors through the
+trace over the base semiring and preserves the order of the algebra elements. -/
+theorem trace_mul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
+    (X : Matrix ι κ R) (Y : Matrix κ η R) (Z : Matrix η ι R) (a b d : A) :
+    (X.map (· • a) * Y.map (· • b) * Z.map (· • d)).trace =
+      (X * Y * Z).trace • (a * b * d) := by
+  simp only [Matrix.map_smul_mul_map_smul, Matrix.trace, Matrix.diag_apply, Matrix.map_apply,
+    Finset.sum_smul]
+
 end Matrix
 
-namespace EpsilonEridani
+namespace LinearMap
 
 open Matrix
-
-section Trilinear
 
 variable {ι R A : Type*} [Fintype ι] [CommSemiring R] [NonUnitalNonAssocSemiring A]
   [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
@@ -79,17 +88,4 @@ theorem traceTrilinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A
   simp only [traceTrilinearMap, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
     LinearMap.compl₂_apply, LinearMap.mul_apply', Matrix.traceLinearMap_apply]
 
-end Trilinear
-
-variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-
-/-- The trace of three matrices weighted entrywise by algebra elements factors through the
-trace over the base semiring and preserves the order of the algebra elements. -/
-theorem trace_mul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
-    (X : Matrix ι κ R) (Y : Matrix κ η R) (Z : Matrix η ι R) (a b d : A) :
-    (X.map (· • a) * Y.map (· • b) * Z.map (· • d)).trace =
-      (X * Y * Z).trace • (a * b * d) := by
-  simp only [Matrix.map_smul_mul_map_smul, Matrix.trace, Matrix.diag_apply, Matrix.map_apply,
-    Finset.sum_smul]
-
-end EpsilonEridani
+end LinearMap
