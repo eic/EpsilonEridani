@@ -7,15 +7,12 @@ module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.Pair.Multiplet
 public import EpsilonEridani.Mathematics.Algebra.Star.PositiveLinearMap
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.Algebra.Star.UnitaryStarAlgAut
-public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.Analysis.StarAlgebra.GNS.Basic
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.Rotation
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 
 /-!
 # Long-distance matrix elements of NRQCD
@@ -34,7 +31,7 @@ algebra of field operators, and `P_H` as a nonnegative element `P` of that algeb
 constraints use nothing else about the vacuum, the fields or the hadron, so they hold in both
 colour channels and for kernels with any number of relative momenta.
 
-`TaggedHadronProjection` represents the insertion onto the physical outgoing hadron sector.
+`TaggedHadronProjection` represents the insertion onto a tagged sector.
 The outgoing vectors with the hadron tag must span this sector densely.
 `NRQCDProductionRepresentation` adds the fields, spatial rotations and a normalized
 rotation-invariant vacuum for each process in a specified vacuum sector. Every hadron
@@ -57,8 +54,8 @@ operators.
 
 * `NRQCDProductionRepresentation.rotation_vacuumExpectation`: rotating a represented operator
   leaves its vacuum expectation invariant.
-* `NRQCDProductionRepresentation.rotation_kernelProduction`: the magnetic contraction of
-  two spin multiplets of the same total angular momentum is invariant under spatial rotations.
+* `NRQCDProductionRepresentation.rotation_kernelProduction`: spatial rotations fix
+  the represented magnetic contraction of two spin multiplets of matching total angular momentum.
 * `longDistanceMatrixElement_eq_zero_of_momentumOrder_mod_two_ne` and
   `longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne`: parity and singlet charge
   conjugation force the corresponding odd interference terms to vanish under their covariance
@@ -104,17 +101,20 @@ structure TaggedHadronProjection {Hadron OutState V : Type*}
   representation : A →⋆ₐ[ℂ] (V →L[ℂ] V)
   /-- The projection operator in the field algebra for each hadron tag. -/
   insertion : Hadron → {a : A // IsStarProjection a}
-  /-- The projection has the physical outgoing hadron sector as its range. -/
+  /-- The projection has the tagged hadron sector as its range. -/
   range_eq (H : Hadron) :
     LinearMap.range (representation (insertion H).val).toLinearMap = hadronSector H
-  /-- The supplied tagged vectors span the full physical outgoing sector densely. -/
-  span_eq (H : Hadron) :
+  /-- The supplied tagged vectors span the full tagged sector densely. -/
+  topologicalClosure_span_eq (H : Hadron) :
     (Submodule.span ℂ (outState '' {s | contains H s})).topologicalClosure = hadronSector H
   /-- The projection removes each outgoing state without the tag. -/
   annihilates_untagged (H : Hadron) (s : OutState) (hs : ¬ contains H s) :
     representation (insertion H).val (outState s) = 0
 
+attribute [simp] TaggedHadronProjection.annihilates_untagged
+
 /-- The projection acts as the identity on each outgoing state with the tag. -/
+@[simp]
 theorem TaggedHadronProjection.fixes_tagged {Hadron OutState V A : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [Ring A] [Algebra ℂ A] [StarRing A]
@@ -126,8 +126,48 @@ theorem TaggedHadronProjection.fixes_tagged {Hadron OutState V A : Type*}
   have hp := ContinuousLinearMap.isIdempotentElem_toLinearMap_iff.mpr
     ((out.insertion H).property.isIdempotentElem.map out.representation)
   apply (LinearMap.IsIdempotentElem.mem_range_iff hp).mp
-  rw [out.range_eq, ← out.span_eq]
+  rw [out.range_eq, ← out.topologicalClosure_span_eq]
   exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨s, hs, rfl⟩)
+
+/-- The represented insertion is the orthogonal projection onto its specified range. -/
+theorem TaggedHadronProjection.representation_insertion_eq_starProjection
+    {Tag OutState V A : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    [Ring A] [Algebra ℂ A] [StarRing A]
+    {outState : OutState → V} {contains : Tag → OutState → Prop}
+    {sector : Tag → Submodule ℂ V}
+    (out : TaggedHadronProjection A outState contains sector) (H : Tag)
+    [(sector H).HasOrthogonalProjection] :
+    out.representation (out.insertion H).val = (sector H).starProjection := by
+  have hp := isStarProjection_iff_eq_starProjection_range.mp
+    ((out.insertion H).property.map out.representation)
+  have hr : (out.representation (out.insertion H).val).range = sector H := out.range_eq H
+  generalize (out.representation (out.insertion H).val).range = S at hp hr
+  subst S
+  obtain ⟨_, hp⟩ := hp
+  exact hp
+
+/-- State labels for a regulated inclusive sum. The gauge-fixed intermediate states may carry
+colour and contain a rest-frame hadron alongside unobserved products. -/
+structure RegulatedProductionStates (Hadron OutState : Type*) where
+  /-- The polarization labels of each hadron species. -/
+  Polarization : Hadron → Type*
+  /-- The state contains a hadron with the specified spatial momentum and polarization. -/
+  contains : (H : Hadron) → (Fin 3 → ℝ) → Polarization H → OutState → Prop
+  /-- The state belongs to the physical outgoing spectrum. -/
+  physical : OutState → Prop
+  /-- The state is admitted in the gauge-fixed intermediate spectrum. -/
+  gaugeFixed : OutState → Prop
+
+/-- Tag a hadron at zero spatial momentum, summing over every polarization label. The local
+octet bilinears use the gauge-fixed intermediate states. -/
+def RegulatedProductionStates.restTag {Hadron OutState : Type*}
+    (states : RegulatedProductionStates Hadron OutState) (tag : ColorChannel × Hadron)
+    (s : OutState) : Prop :=
+  (match tag.1 with
+    | .singlet => states.physical s
+    | .octet => states.gaugeFixed s) ∧ ∃ pol : states.Polarization tag.2,
+      states.contains tag.2 0 pol s
 
 /-- An NRQCD field representation with a normalized vacuum for each process, the inclusive
 hadron insertions, and the spatial rotations of the theory. The vacuum lies in the
@@ -136,15 +176,15 @@ The field covariance uses the integer-spin action in the normalized magnetic bas
 structure NRQCDProductionRepresentation (Process : Type*) {Hadron OutState V A : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [Ring A] [Algebra ℂ A] [StarRing A] {N : ℕ}
-    (outState : OutState → V) (contains : Hadron → OutState → Prop)
-    (hadronSector : Hadron → Submodule ℂ V) (vacuumSector : Submodule ℂ V)
-    extends TaggedHadronProjection A outState contains hadronSector where
+    (outState : OutState → V) (states : RegulatedProductionStates Hadron OutState)
+    (hadronSector : ColorChannel × Hadron → Submodule ℂ V) (vacuumSector : Submodule ℂ V)
+    extends TaggedHadronProjection A outState states.restTag hadronSector where
   /-- The vacuum supplied by the represented theory for each process. -/
   vacuum : Process → V
   /-- The process vacuum belongs to the specified vacuum sector. -/
   vacuum_mem (p : Process) : vacuum p ∈ vacuumSector
   /-- The insertion for any observed hadron removes the vacuum. -/
-  insertion_vacuum (H : Hadron) (p : Process) :
+  insertion_vacuum (H : ColorChannel × Hadron) (p : Process) :
     representation (insertion H).val (vacuum p) = 0
   /-- The vacuum vector has unit norm. -/
   norm_vacuum (p : Process) : ‖vacuum p‖ = 1
@@ -163,7 +203,8 @@ structure NRQCDProductionRepresentation (Process : Type*) {Hadron OutState V A :
   rotation_vacuum (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (p : Process) :
     (rotation g : V →L[ℂ] V) (vacuum p) = vacuum p
   /-- The full inclusive hadron insertion is invariant under spatial rotations. -/
-  rotation_insertion (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (H : Hadron) :
+  rotation_insertion (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ)
+      (H : ColorChannel × Hadron) :
     Unitary.conjStarAlgAut ℂ _ (rotation g) (representation (insertion H).val) =
       representation (insertion H).val
   /-- The evaluated pair bilinears transform by the spin matrices, with a rotation acting
@@ -183,26 +224,28 @@ section Rotations
 variable {Process Hadron OutState V A : Type*} {N : ℕ}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
-  {outState : OutState → V} {contains : Hadron → OutState → Prop}
-  {hadronSector : Hadron → Submodule ℂ V} {vacuumSector : Submodule ℂ V}
+  {outState : OutState → V} {states : RegulatedProductionStates Hadron OutState}
+  {hadronSector : ColorChannel × Hadron → Submodule ℂ V} {vacuumSector : Submodule ℂ V}
 
 /-- Contracting matching magnetic components of two spin-`J` bilinears with the full
 hadron insertion yields a rotation-invariant represented operator. -/
 theorem NRQCDProductionRepresentation.rotation_kernelProduction
     (out : NRQCDProductionRepresentation Process (A := A) (N := N)
-      outState contains hadronSector vacuumSector)
+      outState states hadronSector vacuumSector)
     (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (H : Hadron) (L : ℝ) (x : ℝ × ℝ)
     (c : ColorChannel) {J : ℕ} (K K' : PairMultiplet J) :
     Unitary.conjStarAlgAut ℂ _ (out.rotation g)
         (out.representation (kernelProduction (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
-          c (out.insertion H).val K.kernel K'.kernel)) =
+          c (out.insertion (c, H)).val K.kernel K'.kernel)) =
       out.representation (kernelProduction (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
-        c (out.insertion H).val K.kernel K'.kernel) := by
+        c (out.insertion (c, H)).val K.kernel K'.kernel) := by
   let rot := (Unitary.conjStarAlgAut ℂ _ (out.rotation g)).toStarAlgHom.comp out.representation
-  exact map_kernelProduction_eq_of_unitary (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
-    rot out.representation c _ _ _
-    (magneticRotation J g) (fun a m ↦ out.rotation_kernelBilinear g L x c a K m)
-    (fun a m ↦ out.rotation_kernelBilinear g L x c a K' m) (out.rotation_insertion g H)
+  exact map_kernelProduction_eq_of_mul_conjTranspose_eq_one
+    (out.DL L x) (out.DR L x) (out.χdag L x) (out.ψ L x)
+    rot out.representation c _ _ _ _ _
+    (magneticRotation J g).val (Matrix.mem_unitaryGroup_iff.mp (magneticRotation J g).property)
+    (fun a m ↦ out.rotation_kernelBilinear g L x c a K m)
+    (fun a m ↦ out.rotation_kernelBilinear g L x c a K' m) (out.rotation_insertion g (c, H))
 
 end Rotations
 
@@ -212,29 +255,32 @@ open scoped InnerProductSpace
 
 variable {Process Hadron OutState V A : Type*} {N : ℕ}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-  [Ring A] [Algebra ℂ A] [StarRing A] [PartialOrder A] [StarOrderedRing A]
-  {outState : OutState → V} {contains : Hadron → OutState → Prop}
-  {hadronSector : Hadron → Submodule ℂ V} {vacuumSector : Submodule ℂ V}
+  [Ring A] [Algebra ℂ A] [StarRing A]
+  {outState : OutState → V} {states : RegulatedProductionStates Hadron OutState}
+  {hadronSector : ColorChannel × Hadron → Submodule ℂ V} {vacuumSector : Submodule ℂ V}
   (out : NRQCDProductionRepresentation Process (A := A) (N := N)
-    outState contains hadronSector vacuumSector)
+    outState states hadronSector vacuumSector)
 
 /-- Pull back Tau Ceti's positive vector functional `ContinuousLinearMap.innerPositiveLinearMap`
 of the normalized vacuum along the field representation. -/
-noncomputable def NRQCDProductionRepresentation.vacuumExpectation (p : Process) : A →ₚ[ℂ] ℂ :=
-  (ContinuousLinearMap.innerPositiveLinearMap ℂ (out.vacuum p)).comp
-    (PositiveLinearMap.ofClass out.representation)
+noncomputable def NRQCDProductionRepresentation.vacuumExpectation (p : Process) :
+    TauCeti.StarPositiveFunctional A :=
+  (TauCeti.StarPositiveFunctional.ofPositiveLinearMap
+    (ContinuousLinearMap.innerPositiveLinearMap ℂ (out.vacuum p))).comp out.representation
 
 /-- Evaluate an operator in the vacuum of the tagged out-state representation. -/
 theorem NRQCDProductionRepresentation.vacuumExpectation_apply (p : Process) (a : A) :
-    out.vacuumExpectation p a = ⟪out.vacuum p, out.representation a (out.vacuum p)⟫_ℂ :=
-  ContinuousLinearMap.innerPositiveLinearMap_apply _ _
+    out.vacuumExpectation p a = ⟪out.vacuum p, out.representation a (out.vacuum p)⟫_ℂ := by
+  rw [vacuumExpectation, TauCeti.StarPositiveFunctional.comp_apply,
+    TauCeti.StarPositiveFunctional.ofPositiveLinearMap_apply,
+    ContinuousLinearMap.innerPositiveLinearMap_apply]
 
 /-- The normalized vacuum evaluates the identity to one. -/
 @[simp]
 theorem NRQCDProductionRepresentation.vacuumExpectation_one (p : Process) :
     out.vacuumExpectation p 1 = 1 := by
-  change ContinuousLinearMap.innerPositiveLinearMap ℂ (out.vacuum p) (out.representation 1) = 1
-  rw [map_one, ContinuousLinearMap.innerPositiveLinearMap_one, out.norm_vacuum]
+  rw [out.vacuumExpectation_apply, map_one, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.id_apply, inner_self_eq_norm_sq_to_K, out.norm_vacuum]
   norm_num
 
 /-- Spatial rotations leave the expectation of a represented operator in the vacuum invariant. -/
@@ -255,7 +301,7 @@ theorem NRQCDProductionRepresentation.rotation_vacuumExpectation
 end VacuumExpectation
 
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
-  [PartialOrder A] (vev : A →ₚ[ℂ] ℂ)
+  (vev : A →ₗ[ℂ] ℂ)
   (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
   {ι κ : Type*} [Fintype κ]
 
@@ -268,7 +314,7 @@ spin. The matrix element is linear in `P`, so a sum over the polarizations of th
 taken inside or outside. -/
 def longDistanceMatrixElement (c : ColorChannel) :
     A →ₗ[ℂ] (κ → PairKernel) →ₗ[ℂ] (κ → PairKernel) →ₗ⋆[ℂ] ℂ where
-  toFun P := (kernelProduction DL DR χdag ψ c P).compr₂ₛₗ vev.toLinearMap
+  toFun P := (kernelProduction DL DR χdag ψ c P).compr₂ₛₗ vev
   map_add' P Q := LinearMap.ext₂ fun K K' ↦ by simp
   map_smul' z P := LinearMap.ext₂ fun K K' ↦ by simp
 
@@ -319,8 +365,9 @@ theorem longDistanceMatrixElement_eq_zero_of_map_kernelBilinear (c : ColorChanne
   have hzero : (ε * star ε' - 1) * vev X = 0 := by rw [sub_mul, one_mul, h, sub_self]
   exact (mul_eq_zero.mp hzero).resolve_left (sub_ne_zero.mpr hε)
 
-/-- The singlet interference of opposite charge signs vanishes when charge conjugation
-preserves the insertion and the vacuum expectation. Singleton index families give the open
+/-- The singlet interference of opposite charge signs vanishes when monomial bilinears obey
+the charge-conjugation law and charge conjugation preserves the insertion and vacuum expectation.
+Singleton index families give the open
 spin entries, while the full magnetic family gives the spin-summed matrix element. -/
 theorem longDistanceMatrixElement_singlet_eq_zero_of_chargeOdd_ne
     {J J' : ℕ} (K : PairMultiplet J) (K' : PairMultiplet J')
@@ -378,18 +425,21 @@ theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKerne
     longDistanceMatrix vev DL DR χdag ψ c K P m n =
       longDistanceMatrixElement vev DL DR χdag ψ c P (K m) (K n) := (rfl)
 
-variable [StarOrderedRing A]
+variable [PartialOrder A] [StarOrderedRing A]
 
 /-- Conjugating a long-distance matrix element exchanges the two kernel families and adjoints the
 insertion. The insertion need not be nonnegative. -/
 @[simp]
-theorem conj_longDistanceMatrixElement (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
-    starRingEnd ℂ (longDistanceMatrixElement vev DL DR χdag ψ c P K K') =
-      longDistanceMatrixElement vev DL DR χdag ψ c (star P) K' K := by
-  rw [longDistanceMatrixElement_apply, starRingEnd_apply, ← PositiveLinearMap.map_star,
-    star_kernelProduction, longDistanceMatrixElement_apply]
+theorem conj_longDistanceMatrixElement (ω : A →ₚ[ℂ] ℂ) (c : ColorChannel)
+    (P : A) (K K' : κ → PairKernel) :
+    starRingEnd ℂ (longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K K') =
+      longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c (star P) K' K := by
+  simp only [longDistanceMatrixElement_apply, PositiveLinearMap.coe_toLinearMap,
+    starRingEnd_apply, ← map_star ω, star_kernelProduction]
 
 section Positivity
+
+variable (ω : A →ₚ[ℂ] ℂ)
 
 variable {P : A} (hP : 0 ≤ P) (c : ColorChannel)
 
@@ -397,17 +447,17 @@ include hP
 
 /-- **The diagonal long-distance matrix elements are nonnegative.** -/
 theorem longDistanceMatrixElement_self_nonneg (K : κ → PairKernel) :
-    0 ≤ longDistanceMatrixElement vev DL DR χdag ψ c P K K :=
-  vev.map_nonneg (kernelProduction_self_nonneg DL DR χdag ψ hP c K)
+    0 ≤ longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K K :=
+  ω.map_nonneg (kernelProduction_self_nonneg DL DR χdag ψ hP c K)
 
 /-- **The matrix of long-distance matrix elements is positive semidefinite** for every family of
 channels that share the colour channel and the kernel index type. The family may be infinite. -/
 theorem posSemidef_longDistanceMatrix (K : ι → κ → PairKernel) :
-    (longDistanceMatrix vev DL DR χdag ψ c K P).PosSemidef := by
+    (longDistanceMatrix ω.toLinearMap DL DR χdag ψ c K P).PosSemidef := by
   -- The matrix element is linear in its first family, so its flip is the form that is
   -- conjugate-linear in the first argument.
-  have hB : (longDistanceMatrixElement vev DL DR χdag ψ c P (κ := κ)).flip.IsNonneg :=
-    ⟨longDistanceMatrixElement_self_nonneg vev DL DR χdag ψ hP c⟩
+  have hB : (longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P (κ := κ)).flip.IsNonneg :=
+    ⟨longDistanceMatrixElement_self_nonneg DL DR χdag ψ ω hP c⟩
   convert (hB.posSemidef_toMatrix₂Aux K).transpose using 1
   ext
   simp
@@ -415,29 +465,29 @@ theorem posSemidef_longDistanceMatrix (K : ι → κ → PairKernel) :
 /-- **The Cauchy–Schwarz bound.** The squared modulus of the matrix element between two kernel
 families is at most the product of their diagonal matrix elements. -/
 theorem norm_longDistanceMatrixElement_sq_le (K K' : κ → PairKernel) :
-    ‖longDistanceMatrixElement vev DL DR χdag ψ c P K K'‖ ^ 2 ≤
-      (longDistanceMatrixElement vev DL DR χdag ψ c P K K).re *
-        (longDistanceMatrixElement vev DL DR χdag ψ c P K' K').re := by
+    ‖longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K K'‖ ^ 2 ≤
+      (longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K K).re *
+        (longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K' K').re := by
   simpa [RCLike.normSq_eq_def'] using
-    (posSemidef_longDistanceMatrix vev DL DR χdag ψ hP c ![K, K']).normSq_le 0 1
+    (posSemidef_longDistanceMatrix DL DR χdag ψ ω hP c ![K, K']).normSq_le 0 1
 
 /-- **The geometric-mean bound.** The matrix element between two channels is at most the geometric
 mean of their diagonal matrix elements. -/
 theorem norm_longDistanceMatrixElement_le_sqrt (K K' : κ → PairKernel) :
-    ‖longDistanceMatrixElement vev DL DR χdag ψ c P K K'‖ ≤
-      √((longDistanceMatrixElement vev DL DR χdag ψ c P K K).re *
-        (longDistanceMatrixElement vev DL DR χdag ψ c P K' K').re) :=
-  Real.le_sqrt_of_sq_le (norm_longDistanceMatrixElement_sq_le vev DL DR χdag ψ hP c K K')
+    ‖longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K K'‖ ≤
+      √((longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K K).re *
+        (longDistanceMatrixElement ω.toLinearMap DL DR χdag ψ c P K' K').re) :=
+  Real.le_sqrt_of_sq_le (norm_longDistanceMatrixElement_sq_le DL DR χdag ψ ω hP c K K')
 
 /-- The bound for an S-wave channel and its first relativistic correction. In the colour channel
 `c` and the spin channel `s`, the matrix element with the squared relative momentum `p²` inserted
 on one of the two bilinears is controlled by the leading matrix element and the one with `p²` on
 both. -/
 theorem norm_sum_vev_fourFermionProduction_sq_le (s : SpinChannel) :
-    ‖∑ j, vev (fourFermionProduction DL DR χdag ψ c s [] [j, j] P)‖ ^ 2 ≤
-      (vev (fourFermionProduction DL DR χdag ψ c s [] [] P)).re *
-        (∑ i, ∑ j, vev (fourFermionProduction DL DR χdag ψ c s [j, j] [i, i] P)).re := by
-  simpa [LinearMap.sum_apply] using norm_longDistanceMatrixElement_sq_le vev DL DR χdag ψ hP c
+    ‖∑ j, ω (fourFermionProduction DL DR χdag ψ c s [] [j, j] P)‖ ^ 2 ≤
+      (ω (fourFermionProduction DL DR χdag ψ c s [] [] P)).re *
+        (∑ i, ∑ j, ω (fourFermionProduction DL DR χdag ψ c s [j, j] [i, i] P)).re := by
+  simpa [LinearMap.sum_apply] using norm_longDistanceMatrixElement_sq_le DL DR χdag ψ ω hP c
     (monomialKernel s []) (∑ j, monomialKernel s [j, j])
 
 end Positivity

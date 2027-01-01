@@ -6,8 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.FourFermion
-public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Complex.Sqrt
+
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Pair kernels and production operators in coupled channels
@@ -159,33 +160,47 @@ theorem kernelProduction_apply (c : ColorChannel) (P : A) (K K' : κ → PairKer
         kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K k) * P *
           star (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' k)) := (rfl)
 
-/-- Unitarity cancels a common change of magnetic components in the two bilinears of a
-production operator. The two maps evaluate the rotated and original operators, respectively. -/
-theorem map_kernelProduction_eq_of_unitary [DecidableEq κ]
+/-- Two maps agree on a production operator if they agree on the insertion and the images
+of the respective bilinear families differ by the same coisometry of component spaces. -/
+theorem map_kernelProduction_eq_of_mul_conjTranspose_eq_one
+    {κ' : Type*} [Fintype κ'] [DecidableEq κ']
     {B : Type*} [Ring B] [Algebra ℂ B] [StarRing B] [StarModule ℂ B]
     (f g : A →⋆ₐ[ℂ] B) (c : ColorChannel) (P : A) (K K' : κ → PairKernel)
-    (U : Matrix.unitaryGroup κ ℂ)
+    (L L' : κ' → PairKernel) (U : Matrix κ' κ ℂ) (hU : U * Uᴴ = 1)
     (hK : ∀ a m, f (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K m)) =
-      ∑ n, U.val n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K n)))
+      ∑ n, U n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L n)))
     (hK' : ∀ a m, f (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' m)) =
-      ∑ n, U.val n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' n)))
+      ∑ n, U n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L' n)))
     (hP : f P = g P) :
     f (kernelProduction DL DR χdag ψ c P K K') =
-      g (kernelProduction DL DR χdag ψ c P K K') := by
+      g (kernelProduction DL DR χdag ψ c P L L') := by
   simp only [kernelProduction_apply, map_sum, map_mul, map_star, hK, hK', hP]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  simp_rw [star_sum, star_smul, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc,
-    mul_smul_comm, smul_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul]
-  have hU : U.val * U.valᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.property
-  have huv (j l : κ) : (∑ m, U.val j m * star (U.val l m)) = if j = l then 1 else 0 := by
-    simpa only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply] using
-      congrFun (congrFun hU j) l
-  simp only [huv, ite_smul, one_smul, zero_smul]
-  simp
+  let M := Uᴴ.map (algebraMap ℂ B)
+  let left : κ' → B := fun n ↦ g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L n))
+  let right : κ' → B := fun n ↦ g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L' n))
+  let ξ : κ' → B := fun n ↦ star (left n * g P)
+  let η : κ' → B := fun n ↦ star (right n)
+  have hStar (z : ℂ) : star (algebraMap ℂ B z) = algebraMap ℂ B (star z) :=
+    (map_star (StarAlgHom.ofId ℂ B) z).symm
+  have hξ (m : κ) : star ((M *ᵥ ξ) m) = (∑ n, U n m • left n) * g P := by
+    simp only [M, ξ, Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.conjTranspose_apply,
+      star_sum, star_mul, star_star, hStar, Algebra.smul_def, Finset.sum_mul, mul_assoc]
+    exact Finset.sum_congr rfl fun n _ ↦ by
+      rw [← mul_assoc, Algebra.commutes (R := ℂ) (A := B)]
+  have hη (m : κ) : (M *ᵥ η) m = star (∑ n, U n m • right n) := by
+    simp only [M, η, Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.conjTranspose_apply,
+      star_sum, star_mul, hStar, Algebra.smul_def]
+    exact Finset.sum_congr rfl fun n _ ↦ Algebra.commutes _ _
+  have hAdj : Mᴴ = U.map (algebraMap ℂ B) := by
+    ext i j
+    simp only [M, Matrix.conjTranspose_apply, Matrix.map_apply, hStar, star_star]
+  have hM : Mᴴ * M = 1 := by
+    rw [hAdj, show M = Uᴴ.map (algebraMap ℂ B) from rfl, ← Matrix.map_mul, hU]
+    exact Matrix.map_one (algebraMap ℂ B) (map_zero _) (map_one _)
+  simpa only [hM, Matrix.one_mulVec, dotProduct, Pi.star_apply, hξ, hη, ξ, η,
+    star_star, left, right] using
+    (Matrix.star_dotProduct_conjTranspose_mul_mulVec M M ξ η).symm
 
 /-- For single momentum words and the spin matrices of a spin channel, the production operator is
 `fourFermionProduction`. -/

@@ -10,8 +10,6 @@ public import EpsilonEridani.QuantumMechanics.AngularMomentum.NormalizedBasisExt
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions
 public import PhyslibAlpha.QuantumMechanics.AngularMomentum.Addition
 import TauCeti.RepresentationTheory.Continuous.Unitary.Hom
-import TauCeti.Analysis.Matrix.EuclideanLin
-import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.RepresentationTheory.SU2.MatrixElement.Infinitesimal
 
@@ -19,13 +17,15 @@ import TauCeti.RepresentationTheory.SU2.MatrixElement.Infinitesimal
 # Integer-spin rotation matrices
 
 For integer spin, the even symmetric power of the spinor representation descends from
-`SU(2)` to `SO(3)`. The construction uses Tau Ceti's unitary model and reverses its
+`SU(2)` to `SO(3)` by `TauCeti.SU2.exists_unitaryModel_eq_comp_pauliRotation`.
+The construction uses Tau Ceti's unitary model and reverses its
 weight order to match `magneticBasis`. Differentiating the matrix entries along the Pauli
 coordinate curves identifies the infinitesimal action with the standard Cartesian generators.
 The derivatives use Tau Ceti's `hasDerivAt_matrixElement_eulerMiddleX`,
 `hasDerivAt_matrixElement_eulerMiddle` and `hasDerivAt_matrixElement_torusExp`. The comparison
-uses PhyslibAlpha's `normSq_succ` and the standard `ρE`, `ρF` and `ρH` actions in the
-normalized weight basis.
+uses PhyslibAlpha's normalized weight actions. `magneticRotation_Jalong` states that
+conjugation by the magnetic rotation matrix sends the generator along an axis to the
+generator along the rotated axis.
 -/
 
 public section
@@ -34,36 +34,57 @@ namespace EpsilonEridani
 
 open Matrix TauCeti TauCeti.SU2
 
-private theorem exists_rotationModel (J : ℕ) :
-    ∃ ρ : ContRepresentation ℂ (specialOrthogonalGroup (Fin 3) ℝ)
-        (EuclideanSpace ℂ (Fin (2 * J + 1))),
-      Continuous ρ ∧ ρ.IsUnitary ∧ ∀ g : SU2, ρ (toSO3 g) = unitaryModel (2 * J) g := by
-  obtain ⟨ρ, hc, hu, h⟩ := exists_unitaryModel_eq_comp_pauliRotation (2 * J) (even_two_mul J)
-  refine ⟨ρ, hc, hu, fun g ↦ ?_⟩
-  have hg := coe_toSO3 g ▸ (toSO3 g).property
-  have he : (⟨pauliRotation (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g), hg⟩ :
-      specialOrthogonalGroup (Fin 3) ℝ) = toSO3 g := Subtype.ext (coe_toSO3 g).symm
-  exact he ▸ h g hg
-
 /-- The integer-spin rotation in the magnetic basis ordered by `m = J - i`. -/
 noncomputable def magneticRotation (J : ℕ) :
     specialOrthogonalGroup (Fin 3) ℝ →* unitaryGroup (Fin (2 * J + 1)) ℂ :=
-  let h := (exists_rotationModel J).choose_spec
+  let e := SU2.exists_unitaryModel_eq_comp_pauliRotation (2 * J)
+    (specialUnitaryGroup_le_unitaryGroup := specialUnitaryGroup_le_unitaryGroup) (even_two_mul J)
+  let h := e.choose_spec
   let r := reindexStarAlgEquiv ℂ ℂ (Fin.revPerm : Fin (2 * J + 1) ≃ _)
   let reindex : Matrix (Fin (2 * J + 1)) (Fin (2 * J + 1)) ℂ →⋆*
       Matrix (Fin (2 * J + 1)) (Fin (2 * J + 1)) ℂ :=
     ⟨r.toMonoidHom, map_star r⟩
   (Unitary.map reindex).toMonoidHom.comp (h.2.1.toMatrixUnitaryGroupHom h.1).toMonoidHom
 
+private theorem coe_magneticRotation (J : ℕ) (g : specialOrthogonalGroup (Fin 3) ℝ) :
+    let e := SU2.exists_unitaryModel_eq_comp_pauliRotation (2 * J)
+      (specialUnitaryGroup_le_unitaryGroup := specialUnitaryGroup_le_unitaryGroup) (even_two_mul J)
+    (magneticRotation J g).val = reindex Fin.revPerm Fin.revPerm
+      ((e.choose_spec.2.1.toMatrixUnitaryGroupHom e.choose_spec.1 g).val) := by
+  dsimp only
+  let r := reindexStarAlgEquiv ℂ ℂ (Fin.revPerm : Fin (2 * J + 1) ≃ _)
+  let reindexHom : Matrix (Fin (2 * J + 1)) (Fin (2 * J + 1)) ℂ →⋆*
+      Matrix (Fin (2 * J + 1)) (Fin (2 * J + 1)) ℂ :=
+    ⟨r.toMonoidHom, map_star r⟩
+  let e := SU2.exists_unitaryModel_eq_comp_pauliRotation (2 * J)
+    (specialUnitaryGroup_le_unitaryGroup := specialUnitaryGroup_le_unitaryGroup) (even_two_mul J)
+  let M := e.choose_spec.2.1.toMatrixUnitaryGroupHom e.choose_spec.1 g
+  exact (Unitary.coe_map reindexHom M).trans
+    (congrFun (Matrix.coe_reindexStarAlgEquiv ℂ ℂ _) _)
+
+/-- The magnetic rotation matrices depend continuously on the spatial rotation. -/
+theorem continuous_magneticRotation (J : ℕ) : Continuous (magneticRotation J) := by
+  let e := SU2.exists_unitaryModel_eq_comp_pauliRotation (2 * J)
+    (specialUnitaryGroup_le_unitaryGroup := specialUnitaryGroup_le_unitaryGroup) (even_two_mul J)
+  let f := e.choose_spec.2.1.toMatrixUnitaryGroupHom e.choose_spec.1
+  apply continuous_induced_rng.mpr
+  exact ((continuous_subtypeVal.comp f.continuous).matrix_reindex Fin.revPerm Fin.revPerm).congr
+    fun g ↦ (coe_magneticRotation J g).symm
+
 /-- On a spinor lift, a magnetic entry is the corresponding entry of the unitary model with
 both indices reversed. -/
 theorem magneticRotation_toSO3_apply (J : ℕ) (g : SU2) (i j : Fin (2 * J + 1)) :
     (magneticRotation J (toSO3 g)).val i j = matrixElement (2 * J) (Fin.rev i) (Fin.rev j) g := by
-  let h := (exists_rotationModel J).choose_spec
-  change ((h.2.1.toMatrixUnitaryGroupHom h.1 (toSO3 g)).val) (Fin.rev i) (Fin.rev j) = _
-  rw [ContRepresentation.IsUnitary.coe_toMatrixUnitaryGroupHom_apply,
-    (exists_rotationModel J).choose_spec.2.2 g, matrixElement_eq_apply,
+  let e := SU2.exists_unitaryModel_eq_comp_pauliRotation (2 * J)
+    (specialUnitaryGroup_le_unitaryGroup := specialUnitaryGroup_le_unitaryGroup) (even_two_mul J)
+  have hg := coe_toSO3 g ▸ (toSO3 g).property
+  have he : e.choose (toSO3 g) = unitaryModel (2 * J) g := by
+    exact (Subtype.ext (coe_toSO3 g).symm :
+      (⟨_, hg⟩ : specialOrthogonalGroup (Fin 3) ℝ) = toSO3 g) ▸ e.choose_spec.2.2 g hg
+  rw [coe_magneticRotation, Matrix.reindex_apply, Matrix.submatrix_apply, Fin.revPerm_symm,
+    ContRepresentation.IsUnitary.coe_toMatrixUnitaryGroupHom_apply, he, matrixElement_eq_apply,
     ContinuousLinearMap.toEuclideanCLM_symm_apply_single]
+  simp only [Fin.revPerm_apply]
 
 section Generators
 
@@ -145,7 +166,7 @@ private theorem magneticRotation_generatorDerivative (J : ℕ) (g : SU2) (b : Fi
       generatorDerivative (2 * J) ((toSO3 g).val *ᵥ b) := by
   let R := magneticRotation J (toSO3 g)
   let F := generatorDerivative (2 * J)
-  change (R.val * F b * star R.val) = F ((toSO3 g).val *ᵥ b)
+  rw [Unitary.conjStarAlgAut_apply]
   let S : Matrix (Fin 2) (Fin 2) ℂ := g
   let U := Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g
   have hrot (x : Fin 3 → ℝ) : S * ((I / 2) • pauli x) * star S =
@@ -166,7 +187,8 @@ private theorem magneticRotation_generatorDerivative (J : ℕ) (g : SU2) (b : Fi
         (differentiable_entryMatrix (2 * J) 1).hasFDerivAt
     have h₂ := h.comp_hasDerivAt 0 hs
     refine h₁.unique (h₂.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t ↦ ?_))
-    have hInv : ((g⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) = star S := rfl
+    have hInv : ((g⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) = star S := by
+      rw [← Matrix.star_eq_inv, specialUnitaryGroup.coe_star]
     rw [← hInv]
     calc
       _ = (magneticRotation J (toSO3 (g * axisCurve i t * g⁻¹))).val := by
@@ -179,99 +201,10 @@ private theorem magneticRotation_generatorDerivative (J : ℕ) (g : SU2) (b : Fi
   conv_lhs => rw [← hb]
   conv_rhs => rw [← hb]
   simp only [mulVec_sum, mulVec_smul, map_sum, map_smul, Finset.mul_sum, Finset.sum_mul,
-    mul_smul_comm, smul_mul_assoc, haxis]
+    mul_smul_comm, smul_mul_assoc]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (b i • ·) (haxis i)
 
 open PhyslibAlpha.Sl2 PhyslibAlpha.Sl2.AngularMomentumRepresentation
-
-private theorem magneticBasis_repr_v (d : ℕ) (i j : Fin (d + 1)) :
-    (magneticBasis d).repr (StandardSl2Module.v (K := ℂ) j) i =
-      if i = j then (Real.sqrt (normSq d j) : ℂ) else 0 := by
-  have hs : (Real.sqrt (normSq d j) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr
-    (Real.sqrt_ne_zero'.mpr (by exact_mod_cast normSq_pos (Nat.le_of_lt_succ j.isLt)))
-  have hv : StandardSl2Module.v (K := ℂ) j =
-      (Real.sqrt (normSq d j) : ℂ) • magneticBasis d j := by
-    rw [magneticBasis_apply, smul_smul, mul_inv_cancel₀ hs, one_smul]
-    rfl
-  rw [hv, map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_apply]
-  by_cases h : i = j <;> simp [h]
-
-private theorem sqrt_normSq_succ_cast (d a : ℕ) :
-    (Real.sqrt (normSq d (a + 1)) : ℂ) =
-      (Real.sqrt (normSq d a) : ℂ) * (Real.sqrt ((a + 1) * (d - a) : ℕ) : ℂ) := by
-  rw [normSq_succ, Nat.cast_mul, Real.sqrt_mul (Nat.cast_nonneg _), Complex.ofReal_mul]
-
-private theorem toMatrix_rhoE (d : ℕ) :
-    LinearMap.toMatrix (magneticBasis d) (magneticBasis d) ρE = loweringMatrix d := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, loweringMatrix_apply, magneticBasis_apply]
-  change (magneticBasis d).repr ((ρE : Module.End ℂ (StandardSl2Module ℂ d))
-    (_ • StandardSl2Module.v j)) i = _
-  rw [map_smul]
-  by_cases hj : 0 < (j : ℕ)
-  · rw [ρE_v_pos j hj, map_smul, map_smul, smul_apply, smul_apply,
-      magneticBasis_repr_v]
-    have he : i = (⟨(j : ℕ) - 1, by have := j.isLt; omega⟩ : Fin (d + 1)) ↔
-        (i : ℕ) + 1 = j := by simp only [Fin.ext_iff]; omega
-    rw [if_congr he rfl rfl]
-    split_ifs with hij
-    · have hcast : (Real.sqrt (normSq d j) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr
-        (Real.sqrt_ne_zero'.mpr (by exact_mod_cast normSq_pos (Nat.le_of_lt_succ j.isLt)))
-      simp only [smul_eq_mul]
-      have hsub : d - (j : ℕ) + 1 = d - i := by have := j.isLt; omega
-      have hratio : (Real.sqrt (normSq d j) : ℂ) =
-          (Real.sqrt (normSq d i) : ℂ) * (Real.sqrt ((j : ℕ) * (d - i) : ℕ) : ℂ) := by
-        rw [← hij, sqrt_normSq_succ_cast]
-      have hq : (Real.sqrt ((j : ℕ) * (d - i) : ℕ) : ℂ) ^ 2 =
-          ((j : ℕ) * (d - i) : ℕ) := by
-        exact_mod_cast Real.sq_sqrt (Nat.cast_nonneg ((j : ℕ) * (d - i)))
-      have hcoef : (((j : ℕ) : ℂ) * (d - ((j : ℕ) : ℂ) + 1)) =
-          (Real.sqrt ((j : ℕ) * (d - i) : ℕ) : ℂ) ^ 2 := by
-        rw [hq, Nat.cast_mul, Nat.cast_sub (by have := i.isLt; omega)]
-        have hij' : ((i : ℕ) : ℂ) + 1 = ((j : ℕ) : ℂ) := by exact_mod_cast hij
-        rw [← hij']
-        ring
-      have hprev : (j : ℕ) - 1 = i := by omega
-      rw [hcoef, hprev]
-      push_cast at hratio ⊢
-      calc
-        _ = (Real.sqrt (normSq d j) : ℂ)⁻¹ *
-            ((Real.sqrt (normSq d j) : ℂ) * (Real.sqrt ((j : ℕ) * (d - i) : ℕ) : ℂ)) := by
-          push_cast
-          rw [hratio]
-          ring
-        _ = _ := by
-          rw [← mul_assoc, inv_mul_cancel₀ hcast, one_mul]
-          exact_mod_cast congrArg (fun t : ℕ ↦ Real.sqrt (j.val * t : ℕ)) hsub.symm
-    · simp
-  · have hj0 : j = 0 := Fin.ext (by simpa using Nat.eq_zero_of_not_pos hj)
-    subst j
-    have hzero : (ρE : Module.End ℂ (StandardSl2Module ℂ d)) (StandardSl2Module.v 0) = 0 :=
-      ρE_v_zero
-    rw [hzero, smul_zero, map_zero]
-    simp
-
-private theorem toMatrix_rhoF (d : ℕ) :
-    LinearMap.toMatrix (magneticBasis d) (magneticBasis d) ρF = raisingMatrix d := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, raisingMatrix_apply, magneticBasis_apply]
-  change (magneticBasis d).repr ((ρF : Module.End ℂ (StandardSl2Module ℂ d))
-    (_ • StandardSl2Module.v j)) i = _
-  rw [map_smul]
-  by_cases hj : (j : ℕ) < d
-  · rw [ρF_v_lt j hj, map_smul, smul_apply, magneticBasis_repr_v]
-    simp only [Fin.ext_iff]
-    split_ifs
-    · have hs : (Real.sqrt (normSq d j) : ℂ) ≠ 0 :=
-        Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (by exact_mod_cast normSq_pos hj.le))
-      rw [sqrt_normSq_succ_cast, mul_comm ((j : ℕ) + 1), smul_eq_mul, ← mul_assoc,
-        inv_mul_cancel₀ hs, one_mul]
-      push_cast
-      rfl
-    · simp
-  · have hlast : j = Fin.last d := Fin.ext (by have := j.isLt; simp; omega)
-    subst j
-    rw [ρF_v_last, smul_zero, map_zero, ite_eq_right (by have := i.isLt; simp; omega)]
-    simp
 
 private theorem generatorDerivative_single_eq (d : ℕ) (i : Fin 3) :
     generatorDerivative d (Pi.single i 1) = I •
@@ -285,44 +218,41 @@ private theorem generatorDerivative_single_eq (d : ℕ) (i : Fin 3) :
   have hr : (raisingMatrix d).submatrix Fin.rev Fin.rev = loweringMatrix d :=
     (loweringMatrix_eq_submatrix d).symm
   fin_cases i
-  · change (lieMatrixX d).submatrix Fin.rev Fin.rev =
+  · change (axisDerivative d 0).submatrix Fin.rev Fin.rev =
       I • LinearMap.toMatrix (magneticBasis d) (magneticBasis d)
         ((standard d).Jalong (Pi.single 0 1))
+    rw [show axisDerivative d 0 = lieMatrixX d from rfl]
     rw [Jalong_single_zero, show (standard d).Jx = stdJx d from rfl, stdJx,
       map_smul, map_add, toMatrix_rhoE, toMatrix_rhoF, lieMatrixX_eq]
+    rw [Matrix.submatrix_smul, Matrix.submatrix_add]
     change (I / 2) • ((loweringMatrix d).submatrix Fin.rev Fin.rev +
       (raisingMatrix d).submatrix Fin.rev Fin.rev) = _
     rw [hl, hr, add_comm (raisingMatrix d) (loweringMatrix d), smul_smul, mul_one_div]
-  · change (lieMatrixY d).submatrix Fin.rev Fin.rev =
+  · change (axisDerivative d 1).submatrix Fin.rev Fin.rev =
       I • LinearMap.toMatrix (magneticBasis d) (magneticBasis d)
         ((standard d).Jalong (Pi.single 1 1))
+    rw [show axisDerivative d 1 = lieMatrixY d from rfl]
     rw [Jalong_single_one, show (standard d).Jy = stdJy d from rfl, stdJy,
       map_smul, map_sub, toMatrix_rhoE, toMatrix_rhoF, lieMatrixY_eq]
+    rw [Matrix.submatrix_smul, Matrix.submatrix_sub]
     change (1 / 2 : ℂ) • ((raisingMatrix d).submatrix Fin.rev Fin.rev -
       (loweringMatrix d).submatrix Fin.rev Fin.rev) = _
     rw [hl, hr, smul_smul]
     congr 1
     rw [← mul_div_assoc, mul_neg, I_mul_I, neg_neg]
-  · change (lieMatrixZ d).submatrix Fin.rev Fin.rev =
+  · change (axisDerivative d 2).submatrix Fin.rev Fin.rev =
       I • LinearMap.toMatrix (magneticBasis d) (magneticBasis d)
         ((standard d).Jalong (Pi.single 2 1))
-    rw [Jalong_single_two, standard_Jz, map_smul, smul_smul]
+    rw [show axisDerivative d 2 = lieMatrixZ d from rfl]
+    rw [Jalong_single_two, standard_Jz, map_smul, smul_smul, toMatrix_rhoH]
     ext a b
-    rw [submatrix_apply, lieMatrixZ_def, diagonal_apply, Matrix.smul_apply,
-      LinearMap.toMatrix_apply, magneticBasis_apply, map_smul]
-    change _ = _ * (magneticBasis d).repr (_ • (ρH : Module.End ℂ
-      (StandardSl2Module ℂ d)) (StandardSl2Module.v b)) a
-    rw [ρH_v]
-    simp only [map_smul, smul_apply, magneticBasis_repr_v, Fin.rev_inj, smul_eq_mul]
+    rw [submatrix_apply, lieMatrixZ_def, diagonal_apply, Matrix.smul_apply, diagonal_apply]
+    simp only [Fin.rev_inj, smul_eq_mul]
     split_ifs with he
     · subst a
-      have hb := b.isLt
       have hrev : (Fin.rev b : ℕ) = d - b := by simp [Fin.val_rev]
-      have hs : (Real.sqrt (normSq d b) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr
-        (Real.sqrt_ne_zero'.mpr (by exact_mod_cast normSq_pos (Nat.le_of_lt_succ hb)))
-      rw [magneticWeight_def, hrev, Nat.cast_sub (Nat.le_of_lt_succ hb)]
+      rw [magneticWeight_def, hrev, Nat.cast_sub (Nat.le_of_lt_succ b.isLt)]
       push_cast
-      field_simp
       ring
     · simp
 
@@ -337,7 +267,8 @@ private theorem generatorDerivative_eq (d : ℕ) (b : Fin 3 → ℝ) :
   simp only [generatorDerivative_single_eq, Jalong_single_zero, Jalong_single_one,
     Jalong_single_two]
   rw [Jalong_def]
-  simp only [map_add, map_smul, smul_add, smul_comm (I : ℂ)]
+  simp only [map_add, map_smul, smul_add, smul_comm (I : ℂ),
+    RCLike.real_smul_eq_coe_smul (K := ℂ)]
   rfl
 
 /-- Conjugation by the integer-spin magnetic matrix takes the generator along an axis to

@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
-public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.StarAlgebra.GNS.Basic
@@ -23,20 +22,13 @@ public section
 
 open scoped ComplexOrder
 
-namespace EpsilonEridani.PositiveLinearMap
+namespace EpsilonEridani
 
-variable {A : Type*} [Ring A] [PartialOrder A] [StarRing A] [StarOrderedRing A]
-  [Algebra ℂ A] [StarModule ℂ A]
+/-- Complex positive linear functionals preserve star, by Tau Ceti's square-positive bridge. -/
+scoped instance {A : Type*} [Ring A] [PartialOrder A] [StarRing A] [StarOrderedRing A]
+    [Algebra ℂ A] [StarModule ℂ A] : StarHomClass (A →ₚ[ℂ] ℂ) A ℂ where
+  map_star f a := by
+    simpa only [TauCeti.StarPositiveFunctional.ofPositiveLinearMap_apply] using
+      (TauCeti.StarPositiveFunctional.ofPositiveLinearMap f).map_star a
 
-/-- A complex positive functional preserves star. -/
-theorem map_star (f : A →ₚ[ℂ] ℂ) (a : A) : f (star a) = star (f a) := by
-  simpa only [TauCeti.StarPositiveFunctional.ofPositiveLinearMap_apply] using
-    (TauCeti.StarPositiveFunctional.ofPositiveLinearMap f).map_star a
-
-/-- A complex positive functional sends the self-adjoint part to the real part of the value. -/
-theorem map_selfAdjointPart (f : A →ₚ[ℂ] ℂ) (a : A) :
-    f (selfAdjointPart ℝ a) = ((f a).re : ℂ) := by
-  let : StarHomClass (A →ₚ[ℂ] ℂ) A ℂ := ⟨map_star⟩
-  exact (_root_.map_realPart f a).trans (Complex.coe_realPart _)
-
-end EpsilonEridani.PositiveLinearMap
+end EpsilonEridani
