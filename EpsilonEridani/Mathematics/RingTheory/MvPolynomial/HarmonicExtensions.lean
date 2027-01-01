@@ -210,6 +210,27 @@ namespace EpsilonEridani
 
 open MvPolynomial
 
+variable {σ R : Type*} [Fintype σ] [CommSemiring R]
+
+/-- The Laplacian of a sum of coordinate powers lowers each exponent by two and multiplies the
+sum by `k (k - 1)`. This specializes TauCeti's `MvPolynomial.laplacian_X_pow_mul`. -/
+theorem laplacian_sum_X_pow (k : ℕ) :
+    laplacian (∑ i : σ, (X i : MvPolynomial σ R) ^ k) =
+      (k * (k - 1)) • ∑ i : σ, (X i : MvPolynomial σ R) ^ (k - 2) := by
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simpa using laplacian_X_pow_mul i (h := (1 : MvPolynomial σ R))
+    (by simpa using laplacian_C (1 : R)) (by simp) k
+
+/-- The Laplacian of `r^(2(k+1))` in `n` variables is
+`2 (k+1) (n + 2 k) r^(2k)`. This specializes TauCeti's
+`MvPolynomial.laplacian_normSq_pow_mul` to the constant harmonic polynomial `1`. -/
+theorem laplacian_normSq_pow (k : ℕ) :
+    laplacian (normSq σ R ^ (k + 1)) =
+      (2 * (k + 1) * (Fintype.card σ + 2 * k)) • normSq σ R ^ k := by
+  simpa using laplacian_normSq_pow_mul (isHomogeneous_one (σ := σ) (R := R))
+    (by simpa using laplacian_C (1 : R)) k
+
 /-- If `a ^ 2 = -1`, every power of the linear form `X i + C a * X j` in distinct variables is
 harmonic and homogeneous of the corresponding degree. -/
 theorem X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne {σ R : Type*} [Fintype σ] [CommRing R]
