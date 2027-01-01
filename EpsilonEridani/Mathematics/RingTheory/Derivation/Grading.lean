@@ -73,8 +73,8 @@ theorem ofGrading_apply (a : A) :
 
 variable {𝒜} in
 /-- On an element of degree `i`, the derivation `ofGrading 𝒜 w` is multiplication by `w i`. -/
-theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a :=
-  IsInternal.diagonalAlgHom_apply_of_mem _ w ha
+theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a := by
+  rw [ofGrading_apply, IsInternal.diagonalAlgHom_apply_of_mem _ w ha]
 
 /-- Subtype-coercion form of `ofGrading_of_mem`. -/
 @[simp]
@@ -89,15 +89,16 @@ theorem decompose_ofGrading (a : A) (i : ι) :
 
 /-- The linear map underlying the derivation with weight `0` is `0`. -/
 @[simp]
-theorem toLinearMap_ofGrading_zero : (ofGrading 𝒜 (0 : ι →+ R)).toLinearMap = 0 :=
-  (toLinearMap_ofGrading 𝒜 0).trans (map_zero _)
+theorem toLinearMap_ofGrading_zero : (ofGrading 𝒜 (0 : ι →+ R)).toLinearMap = 0 := by
+  have h : ⇑(0 : ι →+ R) = 0 := funext AddMonoidHom.zero_apply
+  rw [toLinearMap_ofGrading, h, map_zero]
 
 /-- The linear map underlying `ofGrading 𝒜 w` is additive in the weight `w`. -/
 theorem toLinearMap_ofGrading_add (w w' : ι →+ R) :
     (ofGrading 𝒜 (w + w')).toLinearMap =
       (ofGrading 𝒜 w).toLinearMap + (ofGrading 𝒜 w').toLinearMap := by
-  simp only [toLinearMap_ofGrading]
-  exact map_add _ (w : ι → R) w'
+  have h : ⇑(w + w') = ⇑w + ⇑w' := funext (AddMonoidHom.add_apply w w')
+  simp only [toLinearMap_ofGrading, h, map_add]
 
 /-- The linear map underlying `ofGrading 𝒜 w` is homogeneous in the weight `w`. -/
 theorem toLinearMap_ofGrading_smul (r : R) (w : ι →+ R) :
@@ -115,7 +116,8 @@ variable {R A ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Decid
 `w i`, for an additive map `w` from the degrees to the scalars. -/
 noncomputable def ofGrading : Derivation R A A where
   toLinearMap := (Decomposition.isInternal 𝒜).diagonalAlgHom w
-  map_one_eq_zero' := (TauCeti.BimoduleDerivation.ofGrading 𝒜 w).map_one_eq_zero
+  map_one_eq_zero' := by
+    rw [← TauCeti.BimoduleDerivation.ofGrading_apply, TauCeti.BimoduleDerivation.map_one_eq_zero]
   leibniz' a b :=
     ((TauCeti.BimoduleDerivation.ofGrading 𝒜 w).leibniz a b).trans (by
       simp [TauCeti.BimoduleDerivation.ofGrading_apply, mul_comm b])
@@ -125,6 +127,12 @@ theorem toLinearMap_ofGrading :
     (ofGrading 𝒜 w).toLinearMap = (Decomposition.isInternal 𝒜).diagonalAlgHom w :=
   (rfl)
 
+/-- On a graded commutative algebra, `Derivation.ofGrading` and
+`TauCeti.BimoduleDerivation.ofGrading` have the same underlying linear map. -/
+theorem toLinearMap_ofGrading_eq_bimoduleDerivation :
+    (ofGrading 𝒜 w).toLinearMap = (TauCeti.BimoduleDerivation.ofGrading 𝒜 w).toLinearMap := by
+  rw [toLinearMap_ofGrading, TauCeti.BimoduleDerivation.toLinearMap_ofGrading]
+
 /-- The derivation `ofGrading 𝒜 w` is the diagonal endomorphism with weights `w`. -/
 theorem ofGrading_apply (a : A) :
     ofGrading 𝒜 w a = (Decomposition.isInternal 𝒜).diagonalAlgHom w a :=
@@ -132,8 +140,8 @@ theorem ofGrading_apply (a : A) :
 
 variable {𝒜} in
 /-- On an element of degree `i`, the derivation `ofGrading 𝒜 w` is multiplication by `w i`. -/
-theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a :=
-  IsInternal.diagonalAlgHom_apply_of_mem _ w ha
+theorem ofGrading_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) : ofGrading 𝒜 w a = w i • a := by
+  rw [ofGrading_apply, IsInternal.diagonalAlgHom_apply_of_mem _ w ha]
 
 /-- Subtype-coercion form of `ofGrading_of_mem`. -/
 @[simp]
@@ -150,17 +158,23 @@ theorem decompose_ofGrading (a : A) (i : ι) :
 @[simp]
 theorem ofGrading_zero : ofGrading 𝒜 (0 : ι →+ R) = 0 := by
   ext a
-  exact congr($(TauCeti.BimoduleDerivation.toLinearMap_ofGrading_zero 𝒜) a)
+  rw [← coeFn_coe, toLinearMap_ofGrading_eq_bimoduleDerivation,
+    TauCeti.BimoduleDerivation.toLinearMap_ofGrading_zero]
+  simp
 
 /-- The derivation `ofGrading 𝒜 w` is additive in the weight `w`. -/
 theorem ofGrading_add (w w' : ι →+ R) :
     ofGrading 𝒜 (w + w') = ofGrading 𝒜 w + ofGrading 𝒜 w' := by
   ext a
-  exact congr($(TauCeti.BimoduleDerivation.toLinearMap_ofGrading_add 𝒜 w w') a)
+  rw [← coeFn_coe, toLinearMap_ofGrading_eq_bimoduleDerivation,
+    TauCeti.BimoduleDerivation.toLinearMap_ofGrading_add]
+  simp [← toLinearMap_ofGrading_eq_bimoduleDerivation]
 
 /-- The derivation `ofGrading 𝒜 w` is homogeneous in the weight `w`. -/
 theorem ofGrading_smul (r : R) (w : ι →+ R) : ofGrading 𝒜 (r • w) = r • ofGrading 𝒜 w := by
   ext a
-  exact congr($(TauCeti.BimoduleDerivation.toLinearMap_ofGrading_smul 𝒜 r w) a)
+  rw [← coeFn_coe, toLinearMap_ofGrading_eq_bimoduleDerivation,
+    TauCeti.BimoduleDerivation.toLinearMap_ofGrading_smul]
+  simp [← toLinearMap_ofGrading_eq_bimoduleDerivation]
 
 end Derivation

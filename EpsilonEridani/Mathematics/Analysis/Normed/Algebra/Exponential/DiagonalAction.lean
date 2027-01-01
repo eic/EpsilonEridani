@@ -16,17 +16,19 @@ import TauCeti.Algebra.DirectSum.Internal
 /-!
 # The exponential of a diagonal endomorphism
 
-Let a module `M` be the internal direct sum of submodules `V i`, and let `Y` be the endomorphism
-that multiplies the elements of `V i` by a scalar `w i`, Tau Ceti's
-`DirectSum.IsInternal.diagonalAlgHom`. The endomorphism that multiplies them by `exp (t * w i)` is
-the exponential of `t Y`. Since `M` carries no topology, this is stated after applying an arbitrary
-linear map from `M` to a topological module or a normed space: the exponential series converges, and
-the derivative in `t` is the one of an exponential.
+Let a module `M` over a commutative Banach algebra `𝕜` be the internal direct sum of submodules
+`V i`, and let `Y` be the endomorphism that multiplies the elements of `V i` by a scalar `w i`, Tau
+Ceti's `DirectSum.IsInternal.diagonalAlgHom`. The endomorphism `D_t` that multiplies them by
+`exp (t * w i)` is the exponential of `t Y`. Since `M` carries no topology, this is stated after
+applying an arbitrary linear map `f` from `M` to a topological module, as convergence of the
+exponential series, and, for `𝕜 = ℝ` or `ℂ`, to a normed space, as the derivative in `t`.
 
 ## Main statements
 
-* `DirectSum.IsInternal.hasSum_linearMap_diagonalAlgHom_exp`: convergence of the exponential series.
-* `DirectSum.IsInternal.hasDerivAt_linearMap_diagonalAlgHom_exp`: the derivative in `t`.
+* `DirectSum.IsInternal.hasSum_linearMap_diagonalAlgHom_exp`: over a commutative Banach algebra, the
+  series `∑ k, t ^ k / k! • f (Y ^ k x)` converges to `f (D_t x)`.
+* `DirectSum.IsInternal.hasDerivAt_linearMap_diagonalAlgHom_exp`: over `ℝ` or `ℂ`, `t ↦ f (D_t x)`
+  has derivative `f (D_t (Y x))`.
 -/
 
 public section
@@ -35,9 +37,9 @@ open scoped Nat
 
 namespace DirectSum.IsInternal
 
-/-- For every linear map `f` to a topological module, the exponential series
-`∑ k, t ^ k / k! • f (Y ^ k x)` of the diagonal endomorphism `Y` with weights `w` converges to the
-value of `f` at the image of `x` under the diagonal endomorphism with weights `exp (t * w i)`. -/
+/-- Over a commutative Banach algebra, for every linear map `f` to a topological module, the
+exponential series `∑ k, t ^ k / k! • f (Y ^ k x)` converges to `f (D_t x)`, where `Y` and `D_t` are
+the diagonal endomorphisms with weights `w i` and `exp (t * w i)`. -/
 theorem hasSum_linearMap_diagonalAlgHom_exp {𝕜 M E ι : Type*} [NormedCommRing 𝕜] [NormedAlgebra ℚ 𝕜]
     [CompleteSpace 𝕜] [AddCommMonoid M] [Module 𝕜 M] [DecidableEq ι] {V : ι → Submodule 𝕜 M}
     (hV : DirectSum.IsInternal V) (w : ι → 𝕜) [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
@@ -51,9 +53,9 @@ theorem hasSum_linearMap_diagonalAlgHom_exp {𝕜 M E ι : Type*} [NormedCommRin
     have h := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) (t * w i)).smul_const (f x)
     simpa [← map_pow, hV.diagonalAlgHom_apply_of_mem _ hx, mul_pow, smul_smul] using h
 
-/-- For every linear map `f` to a normed space, the value of `f` at the image of `x` under the
-diagonal endomorphism with weights `exp (t * w i)` has a derivative in `t`, obtained by applying the
-diagonal endomorphism with weights `w` to `x`. -/
+/-- Over `ℝ` or `ℂ`, for every linear map `f` to a normed space, `t ↦ f (D_t x)` has derivative
+`f (D_t (Y x))`, where `Y` and `D_t` are the diagonal endomorphisms with weights `w i` and
+`exp (t * w i)`. -/
 theorem hasDerivAt_linearMap_diagonalAlgHom_exp {𝕜 M E ι : Type*} [RCLike 𝕜] [AddCommMonoid M]
     [Module 𝕜 M] [DecidableEq ι] {V : ι → Submodule 𝕜 M} (hV : DirectSum.IsInternal V) (w : ι → 𝕜)
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : M →ₗ[𝕜] E) (t : 𝕜) (x : M) :
