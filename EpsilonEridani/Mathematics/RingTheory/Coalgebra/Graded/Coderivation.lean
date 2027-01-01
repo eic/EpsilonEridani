@@ -5,9 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Graded.Convolution
+public import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
+public import Mathlib.RingTheory.Coalgebra.Convolution
 public import TauCeti.LinearAlgebra.End.DiagonalAction
-import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
+import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Coderivation
 
 /-!
 # The grading operator of a graded coalgebra is a coderivation
@@ -25,8 +26,9 @@ the commutative case, `Derivation.ofGrading`. In perturbative renormalisation th
 Hopf algebra of Feynman graphs and `Y` multiplies a graph by its loop number (`ι = ℕ` and `w` the
 cast `ℕ → R`). Let `φ₋` be the counterterm character in minimal subtraction, normalised so that the
 renormalised character is the convolution product `φ₊ = φ₋ * φ` with the regularised character `φ`,
-and let `Res` be the coefficient of `1 / ε`. In `d = 4 - 2 * ε` the generator of the change of `φ₊`
-at `ε = 0` with increasing `log μ ^ 2`, from which the beta function is obtained, is
+and let `Res` be the coefficient of `1 / ε`. If `φ₋` does not depend on the renormalisation scale
+`μ`, the change of `φ₊` at `ε = 0` with the scale is a flow whose generator, from which the beta
+function is obtained, is in `d = 4 - 2 * ε` and for increasing `log μ ^ 2` given by
 `(Res φ₋⁻¹) ∘ Y = -(Res φ₋) ∘ Y`, where `φ₋⁻¹` is the convolution inverse (Connes–Kreimer). The sign
 is that of the inverse: the residue of `φ₋` itself gives the generator for decreasing scale.
 
@@ -86,11 +88,8 @@ theorem convMul_comp_diagonalAlgHom [CoalgebraStruct R C]
     [SMulCommClass R S S] [IsScalarTower R S S] (f g : WithConv (C →ₗ[R] S)) :
     toConv ((f * g).ofConv ∘ₗ (Decomposition.isInternal 𝒞).diagonalAlgHom w) =
       toConv (f.ofConv ∘ₗ (Decomposition.isInternal 𝒞).diagonalAlgHom w) * g +
-        f * toConv (g.ofConv ∘ₗ (Decomposition.isInternal 𝒞).diagonalAlgHom w) := by
-  simp only [LinearMap.convMul_def, ofConv_toConv, LinearMap.comp_assoc,
-    comul_comp_diagonalAlgHom w hΔ, ← toConv_add]
-  simp only [← LinearMap.comp_assoc, ← LinearMap.add_comp, LinearMap.comp_add,
-    LinearMap.rTensor, LinearMap.lTensor, ← TensorProduct.map_comp, LinearMap.comp_id]
+        f * toConv (g.ofConv ∘ₗ (Decomposition.isInternal 𝒞).diagonalAlgHom w) :=
+  LinearMap.convMul_comp_of_comul_comp_eq (comul_comp_diagonalAlgHom w hΔ) f g
 
 /-- The counit vanishes on the range of the grading operator if addition in `R` is cancellative. -/
 @[simp]
@@ -98,9 +97,7 @@ theorem counit_diagonalAlgHom [Coalgebra R C] [IsCancelAdd R]
     (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := C)) 𝒞
       ((InternalGrading.ofDecomposition 𝒞).tensorProduct
         (InternalGrading.ofDecomposition 𝒞)).piece 0) (x : C) :
-    Coalgebra.counit (R := R) ((Decomposition.isInternal 𝒞).diagonalAlgHom w x) = 0 := by
-  -- The counit is the unit of the convolution product, and a derivation vanishes on the unit.
-  have h := congr($(convMul_comp_diagonalAlgHom w hΔ (1 : WithConv (C →ₗ[R] R)) 1) x)
-  simpa using h
+    Coalgebra.counit (R := R) ((Decomposition.isInternal 𝒞).diagonalAlgHom w x) = 0 :=
+  LinearMap.counit_apply_eq_zero_of_comul_comp_eq (comul_comp_diagonalAlgHom w hΔ) x
 
 end EpsilonEridani

@@ -5,15 +5,16 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.TwistByDegree
-public import EpsilonEridani.Mathematics.RingTheory.GradedAlgebra.TwistByDegreeExtensions
+public import Mathlib.RingTheory.Bialgebra.Equiv
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Rescale
 import EpsilonEridani.Mathematics.Algebra.DirectSum.DecompositionExtensions
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.HomExtensions
+import TauCeti.Algebra.Coalgebra.Graded.Convolution
 
 /-!
-# Rescaling a graded bialgebra and its characters by the degree
+# Rescaling a graded bialgebra by a character of the degrees
 
 Let `H` be a bialgebra over `R` graded by `𝒜 : ι → Submodule R H`, whose comultiplication preserves
 degree. Tau Ceti's `TauCeti.GradedAlgebra.rescale` multiplies the elements of degree `i` by `χ i`,
@@ -26,14 +27,11 @@ if `χ` is invertible, because the counit is determined by the comultiplication.
 monoid algebra of `{1, g}` with `g * g = g`, graded by the monoid itself, and the character with
 `χ g = 0`: the counit of the group-like element `g` is `1`, and `g` is rescaled to `0`.
 
-For a grading by `ℕ` and a commutative `R`-algebra `A`, Tau Ceti's `AlgHom.twistByDegree` multiplies
-the value of a character `H → A` in degree `n` by `a ^ n`. The scale `a` lies in `A` and not only in
-`R`. This is an action of the multiplicative monoid of `A` by endomorphisms of the convolution
-monoid of characters.
-
-In perturbative renormalisation a change of the renormalisation scale acts in this way on the
-characters of the Hopf algebra of Feynman graphs graded by loop number, with `a` a power of the
-ratio of the scales whose exponent is proportional to the dimensional regulator (Connes–Kreimer).
+In perturbative renormalisation the bialgebra is the Hopf algebra of Feynman graphs graded by loop
+number. For a fixed value of the dimensional regulator, a change of the renormalisation scale acts
+by such a rescaling, with an exponential character whose exponent is proportional to the regulator
+(Connes–Kreimer). If the characters take values in functions of the regulator, the scale lies in
+their target algebra, and the action is `EpsilonEridani.twistByDegreeHom`.
 
 ## Main definitions
 
@@ -41,7 +39,6 @@ ratio of the scales whose exponent is proportional to the dimensional regulator 
   right cancellative degrees.
 * `EpsilonEridani.rescaleUnitsBialgHom`, `EpsilonEridani.rescaleBialgEquiv`: the rescaling by an
   invertible character as a bialgebra map and as a bialgebra automorphism, for arbitrary degrees.
-* `EpsilonEridani.twistByDegreeHom`: the action of `A` on the `A`-valued characters.
 
 ## Main statements
 
@@ -59,7 +56,7 @@ ratio of the scales whose exponent is proportional to the dimensional regulator 
 
 public section
 
-open TauCeti WithConv
+open TauCeti
 
 namespace EpsilonEridani
 
@@ -108,11 +105,18 @@ theorem counitAlgHom_comp_rescale_of_isUnit {χ : AddChar ι R} (hχ : IsUnit χ
     (Bialgebra.counitAlgHom R H).comp (GradedAlgebra.rescale 𝒜 χ).toAlgHom =
       Bialgebra.counitAlgHom R H := by
   obtain ⟨ψ, hψ⟩ := hχ.exists_left_inv
-  refine AlgHom.toLinearMap_injective (LinearMap.counit_comp_eq_of_leftInverse
-    (g := (GradedAlgebra.rescale 𝒜 ψ).toAlgHom.toLinearMap) ?_
-    congr(($(map_rescale_comp_comulAlgHom hΔ χ)).toLinearMap))
-  ext x
-  simpa [hψ] using (GradedAlgebra.rescale_mul_apply 𝒜 ψ χ x).symm
+  have hinj : Function.Injective (GradedAlgebra.rescale 𝒜 χ).toAlgHom.toLinearMap :=
+    Function.LeftInverse.injective (g := GradedAlgebra.rescale 𝒜 ψ) fun x => by
+      simp [← GradedAlgebra.rescale_mul_apply, hψ]
+  have hcomul : TensorProduct.map (GradedAlgebra.rescale 𝒜 χ).toAlgHom.toLinearMap
+      (GradedAlgebra.rescale 𝒜 χ).toAlgHom.toLinearMap ∘ₗ Coalgebra.comul =
+        Coalgebra.comul ∘ₗ (GradedAlgebra.rescale 𝒜 χ).toAlgHom.toLinearMap := by
+    simpa only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+      TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_comulAlgHom] using
+      congr(($(map_rescale_comp_comulAlgHom hΔ χ)).toLinearMap)
+  refine AlgHom.toLinearMap_injective ?_
+  rw [AlgHom.comp_toLinearMap, Bialgebra.toLinearMap_counitAlgHom,
+    LinearMap.counit_comp_eq_of_injective hinj hcomul]
 
 /-- Rescaling the elements of degree `i` by `χ i`, for an additive character `χ` of the degrees, as
 an endomorphism of a graded bialgebra whose comultiplication preserves degree. The degrees are
@@ -128,6 +132,13 @@ algebra. -/
 @[simp]
 theorem rescaleBialgHom_apply [IsRightCancelAdd ι] (χ : AddChar ι R) (x : H) :
     rescaleBialgHom hΔ χ x = GradedAlgebra.rescale 𝒜 χ x :=
+  (rfl)
+
+/-- The algebra map underlying `rescaleBialgHom hΔ χ` is Tau Ceti's rescaling of the graded
+algebra. -/
+@[simp]
+theorem toAlgHom_rescaleBialgHom [IsRightCancelAdd ι] (χ : AddChar ι R) :
+    (rescaleBialgHom hΔ χ : H →ₐ[R] H) = (GradedAlgebra.rescale 𝒜 χ).toAlgHom :=
   (rfl)
 
 /-- Rescaling by the invertible additive characters of the degrees, as endomorphisms of a graded
@@ -146,6 +157,14 @@ theorem rescaleUnitsBialgHom_apply (χ : (AddChar ι R)ˣ) (x : H) :
     rescaleUnitsBialgHom hΔ χ x = GradedAlgebra.rescale 𝒜 (χ : AddChar ι R) x :=
   (rfl)
 
+/-- The algebra map underlying `rescaleUnitsBialgHom hΔ χ` is Tau Ceti's rescaling of the graded
+algebra. -/
+@[simp]
+theorem toAlgHom_rescaleUnitsBialgHom (χ : (AddChar ι R)ˣ) :
+    (rescaleUnitsBialgHom hΔ χ : H →ₐ[R] H) =
+      (GradedAlgebra.rescale 𝒜 (χ : AddChar ι R)).toAlgHom :=
+  (rfl)
+
 /-- Rescaling by an invertible additive character `χ` of the degrees, as an automorphism of a graded
 bialgebra whose comultiplication preserves degree. Its inverse is the rescaling by `χ⁻¹`. -/
 noncomputable def rescaleBialgEquiv (χ : (AddChar ι R)ˣ) : H ≃ₐc[R] H :=
@@ -160,6 +179,13 @@ theorem rescaleBialgEquiv_apply (χ : (AddChar ι R)ˣ) (x : H) :
     rescaleBialgEquiv hΔ χ x = GradedAlgebra.rescale 𝒜 (χ : AddChar ι R) x :=
   (rfl)
 
+/-- The bialgebra map underlying `rescaleBialgEquiv hΔ χ` is `rescaleUnitsBialgHom hΔ χ`. -/
+@[simp]
+theorem toBialgHom_rescaleBialgEquiv (χ : (AddChar ι R)ˣ) :
+    (rescaleBialgEquiv hΔ χ).toBialgHom = rescaleUnitsBialgHom hΔ χ :=
+  BialgEquiv.toBialgHom_ofBialgHom ..
+
+/-- The inverse of rescaling by `χ` is rescaling by `χ⁻¹`. -/
 @[simp]
 theorem rescaleBialgEquiv_symm (χ : (AddChar ι R)ˣ) :
     (rescaleBialgEquiv hΔ χ).symm = rescaleBialgEquiv hΔ χ⁻¹ := by
@@ -178,38 +204,5 @@ theorem rescaleBialgEquiv_mul (χ ψ : (AddChar ι R)ˣ) :
   simp
 
 end Rescale
-
-section Character
-
-variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
-  [Algebra R A] {𝒜 : ℕ → Submodule R H} [GradedAlgebra 𝒜]
-  (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) 𝒜
-    ((InternalGrading.ofDecomposition 𝒜).tensorProduct (InternalGrading.ofDecomposition 𝒜)).piece 0)
-
-/-- The twist of characters by a fixed scale `a`, as an endomorphism of the convolution monoid. -/
-private noncomputable def twistByDegreeEnd (a : A) : Monoid.End (WithConv (H →ₐ[R] A)) where
-  toFun φ := toConv (φ.ofConv.twistByDegree 𝒜 a)
-  map_one' := AlgHom.toConv_twistByDegree_convOne hΔ a
-  map_mul' φ ψ := AlgHom.toConv_twistByDegree_convMul hΔ φ ψ a
-
-private theorem twistByDegreeEnd_apply (a : A) (φ : WithConv (H →ₐ[R] A)) :
-    twistByDegreeEnd hΔ a φ = toConv (φ.ofConv.twistByDegree 𝒜 a) :=
-  (rfl)
-
-/-- The action of the multiplicative monoid of `A` on the `A`-valued characters of an `ℕ`-graded
-bialgebra whose comultiplication preserves degree: `a` multiplies the value of a character in
-degree `n` by `a ^ n`. It acts by endomorphisms for the convolution product, so that the units of
-`A` act by automorphisms. -/
-noncomputable def twistByDegreeHom : A →* Monoid.End (WithConv (H →ₐ[R] A)) where
-  toFun := twistByDegreeEnd hΔ
-  map_one' := Monoid.End.ext _ fun φ => by simp [twistByDegreeEnd_apply]
-  map_mul' a b := Monoid.End.ext _ fun φ => by simp [twistByDegreeEnd_apply, mul_comm]
-
-@[simp]
-theorem twistByDegreeHom_apply (a : A) (φ : WithConv (H →ₐ[R] A)) :
-    twistByDegreeHom hΔ a φ = toConv (φ.ofConv.twistByDegree 𝒜 a) :=
-  twistByDegreeEnd_apply hΔ a φ
-
-end Character
 
 end EpsilonEridani

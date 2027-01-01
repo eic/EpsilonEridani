@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.End.DiagonalActionExtensi
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.RingTheory.Derivation.Bimodule
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 
 /-!
 # The derivation of a graded algebra given by the degree
@@ -48,17 +49,17 @@ noncomputable def ofGrading : BimoduleDerivation R A A where
   map_one_eq_zero' := by
     simp [IsInternal.diagonalAlgHom_apply_of_mem _ w (SetLike.GradedOne.one_mem (A := 𝒜))]
   leibniz' a b := by
-    induction a using Decomposition.inductionOn 𝒜 with
-    | zero => simp
-    | add a a' ha ha' => simp only [add_mul, map_add, ha, ha', add_smul, smul_add]; abel
-    | homogeneous a =>
-      induction b using Decomposition.inductionOn 𝒜 with
-      | zero => simp
-      | add b b' hb hb' =>
-        simp only [mul_add, map_add, hb, hb', MulOpposite.op_add, add_smul, smul_add]; abel
-      | homogeneous b =>
-        simp [IsInternal.diagonalAlgHom_apply_of_mem _ w
-          (SetLike.GradedMul.mul_mem a.property b.property), add_smul, add_comm]
+    -- Both sides are bilinear in `a` and `b`, so they may be taken homogeneous.
+    have h := decompose_lhom_ext₂ 𝒜 𝒜
+      (f := (LinearMap.mul R A).compr₂ ((Decomposition.isInternal 𝒜).diagonalAlgHom w))
+      (g := (LinearMap.mul R A).compl₁₂ .id ((Decomposition.isInternal 𝒜).diagonalAlgHom w) +
+        (LinearMap.mul R A).compl₁₂ ((Decomposition.isInternal 𝒜).diagonalAlgHom w) .id)
+      fun i j a ha b hb => by
+        simp [IsInternal.diagonalAlgHom_apply_of_mem _ w ha,
+          IsInternal.diagonalAlgHom_apply_of_mem _ w hb,
+          IsInternal.diagonalAlgHom_apply_of_mem _ w (SetLike.GradedMul.mul_mem ha hb), add_smul,
+          add_comm]
+    simpa using congr($h a b)
 
 /-- The linear map underlying `ofGrading 𝒜 w` is the diagonal endomorphism with weights `w`. -/
 theorem toLinearMap_ofGrading :
@@ -85,6 +86,23 @@ theorem ofGrading_coe {i : ι} (a : 𝒜 i) : ofGrading 𝒜 w (a : A) = w i •
 theorem decompose_ofGrading (a : A) (i : ι) :
     decompose 𝒜 (ofGrading 𝒜 w a) i = w i • decompose 𝒜 a i := by
   rw [ofGrading_apply, IsInternal.decompose_diagonalAlgHom]
+
+/-- The linear map underlying the derivation with weight `0` is `0`. -/
+@[simp]
+theorem toLinearMap_ofGrading_zero : (ofGrading 𝒜 (0 : ι →+ R)).toLinearMap = 0 :=
+  (toLinearMap_ofGrading 𝒜 0).trans (map_zero _)
+
+/-- The linear map underlying `ofGrading 𝒜 w` is additive in the weight `w`. -/
+theorem toLinearMap_ofGrading_add (w w' : ι →+ R) :
+    (ofGrading 𝒜 (w + w')).toLinearMap =
+      (ofGrading 𝒜 w).toLinearMap + (ofGrading 𝒜 w').toLinearMap := by
+  simp only [toLinearMap_ofGrading]
+  exact map_add _ (w : ι → R) w'
+
+/-- The linear map underlying `ofGrading 𝒜 w` is homogeneous in the weight `w`. -/
+theorem toLinearMap_ofGrading_smul (r : R) (w : ι →+ R) :
+    (ofGrading 𝒜 (r • w)).toLinearMap = r • (ofGrading 𝒜 w).toLinearMap := by
+  simp only [toLinearMap_ofGrading, AddMonoidHom.coe_smul, _root_.map_smul]
 
 end TauCeti.BimoduleDerivation
 
@@ -127,5 +145,22 @@ theorem ofGrading_coe {i : ι} (a : 𝒜 i) : ofGrading 𝒜 w (a : A) = w i •
 theorem decompose_ofGrading (a : A) (i : ι) :
     decompose 𝒜 (ofGrading 𝒜 w a) i = w i • decompose 𝒜 a i := by
   rw [ofGrading_apply, IsInternal.decompose_diagonalAlgHom]
+
+/-- The derivation with weight `0` is `0`. -/
+@[simp]
+theorem ofGrading_zero : ofGrading 𝒜 (0 : ι →+ R) = 0 := by
+  ext a
+  exact congr($(TauCeti.BimoduleDerivation.toLinearMap_ofGrading_zero 𝒜) a)
+
+/-- The derivation `ofGrading 𝒜 w` is additive in the weight `w`. -/
+theorem ofGrading_add (w w' : ι →+ R) :
+    ofGrading 𝒜 (w + w') = ofGrading 𝒜 w + ofGrading 𝒜 w' := by
+  ext a
+  exact congr($(TauCeti.BimoduleDerivation.toLinearMap_ofGrading_add 𝒜 w w') a)
+
+/-- The derivation `ofGrading 𝒜 w` is homogeneous in the weight `w`. -/
+theorem ofGrading_smul (r : R) (w : ι →+ R) : ofGrading 𝒜 (r • w) = r • ofGrading 𝒜 w := by
+  ext a
+  exact congr($(TauCeti.BimoduleDerivation.toLinearMap_ofGrading_smul 𝒜 r w) a)
 
 end Derivation

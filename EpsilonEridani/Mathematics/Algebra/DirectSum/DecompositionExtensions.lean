@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
-public import Mathlib.Algebra.Algebra.Hom
 
 /-!
 # Extensionality of algebra maps on homogeneous elements
