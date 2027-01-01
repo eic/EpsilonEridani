@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 The link `GaugeLink.ofSeparable` is the exponential of the negative segment integral
 when the scalar profile is interval-integrable between the longitudinal endpoint values
-and has the given continuous primitive, with the derivative prescribed in the interior.
+and has the given continuous primitive, with the right derivative prescribed in the interior.
 -/
 
 public section
@@ -25,11 +25,11 @@ open MeasureTheory
 /-- The link of a separable potential is its Abelian Wilson phase along the straight segment,
 including segments on which the longitudinal linear form `f` is constant. The scalar profile
 must be interval-integrable between `f a` and `f b`, with a continuous primitive `Ψ` whose
-derivative agrees with the profile in the interior. -/
+right derivative agrees with the profile in the interior. -/
 theorem ofSeparable_apply_eq_exp_neg_integral {V : Type*} [AddCommGroup V] [Module ℝ V]
     {φ Ψ : ℝ → ℝ} (f g : Module.Dual ℝ V) (a b : V)
     (hcont : ContinuousOn Ψ (Set.uIcc (f a) (f b)))
-    (hΨ : ∀ t ∈ Set.uIoo (f a) (f b), HasDerivAt Ψ (φ t) t)
+    (hΨ : ∀ t ∈ Set.uIoo (f a) (f b), HasDerivWithinAt Ψ (φ t) (Set.Ioi t) t)
     (hφ : IntervalIntegrable φ volume (f a) (f b)) :
     ofSeparable φ Ψ f g a b = Circle.exp (-(∫ t in (0 : ℝ)..1,
       g (b - a) * φ (f (a + t • (b - a))))) := by
@@ -39,8 +39,7 @@ theorem ofSeparable_apply_eq_exp_neg_integral {V : Type*} [AddCommGroup V] [Modu
   · simp [← h]
   · have hd : f b - f a ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
     have hFTC : ∫ t in f a..f b, φ t = Ψ (f b) - Ψ (f a) := by
-      exact intervalIntegral.integral_eq_sub_of_hasDeriv_right hcont
-        (fun t ht => (hΨ t ht).hasDerivWithinAt) hφ
+      exact intervalIntegral.integral_eq_sub_of_hasDeriv_right hcont hΨ hφ
     have hAffine := intervalIntegral.smul_integral_comp_add_mul (f := φ) (a := 0) (b := 1)
       (f b - f a) (f a)
     simp only [smul_eq_mul, mul_zero, add_zero, mul_one, add_sub_cancel, hFTC] at hAffine
