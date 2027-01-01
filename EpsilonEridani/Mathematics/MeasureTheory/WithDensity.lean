@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -88,6 +89,24 @@ theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinit
     ν.map (fun ω : ℝ => ω⁻¹) ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [map_inv_eq_withDensity_of_ae_one_le hac hν]
   exact withDensity_absolutelyContinuous _ _
+
+/-- Dividing the real coordinate by a measurable, almost everywhere nonzero factor depending
+on the second coordinate pulls back null sets of `volume.prod μ` to null sets. -/
+theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : Measurable c)
+    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
+    QuasiMeasurePreserving (fun p : ℝ × α => (p.1 / c p.2, p.2)) (volume.prod μ)
+      (volume.prod μ) := by
+  have hm : Measurable (fun p : ℝ × α => (p.1 / c p.2, p.2)) := by fun_prop
+  refine ⟨hm.aemeasurable, Measure.AbsolutelyContinuous.mk fun s hs hnull => ?_⟩
+  rw [Measure.map_apply hm hs, ← compl_mem_ae_iff]
+  have hsections := Measure.ae_ae_snd_of_ae_prod (volume : Measure ℝ) μ
+    (P := fun p => p ∈ sᶜ) (compl_mem_ae_iff.mpr hnull)
+  apply (Measure.ae_prod_iff_ae_ae (p := fun p : ℝ × α => (p.1 / c p.2, p.2) ∈ sᶜ)
+    (hm hs.compl)).2
+  apply (Measure.ae_ae_comm (p := fun x a => (x / c a, a) ∈ sᶜ) (hm hs.compl)).2
+  filter_upwards [hsections, hc0] with a ha hca
+  simpa only [div_eq_inv_mul, smul_eq_mul] using
+    (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hca)).ae ha
 
 /-- The pushforward of a measure with density `d` on `ℝ × α` under the fibrewise rescaling
 `(y, a) ↦ c a * y`, with `c a ≠ 0` almost everywhere, has the density

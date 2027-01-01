@@ -61,25 +61,40 @@ open MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {ν μ : Measure α} {s : Set α}
 
-/-- Embedding `realDensityOn` into the extended nonnegative reals recovers the indicator of the
-Radon–Nikodym derivative when the restricted measure is σ-finite. -/
+/-- When the restricted measure is σ-finite, embedding `realDensityOn` into the extended
+nonnegative reals recovers the indicator of the Radon–Nikodym derivative `μ`-almost everywhere.
+This uses `Measure.ofReal_toReal_rnDeriv` from
+`TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv`. -/
 theorem ofReal_realDensityOn_ae_eq_indicator [SigmaFinite (ν.restrict s)] :
     (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =ᵐ[μ]
       s.indicator ((ν.restrict s).rnDeriv μ) := by
   filter_upwards [Measure.ofReal_toReal_rnDeriv (ν.restrict s) μ] with x hx
   by_cases hxs : x ∈ s <;> simp [Measure.realDensityOn_def, hxs, hx]
 
-/-- With respect to a σ-finite reference measure, `realDensityOn` recovers the absolutely
-continuous part of the σ-finite restriction, even in the presence of a singular part. The
-density conversion is shared with `MeasureTheory.Measure.withDensity_ofReal_realDensityOn`,
-which recovers the entire restriction under absolute continuity. -/
-theorem withDensity_ofReal_realDensityOn_eq_rnDeriv (hs : MeasurableSet s)
-    [SigmaFinite μ] [SigmaFinite (ν.restrict s)] :
+/-- For measurable `s` and σ-finite `ν.restrict s`, the embedded `realDensityOn` agrees
+`μ`-almost everywhere with the Radon–Nikodym derivative of `ν.restrict s` with respect to `μ`. -/
+theorem ofReal_realDensityOn_ae_eq_rnDeriv (hs : MeasurableSet s) [SigmaFinite (ν.restrict s)] :
+    (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =ᵐ[μ] (ν.restrict s).rnDeriv μ := by
+  have hzero : (∫⁻ x in sᶜ, (ν.restrict s).rnDeriv μ x ∂μ) = 0 := by
+    refine le_antisymm ((Measure.setLIntegral_rnDeriv_le sᶜ).trans_eq ?_) bot_le
+    simp [Measure.restrict_apply hs.compl]
+  have houtside := (ae_restrict_iff' hs.compl).1
+    ((lintegral_eq_zero_iff (Measure.measurable_rnDeriv _ _)).1 hzero)
+  refine ofReal_realDensityOn_ae_eq_indicator.trans ?_
+  filter_upwards [houtside] with x hx
+  by_cases hxs : x ∈ s
+  · exact indicator_of_mem hxs _
+  · simpa only [indicator_of_notMem hxs, Pi.zero_apply] using (hx hxs).symm
+
+/-- For measurable `s` and σ-finite `ν.restrict s`, weighting `μ` by the embedded
+`realDensityOn` recovers the absolutely continuous part of `ν.restrict s`. This generalizes the
+conversion in `MeasureTheory.Measure.withDensity_ofReal_realDensityOn` for absolutely
+continuous restrictions. -/
+theorem withDensity_ofReal_realDensityOn_eq_withDensity_rnDeriv (hs : MeasurableSet s)
+    [SigmaFinite (ν.restrict s)] :
     μ.withDensity (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =
-      μ.withDensity ((ν.restrict s).rnDeriv μ) := by
-  have h := (ν.restrict s).rnDeriv_restrict μ hs
-  rw [Measure.restrict_restrict hs, inter_self] at h
-  exact withDensity_congr_ae (ofReal_realDensityOn_ae_eq_indicator.trans h.symm)
+      μ.withDensity ((ν.restrict s).rnDeriv μ) :=
+  withDensity_congr_ae (ofReal_realDensityOn_ae_eq_rnDeriv hs)
 
 end EpsilonEridani
 
@@ -93,9 +108,8 @@ theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : Me
     [HaveLebesgueDecomposition (ν.restrict s) μ] [SigmaFinite (ν.restrict s)]
     (hac : ν.restrict s ≪ μ) :
     μ.withDensity (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) = ν.restrict s := by
-  rw [withDensity_congr_ae EpsilonEridani.ofReal_realDensityOn_ae_eq_indicator,
-    withDensity_indicator hs, ← restrict_withDensity hs,
-    withDensity_rnDeriv_eq _ _ hac, restrict_restrict hs, inter_self]
+  rw [EpsilonEridani.withDensity_ofReal_realDensityOn_eq_withDensity_rnDeriv hs,
+    withDensity_rnDeriv_eq _ _ hac]
 
 /-- For σ-finite `μ`, a non-negative density of the restriction of `ν` to `s` agrees almost
 everywhere on `s` with `realDensityOn ν μ s`. -/
