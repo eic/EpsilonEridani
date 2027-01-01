@@ -103,8 +103,8 @@ in `CoefficientFunctional`.
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the Mellin transform
   of a solution on a set `T` of log scales is differentiable within `T`, at a complex index, at
   every scale near which `T` is an interval, with derivative `αs / 2π` times the Mellin transform of
-  the generator. At an endpoint of `T` the derivative is one-sided. An interval satisfies this
-  condition (`exists_ordConnected_inter_ball`), and so does a union of separated ones.
+  the generator. At an endpoint of `T` the derivative is one-sided. The set `T` may be an interval
+  or a union of separated ones.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivWithinAt_ofReal_mellinMoment` is the case of the integer
   moments, and `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis` and
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment` are the two-sided forms.
@@ -850,12 +850,6 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
         simpa only [Convolution.mellinTestFunction_one _ hx.2.le] using hplus s hs x hx τ hτ)
     fun s hs x hx τ hτ => Or.inr (hplus s hs x hx τ hτ)
 
-/-- An interval of log scales, stated as an order-connected set, is an interval near each of its
-points, as the moment reductions below require. -/
-theorem exists_ordConnected_inter_ball {T : Set ℝ} (hT : T.OrdConnected) (τ : ℝ) :
-    ∃ δ > 0, (T ∩ Metric.ball τ δ).OrdConnected :=
-  ⟨1, one_pos, hT.inter (convex_ball τ 1).ordConnected⟩
-
 /-- **Differentiation of the Mellin transform under the integral sign, within a set.** Let `f` solve
 the generator equation of `C` on a set `T` of log scales, let `τ ∈ T` be a scale near which `T` is
 an interval, stated as order-connectedness of its intersection with a ball, and let `N` be a complex
@@ -1147,9 +1141,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector
 
 /-- **The Mellin transforms of a solution of the generator equation on a set of log scales solve the
 moment-space system there.** Let `f` solve the generator equation of `C` with running coupling `αs`
-on a set `T` of log scales that is an interval near each of its points, as an interval is
-(`exists_ordConnected_inter_ball`), and let `N` be a complex index. Suppose that at every log scale
-in `T` the Mellin transforms of the densities converge at `N`, the right-hand side with the weight
+on a set `T` of log scales that is an interval near each of its points, such as an interval or a
+union of separated ones, and let `N` be a complex index. Suppose that at every log scale in `T` the
+Mellin transforms of the densities converge at `N`, the right-hand side with the weight
 `x ^ (Re N - 1)` is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally
 uniformly in the scale within `T`, and the Mellin transform at `N` intertwines the generator of `C`
 with the matrix `γ`. Then the vector of the transforms at `N` solves on `T` the linear system with
@@ -1226,7 +1220,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
     IsMomentSolution S n (momentVector f n) := by
   rw [isMomentSolution_iff_isMomentSolutionOn, hα]
   exact hf.isMomentSolutionOn_momentVector
-    (fun τ _ => exists_ordConnected_inter_ball ordConnected_univ τ) (fun j τ _ => hint j τ)
+    (fun τ _ => ⟨1, one_pos, ordConnected_univ.inter (convex_ball τ 1).ordConnected⟩)
+    (fun j τ _ => hint j τ)
     (fun i τ _ => by simpa only [univ_inter] using hbound i τ) fun τ _ => hC τ
 
 /-- **The Mellin transforms of a solution of a flavour-blind evolution equation on a set of log
@@ -1339,7 +1334,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_flavorBli
     IsMomentSolution S n (momentVector f n) := by
   rw [isMomentSolution_iff_isMomentSolutionOn, hS, hα]
   exact hf.isMomentSolutionOn_momentVector_flavorBlindMatrix
-    (fun τ _ => exists_ordConnected_inter_ball ordConnected_univ τ) hqq hqg hgq hgg
+    (fun τ _ => ⟨1, one_pos, ordConnected_univ.inter (convex_ball τ 1).ordConnected⟩)
+    hqq hqg hgq hgg
     (fun j τ _ => hint j τ) (fun s t => (hplus s t).imp_right fun h τ _ => h τ)
     fun i τ _ => by simpa only [univ_inter] using hbound i τ
 
@@ -1437,7 +1433,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelM
     IsMomentSolution S n (momentVector f n) := by
   rw [isMomentSolution_iff_isMomentSolutionOn, hS, hα]
   exact hf.isMomentSolutionOn_momentVector_loKernelMatrix
-    (fun τ _ => exists_ordConnected_inter_ball ordConnected_univ τ) hn
+    (fun τ _ => ⟨1, one_pos, ordConnected_univ.inter (convex_ball τ 1).ordConnected⟩) hn
     (fun j τ _ => hint j τ) (fun s t => (hplus s t).imp_right fun h τ _ => h τ)
     fun i τ _ => by simpa only [univ_inter] using hbound i τ
 

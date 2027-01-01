@@ -192,23 +192,24 @@ theorem isMomentSolutionOn_thresholdMomentEvolution_mulVec {T' : Set ℝ} (hT' :
 
 /-- **Existence of the evolution across a threshold.** Let `T` and `T'` be intervals of log scales,
 stated as order-connected sets, both containing the matching scale `τm`, with `a` continuous on `T`
-and `a'` on `T'`. For initial moments `F₀` at `τ₀ ∈ T` there is a solution `F` on `T` of the system
-below the threshold with `F τ₀ = F₀`, and the evolution across the threshold applied to `F₀` is a
-solution on `T'` of the system above it that takes at `τm` the matched value `M *ᵥ F τm`. Both are
-unique, by `IsMomentSolutionOn.eqOn` and `IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec`. -/
+and `a'` on `T'`. For initial moments `F₀` at `τ₀ ∈ T` the system below the threshold has a solution
+`F` on `T` with `F τ₀ = F₀`, the evolution across the threshold applied to `F₀` is a solution on
+`T'` of the system above it, and this takes at `τm` the matched value `M *ᵥ F τm` of every such `F`.
+Uniqueness is `IsMomentSolutionOn.eqOn` and `IsMomentSolutionOn.eq_thresholdMomentEvolution_mulVec`.
+-/
 theorem exists_isMomentSolutionOn_thresholdMomentEvolution_mulVec {T T' : Set ℝ}
     (hT : T.OrdConnected) (hT' : T'.OrdConnected) (ha : ContinuousOn a T)
     (ha' : ContinuousOn a' T') {τ₀ τm : ℝ} (hτ₀ : τ₀ ∈ T) (hτm : τm ∈ T) (hτm' : τm ∈ T')
     (F₀ : ι → ℂ) :
-    ∃ F : ℝ → ι → ℂ, F τ₀ = F₀ ∧ IsMomentSolutionOn γ a T F ∧
+    (∃ F : ℝ → ι → ℂ, F τ₀ = F₀ ∧ IsMomentSolutionOn γ a T F) ∧
       IsMomentSolutionOn γ' a' T' (fun τ => thresholdMomentEvolution γ a γ' a' M τ₀ τm τ *ᵥ F₀) ∧
-      thresholdMomentEvolution γ a γ' a' M τ₀ τm τm *ᵥ F₀ = M *ᵥ F τm := by
-  have hF := isMomentSolutionOn_momentFlow_mulVec γ hT ha hτ₀ F₀
-  refine ⟨_, by simp, hF,
-    isMomentSolutionOn_thresholdMomentEvolution_mulVec γ a γ' M hT' ha' hτm' τ₀ F₀, ?_⟩
-  -- `τm ∈ T`, so the flow reaches the matching scale within the interval of the lower system.
-  rw [hF.eq_momentFlow_mulVec hT ha hτ₀ hτm]
-  simp
+      ∀ F : ℝ → ι → ℂ, F τ₀ = F₀ → IsMomentSolutionOn γ a T F →
+        thresholdMomentEvolution γ a γ' a' M τ₀ τm τm *ᵥ F₀ = M *ᵥ F τm :=
+  ⟨⟨_, by simp, isMomentSolutionOn_momentFlow_mulVec γ hT ha hτ₀ F₀⟩,
+    isMomentSolutionOn_thresholdMomentEvolution_mulVec γ a γ' M hT' ha' hτm' τ₀ F₀,
+    fun F h₀ hF => by
+      rw [thresholdMomentEvolution_self_right, ← Matrix.mulVec_mulVec,
+        hF.eq_momentFlow_mulVec hT ha hτ₀ hτm, h₀]⟩
 
 variable {γ γ' M}
 

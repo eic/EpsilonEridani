@@ -326,6 +326,17 @@ theorem momentFlow_mul_adjacent (γ : Matrix ι ι ℂ) {a : ℝ → ℝ} {τ₀
     ← integratedCouplingLogScale_add_adjacent h₀₁ h₁₂,
     add_comm (integratedCouplingLogScale a τ₀ τ₁), Complex.ofReal_add]
 
+/-- The flow from `τ` back to `τ₀` is the inverse of the flow from `τ₀` to `τ`. -/
+theorem momentFlow_swap (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (τ₀ τ : ℝ) :
+    momentFlow γ a τ τ₀ = (momentFlow γ a τ₀ τ)⁻¹ := by
+  rw [momentFlow_def, momentFlow_def, integratedCouplingLogScale_swap, Complex.ofReal_neg, neg_smul,
+    Matrix.exp_neg]
+
+/-- The flow of the transposed matrix is the transpose of the flow. -/
+theorem momentFlow_transpose (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (τ₀ τ : ℝ) :
+    momentFlow γᵀ a τ₀ τ = (momentFlow γ a τ₀ τ)ᵀ := by
+  rw [momentFlow_def, momentFlow_def, ← Matrix.transpose_smul, Matrix.exp_transpose]
+
 /-- **Left null vectors are fixed by the exponential flow.** If `w ᵥ* γ = 0`, then `w` is fixed by
 the flow of `γ` between any two log scales. Nothing is assumed of the coupling `a`. -/
 theorem vecMul_momentFlow_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ} {w : ι → ℂ}
@@ -426,8 +437,7 @@ lemma momentEvolution_mul_adjacent (S : DglapMomentSystem ι) (N : ℂ) (τ₀ �
 /-- Evolving backwards from `τ` to `τ₀` inverts evolving from `τ₀` to `τ`. -/
 lemma momentEvolution_swap (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ : ℝ) :
     momentEvolution S N τ τ₀ = (momentEvolution S N τ₀ τ)⁻¹ := by
-  simp only [momentEvolution_def]
-  rw [integratedCouplingLogScale_swap, Complex.ofReal_neg, neg_smul, Matrix.exp_neg]
+  rw [momentEvolution_eq_momentFlow, momentFlow_swap, momentEvolution_eq_momentFlow]
 
 /-- The evolution operator solves the matrix form of the moment-space system: its derivative in
 the log scale is `a(τ) • (γ(N) * momentEvolution S N τ₀ τ)`. -/
@@ -691,8 +701,9 @@ variable [Fintype ι] [DecidableEq ι]
 /-- The evolution operator of the transposed system is the transpose of the evolution operator. -/
 theorem momentEvolution_transpose (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ : ℝ) :
     momentEvolution S.transpose N τ₀ τ = (momentEvolution S N τ₀ τ)ᵀ := by
-  rw [momentEvolution_def, momentEvolution_def, DglapMomentSystem.transpose_gamma,
-    DglapMomentSystem.transpose_alphaSLogScale, ← Matrix.transpose_smul, Matrix.exp_transpose]
+  rw [momentEvolution_eq_momentFlow, momentEvolution_eq_momentFlow,
+    DglapMomentSystem.transpose_gamma, DglapMomentSystem.transpose_alphaSLogScale,
+    momentFlow_transpose]
 
 /-- **Left null vectors are fixed by the evolution operator.** If `w` is a left null vector of
 the anomalous-dimension matrix at `N`, `w ᵥ* γ(N) = 0`, then `w ᵥ* momentEvolution S N τ₀ τ = w`:
