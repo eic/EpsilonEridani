@@ -172,7 +172,8 @@ lemma numberSumRule_iff (i : Flavor) (Q2 count : ℝ) :
   Iff.rfl
 
 /-- The difference of the quark and antiquark integrals gives the number sum rule when
-both densities are interval integrable. -/
+both densities are interval integrable. The proof is extracted from `emcModel_numberSumRule`
+in `Nuclear/EMCDepletion.lean`. -/
 theorem NumberSumRule.of_integral_eq {f : NuclearPdf nuc (Species Flavor)} {i : Flavor}
     {Q2 q qbar : ℝ}
     (hq : IntervalIntegrable (fun x => f.perNucleon (.quark i) x Q2) volume 0 nuc.massNumber)

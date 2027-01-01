@@ -207,16 +207,6 @@ lemma ofFreeNucleon_perNucleon (fN : Pdf Flavor)
     (ofFreeNucleon nuc fN hfN).perNucleon = fN :=
   (rfl)
 
-/-- A weighted integral of a density cut off to `(0, 1]` only integrates over that set,
-even when the upper limit lies beyond the free-nucleon support. -/
-theorem integral_mul_indicator_Ioc_zero_one {a : ℝ} (ha : 1 ≤ a) (w g : ℝ → ℝ) :
-    (∫ x in (0 : ℝ)..a, w x * (Ioc (0 : ℝ) 1).indicator g x) =
-      ∫ x in Ioc (0 : ℝ) 1, w x * g x := by
-  simp_rw [← indicator_mul_right _ w]
-  rw [intervalIntegral.integral_eq_integral_of_support_subset
-    (support_indicator_subset.trans (Ioc_subset_Ioc_right ha)),
-    MeasureTheory.integral_indicator measurableSet_Ioc]
-
 /-- For a nucleus with `A = 1` the free-nucleon densities are also the per-nucleus ones. A
 free nucleon is thereby an instance of every statement about nuclei. -/
 theorem perNucleus_ofFreeNucleon_of_massNumber_eq_one (h : nuc.massNumber = 1) (fN : Pdf Flavor)

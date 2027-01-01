@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.MomentumSumRule
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Regions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 import EpsilonEridani.Particles.Parton.PDF.Model
 
 /-!
@@ -162,10 +163,10 @@ private lemma emcModel_integral_moment (nuc : Nucleus) (t : ℝ) (k : ℕ)
     (s : Species LightFlavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..nuc.massNumber, x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) =
       mellinMoment (weight (emcWeight nuc) (emcShape t)) k s Q2 := by
-  simp_rw [emcModel_apply]
-  rw [integral_mul_indicator_Ioc_zero_one nuc.one_le_cast_massNumber,
+  rw [emcModel_momentIntegrand,
+    intervalIntegral_indicator_of_subset_Ioc measurableSet_Ioc.nullMeasurableSet
+      (Ioc_subset_Ioc_right nuc.one_le_cast_massNumber),
     mellinMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one]
-  simp only [weight_apply]
 
 private def emcModel_sumRuleAssumptions (nuc : Nucleus) (t : ℝ) :
     SumRuleAssumptions (weight (emcWeight nuc) (emcShape t)) := by
@@ -192,7 +193,10 @@ private lemma emcModel_numberSumRule (nuc : Nucleus) (t : ℝ) (i : LightFlavor)
     (hmoment (.quark i)) (hmoment (.antiquark i))
   rw [← PDF.valenceNumber_def,
     valenceNumber_eq_sub_valenceTarget (emcModel_sumRuleAssumptions nuc t)] at hrule
-  simpa [emcModel_sumRuleAssumptions, emcWeight, div_eq_mul_inv] using hrule
+  have htarget (s : Species LightFlavor) :
+      (emcModel_sumRuleAssumptions nuc t).valenceTarget s = emcWeight nuc s * (1 / 2) := by
+    rw [emcModel_sumRuleAssumptions, sumRuleAssumptionsWeight_valenceTarget]
+  simpa [htarget, emcWeight, div_eq_mul_inv] using hrule
 
 /-- The interpolation preserves both valence counts and zero net valence for every other
 flavour. The baryon-number rule then follows from `baryonNumber_eq_one`. -/

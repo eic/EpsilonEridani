@@ -6,7 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.ValenceCrossing
-import TauCeti.Topology.Algebra.Order.Field
+import EpsilonEridani.Mathematics.Algebra.Order.Ring.Basic
+import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
 
 /-!
 # The named regions of the nuclear modification ratio
@@ -277,31 +278,6 @@ end NumberSumRule
 
 /-! ### The four regions realised together -/
 
-/-- If a ratio is one plus a perturbation divided by a positive reference, it is below
-one exactly when the perturbation is negative. -/
-lemma lt_one_iff_of_eq_one_add_div {R p r : ℝ} (hR : R = 1 + p / r) (hr : 0 < r) :
-    R < 1 ↔ p < 0 := by
-  rw [hR, add_lt_iff_neg_left, div_lt_iff₀ hr, zero_mul]
-
-/-- If a ratio is one plus a perturbation divided by a positive reference, it exceeds
-one exactly when the perturbation is positive. -/
-lemma one_lt_iff_of_eq_one_add_div {R p r : ℝ} (hR : R = 1 + p / r) (hr : 0 < r) :
-    1 < R ↔ 0 < p := by
-  rw [hR, lt_add_iff_pos_right, div_pos_iff_of_pos_right hr]
-
-/-- A perturbation continuous and positive at `1` induces a divergent ratio when the reference
-vanishes as a positive power of `1 - x`. -/
-theorem tendsto_atTop_of_eq_one_add_div_mul_sub_pow {R p : ℝ → ℝ} {c : ℝ} {n : ℕ}
-    (hR : ∀ x ∈ Ioo (0 : ℝ) 1, R x = 1 + p x / (c * (1 - x) ^ n))
-    (hp : ContinuousAt p 1) (hp₁ : 0 < p 1) (hc : 0 < c) (hn : n ≠ 0) :
-    Tendsto R (𝓝[<] 1) atTop := by
-  have hp' : Tendsto (fun x => p x / c) (𝓝[<] 1) (𝓝 (p 1 / c)) :=
-    (hp.div_const c).tendsto.mono_left nhdsWithin_le_nhds
-  have hinv := (TauCeti.tendsto_inv_pow_sub_nhdsLT_iff (a := (1 : ℝ)) (k := n)).2 hn
-  refine (tendsto_atTop_add_const_left _ 1 (hp'.pos_mul_atTop (div_pos hp₁ hc) hinv)).congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx
-  rw [hR x hx, div_eq_mul_inv, div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm c⁻¹]
-
 /-- The cubic `(x - 1/10)(x - 3/10)(x - 7/10)`, whose sign alternates across the region
 boundaries used in `exists_shadowing_antishadowing_emcDepletion_fermiRise`. -/
 private def regionCubic (x : ℝ) : ℝ := (x - 1 / 10) * (x - 3 / 10) * (x - 7 / 10)
@@ -326,12 +302,13 @@ private lemma modificationRatio_regionPdf {i : Flavor} {x Q2 : ℝ} (hx : x ∈ 
 private lemma modificationRatio_regionPdf_lt_one_iff {i : Flavor} {x Q2 : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) :
     (regionPdf nuc).modificationRatio regionReference i x Q2 < 1 ↔ regionCubic x < 0 := by
-  exact lt_one_iff_of_eq_one_add_div (modificationRatio_regionPdf hx) (sub_pos.2 hx.2)
+  rw [modificationRatio_regionPdf hx, add_lt_iff_neg_left, div_lt_iff₀ (sub_pos.2 hx.2), zero_mul]
 
 private lemma one_lt_modificationRatio_regionPdf_iff {i : Flavor} {x Q2 : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) :
     1 < (regionPdf nuc).modificationRatio regionReference i x Q2 ↔ 0 < regionCubic x := by
-  exact one_lt_iff_of_eq_one_add_div (modificationRatio_regionPdf hx) (sub_pos.2 hx.2)
+  rw [modificationRatio_regionPdf hx, lt_add_iff_pos_right,
+    div_pos_iff_of_pos_right (sub_pos.2 hx.2)]
 
 /-- **The four regions can be realised together.** For every nucleus there are a nuclear density
 and a free-nucleon reference whose modification ratio, for every flavour and scale, shows
@@ -343,29 +320,27 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
         Antishadowing (f.modificationRatio fN i · Q2) (1 / 10) (3 / 10) ∧
         EMCDepletion (f.modificationRatio fN i · Q2) (3 / 10) (7 / 10) ∧
         FermiRise (f.modificationRatio fN i · Q2) (7 / 10) := by
+  obtain ⟨hs, ha, he, hf⟩ := mul_sub_mul_sub_mul_sub_signs
+    (k := (1 : ℝ)) (a := 1 / 10) (b := 3 / 10) (c := 7 / 10)
+    zero_lt_one (by norm_num) (by norm_num)
   refine ⟨regionPdf nuc, regionReference, fun i Q2 => ⟨fun x hx => ?_, fun x hx => ?_,
     ⟨by norm_num, fun x hx => ?_⟩, by norm_num, fun x hx => ?_, ?_⟩⟩
   · rw [modificationRatio_regionPdf_lt_one_iff ⟨hx.1, by linarith [hx.2]⟩]
-    exact mul_neg_of_pos_of_neg (mul_pos_of_neg_of_neg (by linarith [hx.2]) (by linarith [hx.2]))
-      (by linarith [hx.2])
+    simpa only [regionCubic, one_mul] using hs x hx.2
   · rw [one_lt_modificationRatio_regionPdf_iff ⟨by linarith [hx.1], by linarith [hx.2]⟩]
-    exact mul_pos_of_neg_of_neg (mul_neg_of_pos_of_neg (by linarith [hx.1]) (by linarith [hx.2]))
-      (by linarith [hx.2])
+    simpa only [regionCubic, one_mul] using ha x hx
   · rw [modificationRatio_regionPdf_lt_one_iff ⟨by linarith [hx.1], by linarith [hx.2]⟩]
-    exact mul_neg_of_pos_of_neg (mul_pos (by linarith [hx.1]) (by linarith [hx.1]))
-      (by linarith [hx.2])
+    simpa only [regionCubic, one_mul] using he x hx
   · rw [one_lt_modificationRatio_regionPdf_iff ⟨by linarith [hx.1], hx.2⟩]
-    exact mul_pos (mul_pos (by linarith [hx.1]) (by linarith [hx.1])) (by linarith [hx.1])
-  · apply tendsto_atTop_of_eq_one_add_div_mul_sub_pow
-      (p := regionCubic) (c := 1) (n := 1)
-    · intro x hx
-      simpa only [one_mul, pow_one] using modificationRatio_regionPdf (nuc := nuc) (i := i)
-        (Q2 := Q2) hx
-    · have hcont : Continuous regionCubic := by unfold regionCubic; fun_prop
-      exact hcont.continuousAt
-    · norm_num [regionCubic]
-    · exact zero_lt_one
-    · exact one_ne_zero
+    simpa only [regionCubic, one_mul] using hf x hx.1
+  · have hcont : Continuous regionCubic := by unfold regionCubic; fun_prop
+    have hlim := tendsto_div_mul_sub_pow_nhdsLT_atTop (c := (1 : ℝ)) (n := 1)
+      (hcont.continuousAt.mono_left (nhdsWithin_le_nhds (a := (1 : ℝ)) (s := Iio 1)))
+      (by norm_num [regionCubic]) zero_lt_one one_ne_zero
+    refine (tendsto_atTop_add_const_left _ 1 hlim).congr' ?_
+    filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx
+    simpa only [one_mul, pow_one] using (modificationRatio_regionPdf (nuc := nuc) (i := i)
+      (Q2 := Q2) hx).symm
 
 end NuclearPdf
 

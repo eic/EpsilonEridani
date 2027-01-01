@@ -134,6 +134,15 @@ namespace EpsilonEridani
 
 open Filter
 
+/-- An interval integral of an indicator of a null measurable subset of `(a, b]` equals the
+set integral over that subset. -/
+theorem intervalIntegral_indicator_of_subset_Ioc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b : ℝ} {μ : Measure ℝ} {s : Set ℝ} {f : ℝ → E}
+    (hs : NullMeasurableSet s μ) (hsub : s ⊆ Set.Ioc a b) :
+    (∫ x in a..b, s.indicator f x ∂μ) = ∫ x in s, f x ∂μ := by
+  rw [intervalIntegral.integral_eq_integral_of_support_subset
+    (Set.support_indicator_subset.trans hsub), integral_indicator₀ hs]
+
 /-- A function non-negative on the open interval `(a, b)` is almost everywhere non-negative on
 `(a, b]`, for a measure without atoms: its value at `b` is not constrained. -/
 theorem ae_nonneg_restrict_Ioc {E : Type*} [Zero E] [LE E] {f : ℝ → E} {μ : Measure ℝ}
