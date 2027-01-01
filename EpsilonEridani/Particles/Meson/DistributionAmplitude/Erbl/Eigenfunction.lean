@@ -528,11 +528,9 @@ theorem cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors)
   simp only [eval_smul, smul_eq_mul, eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one] at h
   exact h
 
-/-- `cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp` integrated: against any function `g`
-and for any measure, the colour factor passes through the integral and the eigenvalue identity
-applies at every point, so integrating the transposed ERBL operator applied to the shifted
-Gegenbauer polynomial `C_n^{(3/2)}(2X - 1)` against `g` gives `-γ_n` times the Gegenbauer moment
-of `g`. -/
+/-- `cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp`, integrated: for any function `g`
+and any measure `μ`, `C_F ∫ (erblPolynomial (C_n^{(3/2)}(2X - 1)))(u) g(u) ∂μ` is `-γ_n` times
+the Gegenbauer moment `∫ C_n^{(3/2)}(2u - 1) g(u) ∂μ` of `g`. -/
 theorem cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ)
     {μ : Measure ℝ} {g : ℝ → ℝ} :
     c.cF * ∫ u, (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u * g u ∂μ =

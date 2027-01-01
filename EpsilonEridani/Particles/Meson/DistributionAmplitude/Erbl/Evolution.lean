@@ -117,7 +117,7 @@ variable {φ ψ : DistributionAmplitude} {c : ColorFactors} {a a' : ℝ → ℝ}
 `∂_τ φ = (a / (2π)) V φ`: for every polynomial `q`,
 `d/dτ ∫₀¹ q(u) φ(u, e^τ) du = (a(τ) / (2π)) ∫₀¹ (Vᵀ q)(u) φ(u, e^τ) du`,
 where `Vᵀ q = C_F erblPolynomial q` is the transpose of the ERBL operator
-(`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`) and derivatives are taken within `s`. It is
+(`setIntegral_Icc_eval_mul_erbl`) and derivatives are taken within `s`. It is
 proved with `isErblSolutionOn_of_forall_hasDerivWithinAt` and used, for a given `q`, through
 `IsErblSolutionOn.hasDerivWithinAt_setIntegral`. -/
 def IsErblSolutionOn (φ : DistributionAmplitude) (c : ColorFactors) (a : ℝ → ℝ) (s : Set ℝ) :

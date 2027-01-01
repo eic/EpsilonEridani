@@ -64,7 +64,7 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
 * `DistributionAmplitude.gegenbauerCoeff_zero`: `a₀(Q²) = 1`.
 * `DistributionAmplitude.gegenbauerCoeff_eq_of_ae_eq`: the coefficients of an amplitude that is
   `6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` almost everywhere on `[0, 1]`, for a finite set
-  `S` of degrees, are the `b_n` for `n ∈ S` and vanish beyond.
+  `S` of degrees, are the `b_n` for `n ∈ S` and vanish for `n ∉ S`.
 * `DistributionAmplitude.forall_gegenbauerCoeff_eq_iff_ae_eq`: two amplitudes have the same
   Gegenbauer coefficients at a scale if and only if they agree almost everywhere at that scale.
 * `DistributionAmplitude.eqOn_of_forall_gegenbauerCoeff_eq`: two amplitudes continuous on `[0, 1]`

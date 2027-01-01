@@ -36,10 +36,12 @@ between two scales the set is the closed interval between `τ₀` and `τ`; for 
 coupling ratio it is any preconnected set containing `τ₀`; for the derivative and the continuity of
 the coupling, and for the logarithmic primitive wherever the coupling ratio is nonzero, it is
 arbitrary; and for the divergence of the integrated coupling it is the half line above `τ₀`. The
-other statements that form the coupling ratio, and the divergence, assume in addition that
-`a₄(τ₀) ≠ 0`, which excludes the identically zero solution, the only one vanishing somewhere on a
-preconnected set. A solution nonzero at `τ₀` cannot reach its Landau pole or change sign there, so
-the coupling ratio is positive and its complex power is the principal one.
+positivity of the coupling ratio, the integrated-coupling formula in terms of the ratio, the power
+laws and the divergence assume in addition that `a₄(τ₀) ≠ 0`, which excludes the identically zero
+solution, the only one vanishing somewhere on a preconnected set, while the logarithmic primitive
+assumes only that the coupling ratio is nonzero at the point considered. A solution nonzero at
+`τ₀` cannot reach its Landau pole or change sign there, so the coupling ratio is positive and its
+complex power is the principal one.
 
 ## Main statements
 
