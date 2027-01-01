@@ -60,15 +60,15 @@ valued in `E →L[ℝ] G`, is one too. The pole part of a complex-valued family 
 * `EpsilonEridani.IsMeromorphicFamilyOn.add`, `EpsilonEridani.IsMeromorphicFamilyOn.smul` and
   `EpsilonEridani.IsMeromorphicFamilyOn.continuousLinearMap_comp`: sums, products and images under a
   continuous linear map.
-* `EpsilonEridani.IsMeromorphicFamilyOn.comp_left`: the pullback along a `C^m` map of the
+* `EpsilonEridani.IsMeromorphicFamilyOn.comp_right`: the pullback along a `C^m` map of the
   parameters.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left` and
   `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left_apply`: for `U` open, `r > 0` and values in a
   Banach space, the parameter derivative of a `C^(m+1)` family, and its value in one direction, are
   `C^m` families.
-* `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left_apply_interior`: the value in one direction of
-  the parameter derivative of a `C¹` family is a `C⁰` family on the interior of `U`, without
-  assuming `U` open.
+* `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left_interior` and
+  `EpsilonEridani.IsMeromorphicFamilyOn.fderiv_left_apply_interior`: the same on the interior of
+  `U`, without assuming `U` open.
 -/
 
 public section
@@ -151,7 +151,7 @@ theorem mono {m n : WithTop ℕ∞} {s : ℝ≥0∞} {j : ℤ} {V : Set E}
 /-- **Change of parameter.** The pullback of a family along a `C^m` map `g` of the parameters is a
 family, on every set that `g` maps into `U`. For example, a family in the momenta and masses of a
 subgraph is one in those of the whole graph. -/
-theorem comp_left {m : WithTop ℕ∞} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+theorem comp_right {m : WithTop ℕ∞} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     {V : Set E'} {g : E' → E} (h : IsMeromorphicFamilyOn m F a r k U) (hg : ContDiffOn ℝ m g V)
     (hgU : MapsTo g V U) : IsMeromorphicFamilyOn m (fun q z ↦ F (g q) z) a r k V :=
   ⟨h.contDiffOn.comp ((hg.comp contDiffOn_fst mapsTo_fst_prod).prodMk contDiffOn_snd)
@@ -296,15 +296,21 @@ theorem fderiv_left_apply [CompleteSpace G] {m : WithTop ℕ∞}
   simpa only [ContinuousLinearMap.evalCLM_apply] using
     (h.fderiv_left hU hr).continuousLinearMap_comp (ContinuousLinearMap.evalCLM ℂ v)
 
-/-- Let `r > 0`. The value in one direction of the parameter derivative of a `C¹` family is a `C⁰`
-family on the interior of `U`, with the same punctured disc and bound on the order. At a point of
-which `U` is a neighbourhood this gives a family on a neighbourhood of the point, without assuming
-`U` open. -/
-theorem fderiv_left_apply_interior [CompleteSpace G] (h : IsMeromorphicFamilyOn 1 F a r k U)
-    (hr : 0 < r) (v : E) :
-    IsMeromorphicFamilyOn 0 (fun p z ↦ fderiv ℝ (fun q ↦ F q z) p v) a r k (interior U) :=
-  (h.mono (m := 0 + 1) (by simp) le_rfl le_rfl interior_subset).fderiv_left_apply
-    isOpen_interior hr v
+/-- Let `r > 0`. The parameter derivative of a `C^(m+1)` family with values in a complex Banach
+space is a `C^m` family on the interior of `U`, with the same punctured disc and bound on the order.
+At a point of which `U` is a neighbourhood this gives a family on a neighbourhood of the point,
+without assuming `U` open. -/
+theorem fderiv_left_interior [CompleteSpace G] {m : WithTop ℕ∞}
+    (h : IsMeromorphicFamilyOn (m + 1) F a r k U) (hr : 0 < r) :
+    IsMeromorphicFamilyOn m (fun p z ↦ fderiv ℝ (fun q ↦ F q z) p) a r k (interior U) :=
+  (h.mono le_rfl le_rfl le_rfl interior_subset).fderiv_left isOpen_interior hr
+
+/-- The value in the direction `v` of the derivative in `fderiv_left_interior` is a `C^m` family on
+the interior of `U`. -/
+theorem fderiv_left_apply_interior [CompleteSpace G] {m : WithTop ℕ∞}
+    (h : IsMeromorphicFamilyOn (m + 1) F a r k U) (hr : 0 < r) (v : E) :
+    IsMeromorphicFamilyOn m (fun p z ↦ fderiv ℝ (fun q ↦ F q z) p v) a r k (interior U) :=
+  (h.mono le_rfl le_rfl le_rfl interior_subset).fderiv_left_apply isOpen_interior hr v
 
 end IsMeromorphicFamilyOn
 

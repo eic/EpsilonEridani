@@ -11,6 +11,7 @@ public import EpsilonEridani.Mathematics.RingTheory.LaurentSeries.PolePart
 public import TauCeti.Analysis.Complex.Laurent.Basic
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
+import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.Parameter
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
 import EpsilonEridani.Mathematics.Topology.MetricSpace.EBallExtensions
@@ -158,7 +159,7 @@ theorem fderiv_coeff_polePart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) (hU 
       (LaurentSeries.polePart ℂ (laurentSeries a
         (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a))).coeff n := by
   have hp : p ∈ interior U := mem_interior_iff_mem_nhds.2 hU
-  have h' := h.fderiv_left_apply_interior hr v
+  have h' := fderiv_left_apply_interior (m := 0) (by simpa only [zero_add] using h) hr v
   obtain ⟨ρ, hρ, hρr, -⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   exact (h.contDiffOn_sphere hρ hρr).fderiv_coeff_polePart_apply h.differentiableOn h.meromorphicAt
     hU hρ hρr (h'.differentiableOn p hp) (h'.meromorphicAt p hp) n
@@ -173,7 +174,7 @@ theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) 
     fderiv ℝ (fun q ↦ (principalPart (meromorphicGermOf (F q) a)).eval w) p v =
       (principalPart (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).eval w := by
   have hp : p ∈ interior U := mem_interior_iff_mem_nhds.2 hU
-  have h' := h.fderiv_left_apply_interior hr v
+  have h' := fderiv_left_apply_interior (m := 0) (by simpa only [zero_add] using h) hr v
   obtain ⟨ρ, hρ, hρr, -⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere a |ρ|) :=
     (h.contDiffOn_sphere hρ hρr).continuousOn_fderiv_left_slice hU
@@ -181,8 +182,9 @@ theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) 
     meromorphicGerms.eval_principalPart_eq_sum
       (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)
       (h'.natDegree_principalPart_le hp) w]
-  simp only [sum_apply, smul_apply, circleLaurentCoeff_fderiv_left_apply hcont.circleIntegrable'
-    (h'.differentiableOn p hp) hρ hρr (h'.meromorphicAt p hp)]
+  simp only [sum_apply, smul_apply,
+    ContinuousLinearMap.circleLaurentCoeff_apply_eq_coeff_laurentSeries hcont.circleIntegrable'
+      (coe_meromorphicGermOf (h'.meromorphicAt p hp)) (h'.differentiableOn p hp) hρ hρr]
 
 /-- **Closure under the pole part.** Let `U` be open, `r > 0` and `m` finite or `∞`. The pole part
 of a `C^m` family, as a function of `p` and `z`, is a `C^m` family with the same bound on the order.

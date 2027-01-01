@@ -35,9 +35,9 @@ is a family of germs defined for all `p`.
   `EpsilonEridani.meromorphicGermOf_zpow`, `EpsilonEridani.meromorphicGermOf_sum` and
   `EpsilonEridani.meromorphicGermOf_prod`: for functions meromorphic at `a`, the germ is compatible
   with the algebraic operations; for negatives and inverses this holds for every function.
-* `EpsilonEridani.meromorphicGermOf_sub_const_self` and `EpsilonEridani.meromorphicGermOf_fun_id`:
-  the germ of `z - a` is Tau Ceti's local coordinate `TauCeti.meromorphicGerms.coordinate`, and that
-  of `z` is the coordinate plus the constant `a`.
+* `EpsilonEridani.meromorphicGermOf_id_sub_const_self` and
+  `EpsilonEridani.meromorphicGermOf_fun_id`: the germ of `z - a` is Tau Ceti's local coordinate
+  `TauCeti.meromorphicGerms.coordinate`, and that of `z` is the coordinate plus the constant `a`.
 -/
 
 public section
@@ -158,19 +158,19 @@ theorem meromorphicGermOf_pow (hf : MeromorphicAt f a) (n : ℕ) :
 /-- The germ at `a` of `z - a` is the local coordinate `TauCeti.meromorphicGerms.coordinate a`. The
 priority is above that of `meromorphicGermOf_sub`, which would split the difference. -/
 @[simp high]
-theorem meromorphicGermOf_sub_const_self (a : 𝕜) :
+theorem meromorphicGermOf_id_sub_const_self (a : 𝕜) :
     meromorphicGermOf (fun z ↦ z - a) a = meromorphicGerms.coordinate a := by
   rw [meromorphicGerms.coordinate_eq_mk]
   exact meromorphicGermOf_eq_mk _
 
 /-- The germ at `a` of the identity function is the local coordinate plus the constant `a`. For
-`a = 0` it is the coordinate, which `simp` cannot obtain from `meromorphicGermOf_sub_const_self`
+`a = 0` it is the coordinate, which `simp` cannot obtain from `meromorphicGermOf_id_sub_const_self`
 because it rewrites `z - 0` to `z` first. -/
 @[simp]
 theorem meromorphicGermOf_fun_id (a : 𝕜) :
     meromorphicGermOf (fun z ↦ z) a =
       meromorphicGerms.coordinate a + algebraMap 𝕜 (meromorphicGerms 𝕜 a) a := by
-  simpa only [sub_add_cancel, meromorphicGermOf_sub_const_self, meromorphicGermOf_const] using
+  simpa only [sub_add_cancel, meromorphicGermOf_id_sub_const_self, meromorphicGermOf_const] using
     meromorphicGermOf_add (f := fun z ↦ z - a) (g := fun _ ↦ a) (by fun_prop) (.const a a)
 
 /-- The germ of a finite sum of functions meromorphic at `a` is the sum of the germs. -/

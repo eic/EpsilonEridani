@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.Analysis.Meromorphic.Germ
 public import EpsilonEridani.Mathematics.RingTheory.LaurentSeries.PolePart
 public import TauCeti.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
-import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.CircleParameter
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
@@ -43,10 +42,6 @@ disc it follows from `EpsilonEridani.differentiableOn_fderiv_slice_of_contDiffOn
   `p` of a Laurent coefficient is the circle Laurent coefficient of the parameter derivative.
 * `ContDiffOn.hasFDerivAt_coeff_polePart` and `ContDiffOn.hasFDerivAt_coeff_principalPart`: the same
   for a coefficient of the pole part and of the principal part.
-* `EpsilonEridani.circleLaurentCoeff_fderiv_left_apply`: the value of that derivative in a direction
-  `v` is a Laurent coefficient of the derivative of the family in the direction `v`, if the
-  parameter derivative is circle integrable and this directional derivative is holomorphic on the
-  punctured disc and meromorphic at `a`.
 * `ContDiffOn.fderiv_coeff_laurentSeries_apply`, `ContDiffOn.fderiv_coeff_polePart_apply` and
   `ContDiffOn.fderiv_coeff_principalPart_apply`: for `U` a neighbourhood of `p` and a family that
   is jointly `C¹` on one circle in the punctured disc, and if the derivative of the family at `p`
@@ -96,22 +91,6 @@ theorem ContDiffOn.hasFDerivAt_coeff_laurentSeries {ρ : ℝ}
   exact coeff_laurentSeries_eq_circleLaurentCoeff (coe_meromorphicGermOf (hmer q hq)) (hol q hq) hρ
     hρr n
 
-/-- **The derivative of a Laurent coefficient in one direction.** Let `0 < ρ < r`. Suppose that
-the parameter derivative `z ↦ fderiv ℝ (fun q ↦ F q z) p` is circle integrable on the circle of
-radius `ρ` about `a`, and that its value at a vector `v` is holomorphic on the punctured disc of
-radius `r` about `a` and meromorphic at `a`. Then its `n`-th Laurent coefficient is the value at
-`v` of the circle Laurent coefficient, on the circle of radius `ρ`, of the derivative of `F` in the
-parameter at `p`. -/
-theorem EpsilonEridani.circleLaurentCoeff_fderiv_left_apply {ρ : ℝ} {v : E}
-    (hint : CircleIntegrable (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) a ρ)
-    (hder_v : DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) (eball a r \ {a}))
-    (hρ : 0 < ρ) (hρr : ENNReal.ofReal ρ < r)
-    (hv : MeromorphicAt (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a) (n : ℤ) :
-    circleLaurentCoeff (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) a ρ n v =
-      (laurentSeries a (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).coeff n := by
-  rw [ContinuousLinearMap.circleLaurentCoeff_apply hint,
-    coeff_laurentSeries_eq_circleLaurentCoeff (coe_meromorphicGermOf hv) hder_v hρ hρr]
-
 /-- **Laurent coefficients commute with differentiation in a parameter.** Let `U` be a
 neighbourhood of `p` and `0 < ρ < r`. Suppose that `F` is jointly `C¹` for `q ∈ U` and `z` on the
 circle of radius `ρ` about `a`, holomorphic in `z` on the punctured disc of radius `r` about `a`,
@@ -130,7 +109,8 @@ theorem ContDiffOn.fderiv_coeff_laurentSeries_apply {ρ : ℝ}
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere a |ρ|) :=
     hF.continuousOn_fderiv_left_slice hU
   rw [(hF.hasFDerivAt_coeff_laurentSeries hol hmer hU hρ hρr n).fderiv,
-    circleLaurentCoeff_fderiv_left_apply hcont.circleIntegrable' hder_v hρ hρr hv]
+    ContinuousLinearMap.circleLaurentCoeff_apply_eq_coeff_laurentSeries hcont.circleIntegrable'
+      (coe_meromorphicGermOf hv) hder_v hρ hρr]
 
 /-- Under the hypotheses of `ContDiffOn.parametric_coeff_laurentSeries` (`U` open, `0 < ρ < r`, and
 `m` finite or `∞`), the coefficients of the pole part of the Laurent expansion of `F q` at `a` are
