@@ -29,7 +29,9 @@ The amplitude is expanded as `φ(u, Q²) = 6 u (1 - u) ∑ₙ aₙ(Q²) C_n^{(3/
 Gegenbauer polynomials of index `3/2`. By the orthogonality of these polynomials for the weight
 `u (1 - u)` on the unit interval, with squared norms `(n + 1) (n + 2) / (4 (2n + 3))`, the
 coefficients are recovered by integrating against the polynomials alone,
-`aₙ(Q²) = 2 (2n + 3) / (3 (n + 1) (n + 2)) ∫₀¹ C_n^{(3/2)}(2u - 1) φ(u, Q²) du`, which is how
+`aₙ(Q²) = (3 / 4 ∫₋₁¹ C_n^{(3/2)}(x)² (1 - x²) dx)⁻¹ ∫₀¹ C_n^{(3/2)}(2u - 1) φ(u, Q²) du`, the
+Gegenbauer moment of `φ` divided by three quarters of the squared norm
+`∫₋₁¹ C_n^{(3/2)}(x)² (1 - x²) dx = 2 (n + 1) (n + 2) / (2n + 3)` of `C_n^{(3/2)}`, which is how
 `DistributionAmplitude.gegenbauerCoeff` is defined. This needs only the integrability of `φ`, and
 no convergence of the series. The coefficients are a complete invariant of the amplitude at each
 scale up to null sets, by the completeness of the Gegenbauer polynomials in `L¹[0, 1]`
@@ -236,22 +238,25 @@ theorem isReflectionInvariant_iff :
 
 /-! ### Gegenbauer coefficients -/
 
-/-- The **`n`-th Gegenbauer coefficient** of a distribution amplitude at the scale `Q²`,
-`aₙ(Q²) = 2 (2n + 3) / (3 (n + 1) (n + 2)) ∫₀¹ C_n^{(3/2)}(2u - 1) φ(u, Q²) du`, the coefficient of
+/-- The **`n`-th Gegenbauer coefficient** of a distribution amplitude at the scale `Q²`, the
+Gegenbauer moment `∫₀¹ C_n^{(3/2)}(2u - 1) φ(u, Q²) du` of `φ` divided by three quarters of the
+squared norm `∫₋₁¹ C_n^{(3/2)}(x)² (1 - x²) dx` of `C_n^{(3/2)}`, that is by
+`(3 / 4) * gegenbauerThreeHalvesNormSq n` with its value
+`3 (n + 1) (n + 2) / (2 (2n + 3))`: the coefficient of
 `6 u (1 - u) C_n^{(3/2)}(2u - 1)` in the expansion of `φ(u, Q²)`. -/
 def gegenbauerCoeff (n : ℕ) (Q2 : ℝ) : ℝ :=
-  2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) *
+  ((3 / 4) * gegenbauerThreeHalvesNormSq n)⁻¹ *
     ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2
 
 theorem gegenbauerCoeff_def (n : ℕ) (Q2 : ℝ) :
-    φ.gegenbauerCoeff n Q2 = 2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) *
+    φ.gegenbauerCoeff n Q2 = ((3 / 4) * gegenbauerThreeHalvesNormSq n)⁻¹ *
       ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2 :=
   (rfl)
 
 /-- The **zeroth Gegenbauer coefficient is one**: it is the unit normalisation of the amplitude. -/
 @[simp]
 theorem gegenbauerCoeff_zero (Q2 : ℝ) : φ.gegenbauerCoeff 0 Q2 = 1 := by
-  norm_num [gegenbauerCoeff_def]
+  norm_num [gegenbauerCoeff_def, gegenbauerThreeHalvesNormSq_def]
 
 /-- **The Gegenbauer coefficients of a finite expansion.** If at the scale `Q²` the amplitude is
 `φ(u, Q²) = 6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` for almost every `u` of the unit
@@ -274,8 +279,10 @@ theorem gegenbauerCoeff_eq_of_ae_eq {S : Finset ℕ} {b : ℕ → ℝ}
     rw [hu]
   rw [gegenbauerCoeff_def, hint,
     setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum]
+  have hK : ((3 / 4) * gegenbauerThreeHalvesNormSq n : ℝ) ≠ 0 :=
+    mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne'
   split_ifs
-  · field_simp
+  · rw [inv_mul_cancel_left₀ hK]
   · simp
 
 /-- **The Gegenbauer coefficients determine the amplitude.** Two distribution amplitudes have the
@@ -291,7 +298,9 @@ theorem forall_gegenbauerCoeff_eq_iff_ae_eq :
         (φ.integrableOn_Icc Q2) (ψ.integrableOn_Icc Q2) fun n => by
           have hn := h n
           rw [gegenbauerCoeff_def, gegenbauerCoeff_def] at hn
-          exact mul_left_cancel₀ (by positivity) hn
+          refine mul_left_cancel₀ ?_ hn
+          exact inv_ne_zero
+            (mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne')
     exact ae_of_ae_restrict_of_ae_restrict_compl (Icc 0 1) hIcc
       (ae_restrict_of_forall_mem measurableSet_Icc.compl fun u hu =>
         (φ.eq_zero_of_notMem_Icc hu Q2).trans (ψ.eq_zero_of_notMem_Icc hu Q2).symm)
@@ -459,10 +468,14 @@ def ofGegenbauerCoeff (S : Finset ℕ) (b : ℕ → ℝ → ℝ) : DistributionA
           (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).integrableOn_Icc
   setIntegral_Icc_eq_one' Q2 := by
     rw [setIntegral_congr_fun measurableSet_Icc fun _ hu => indicator_of_mem hu _]
-    -- the zeroth Gegenbauer moment of the expansion
+    -- the zeroth Gegenbauer moment of the expansion, to which only the degree zero contributes
     have h := setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum
       (insert 0 S) (fun k => if k = 0 then 1 else b k Q2) 0
-    norm_num at h ⊢
+    have hmem : (0 : ℕ) ∈ insert 0 S := Finset.mem_insert_self 0 S
+    have hone : (3 / 4 : ℝ) * gegenbauerThreeHalvesNormSq 0 = 1 := by
+      rw [gegenbauerThreeHalvesNormSq_def]
+      norm_num
+    simp only [gegenbauerThreeHalves_zero, eval_one, one_mul, ite_eq_left hmem, hone] at h
     exact h
 
 variable (S : Finset ℕ) (b : ℕ → ℝ → ℝ)
@@ -554,6 +567,25 @@ theorem ofGegenbauerCoeff_empty : ofGegenbauerCoeff ∅ b = asymptotic := by
   · simp [ofGegenbauerCoeff_apply_of_mem ∅ b hu, asymptotic_apply_of_mem hu]
   · rw [eq_zero_of_notMem_Icc _ hu, eq_zero_of_notMem_Icc _ hu]
 
+/-- The degree zero is always included in a finite expansion, whether or not it is prescribed,
+so inserting it into the set of degrees changes nothing. -/
+@[simp]
+theorem ofGegenbauerCoeff_insert_zero :
+    ofGegenbauerCoeff (insert 0 S) b = ofGegenbauerCoeff S b := by
+  ext u Q2
+  by_cases hu : u ∈ Icc (0 : ℝ) 1
+  · rw [ofGegenbauerCoeff_apply_of_mem _ _ hu, ofGegenbauerCoeff_apply_of_mem _ _ hu,
+      Finset.insert_idem]
+  · rw [eq_zero_of_notMem_Icc _ hu, eq_zero_of_notMem_Icc _ hu]
+
+/-- The degree-zero-only expansion is the asymptotic amplitude, by `ofGegenbauerCoeff_insert_zero`
+and `ofGegenbauerCoeff_empty`: the degree zero is always included, whether or not it is
+prescribed, and the value of `b` at `0` is not used. -/
+@[simp]
+theorem ofGegenbauerCoeff_singleton_zero :
+    ofGegenbauerCoeff ({0} : Finset ℕ) b = asymptotic :=
+  (ofGegenbauerCoeff_insert_zero (∅ : Finset ℕ) b).trans (ofGegenbauerCoeff_empty b)
+
 /-! ### The flat amplitude -/
 
 /-- The **flat amplitude**, `1` on the unit interval and independent of the scale. It is a
@@ -590,11 +622,13 @@ like `4 / (3n)`. -/
 @[simp]
 theorem gegenbauerCoeff_flat (n : ℕ) (Q2 : ℝ) :
     flat.gegenbauerCoeff n Q2 = (2 * n + 3) * (1 + (-1) ^ n) / (3 * (n + 1) * (n + 2)) := by
-  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc fun u hu => by
+  rw [gegenbauerCoeff_def, gegenbauerThreeHalvesNormSq_def,
+    setIntegral_congr_fun measurableSet_Icc fun u hu => by
       rw [flat_apply_of_mem hu, mul_one],
     integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
     intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one]
   field_simp
+  ring
 
 end DistributionAmplitude
 

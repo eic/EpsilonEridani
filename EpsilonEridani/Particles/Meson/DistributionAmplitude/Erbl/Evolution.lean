@@ -205,7 +205,10 @@ theorem isErblSolutionOn_of_ae_hasDerivWithinAt
       filter_upwards [hle] with t ht
       filter_upwards [ht, ae_restrict_mem measurableSet_Icc] with u hu hmem
       rw [← mul_sub, norm_mul, mul_assoc]
-      exact mul_le_mul (hM u hmem) hu (norm_nonneg _) ((norm_nonneg _).trans (hM u hmem)))
+      have hu' : ‖φ u (Real.exp t) - φ u (Real.exp τ)‖ ≤ B u * ‖t - τ‖ := by
+        simpa only [Real.norm_eq_abs] using hu
+      exact mul_le_mul (hM u hmem) hu' (norm_nonneg _)
+        ((norm_nonneg _).trans (hM u hmem)))
     (hB.const_mul M)
     (by
       filter_upwards [h τ hτ] with u hu
@@ -240,8 +243,10 @@ theorem isErblSolutionOn_of_ae_hasDerivWithinAt_of_abs_le
     refine ⟨B, hB, ?_⟩
     filter_upwards [hv] with t ht
     filter_upwards [hφ] with u hu
-    exact hconv.norm_image_sub_le_of_norm_hasDerivWithin_le (fun r hr => (hu r hr).1)
-      (fun r hr => (hu r hr).2) (mem_of_mem_nhdsWithin hτ hv) ht
+    have hbound : ∀ r ∈ v, ‖a r / (2 * Real.pi) * erbl c (φ · (Real.exp r)) u‖ ≤ B u :=
+      fun r hr => by simpa only [Real.norm_eq_abs] using (hu r hr).2
+    simpa only [Real.norm_eq_abs] using hconv.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (fun r hr => (hu r hr).1) hbound (mem_of_mem_nhdsWithin hτ hv) ht
 
 /-- **Pointwise solutions are solutions.** Let `φ` satisfy `∂_τ φ = (a / (2π)) V φ` at every
 `u ∈ (0, 1)` and every `τ` in an open set `s`, with the right-hand side bounded, locally uniformly
@@ -294,11 +299,13 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
       intro τ hτ
       rw [shiftedGegenbauerThreeHalvesSequence_apply,
         cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp]
-      have hK : (2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) : ℝ) ≠ 0 := by positivity
-      refine (((h n τ hτ).const_mul (2 * (2 * n + 3) / (3 * (n + 1) * (n + 2)) : ℝ)⁻¹).congr_deriv
+      have hK : ((3 / 4) * gegenbauerThreeHalvesNormSq n : ℝ) ≠ 0 :=
+        mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne'
+      refine (((h n τ hτ).const_mul ((3 / 4) * gegenbauerThreeHalvesNormSq n : ℝ)).congr_deriv
         ?_).congr_of_mem (fun t _ => ?_) hτ
-      · field_simp
-      · rw [inv_mul_cancel_left₀ hK]
+      · rw [mul_left_comm (3 / 4 * gegenbauerThreeHalvesNormSq n), mul_inv_cancel_left₀ hK]
+        ring
+      · rw [mul_inv_cancel_left₀ hK]
     | zero => simpa using fun τ _ => hasDerivWithinAt_const τ s (0 : ℝ)
     | add p r _ _ hp hr =>
       intro τ hτ
@@ -343,8 +350,12 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a
   have hderiv := isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n
   simp_rw [← smul_eq_mul (_ * _) (φ.gegenbauerCoeff n _)] at hderiv
   rw [← smul_eq_mul (Real.exp _)]
-  exact ((ha.div_const _).const_mul _).eqOn_exp_integral_smul_of_hasDerivWithinAt_smul hderiv
-    right_mem_uIcc
+  -- the coefficient is continuous on the interval and solves the equation in its interior
+  simpa only [← Real.exp_eq_exp_ℝ] using
+    (((ha.div_const _).const_mul _).eqOn_exp_integral_smul_of_continuousOn_of_hasDerivAt_smul
+      (fun t ht => (hderiv t ht).continuousWithinAt)
+      (fun t ht => (hderiv t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)))
+      right_mem_uIcc
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL
 equation between the log scales `τ₀` and `τ`, with a coupling `a = α_s` for which `a / (4π)` solves
@@ -437,7 +448,8 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
   rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
   -- the weight of the space cancels the denominator of the reduced amplitude
   rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
-  exact mul_left_cancel₀ (by positivity) hcoeff
+  exact mul_left_cancel₀ (inv_ne_zero
+    (mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne')) hcoeff
 
 /-! ### Finite Gegenbauer expansions -/
 

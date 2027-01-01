@@ -316,15 +316,19 @@ theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_on
 
 /-- **The Gegenbauer moments of a finite expansion** on the unit interval: for a finite set `S`
 of degrees, the integral of `C_n^{(3/2)}(2u - 1)` against
-`6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` is
-`3 (n + 1) (n + 2) / (2 (2n + 3)) b_n` for `n ∈ S` and zero otherwise, by the orthogonality of the
-`C_k^{(3/2)}(2u - 1)` for the weight `u (1 - u)`. -/
-@[simp]
+`6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` is three quarters of the squared norm
+`∫₋₁¹ C_n^{(3/2)}(x)² (1 - x²) dx` of `C_n^{(3/2)}`, that is
+`(3 / 4) * gegenbauerThreeHalvesNormSq n`, times `b_n` for `n ∈ S` and zero otherwise, by the
+orthogonality of the `C_k^{(3/2)}(2u - 1)` for the weight `u (1 - u)`. As a simplification rule it
+is tried before the subterms are simplified, so that it also applies in the explicit degrees `0`
+and `1`, where the Gegenbauer polynomials inside the integrand would otherwise be rewritten
+first. -/
+@[simp↓]
 theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum
     (S : Finset ℕ) (b : ℕ → ℝ) (n : ℕ) :
     ∫ u in Set.Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u) *
         ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
-      if n ∈ S then 3 * (n + 1) * (n + 2) / (2 * (2 * n + 3)) * b n else 0 := by
+      if n ∈ S then (3 / 4) * gegenbauerThreeHalvesNormSq n * b n else 0 := by
   have hint (u : ℝ) : (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u) *
       ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
       (6 * u * (1 - u)) • ∑ k ∈ S, b k * ((gegenbauerThreeHalves ℝ n).eval
@@ -339,8 +343,7 @@ theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_on
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_gegenbauerThreeHalves_two_mul_sub_one,
     mul_ite, mul_zero, Finset.sum_ite_eq]
   split_ifs
-  · rw [gegenbauerThreeHalvesNormSq_def]
-    field_simp
+  · field_simp
     ring
   · simp
 

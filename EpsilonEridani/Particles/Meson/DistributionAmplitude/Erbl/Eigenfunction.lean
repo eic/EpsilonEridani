@@ -530,7 +530,11 @@ theorem cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors)
 
 /-- `cF_mul_eval_erblPolynomial_gegenbauerThreeHalves_comp`, integrated: for any function `g`
 and any measure `μ`, `C_F ∫ (erblPolynomial (C_n^{(3/2)}(2X - 1)))(u) g(u) ∂μ` is `-γ_n` times
-the Gegenbauer moment `∫ C_n^{(3/2)}(2u - 1) g(u) ∂μ` of `g`. -/
+the Gegenbauer moment `∫ C_n^{(3/2)}(2u - 1) g(u) ∂μ` of `g`. Like the polynomial rules, as a
+simplification rule it is tried before the subterms are simplified, so that it also applies in
+the explicit degrees `0` and `1`, where the Gegenbauer polynomial inside `erblPolynomial` would
+otherwise be rewritten first. -/
+@[simp↓]
 theorem cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp (c : ColorFactors) (n : ℕ)
     {μ : Measure ℝ} {g : ℝ → ℝ} :
     c.cF * ∫ u, (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u * g u ∂μ =
