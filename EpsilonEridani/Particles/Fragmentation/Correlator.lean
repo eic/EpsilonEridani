@@ -10,7 +10,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.MapExtensions
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
@@ -360,9 +360,10 @@ theorem lightConeProfile_eq_charFun
 
 /-- The Fourier phase is a consequence of translation covariance for the matrix element of the
 field on momentum eigenstates of the full observed-plus-unobserved system. -/
-theorem lightConePhase_of_translation {H : Type*} [AddCommGroup H] [Module ℂ H]
+theorem lightConePhase_of_translation {H V : Type*} [AddCommGroup H] [Module ℂ H]
+    [AddCommGroup V] [Module ℂ V]
     {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
-    (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
+    (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] V)
     (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
     (s : ℝ)
     (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)

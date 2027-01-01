@@ -179,7 +179,8 @@ theorem regularQuarkCorrelator_spaceTimeReflection
         x kT =
       conj (regularQuarkCorrelator W ρ ψ (chiralConj A) f L Λ v u h x kT) :=
   regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg W ρ ψ _ f L Λ v u h _ rfl
-    (quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u) x kT
+    (Filter.Eventually.of_forall
+      (quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u)) x kT
 
 variable {ι ι' : Type*}
 

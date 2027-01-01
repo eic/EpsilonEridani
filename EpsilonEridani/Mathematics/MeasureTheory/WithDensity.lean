@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.MapExtensions
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -112,9 +112,7 @@ theorem map_inv_decomposition_restrict (ν : Measure ℝ)
   dsimp only [σ]
   let τ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ)
   obtain ⟨hf, hsing, hmap⟩ := (MeasurableEquiv.inv ℝ).haveLebesgueDecomposition_map_spec ν volume
-  change Measurable (fun z : ℝ => ν.rnDeriv volume z⁻¹) at hf
-  change ν.map Inv.inv = τ + (volume.map Inv.inv).withDensity
-    (fun z : ℝ => ν.rnDeriv volume z⁻¹) at hmap
+  simp only [MeasurableEquiv.symm_inv, MeasurableEquiv.inv_apply] at hf hsing hmap
   rw [map_inv_volume_eq_withDensity, ← withDensity_mul _ (by fun_prop) hf] at hmap
   have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map Inv.inv := by
     simpa only [← Measure.inv_def, Measure.inv_inv] using

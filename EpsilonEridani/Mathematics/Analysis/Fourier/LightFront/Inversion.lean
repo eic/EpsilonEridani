@@ -6,7 +6,7 @@ Authors: witeg4, wdconinc
 module
 
 public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic
-public import Mathlib.MeasureTheory.Integral.Average
+public import EpsilonEridani.Mathematics.MeasureTheory.Covering.DensityTheoremExtensions
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
@@ -51,13 +51,6 @@ theorem lightFrontFourier_eq_fourier (kPlus : ℝ) (kT : D)
   simpa only [WithLp.addEquiv_symm_apply, ← lightFrontLongitudinalFourier_def] using
     Real.fourier_comp_addEquiv_symm_apply hφ (-(kPlus / (2 * Real.pi))) ((2 * Real.pi)⁻¹ • kT)
 
-/-- The value of a profile at `x` is a Lebesgue value if its mean norm deviation with respect
-to the ambient measure over balls centered at `x` tends to zero as their radius tends to zero
-from above. -/
-def IsLebesguePoint {A : Type*} [PseudoMetricSpace A] [MeasureSpace A]
-    (g : A → F) (x : A) : Prop :=
-  Tendsto (fun r => ⨍ b in Metric.ball x r, ‖g b - g x‖) (𝓝[>] 0) (𝓝 0)
-
 /-- Integrating over transverse parton momentum evaluates the longitudinal transform at zero
 transverse separation. The profile and transverse Fourier slice must be integrable, and zero
 must be a Lebesgue point of the longitudinal transform. The factor `(2π) ^ finrank ℝ D`
@@ -73,7 +66,8 @@ theorem integral_lightFrontFourier [CompleteSpace F] (kPlus : ℝ) {φ : ℝ × 
   simp_rw [lightFrontFourier_eq_fourier kPlus _ hφ] at hFourier ⊢
   have hFreq : Integrable (𝓕 (lightFrontLongitudinalFourier kPlus φ)) :=
     (integrable_comp_smul_iff volume _ (inv_ne_zero h2π)).mp hFourier
-  have hinv := hLong.fourierInv_fourier_eq_of_tendsto_average_norm_sub hFreq h0
+  have hinv := hLong.fourierInv_fourier_eq_of_tendsto_average_norm_sub hFreq
+    (isLebesguePoint_iff.mp h0)
   rw [Real.fourierInv_apply_zero] at hinv
   rw [Measure.integral_comp_inv_smul_of_nonneg _ (hR := by positivity), hinv]
 
@@ -83,6 +77,7 @@ theorem integral_lightFrontFourier_of_continuousAt [CompleteSpace F] (kPlus : �
     (hc : ContinuousAt (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :
     (∫ kT, lightFrontFourier kPlus kT φ) =
       (2 * Real.pi) ^ Module.finrank ℝ D • lightFrontLongitudinalFourier kPlus φ 0 :=
-  integral_lightFrontFourier kPlus hφ hFourier (hc.tendsto_setAverage_ball_norm_sub volume)
+  integral_lightFrontFourier kPlus hφ hFourier
+    (isLebesguePoint_iff.mpr (hc.tendsto_setAverage_ball_norm_sub volume))
 
 end EpsilonEridani

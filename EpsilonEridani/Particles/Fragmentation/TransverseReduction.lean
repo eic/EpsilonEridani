@@ -7,10 +7,10 @@ module
 
 public import EpsilonEridani.Particles.Fragmentation.Collinear.Fourier
 public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
-public import EpsilonEridani.Particles.Fragmentation.Kinematics
+public import EpsilonEridani.Relativity.TransverseFrame
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 
 /-!
 # Bare transverse reduction of the quark fragmentation correlator
@@ -126,6 +126,17 @@ theorem continuousAt_lightFrontLongitudinalFourier_transverseProfile_iff_changeF
       (g := lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u))
       (x := (0 : Transverse))
 
+/-- The Lebesgue-point condition for transverse inversion is independent of the frame. -/
+theorem isLebesguePoint_lightFrontLongitudinalFourier_transverseProfile_iff_changeFrame
+    (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) :
+    IsLebesguePoint (lightFrontLongitudinalFourier ω (K.transverseProfile μ e' ψ u)) 0 ↔
+      IsLebesguePoint (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0 := by
+  rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', lightFrontLongitudinalFourier_comp]
+  simpa only [LinearIsometryEquiv.coe_toIsometryEquiv, map_zero] using
+    isLebesguePoint_comp_isometryEquiv_iff (e.changeFrame e').toIsometryEquiv
+      (e.changeFrame e').measurePreserving
+      (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0
+
 /-- At zero transverse separation the bilocal is the light-cone state integral of the same
 field and final states. -/
 @[simp]
@@ -163,6 +174,7 @@ theorem transverseIntegratedDensity_eq_zero_of_not_integrable (z : ℝ)
   simp [transverseIntegratedDensity_def, lightFrontFourier_eq_zero_of_not_integrable hφ]
 
 /-- The integrated density is measurable in the fraction. -/
+@[fun_prop]
 theorem measurable_transverseIntegratedDensity :
     Measurable (K.transverseIntegratedDensity μ e ψ u) := by
   have hcont := continuous_lightFrontFourier (K.transverseProfile μ e ψ u)
@@ -206,6 +218,17 @@ theorem transverseProfile_zero_ae_eq_charFun
   apply K.lightConeProfile_eq_charFun μ r _ hr hA
   simpa only [amplitudeOfField_apply, zero_smul] using hs
 
+-- Reflect the real-line integration variable to recover the spectral phase.
+private theorem charFunDensity_eq_re_fourier_reflected (ν : Measure ℝ) (ω : ℝ) :
+    ν.charFunDensity ω =
+      (2 * Real.pi)⁻¹ * (𝓕 (fun s : ℝ => charFun ν (-s)) (-(ω / (2 * Real.pi)))).re := by
+  rw [Measure.charFunDensity_def, Real.fourier_neg_div_two_pi]
+  congr 2
+  simpa only [LinearIsometryEquiv.coe_neg, neg_neg, mul_neg, Complex.ofReal_neg,
+    Complex.ofReal_mul, neg_mul, mul_comm ω, smul_eq_mul] using
+    MeasureTheory.integral_comp (LinearIsometryEquiv.neg ℝ)
+      (fun s : ℝ => Complex.exp (↑(ω * s) * Complex.I) • charFun ν (-s))
+
 include hr hphase in
 /-- The bare transverse momentum integral gives `z` times the totalized inversion function
 `charFunDensity` of the positive collinear spectrum. This uses the almost-everywhere light-cone
@@ -227,17 +250,7 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity
     smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
   have hline := K.transverseProfile_zero_ae_eq_charFun μ e ψ u r hr hphase hA
   rw [lightFrontLongitudinalFourier_def, Real.fourier_congr_ae hline]
-  let ν := K.spectralMeasure μ r (amplitudeOfField ψ u)
-  have harg (s : ℝ) : (-2 * Real.pi) • s = -((2 * Real.pi) • s) := by
-    simp only [smul_eq_mul, neg_mul]
-  rw [Measure.charFunDensity_eq_re_fourierInv]
-  simp_rw [harg]
-  rw [TauCeti.fourierInv_comp_smul (fun s : ℝ => charFun ν (-s)),
-    Real.fourierInv_eq_fourier_neg, Module.finrank_self, pow_one,
-    abs_of_pos (by positivity), Complex.smul_re]
-  have hscale : (2 * Real.pi)⁻¹ • z⁻¹ = z⁻¹ / (2 * Real.pi) := by
-    rw [smul_eq_mul, div_eq_mul_inv, mul_comm]
-  rw [hscale, smul_eq_mul, div_eq_mul_inv, mul_assoc]
+  rw [charFunDensity_eq_re_fourier_reflected, div_eq_mul_inv, mul_assoc]
 
 include hr hphase in
 private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity

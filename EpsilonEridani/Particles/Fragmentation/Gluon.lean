@@ -38,8 +38,10 @@ There are two differences from the quark.
 With almost-everywhere measurable spectral frequency and field-strength weights, a Lebesgue
 decomposition of the field-strength fraction spectrum yields the gluon density as `z` times
 the quark-normalized density, Lebesgue-almost everywhere on `(0, 1]`. A Lebesgue decomposition of
-the frequency spectrum gives the formula `z ^ 2` times the Radon–Nikodym derivative at frequency
-`1 / z` converted with `ENNReal.toReal`, which sends infinity to zero.
+the frequency spectrum, with the same almost-everywhere measurability hypotheses, gives the
+formula `z ^ 2` times the Radon–Nikodym derivative at frequency `1 / z`, Lebesgue-almost
+everywhere on `(0, 1]`. The derivative is converted with `ENNReal.toReal`, which sends infinity
+to zero.
 The quark density has a single factor `z` (`FragCorrelator.collinearDensity_ae_eq_mul`). For a
 translation-covariant field strength with a σ-finite, absolutely continuous spectrum and
 almost-everywhere measurable frequency and field-strength weights, the bilocal is the Fourier

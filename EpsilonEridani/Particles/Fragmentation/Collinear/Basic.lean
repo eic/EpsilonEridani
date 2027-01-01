@@ -27,9 +27,11 @@ The pushforward to `z` already includes the Jacobian `1 / z²`. Thus the colline
 `z ^ 3` times the Radon–Nikodym derivative of the fraction spectrum on `(0, 1]` converted with
 `ENNReal.toReal`, which sends infinity to zero. For a frequency spectrum with a Lebesgue
 decomposition, the result is the quark weight `z` times the spectral derivative at `1 / z` converted
-in the same way, including when the spectrum has a singular component. The Fourier formula
+in the same way, Lebesgue-almost everywhere on `(0, 1]`, including when the spectrum has a
+singular component. The bilocal Fourier formula
 `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` uses the same frequency
-density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
+density that enters `FragCorrelator.collinearDensity_ae_eq_mul` and requires a σ-finite,
+absolutely continuous frequency spectrum.
 For a finite spectrum with integrable characteristic function, `Collinear.Fourier` expresses
 the density by Fourier inversion.
 With almost-everywhere measurable frequency, almost-everywhere future-causal recoil and a

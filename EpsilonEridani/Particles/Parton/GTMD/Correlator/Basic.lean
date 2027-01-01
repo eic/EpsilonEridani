@@ -458,7 +458,7 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
     smul_eq_mul, mul_left_comm _ c]
 
 /-- **Conjugate correlator of a reflected profile.** If a second profile, between states whose
-momenta have the same sum `p + p'`, is at every separation `z` the complex conjugate of the profile
+momenta have the same sum `p + p'`, is almost everywhere the complex conjugate of the profile
 of `v`, `u` at `-z`, then its correlator is the complex conjugate of the correlator of `v`, `u`, at
 the same `x` and `k_T`. -/
 theorem regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
@@ -467,8 +467,8 @@ theorem regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
     {f' : Flavor} {L' : TMD.LinkPath} {Λ' : ℝ} {q q' : Lorentz.Vector}
     {v' : MomentumEigenstate T q'} {u' : MomentumEigenstate T q}
     (h' : Integrable (quarkLightFrontProfile W' ρ' ψ' A' f' L' Λ' v' u')) (hq : q + q' = p + p')
-    (hP : ∀ z, quarkLightFrontProfile W' ρ' ψ' A' f' L' Λ' v' u' z =
-      conj (quarkLightFrontProfile W ρ ψ A f L Λ v u (-z))) (x : ℝ) (kT : Transverse) :
+    (hP : quarkLightFrontProfile W' ρ' ψ' A' f' L' Λ' v' u' =ᵐ[volume]
+      fun z => conj (quarkLightFrontProfile W ρ ψ A f L Λ v u (-z))) (x : ℝ) (kT : Transverse) :
     regularQuarkCorrelator W' ρ' ψ' A' f' L' Λ' v' u' h' x kT =
       conj (regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT) := by
   rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hq, map_mul,
@@ -483,7 +483,7 @@ theorem regularQuarkCorrelator_swap (x : ℝ) (kT : Transverse) :
         (integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ v u h) x kT =
       conj (regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT) :=
   regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg W ρ ψ A f L Λ v u h _ (add_comm p' p)
-    (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u) x kT
+    (Filter.Eventually.of_forall (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)) x kT
 
 /-- Simultaneous gauge transformation of the link and of the quark fields preserves the
 correlator. -/

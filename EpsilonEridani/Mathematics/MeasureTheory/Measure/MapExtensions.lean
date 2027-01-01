@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
-# Inversion of measures
+# Measure pushforwards
 
 `ae_mem_Ioc_map_inv_of_ae_one_le` shows that reciprocation takes measures concentrated
 on `[1, ∞)` to measures concentrated on `(0, 1]`.
