@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
+import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
 
 /-!
 # Transverse-momentum reduction of the gluon GTMD
@@ -57,6 +58,7 @@ theorem regularGluonCorrelator_eq_mul_integral_gtmdRegularGluonCorrelator
       rwa [← funext (regularGluonCorrelator_def W ρ F L Λ v u i j hGTMD x)])
   simp only [GPD.regularGluonCorrelator_eq_integral, regularGluonCorrelator_def,
     integral_const_mul, integral_lightFrontFourier _ hGTMD hFourier hc,
+    finrank_euclideanSpace_fin,
     lightFrontLongitudinalFourier_eq_integral, gluonLightFrontProfile_mk_zero]
   generalize (∫ s : ℝ, Complex.exp (↑(x * P⁺ * s) * Complex.I) *
     GPD.gluonLightConeProfile W ρ F v u i j s) = amplitude

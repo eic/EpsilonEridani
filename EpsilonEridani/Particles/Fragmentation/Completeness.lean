@@ -664,7 +664,7 @@ private theorem fractionMeasure_eq (Q2 : ℝ) (h : Fin 2) :
     (twoHadronCorrelator Q2 h).fractionMeasure (twoHadronMeasure h) recoil twoHadronAmplitude =
       (twoHadronMeasure h).withDensity fun z =>
         ((twoHadronCorrelator Q2 h).stateWeight twoHadronAmplitude z : ℝ≥0∞) := by
-  rw [FragCorrelator.fractionMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h)]
+  rw [FragCorrelator.fractionMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h).aemeasurable]
   simp only [fraction_recoil, Measure.map_id']
 
 private theorem stateNumberMeasure_eq (Q2 : ℝ) (h : Fin 2) :

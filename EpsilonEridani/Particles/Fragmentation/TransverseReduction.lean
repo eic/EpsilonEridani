@@ -6,10 +6,11 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Fragmentation.Collinear.Fourier
-public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic
+public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
 public import EpsilonEridani.Relativity.TransverseFrame
+import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
-import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Bare transverse reduction of the quark fragmentation correlator
@@ -22,9 +23,10 @@ At `ω = 1/z` its frequency density is multiplied by `z`, in the quark normaliza
 `FragCorrelator.collinearDensity`.
 
 The state pairing must be integrable at almost every separation to interpret the profile as
-an absolutely convergent final-state sum. The integrable squared origin amplitude and the
-almost-everywhere light-cone translation law give absolute convergence of that sum at almost
-every zero-transverse separation by `FragCorrelator.integrable_lightConeProfile_integrand`.
+an absolutely convergent final-state sum. The integrable squared origin amplitude,
+almost-everywhere measurable spectral frequency and almost-everywhere light-cone translation
+law give absolute convergence of that sum at almost every zero-transverse separation by
+`FragCorrelator.integrable_lightConeProfile_integrand`.
 Transverse Fourier inversion uses integrability of the full profile and the stated transverse
 Fourier regularity.
 Integrability of the zero-transverse slice ensures absolute convergence of the longitudinal
@@ -48,7 +50,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped InnerProductSpace
+open scoped FourierTransform InnerProductSpace
 
 namespace EpsilonEridani.Particles.Fragmentation
 namespace FragCorrelator
@@ -155,12 +157,7 @@ theorem continuousAt_lightFrontLongitudinalFourier_transverseProfile_iff_changeF
     (e' : TransverseFrame K.lightConeDirection K.momentum) (ω : ℝ) :
     ContinuousAt (lightFrontLongitudinalFourier ω (K.transverseProfile μ e' ψ u)) 0 ↔
       ContinuousAt (lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u)) 0 := by
-  have hcomp : lightFrontLongitudinalFourier ω (K.transverseProfile μ e' ψ u) =
-      lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u) ∘ e.changeFrame e' := by
-    funext b
-    rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e']
-    simp only [Function.comp_apply, lightFrontLongitudinalFourier_eq_integral]
-  rw [hcomp]
+  rw [K.transverseProfile_eq_comp_changeFrame μ e ψ u e', lightFrontLongitudinalFourier_comp]
   simpa only [LinearIsometryEquiv.coe_toHomeomorph, map_zero] using
     (e.changeFrame e').toHomeomorph.isOpenQuotientMap.continuousAt_comp_iff
       (g := lightFrontLongitudinalFourier ω (K.transverseProfile μ e ψ u))
@@ -227,7 +224,7 @@ theorem transverseIntegratedDensity_eq_of_frame
   rw [MeasureTheory.integral_comp (e.changeFrame e')
     (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))]
 
-variable (r : X → Lorentz.Vector) (hr : Measurable fun x => K.frequency (r x))
+variable (r : X → Lorentz.Vector) (hr : AEMeasurable (fun x => K.frequency (r x)) μ)
   (hstate : Integrable (fun x => (K.stateWeight (amplitudeOfField ψ u) x : ℝ)) μ)
 
 variable (hphase : ∀ᵐ s ∂(volume : Measure ℝ), ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection) (u x) =
@@ -246,7 +243,7 @@ private theorem transverseProfile_zero_ae_eq_charFun
 include hr hphase in
 /-- The bare transverse momentum integral gives `z` times the totalized inversion function
 `charFunDensity` of the positive collinear spectrum. This uses the almost-everywhere light-cone
-phase law, measurable spectral frequency and almost-everywhere measurable state weights. It also
+phase law and almost-everywhere measurability of spectral frequency and state weights. It also
 requires an integrable profile, an integrable transverse Fourier slice at frequency `z⁻¹`, and
 continuity of the longitudinal transform at zero transverse separation. When the spectrum is
 finite and its characteristic function is integrable, the inversion function is its Lebesgue
@@ -259,47 +256,52 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity
     K.transverseIntegratedDensity μ e ψ u z =
       z * (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ := by
   rw [K.transverseIntegratedDensity_def μ e ψ u z,
-    integral_lightFrontFourier z⁻¹ hφ hF hc, ← Complex.ofReal_pow, ← Complex.real_smul,
-    smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
-  rw [lightFrontLongitudinalFourier_eq_integral]
+    integral_lightFrontFourier z⁻¹ hφ hF hc, finrank_euclideanSpace_fin,
+    ← Complex.ofReal_pow, ← Complex.real_smul, smul_smul,
+    inv_mul_cancel₀ (by positivity), one_smul]
   have hline := K.transverseProfile_zero_ae_eq_charFun μ e ψ u r hr hphase hA
-  have heq : (∫ s : ℝ, Complex.exp (↑(z⁻¹ * s) * Complex.I) *
-      K.transverseProfile μ e ψ u (s, 0)) =
-      ∫ s : ℝ, Complex.exp (↑(z⁻¹ * s) * Complex.I) *
-        charFun (K.spectralMeasure μ r (amplitudeOfField ψ u)) (-s) := by
-    refine integral_congr_ae ?_
-    filter_upwards [hline] with s hs
-    rw [hs]
-  rw [heq]
-  -- Reflect the inversion integral to match the phase of the light-front transform.
-  rw [Measure.charFunDensity_def, ← integral_neg_eq_self
-    (fun s : ℝ => Complex.exp (↑(z⁻¹ * s) * Complex.I) *
-      charFun (K.spectralMeasure μ r (amplitudeOfField ψ u)) (-s)) volume]
-  simp only [neg_neg, Complex.ofReal_mul, Complex.ofReal_neg, mul_neg, neg_mul,
-    mul_comm ((z⁻¹ : ℝ) : ℂ), div_eq_mul_inv, mul_assoc]
+  rw [lightFrontLongitudinalFourier_def, Real.fourier_congr_ae hline]
+  have hchar := charFunDensity_eq_integral_charFun_neg
+    (K.spectralMeasure μ r (amplitudeOfField ψ u)) z⁻¹
+  rw [Real.fourier_neg_div_two_pi]
+  simp only [smul_eq_mul, hchar, div_eq_mul_inv, mul_assoc]
+
+include hr hphase in
+private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity
+    (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) (z : ℝ)
+    (hc : Integrable (K.transverseProfile μ e ψ u) →
+      (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) →
+      ContinuousAt (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
+    K.transverseIntegratedDensity μ e ψ u z = 0 ∨
+      K.transverseIntegratedDensity μ e ψ u z =
+        z * (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ := by
+  by_cases hφ : Integrable (K.transverseProfile μ e ψ u)
+  · by_cases hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)
+    · exact Or.inr (K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hphase
+        hA z hφ hF (hc hφ hF))
+    · exact Or.inl (K.transverseIntegratedDensity_eq_zero_of_not_integrable_slice μ e ψ u z hF)
+  · exact Or.inl (K.transverseIntegratedDensity_eq_zero_of_not_integrable μ e ψ u z hφ)
 
 include hr hphase in
 /-- The density is nonnegative at nonnegative fractions by the light-cone translation law
-and transverse inversion when the Fourier slice is integrable. -/
+and transverse inversion when the profile and Fourier slice are integrable. The spectral
+frequency and state weights must be almost everywhere measurable. -/
 theorem transverseIntegratedDensity_nonneg
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) {z : ℝ} (hz : 0 ≤ z)
     (hc : Integrable (K.transverseProfile μ e ψ u) →
       (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) →
       ContinuousAt (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     0 ≤ K.transverseIntegratedDensity μ e ψ u z := by
-  by_cases hφ : Integrable (K.transverseProfile μ e ψ u)
-  swap
-  · rw [K.transverseIntegratedDensity_eq_zero_of_not_integrable μ e ψ u z hφ]
-  by_cases hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)
-  swap
-  · rw [K.transverseIntegratedDensity_eq_zero_of_not_integrable_slice μ e ψ u z hF]
-  rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hphase hA
-    z hφ hF (hc hφ hF)]
-  exact mul_nonneg hz (Measure.charFunDensity_nonneg _)
+  rcases K.transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity μ e ψ u r hr hphase
+      hA z hc with hzero | hdensity
+  · rw [hzero]
+  · rw [hdensity]
+    exact mul_nonneg hz (Measure.charFunDensity_nonneg _)
 
 include hr hphase in
-/-- The density vanishes off `[0, 1]`. For integrable Fourier slices, this follows from the
-causal spectrum by the light-cone translation law and pointwise transverse inversion. -/
+/-- The density vanishes off `[0, 1]`. For integrable profiles and Fourier slices, this follows
+from the causal spectrum by the light-cone translation law and pointwise transverse inversion.
+The spectral frequency and state weights must be almost everywhere measurable. -/
 theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ)
     (hX : ∀ᵐ x ∂μ, Lorentz.Vector.causallyFollows 0 (r x))
@@ -308,12 +310,9 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
       (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) →
       ContinuousAt (lightFrontLongitudinalFourier z⁻¹ (K.transverseProfile μ e ψ u)) 0) :
     K.transverseIntegratedDensity μ e ψ u z = 0 := by
-  by_cases hφ : Integrable (K.transverseProfile μ e ψ u)
-  swap
-  · exact K.transverseIntegratedDensity_eq_zero_of_not_integrable μ e ψ u z hφ
-  by_cases hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)
-  swap
-  · exact K.transverseIntegratedDensity_eq_zero_of_not_integrable_slice μ e ψ u z hF
+  rcases K.transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity μ e ψ u r hr hphase
+      hA z hc with hzero | hdensity
+  · exact hzero
   simp only [mem_Icc, not_and_or, not_le] at hz
   have hinv : z⁻¹ < 1 :=
     inv_lt_one_iff₀.mpr (hz.imp le_of_lt id)
@@ -324,12 +323,12 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     by_contra hne
     exact Measure.subset_compl_support_of_isOpen isOpen_Iio hnull hinv
       (support_charFunDensity_subset hne)
-  rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hphase hA
-    z hφ hF (hc hφ hF), hzero, mul_zero]
+  rw [hdensity, hzero, mul_zero]
 
 include hr hstate hphase in
 /-- The transverse momentum integral and the collinear density agree almost everywhere on
-`(0, 1]` under the light-cone translation law. The squared origin amplitude and the full profile
+`(0, 1]` under the light-cone translation law and almost-everywhere measurability of the spectral
+frequency. The squared origin amplitude and the full profile
 are integrable. Integrability of the zero-transverse slice gives absolute convergence of the
 longitudinal spectral inversion. For almost every `z ∈ (0, 1]`, the
 light-front transform at frequency `z⁻¹` is integrable and the longitudinal Fourier integral
@@ -347,20 +346,21 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
     (K.isFiniteMeasure_spectralMeasure_iff μ r _ hr).mpr <|
       hasFiniteIntegral_iff_ofNNReal.mp hstate.hasFiniteIntegral
   have hA := aemeasurable_coe_nnreal_real_iff.mp hstate.aemeasurable
+  have hneg : MeasurePreserving (fun s : ℝ => -s) volume volume :=
+    (LinearIsometryEquiv.neg ℝ (E := ℝ)).measurePreserving
   have hchar : Integrable (charFun ν) :=
-    hline.comp_neg.congr (by
-      have hneg := (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving
-      filter_upwards [hneg.ae (K.transverseProfile_zero_ae_eq_charFun μ e ψ u r hr hphase hA)]
-        with s hs
-      simpa only [ν, neg_neg] using hs)
+    (hneg.integrable_comp_of_integrable hline).congr (by
+      filter_upwards [hneg.quasiMeasurePreserving.ae
+        (K.transverseProfile_zero_ae_eq_charFun μ e ψ u r hr hphase hA)] with s hs
+      simpa only [Function.comp_apply, ν, neg_neg] using hs)
   have hD := K.collinearDensity_ae_eq_mul_charFunDensity μ r (amplitudeOfField ψ u) hchar
   filter_upwards [hD, hreg] with z hDz hzreg
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hphase hA z hφ
     hzreg.1 hzreg.2, hDz]
 
-/-- Almost-everywhere measurable state weights, light-cone translation, a causal spectrum, and
-transverse inversion for integrable profiles and slices at nonzero fractions give a fragmentation
-density with physical support and nonnegativity. -/
+/-- Almost-everywhere measurable frequency and state weights, light-cone translation, a causal
+spectrum, and transverse inversion for integrable profiles and slices at nonzero fractions give
+a fragmentation density with physical support and nonnegativity. -/
 theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
     (C : Hadr → Flav → ℝ → FragCorrelator Hadr Flav)
     (m : Hadr → Flav → ℝ → Measure X)
@@ -368,7 +368,7 @@ theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
     (frame : ∀ h i Q, TransverseFrame (C h i Q).lightConeDirection (C h i Q).momentum)
     (field : FragCorrelator Hadr Flav → Lorentz.Vector → H →ₗ[ℂ] E)
     (states : Hadr → Flav → ℝ → X → H)
-    (hfreq : ∀ h i Q, Measurable fun x => (C h i Q).frequency (p h i Q x))
+    (hfreq : ∀ h i Q, AEMeasurable (fun x => (C h i Q).frequency (p h i Q x)) (m h i Q))
     (hstate : ∀ h i Q, AEMeasurable
       ((C h i Q).stateWeight (amplitudeOfField field (states h i Q))) (m h i Q))
     (hcausal : ∀ h i Q, ∀ᵐ x ∂m h i Q, Lorentz.Vector.causallyFollows 0 (p h i Q x))

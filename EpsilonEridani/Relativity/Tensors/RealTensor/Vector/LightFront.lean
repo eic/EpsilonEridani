@@ -682,23 +682,32 @@ lemma minkowskiProduct_ofLightFront_onShell_self {a : ℝ} (ha : a ≠ 0) (m : �
   rw [minkowskiProduct_ofLightFront_self, mul_div_cancel₀ _ (mul_ne_zero two_ne_zero ha)]
   ring
 
-private def lightFrontTransverseEmbedding : E² →ₗ[ℝ] Lorentz.Vector 3 :=
+/-- Embed Cartesian transverse coordinates as a four-vector with zero plus and minus components. -/
+@[no_expose]
+def lightFrontTransverseEmbedding : E² →ₗ[ℝ] Lorentz.Vector 3 :=
   lightFrontEquiv.symm.toLinearMap ∘ₗ LinearMap.inr ℝ ℝ (ℝ × E²) ∘ₗ LinearMap.inr ℝ ℝ E²
 
-private theorem lightFrontTransverseEmbedding_apply (k : E²) :
+/-- The Cartesian transverse embedding sets both longitudinal components to zero. -/
+@[simp]
+theorem lightFrontTransverseEmbedding_apply (k : E²) :
     lightFrontTransverseEmbedding k = ofLightFront 0 0 k := by
   simp only [lightFrontTransverseEmbedding, LinearMap.comp_apply, LinearMap.inr_apply,
     LinearEquiv.coe_toLinearMap, lightFrontEquiv_symm_apply]
 
-private def lightFrontTransverseProjection : Lorentz.Vector 3 →ₗ[ℝ] E² :=
+/-- Project a four-vector onto its Cartesian transverse coordinates. -/
+@[no_expose]
+def lightFrontTransverseProjection : Lorentz.Vector 3 →ₗ[ℝ] E² :=
   LinearMap.snd ℝ ℝ E² ∘ₗ LinearMap.snd ℝ ℝ (ℝ × E²) ∘ₗ lightFrontEquiv.toLinearMap
 
-private theorem lightFrontTransverseProjection_apply (v : Lorentz.Vector 3) :
+/-- The Cartesian transverse projection returns the transverse part. -/
+@[simp]
+theorem lightFrontTransverseProjection_apply (v : Lorentz.Vector 3) :
     lightFrontTransverseProjection v = transversePart v := by
   simp only [lightFrontTransverseProjection, LinearMap.comp_apply, LinearMap.snd_apply,
     LinearEquiv.coe_toLinearMap, lightFrontEquiv_apply]
 
-private theorem lightFrontTransverseProjection_leftInverse :
+/-- The Cartesian transverse projection recovers the coordinates of an embedded vector. -/
+theorem lightFrontTransverseProjection_leftInverse :
     Function.LeftInverse lightFrontTransverseProjection lightFrontTransverseEmbedding := by
   intro k
   rw [lightFrontTransverseEmbedding_apply, lightFrontTransverseProjection_apply,

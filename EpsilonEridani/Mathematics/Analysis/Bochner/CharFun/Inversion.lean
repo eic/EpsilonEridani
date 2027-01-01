@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import Mathlib.MeasureTheory.Measure.Support
+import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -21,8 +23,26 @@ after conversion to extended nonnegative reals.
 public section
 
 open MeasureTheory Set
+open scoped FourierTransform
 
 namespace EpsilonEridani
+
+/-- The inversion density is the real part of the positive-phase transform of the reflected
+characteristic function, with the angular-frequency normalization `1 / (2π)`. -/
+theorem charFunDensity_eq_integral_charFun_neg (ν : Measure ℝ) (ω : ℝ) :
+    ν.charFunDensity ω = (2 * Real.pi)⁻¹ *
+      (∫ s : ℝ, Complex.exp (↑(ω * s) * Complex.I) * charFun ν (-s)).re := by
+  rw [Measure.charFunDensity_eq_re_fourierInv]
+  have hdilate : (fun v : ℝ => charFun ν ((-2 * Real.pi) • v)) =
+      fun v : ℝ => (fun s : ℝ => charFun ν (-s)) ((2 * Real.pi) • v) := by
+    funext v
+    simp only [smul_eq_mul, neg_mul]
+  have hfreq : (2 * Real.pi)⁻¹ • ω = ω / (2 * Real.pi) := by
+    simp only [smul_eq_mul, div_eq_mul_inv, mul_comm]
+  rw [hdilate, TauCeti.fourierInv_comp_smul (fun s : ℝ => charFun ν (-s)) _ ω,
+    Module.finrank_self, pow_one, abs_of_pos (by positivity : 0 < 2 * Real.pi),
+    Complex.smul_re, smul_eq_mul, hfreq, Real.fourierInv_div_two_pi]
+  simp only [smul_eq_mul, mul_comm _ ω]
 
 /-- A finite real measure with integrable characteristic function has Radon–Nikodym derivative
 given almost everywhere by the characteristic function inversion density. -/

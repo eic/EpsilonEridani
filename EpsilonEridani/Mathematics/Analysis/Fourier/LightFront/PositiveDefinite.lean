@@ -22,18 +22,19 @@ namespace EpsilonEridani
 
 open scoped ComplexOrder
 
-local notation "Transverse" => EuclideanSpace ℝ (Fin 2)
+variable {D : Type*} [NormedAddCommGroup D] [InnerProductSpace ℝ D]
+  [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
 
 /-- The light-front Fourier transform of a continuous positive-definite profile is non-negative. -/
-theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transverse → ℂ}
-    (hc : Continuous φ) (hφ : TauCeti.IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : Transverse) :
+theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × D → ℂ}
+    (hc : Continuous φ) (hφ : TauCeti.IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : D) :
     0 ≤ lightFrontFourier kPlus kT φ := by
-  -- `ℝ × Transverse` carries the sup norm; the Fourier theory lives on the `L²` product.
-  let V := WithLp 2 (ℝ × Transverse)
+  -- `ℝ × D` carries the sup norm; the Fourier theory lives on the `L²` product.
+  let V := WithLp 2 (ℝ × D)
   have hpd : TauCeti.IsPositiveDefiniteSub fun v : V => φ v.ofLp :=
-    hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × Transverse)).toAddMonoidHom
+    hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × D)).toAddMonoidHom
   rw [lightFrontFourier_eq_fourier_withLp, WithLp.coe_addEquiv]
   exact TauCeti.fourier_nonneg_of_isPositiveDefiniteSub
-    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd _
+    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ D)) hpd _
 
 end EpsilonEridani

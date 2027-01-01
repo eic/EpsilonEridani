@@ -37,7 +37,8 @@ density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
 The bare transverse reduction is proved in `TransverseReduction` by
 `FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity`. The two densities agree
 almost everywhere on `(0, 1]` under the transverse Fourier inversion and light-cone translation
-hypotheses, integrability of the squared origin amplitude, and integrability of the profile along
+hypotheses, almost-everywhere measurability of the spectral frequency, integrability of the
+squared origin amplitude, and integrability of the profile along
 the line of zero transverse separation. To interpret the profile as a convergent final-state sum,
 the state pairing must be integrable at almost every separation.
 Renormalization and matching to a subtracted TMD remain inputs to the quark application.
@@ -84,9 +85,7 @@ theorem fractionMeasure_absolutelyContinuous
     (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [K.fractionMeasure_def]
-  have h := ((hac.map measurable_inv).trans
-    quasiMeasurePreserving_inv_volume.absolutelyContinuous).restrict (Ioc (0 : ℝ) 1)
-  rwa [Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hω)] at h
+  exact map_inv_absolutelyContinuous_restrict_Ioc hac hω
 
 /-- The fraction spectrum of a square-integrable amplitude is absolutely continuous on `(0, 1]` as
 soon as the `z ^ 3`-weighted final-state sums vanish on every Lebesgue-null set of fractions. In
@@ -107,14 +106,15 @@ theorem fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero
   have hzero := (setIntegral_eq_zero_iff_of_nonneg_ae
     (hpos.mono fun x hx => by positivity) hint.integrableOn).1 (hnull t ht hvol)
   -- The weight `z ^ 3` is positive, so the amplitude itself vanishes on these final states.
-  rw [K.fractionMeasure_apply μ r A hr ht]
+  rw [K.fractionMeasure_apply μ r A hr.aemeasurable ht]
   refine lintegral_eq_zero_of_ae_eq_zero ?_
   filter_upwards [hzero, hpos] with x hx hz
   have hA0 : A K 0 x = 0 := by simpa [hz.ne'] using hx
   simp [stateWeight_def, hA0]
 
-/-- The fraction spectrum's Radon–Nikodym derivative weighted by `z ^ 3` on `(0, 1]` and
-extended by zero. The quark interpretation uses projected and normalized collinear input. -/
+/-- The fraction spectrum's Radon–Nikodym derivative converted with `ENNReal.toReal`, weighted
+by `z ^ 3` on `(0, 1]` and extended by zero. The quark interpretation uses projected and
+normalized collinear input. -/
 def collinearDensity (z : ℝ) : ℝ :=
   (Ioc (0 : ℝ) 1).indicator
     (fun y => y ^ 3 *
@@ -133,7 +133,8 @@ theorem collinearDensity_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
     K.collinearDensity μ r A = K.collinearDensity μ r A' := by
   simp only [collinearDensity_def, K.fractionMeasure_congr_stateWeight μ r h]
 
-/-- On the physical interval the fraction spectrum's density is weighted by `z ^ 3`. -/
+/-- On the physical interval the fraction spectrum's Radon–Nikodym derivative is converted
+with `ENNReal.toReal` before weighting by `z ^ 3`. -/
 @[simp]
 theorem collinearDensity_of_mem {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
     K.collinearDensity μ r A z =
@@ -253,7 +254,7 @@ theorem numberMeasure_eq_map (hr : Measurable fun x => K.frequency (r x))
     K.numberMeasure μ r A =
       (K.stateNumberMeasure μ r A).map fun x => K.fraction (r x) := by
   have hf := K.measurable_fraction_comp hr
-  rw [numberMeasure_def, K.fractionMeasure_eq_map μ r A hr,
+  rw [numberMeasure_def, K.fractionMeasure_eq_map μ r A hr.aemeasurable,
     ← Measure.map_withDensity_comp hf.aemeasurable (by fun_prop), Function.comp_def,
     ← withDensity_mul₀ hA.coe_nnreal_ennreal (hf.pow_const 3).ennreal_ofReal.aemeasurable,
     stateNumberMeasure_def, Pi.mul_def]
@@ -341,7 +342,7 @@ theorem integrableOn_collinearDensity_smul_iff :
         measurableSet_Ioc
     _ ↔ Integrable (fun z => z ^ 3 • f z) (K.fractionMeasure μ r A) :=
       integrable_rnDeriv_smul_iff hac
-    _ ↔ _ := K.integrable_fractionMeasure_iff μ r A hr hA
+    _ ↔ _ := K.integrable_fractionMeasure_iff μ r A hr.aemeasurable hA
       ((measurable_id.pow_const 3).aestronglyMeasurable.smul hf)
 
 include hr hA hac hf in
@@ -358,7 +359,7 @@ theorem setIntegral_collinearDensity_smul :
         (fun z hz => K.collinearDensity_smul_eq μ r A hz (f z))
     _ = ∫ z, z ^ 3 • f z ∂K.fractionMeasure μ r A :=
       integral_rnDeriv_smul hac
-    _ = _ := K.integral_fractionMeasure μ r A hr hA
+    _ = _ := K.integral_fractionMeasure μ r A hr.aemeasurable hA
       ((measurable_id.pow_const 3).aestronglyMeasurable.smul hf)
 
 include hr hA hac in
@@ -395,7 +396,7 @@ theorem ae_eq_collinearDensity_of_setIntegral_eq {𝕜 : Type*} [RCLike 𝕜]
         ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ : ℝ) : 𝕜)) :
     f =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)] fun z => (K.collinearDensity μ r A z : 𝕜) := by
   have hw := K.aemeasurable_stateWeight μ A hA.aestronglyMeasurable
-  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r A hr hA
+  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r A hr.aemeasurable hA
   have hac : K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) :=
     K.fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero μ r A hr hX hA
       fun t ht hvol => by
