@@ -266,12 +266,11 @@ private theorem dglapGenerator_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : 
   simp only [defectPart]
 
 /-- **The evolution of the momentum defect.** On a neighbourhood `T` of `τ` let `f` solve the
-leading-order evolution equation and `M` that of the fracture functions with an arbitrary source
-`S`, with `IsLOFractureEvolutionRegular`. At `τ` and `0 < x < 1` let the test function of each
-parton density other than `f_i` be integrable, and the integral of `[1 / (1 - z)]₊` in the
-convolution with `f_i` converge. Then the defect evolves by the leading-order generator, plus the
-momentum `∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ` from the source, minus the momentum `W_i(x)` of the partons
-emitted together with `i`. -/
+leading-order equation and `M` that of the fracture functions with an arbitrary source `S`, with
+`IsLOFractureEvolutionRegular`. At `τ` and `0 < x < 1` let the test functions of the densities other
+than `f_i` be integrable, and the integral of `[1 / (1 - z)]₊` with `f_i` converge. Then the defect
+evolves by the leading-order generator, plus the momentum `∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ` from the
+source, minus the momentum `W_i(x)` of the partons emitted together with `i`. -/
 theorem hasDerivAt_momentumDefect (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T S M)
     (hreg : IsLOFractureEvolutionRegular c αs T S M) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
@@ -311,11 +310,11 @@ variable {D : Frag Hadron (Species Flavor)} (hTo : IsOpen T)
 include hTo hf hreg hfp hD
 
 /-- **The momentum defect solves the evolution equation of the parton densities.** On an open set
-`T` of log scales let `f`, which vanishes above `1`, solve the leading-order evolution equation and
-`M` that of the fracture functions with the source `fractureSource c f D`, with
-`IsLOFractureEvolutionRegular`. At every scale in `T` let the fragmentation functions `D` satisfy
-the momentum sum rule, and the integral of `[1 / (1 - z)]₊` in the convolution with each parton
-density converge at every `0 < x < 1`. Then the source and the emitted partons cancel. -/
+`T` of log scales let `f`, vanishing above `1`, solve the leading-order equation and `M` that of the
+fracture functions with the source `fractureSource c f D`, with `IsLOFractureEvolutionRegular`. At
+every scale let the fragmentation functions `D` satisfy the momentum sum rule, and the integral of
+`[1 / (1 - z)]₊` in the convolution with each parton density converge at every `0 < x < 1`. Then the
+source and the emitted partons cancel. -/
 theorem isDGLAPGeneratorLogScaleEquation_momentumDefect
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T (fractureSource c f D) M)
     (hf1 : ∀ τ ∈ T, ∀ j y, 1 < y → f j y (Real.exp τ) = 0) :
@@ -400,12 +399,11 @@ variable {x τ : ℝ} (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) 
 
 include hf hM hreg hx hT hfi hfp h₀
 
-/-- On a neighbourhood `T` of `τ` let `f` solve the leading-order evolution equation and `M` that
-of the fracture functions without a source, with `IsLOFractureEvolutionRegular`. If at the scale
-`e^τ` the sum rule holds on `[x, 1)` for all partons, then the defect of `i` at `x`, as a function
-of the log scale, has the derivative `-(α_s / 2π) W_i(x)` at `τ`, when `0 < x < 1`, the test
-function of each parton density other than `f_i` at `x` is integrable, and the integral of
-`[1 / (1 - z)]₊` in the convolution with `f_i` converges at `x`. -/
+/-- On a neighbourhood `T` of `τ` let `f` solve the leading-order equation and `M` that of the
+fracture functions without a source, with `IsLOFractureEvolutionRegular`. If at `e^τ` the sum rule
+holds on `[x, 1)` for all partons and `0 < x < 1`, then the defect of `i` at `x`, in the log scale,
+has the derivative `-(α_s / 2π) W_i(x)` at `τ`, when the test functions at `x` of the densities
+other than `f_i` are integrable and the integral of `[1 / (1 - z)]₊` with `f_i` converges at `x`. -/
 theorem hasDerivAt_momentumDefect_of_source_eq_zero :
     HasDerivAt (fun s => momentumDefect M f i x (Real.exp s))
       (-(αs (Real.exp τ) / (2 * Real.pi) * splittingMomentum c (fun j y => f j y (Real.exp τ)) i x))
