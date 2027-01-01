@@ -94,6 +94,7 @@ theorem toLinearMap_ofGrading_zero : (ofGrading 𝒜 (0 : ι →+ R)).toLinearMa
   rw [toLinearMap_ofGrading, h, map_zero]
 
 /-- The linear map underlying `ofGrading 𝒜 w` is additive in the weight `w`. -/
+@[simp]
 theorem toLinearMap_ofGrading_add (w w' : ι →+ R) :
     (ofGrading 𝒜 (w + w')).toLinearMap =
       (ofGrading 𝒜 w).toLinearMap + (ofGrading 𝒜 w').toLinearMap := by
@@ -101,6 +102,7 @@ theorem toLinearMap_ofGrading_add (w w' : ι →+ R) :
   simp only [toLinearMap_ofGrading, h, map_add]
 
 /-- The linear map underlying `ofGrading 𝒜 w` is homogeneous in the weight `w`. -/
+@[simp]
 theorem toLinearMap_ofGrading_smul (r : R) (w : ι →+ R) :
     (ofGrading 𝒜 (r • w)).toLinearMap = r • (ofGrading 𝒜 w).toLinearMap := by
   simp only [toLinearMap_ofGrading, AddMonoidHom.coe_smul, _root_.map_smul]
@@ -163,6 +165,7 @@ theorem ofGrading_zero : ofGrading 𝒜 (0 : ι →+ R) = 0 := by
   simp
 
 /-- The derivation `ofGrading 𝒜 w` is additive in the weight `w`. -/
+@[simp]
 theorem ofGrading_add (w w' : ι →+ R) :
     ofGrading 𝒜 (w + w') = ofGrading 𝒜 w + ofGrading 𝒜 w' := by
   ext a
@@ -171,6 +174,7 @@ theorem ofGrading_add (w w' : ι →+ R) :
   simp [← toLinearMap_ofGrading_eq_bimoduleDerivation]
 
 /-- The derivation `ofGrading 𝒜 w` is homogeneous in the weight `w`. -/
+@[simp]
 theorem ofGrading_smul (r : R) (w : ι →+ R) : ofGrading 𝒜 (r • w) = r • ofGrading 𝒜 w := by
   ext a
   rw [← coeFn_coe, toLinearMap_ofGrading_eq_bimoduleDerivation,

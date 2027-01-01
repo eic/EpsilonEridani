@@ -5,9 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
 public import Mathlib.RingTheory.Coalgebra.Convolution
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.End.DiagonalAction
+import EpsilonEridani.Mathematics.Algebra.Module.GradedModule.TensorProduct.BasicExtensions
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Coderivation
 
 /-!
@@ -24,13 +25,8 @@ vanishes on the range of `Y`.
 On a graded bialgebra `Y` is also a derivation, see `TauCeti.BimoduleDerivation.ofGrading` and, in
 the commutative case, `Derivation.ofGrading`. In perturbative renormalisation the bialgebra is the
 Hopf algebra of Feynman graphs and `Y` multiplies a graph by its loop number (`ι = ℕ` and `w` the
-cast `ℕ → R`). Let `φ₋` be the counterterm character in minimal subtraction, normalised so that the
-renormalised character is the convolution product `φ₊ = φ₋ * φ` with the regularised character `φ`,
-and let `Res` be the coefficient of `1 / ε`. If `φ₋` does not depend on the renormalisation scale
-`μ`, the change of `φ₊` at `ε = 0` with the scale is a flow whose generator, from which the beta
-function is obtained, is in `d = 4 - 2 * ε` and for increasing `log μ ^ 2` given by
-`(Res φ₋⁻¹) ∘ Y = -(Res φ₋) ∘ Y`, where `φ₋⁻¹` is the convolution inverse (Connes–Kreimer). The sign
-is that of the inverse: the residue of `φ₋` itself gives the generator for decreasing scale.
+cast `ℕ → R`). The generator of the scale dependence of the renormalised character, from which the
+beta function is obtained, is there a linear form composed with `Y` (Connes–Kreimer).
 
 ## Main statements
 
@@ -68,11 +64,14 @@ theorem comul_comp_diagonalAlgHom [CoalgebraStruct R C]
         ((Decomposition.isInternal 𝒞).diagonalAlgHom w).lTensor C) ∘ₗ Coalgebra.comul := by
   refine (InternalGrading.ofDecomposition 𝒞).linearMap_ext fun n x hx => ?_
   rw [InternalGrading.ofDecomposition_piece] at hx
+  have hmem := hΔ.map_mem hx
+  rw [add_zero] at hmem
   -- In total degree `n` the right-hand operator is multiplication by `w n`.
-  have h := LinearMap.apply_comul_congr_of_mem hΔ
+  have h := InternalGrading.apply_eq_of_mem_tensorProduct_piece _ _
     (f := ((Decomposition.isInternal 𝒞).diagonalAlgHom w).rTensor C +
       ((Decomposition.isInternal 𝒞).diagonalAlgHom w).lTensor C)
-    (g := w n • LinearMap.id) hx fun i j hij x hx y hy => by
+    (g := w n • LinearMap.id) hmem fun i j hij x hx y hy => by
+      rw [InternalGrading.ofDecomposition_piece] at hx hy
       simp [IsInternal.diagonalAlgHom_apply_of_mem _ w hx,
         IsInternal.diagonalAlgHom_apply_of_mem _ w hy, ← hij, add_smul, TensorProduct.smul_tmul']
   simpa [IsInternal.diagonalAlgHom_apply_of_mem _ w hx] using h.symm

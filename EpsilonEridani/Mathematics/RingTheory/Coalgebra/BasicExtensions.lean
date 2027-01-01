@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.RingTheory.Coalgebra.Hom
+public import Mathlib.RingTheory.Coalgebra.Basic
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Convolution
 
 /-!
@@ -32,7 +32,8 @@ theorem LinearMap.counit_comp_eq_of_injective {R C D : Type*} [CommSemiring R] [
   ext x
   -- Contracting the second factor of `Δ x` against `ε ∘ f` gives `x`, because it does so after `f`.
   have h : tensorComponent (counit ∘ₗ f) (comul (R := R) x) = x := hinj <| by
-    rw [← tensorComponent_map, ← comp_apply (TensorProduct.map f f), hf, comp_apply,
-      tensorComponent_def, comp_apply, lTensor_counit_comul]
-    simp
+    have hx : TensorProduct.map f f (comul x) = comul (f x) :=
+      LinearMap.congr_fun hf x
+    rw [← tensorComponent_map, hx]
+    simp [tensorComponent_def]
   rw [← counit_tensorComponent_comul (counit ∘ₗ f) x, h]

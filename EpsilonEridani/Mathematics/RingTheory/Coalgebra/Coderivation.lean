@@ -38,8 +38,10 @@ theorem convMul_comp_of_comul_comp_eq [CoalgebraStruct R C]
     [NonUnitalNonAssocSemiring S] [Module R S] [SMulCommClass R S S] [IsScalarTower R S S]
     (f g : WithConv (C →ₗ[R] S)) :
     toConv ((f * g).ofConv ∘ₗ d) = toConv (f.ofConv ∘ₗ d) * g + f * toConv (g.ofConv ∘ₗ d) := by
-  simp only [convMul_def, ofConv_toConv, comp_assoc, hd, ← toConv_add, add_comp, comp_add]
-  simp only [← comp_assoc _ _ (TensorProduct.map _ _), map_comp_rTensor, map_comp_lTensor]
+  ext x
+  have hx : comul (R := R) (d x) = d.rTensor C (comul x) + d.lTensor C (comul x) :=
+    LinearMap.congr_fun hd x
+  simp [hx]
 
 /-- The counit vanishes on the range of a coderivation if addition of scalars is cancellative. -/
 theorem counit_apply_eq_zero_of_comul_comp_eq [Coalgebra R C] [IsCancelAdd R]
