@@ -12,8 +12,9 @@ import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 /-!
 # Fourier inversion for the collinear fragmentation density
 
-An integrable characteristic function gives the frequency density by TauCeti's Fourier
-inversion theorem. Evaluating at the reciprocal fraction gives the quark collinear density.
+For a finite spectrum with integrable characteristic function, TauCeti's Fourier inversion
+theorem gives its frequency density. Multiplying that density at `1 / z` by `z` gives the quark
+collinear density Lebesgue-almost everywhere on `(0, 1]`.
 -/
 
 public section

@@ -141,6 +141,7 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector (d + 1)) (hn : �
 
 /-- The Cartesian transverse frame of the standard light-front null direction and a
 longitudinal momentum with nonzero plus component. -/
+@[expose]
 noncomputable def TransverseFrame.ofLightFront {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     TransverseFrame (LightFront.ofLightFront 0 1 0) (LightFront.ofLightFront a b 0) where
   toLinearEquiv := LightFront.lightFrontTransverseEquiv ha b
@@ -151,23 +152,5 @@ noncomputable def TransverseFrame.ofLightFront {a : ℝ} (ha : a ≠ 0) (b : ℝ
     simp only [LightFront.lightFrontTransverseEquiv_apply,
       LightFront.minkowskiProduct_ofLightFront_left, LightFront.transversePart_ofLightFront,
       zero_mul, zero_add, zero_sub]
-
-/-- The Cartesian frame embeds each transverse vector with zero longitudinal components. -/
-@[simp]
-theorem TransverseFrame.ofLightFront_toLinearEquiv_apply {a : ℝ} (ha : a ≠ 0)
-    (b : ℝ) (k : EuclideanSpace ℝ (Fin 2)) :
-    ((TransverseFrame.ofLightFront ha b).toLinearEquiv k : Lorentz.Vector 3) =
-      LightFront.ofLightFront 0 0 k :=
-  LightFront.lightFrontTransverseEquiv_apply ha b k
-
-/-- The Cartesian frame recovers coordinates by taking the transverse part. -/
-@[simp]
-theorem TransverseFrame.ofLightFront_toLinearEquiv_symm_apply {a : ℝ} (ha : a ≠ 0)
-    (b : ℝ) (v : LinearMap.BilinForm.orthogonal
-      (minkowskiProduct (d := 3)).toBilinForm
-      (Submodule.span ℝ {LightFront.ofLightFront 0 1 0, LightFront.ofLightFront a b 0})) :
-    (TransverseFrame.ofLightFront ha b).toLinearEquiv.symm v =
-      Lorentz.Vector.transversePart (v : Lorentz.Vector 3) :=
-  LightFront.lightFrontTransverseEquiv_symm_apply ha b v
 
 end EpsilonEridani

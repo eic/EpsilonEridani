@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
-import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
+import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront
 
 /-!
 # Transverse-momentum reduction of the gluon GTMD

@@ -275,10 +275,13 @@ def _root_.EpsilonEridani.lightConeBasisOfNull : LightConeBasis B where
   nMinus := P - (⅟2 * B P P) • n
   nPlus_nPlus_eq_zero := hn
   nMinus_nMinus_eq_zero := by
-    change B.toQuadraticMap (P - (⅟2 * B P P) • n) = 0
-    rw [QuadraticMap.apply_sub_smul_of_apply_eq_zero (Q := B.toQuadraticMap) hn,
-      LinearMap.BilinMap.polar_toQuadraticMap, LinearMap.BilinMap.toQuadraticMap_apply,
-      hPn, hnP, one_add_one_eq_two, smul_eq_mul, mul_right_comm, invOf_mul_self,
+    have hnull : B.toQuadraticMap n = 0 := by
+      rwa [LinearMap.BilinMap.toQuadraticMap_apply]
+    have hpolar : QuadraticMap.polar B.toQuadraticMap P n = 2 := by
+      rw [LinearMap.BilinMap.polar_toQuadraticMap, hPn, hnP, one_add_one_eq_two]
+    rw [← LinearMap.BilinMap.toQuadraticMap_apply,
+      QuadraticMap.apply_sub_smul_of_apply_eq_zero hnull, hpolar,
+      LinearMap.BilinMap.toQuadraticMap_apply, smul_eq_mul, mul_right_comm, invOf_mul_self,
       one_mul, sub_self]
   nPlus_nMinus_eq_one := by simp [hnP, hn]
   nMinus_nPlus_eq_one := by simp [hPn, hn]

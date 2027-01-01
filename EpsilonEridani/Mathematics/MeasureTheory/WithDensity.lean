@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Involutive
 
 /-!
 # Measures with a density
@@ -32,8 +33,11 @@ The signed measure `μ.withDensityᵥ f` of a non-integrable `f` is `0`
 `exists_integrable_exp_mul_abs_of_subset_Icc` supplies the exponential moment hypothesis
 for polynomial bases on bounded real intervals with constant weight `1`.
 
-The reciprocal pushforward of an absolutely continuous, σ-finite real measure has a density
-given by the reciprocal change of variables, using TauCeti's `map_withDensity_abs_deriv_mul`.
+The reciprocal pushforward of an absolutely continuous real measure with a Lebesgue decomposition
+has a density given by the reciprocal change of variables, using TauCeti's
+`map_withDensity_abs_deriv_mul`. For a measure with a singular part,
+`rnDeriv_map_inv_restrict` gives the density of its absolutely continuous part, using TauCeti's
+`Measure.map_withDensity_of_involutive` to transport the density.
 `quasiMeasurePreserving_inv_volume` shows that taking reciprocals preserves Lebesgue-null sets
 under preimages.
 For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
@@ -52,9 +56,11 @@ open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- The reciprocal pushforward of an absolutely continuous, σ-finite real measure has density
-given by evaluating the original density at the reciprocal and weighting by the inverse square. -/
-theorem map_inv_eq_withDensity {ν : Measure ℝ} [SigmaFinite ν] (hac : ν ≪ volume) :
+/-- For an absolutely continuous real measure with a Lebesgue decomposition, the reciprocal
+pushforward has density given by evaluating the original density at the reciprocal and weighting
+by the inverse square. -/
+theorem map_inv_eq_withDensity {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
+    (hac : ν ≪ volume) :
     ν.map (fun ω : ℝ => ω⁻¹) = volume.withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
   have himage : (fun z : ℝ => z⁻¹) '' ({0}ᶜ : Set ℝ) = {0}ᶜ := by
@@ -73,10 +79,62 @@ theorem map_inv_eq_withDensity {ν : Measure ℝ} [SigmaFinite ν] (hac : ν ≪
 
 /-- Taking reciprocals is quasi-measure-preserving for Lebesgue measure on `ℝ`. -/
 theorem quasiMeasurePreserving_inv_volume :
-    QuasiMeasurePreserving (fun ω : ℝ => ω⁻¹) volume volume := by
-  refine ⟨measurable_inv.aemeasurable, ?_⟩
-  rw [map_inv_eq_withDensity (ν := volume) Measure.AbsolutelyContinuous.rfl]
-  exact withDensity_absolutelyContinuous _ _
+    QuasiMeasurePreserving (fun ω : ℝ => ω⁻¹) volume volume :=
+  Measure.quasiMeasurePreserving_of_map_eq_withDensity measurable_inv.aemeasurable
+    (map_inv_eq_withDensity (ν := volume) Measure.AbsolutelyContinuous.rfl)
+
+private theorem exists_map_inv_decomposition_restrict (ν : Measure ℝ)
+    [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
+    ∃ σ, σ ⟂ₘ volume.restrict s ∧
+      ν.map Inv.inv = σ + (volume.restrict s).withDensity
+        (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
+  let f : ℝ → ℝ≥0∞ := fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹
+  let σ := (ν.singularPart volume).map (Inv.inv : ℝ → ℝ)
+  have hvol : (volume : Measure ℝ).map Inv.inv =
+      volume.withDensity (fun z : ℝ => ENNReal.ofReal (z ^ 2)⁻¹) := by
+    refine (map_inv_eq_withDensity Measure.AbsolutelyContinuous.rfl).trans
+      (withDensity_congr_ae ?_)
+    filter_upwards [quasiMeasurePreserving_inv_volume.ae_eq_comp
+      (Measure.rnDeriv_self (volume : Measure ℝ))] with z hz
+    simp [Function.comp_apply] at hz
+    simp [hz]
+  have hmap : ν.map Inv.inv = σ + volume.withDensity f := by
+    conv_lhs => rw [ν.haveLebesgueDecomposition_add volume]
+    rw [Measure.map_add _ _ measurable_inv]
+    congr 1
+    exact Measure.map_withDensity_of_involutive measurable_inv.aemeasurable inv_involutive
+      (by fun_prop) hvol (Measure.measurable_rnDeriv _ _).aemeasurable
+  have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map Inv.inv := by
+    have h := quasiMeasurePreserving_inv_volume.absolutelyContinuous.map measurable_inv
+    rwa [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
+      Measure.map_id] at h
+  have hσ : σ ⟂ₘ volume.restrict s :=
+    ((MeasurableEquiv.inv ℝ).measurableEmbedding.mutuallySingular_map
+      (ν.mutuallySingular_singularPart volume)).mono_ac
+        Measure.AbsolutelyContinuous.rfl (Measure.restrict_le_self.absolutelyContinuous.trans hac)
+  -- The part of the density outside s is singular relative to volume restricted to s.
+  have hcompl : (volume.withDensity f).restrict sᶜ ⟂ₘ volume.restrict s :=
+    ⟨s, hs, by simp [Measure.restrict_apply, hs], by simp [Measure.restrict_apply, hs]⟩
+  refine ⟨σ + (volume.withDensity f).restrict sᶜ, hσ.add_left hcompl, ?_⟩
+  rw [← restrict_withDensity hs, add_assoc, Measure.restrict_compl_add_restrict hs, hmap]
+
+/-- The reciprocal pushforward of a decomposable measure remains decomposable relative to
+Lebesgue measure restricted to any measurable set. -/
+theorem haveLebesgueDecomposition_map_inv_restrict {ν : Measure ℝ}
+    [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
+    (ν.map Inv.inv).HaveLebesgueDecomposition (volume.restrict s) := by
+  obtain ⟨σ, hσ, hmap⟩ := exists_map_inv_decomposition_restrict ν hs
+  exact ⟨⟨⟨σ, _⟩, by fun_prop, hσ, hmap⟩⟩
+
+/-- Almost everywhere for Lebesgue measure on a measurable set, the derivative of the reciprocal
+pushforward is the original derivative evaluated at the reciprocal, weighted by the inverse square.
+The original measure may have a singular part. -/
+theorem rnDeriv_map_inv_restrict {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
+    {s : Set ℝ} (hs : MeasurableSet s) :
+    (ν.map Inv.inv).rnDeriv (volume.restrict s) =ᵐ[volume.restrict s]
+      fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹ := by
+  obtain ⟨_, hσ, hmap⟩ := exists_map_inv_decomposition_restrict ν hs
+  exact (Measure.eq_rnDeriv (by fun_prop) hσ hmap).symm
 
 /-- The reciprocal pushforward of a measure concentrated on `[1, ∞)` lies almost everywhere
 in `(0, 1]`. -/
@@ -86,9 +144,9 @@ theorem ae_mem_Ioc_map_inv_of_ae_one_le {ν : Measure ℝ}
   (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
     hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
 
-/-- For an absolutely continuous, σ-finite measure concentrated on `[1, ∞)`, the reciprocal
-pushforward has the reciprocal change-of-variables density on `(0, 1]`. -/
-theorem map_inv_eq_withDensity_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]
+/-- For an absolutely continuous measure with a Lebesgue decomposition concentrated on
+`[1, ∞)`, the reciprocal pushforward has the reciprocal change-of-variables density on `(0, 1]`. -/
+theorem map_inv_eq_withDensity_of_ae_one_le {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
     (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
     ν.map (fun ω : ℝ => ω⁻¹) = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by

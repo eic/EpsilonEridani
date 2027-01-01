@@ -9,9 +9,8 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
-import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
+import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.Analysis.Bochner.Fourier.Criterion
 
 /-!
 # Positive-definiteness of the forward quark correlator
@@ -48,7 +47,7 @@ that differs from the identity in the limit when its parameter `q` is non-zero.
 
 ## Main results
 
-* `GTMD.lightFrontFourier_nonneg_of_isPositiveDefiniteSub`: the light-front Fourier transform of a
+* `lightFrontFourier_nonneg_of_isPositiveDefiniteSub`: the light-front Fourier transform of a
   continuous positive-definite profile is non-negative.
 * `GTMD.isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile`: the forward correlator is positive
   definite on the translation group of the null plane.
@@ -72,20 +71,6 @@ namespace EpsilonEridani.Particles.Parton.GTMD
 
 open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac LightFront Filter Topology TauCeti
 open scoped InnerProductSpace ComplexConjugate ComplexOrder Matrix FourierTransform
-
-/-! ### Fourier transforms of positive-definite profiles -/
-
-/-- The light-front Fourier transform of a continuous positive-definite profile is non-negative. -/
-theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transverse → ℂ}
-    (hc : Continuous φ) (hφ : IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : Transverse) :
-    0 ≤ lightFrontFourier kPlus kT φ := by
-  -- `ℝ × Transverse` carries the sup norm; the Fourier theory lives on the `L²` product.
-  let V := WithLp 2 (ℝ × Transverse)
-  have hpd : IsPositiveDefiniteSub fun v : V => φ v.ofLp :=
-    hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × Transverse)).toAddMonoidHom
-  rw [lightFrontFourier_eq_fourier_withLp, WithLp.coe_addEquiv]
-  exact fourier_nonneg_of_isPositiveDefiniteSub
-    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd _
 
 /-! ### Positive-definiteness at light-cone infinity -/
 
@@ -202,7 +187,7 @@ theorem tendsto_lightFrontFourier (a b : ι × Fin 4) (kPlus : ℝ) (kT : Transv
         (quarkLightFrontProfile W ρ ψ E[a.2,b.2] f L Λ (v a.1) (v b.1))) atTop
       (𝓝 (lightFrontFourier kPlus kT fun z => F z a b)) := by
   obtain ⟨g, hg, hbound⟩ := h.dominated
-  exact GTMD.tendsto_lightFrontFourier tendsto_const_nhds tendsto_const_nhds
+  exact EpsilonEridani.tendsto_lightFrontFourier tendsto_const_nhds tendsto_const_nhds
     (.of_forall fun Λ => (h.integrable Λ _ _ _).aestronglyMeasurable)
     (hbound.mono fun _ hΛ => hΛ a b) hg (ae_of_all _ (h.tendsto a b))
 

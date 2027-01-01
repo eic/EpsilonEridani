@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
@@ -55,7 +56,7 @@ helicities gives the correlator as a matrix in the helicity indices,
 * `GTMD.quarkBilocalOfLinkPath`: the quark bilocal `GPD.quarkBilocalOfLink` with the gauge link
   along a link path.
 * `GTMD.quarkLightFrontProfile`: the bilocal at the light-front separation `(z⁻, z_T)`.
-* `GTMD.lightFrontFourier`: the Fourier transform on light-front separations shared by the
+* `lightFrontFourier`: the Fourier transform on light-front separations shared by the
   quark and gluon correlators.
 * `GTMD.regularQuarkCorrelator`: the unintegrated off-forward quark correlator.
 * `GTMD.regularQuarkCorrelatorMatrix`: the correlator as a matrix in the hadron helicities.
@@ -318,109 +319,6 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
   congr 2 <;> field_simp
 
 /-! ### The correlator -/
-
-/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is invariant under `z ↦ -z`, as the
-product of negation-invariant measures (`MeasureTheory.Measure.prod.instIsNegInvariantVolume`).
-The instance is spelled out for this product because the term instance search builds for it
-exceeds the synthesis size limit, so the general instance is not found automatically. -/
-instance instIsNegInvariantVolumeProdTransverse :
-    (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
-  Measure.prod.instIsNegInvariantVolume
-
-/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is a Haar measure, as the product of
-Haar measures (`MeasureTheory.Measure.prod.instIsAddHaarMeasure`). The instance is spelled out for
-the same reason as `instIsNegInvariantVolumeProdTransverse`. -/
-instance instIsAddHaarMeasureVolumeProdTransverse :
-    (volume : Measure (ℝ × Transverse)).IsAddHaarMeasure :=
-  Measure.prod.instIsAddHaarMeasure _ _
-
-/-- The light-front Fourier transform of a profile at parton plus momentum `kPlus` and
-transverse momentum `kT`, with phase `exp(i (k⁺ z⁻ - k_T · z_T))` and Lebesgue measure
-on the separations `(z⁻, z_T)`. -/
-def lightFrontFourier (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) : ℂ :=
-  ∫ z : ℝ × Transverse, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) * φ z
-
-theorem lightFrontFourier_def (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
-    lightFrontFourier kPlus kT φ =
-      ∫ z : ℝ × Transverse, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) * φ z := (rfl)
-
-open Filter Topology in
-/-- Light-front Fourier transforms converge when the momenta converge, the profiles converge
-almost everywhere, and the profiles are eventually measurable and integrably dominated. -/
-theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGenerated]
-    {kPlus : X → ℝ} {kT : X → Transverse} {k₀ : ℝ} {q₀ : Transverse}
-    {Φ : X → ℝ × Transverse → ℂ} {Φ₀ : ℝ × Transverse → ℂ}
-    {bound : ℝ × Transverse → ℝ}
-    (hkPlus : Tendsto kPlus l (𝓝 k₀)) (hkT : Tendsto kT l (𝓝 q₀))
-    (hΦ : ∀ᶠ y in l, AEStronglyMeasurable (Φ y))
-    (hBound : ∀ᶠ y in l, ∀ᵐ z, ‖Φ y z‖ ≤ bound z) (hb : Integrable bound)
-    (hLim : ∀ᵐ z, Tendsto (Φ · z) l (𝓝 (Φ₀ z))) :
-    Tendsto (fun y => lightFrontFourier (kPlus y) (kT y) (Φ y)) l
-      (𝓝 (lightFrontFourier k₀ q₀ Φ₀)) := by
-  let phase (p z : ℝ × Transverse) : ℂ :=
-    Complex.exp (↑(p.1 * z.1 - ⟪p.2, z.2⟫_ℝ) * Complex.I)
-  simp only [lightFrontFourier_def]
-  refine tendsto_integral_filter_of_dominated_convergence
-    (F := fun y z => phase (kPlus y, kT y) z * Φ y z)
-    (f := fun z => phase (k₀, q₀) z * Φ₀ z) bound ?_ ?_ hb ?_
-  · filter_upwards [hΦ] with y hy
-    have hc : Continuous (phase (kPlus y, kT y)) := by
-      dsimp [phase]
-      fun_prop
-    exact hc.aestronglyMeasurable.mul hy
-  · filter_upwards [hBound] with y hy
-    filter_upwards [hy] with z hz
-    simpa only [phase, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul] using hz
-  · filter_upwards [hLim] with z hz
-    have hc : Continuous (phase · z) := by
-      dsimp [phase]
-      fun_prop
-    exact (hc.continuousAt.tendsto.comp (hkPlus.prodMk_nhds hkT)).mul hz
-
-/-- Multiplying a profile by a constant multiplies its light-front Fourier transform. -/
-theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)
-    (c : ℂ) (φ : ℝ × Transverse → ℂ) :
-    lightFrontFourier kPlus kT (fun z => c * φ z) = c * lightFrontFourier kPlus kT φ := by
-  simp only [lightFrontFourier_def, mul_left_comm _ c, integral_const_mul]
-
-/-- The light-front Fourier transform distributes over finite sums of integrable profiles. -/
-theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
-    (s : Finset ι) (φ : ι → ℝ × Transverse → ℂ) (h : ∀ i ∈ s, Integrable (φ i)) :
-    lightFrontFourier kPlus kT (fun z => ∑ i ∈ s, φ i z) =
-      ∑ i ∈ s, lightFrontFourier kPlus kT (φ i) := by
-  let phase : ℝ × Transverse → ℂ := fun z =>
-    Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I)
-  have hc : Continuous phase := by fun_prop
-  have hi (i : ι) (his : i ∈ s) : Integrable (fun z => phase z * φ i z) :=
-    (h i his).bdd_mul (c := 1) hc.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun z => by
-        simp only [phase, Complex.norm_exp_ofReal_mul_I, le_refl])
-  simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
-
-/-- The light-front Fourier phase and separation measure are invariant under a simultaneous
-transverse isometry of momentum and separation. -/
-theorem lightFrontFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
-    (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
-    lightFrontFourier kPlus (R kT) φ =
-      lightFrontFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
-  rw [lightFrontFourier_def, lightFrontFourier_def, Measure.volume_eq_prod,
-    ← R.integral_comp_prodMap_id (volume : Measure ℝ)]
-  apply integral_congr_ae
-  filter_upwards [] with z
-  rcases z with ⟨a, b⟩
-  simp [LinearIsometryEquiv.inner_map_map]
-
-/-- Conjugating and reflecting a profile conjugates its light-front Fourier transform. -/
-theorem lightFrontFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}
-    (h : ∀ z, ψ z = conj (φ (-z))) (kPlus : ℝ) (kT : Transverse) :
-    lightFrontFourier kPlus kT ψ = conj (lightFrontFourier kPlus kT φ) := by
-  simp only [lightFrontFourier_def, h]
-  refine integral_mul_conj_neg fun z => ?_
-  simp only [map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I, Prod.fst_neg,
-    Prod.snd_neg, inner_neg_right]
-  congr 1
-  push_cast
-  ring
 
 /-- At zero average transverse hadron momentum, the GTMD variables give the light-front
 Fourier arguments, with `x = k⁺ / P⁺` and `kT` the transverse part of `k`. -/

@@ -337,6 +337,25 @@ theorem lightConeProfile_eq_charFun
 
 /-- The Fourier phase is a consequence of translation covariance for the matrix element of the
 field on momentum eigenstates of the full observed-plus-unobserved system. -/
+theorem lightConePhase_of_translation {H : Type*} [AddCommGroup H] [Module ℂ H]
+    {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
+    (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
+    (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
+    (s : ℝ)
+    (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
+      (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) :
+    ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection) (v x).val =
+      Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • ψ K 0 (v x).val := by
+  filter_upwards [htranslate] with x hx
+  rw [(v x).property, map_smul] at hx
+  have he : ⟪K.momentum + r x, s • K.lightConeDirection⟫ₘ = s * K.frequency (r x) := by
+    simp [frequency_def]
+  rw [he] at hx
+  simpa only [neg_mul, Complex.ofReal_neg,
+    Complex.exp_neg] using (eq_inv_smul_iff₀ (Complex.exp_ne_zero _)).2 hx
+
+/-- For a translation-covariant field on momentum eigenstates, the light-cone bilocal is the
+characteristic function of the positive spectrum at `-s`. -/
 theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] [Module ℂ H]
     {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
@@ -349,13 +368,8 @@ theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] 
     K.lightConeProfile μ (amplitudeOfField ψ fun x => (v x).val) s =
       charFun (K.spectralMeasure μ r (amplitudeOfField ψ fun x => (v x).val)) (-s) := by
   apply K.lightConeProfile_eq_charFun μ r _ hr hA s
-  filter_upwards [htranslate] with x hx
-  rw [(v x).property, map_smul] at hx
-  have he : ⟪K.momentum + r x, s • K.lightConeDirection⟫ₘ = s * K.frequency (r x) := by
-    simp [frequency_def]
-  rw [he] at hx
-  simpa only [amplitudeOfField_apply, zero_smul, neg_mul, Complex.ofReal_neg,
-    Complex.exp_neg] using (eq_inv_smul_iff₀ (Complex.exp_ne_zero _)).2 hx
+  simpa only [amplitudeOfField_apply, zero_smul] using
+    K.lightConePhase_of_translation μ r ψ v s htranslate
 
 /-- For a translation-covariant field with a σ-finite, absolutely continuous spectrum, the
 light-cone bilocal is the Fourier integral of the spectral Radon–Nikodym density. -/

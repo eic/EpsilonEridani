@@ -203,7 +203,7 @@ theorem LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit
         (𝓝 ((P.parametrization M kT a SL ST t : ℝ) : ℂ))) :
     (spinDensityMatrix M kT a).PosSemidef := by
   let Q : Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ :=
-    Matrix.of fun a b => GTMD.lightFrontFourier (x * Lorentz.Vector.plusComponent p) kT fun z =>
+    Matrix.of fun a b => lightFrontFourier (x * Lorentz.Vector.plusComponent p) kT fun z =>
       F z a b
   have hD : (spinDensityMatrix M kT a).submatrix finProdFinEquiv finProdFinEquiv =
       correlatorNorm • (Q.submatrix goodIndex goodIndex)ᵀ := by

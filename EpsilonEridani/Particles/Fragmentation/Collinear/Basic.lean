@@ -69,7 +69,7 @@ variable {Hadron Flavor X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
 the Jacobian for the reciprocal of the light-cone frequency. -/
 theorem fractionMeasure_eq_withDensity
     (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
-    [SigmaFinite (K.spectralMeasure μ r A)]
+    [(K.spectralMeasure μ r A).HaveLebesgueDecomposition volume]
     (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹) := by
@@ -171,46 +171,15 @@ theorem assumptions_collinearDensity {H F : Type}
 /-- Lebesgue-almost everywhere on `(0, 1]`, the collinear density is the spectral
 Radon–Nikodym density at `1 / z` multiplied by the collinear quark prefactor `z`. -/
 theorem collinearDensity_ae_eq_mul
-    [SigmaFinite (K.spectralMeasure μ r A)] :
+    [(K.spectralMeasure μ r A).HaveLebesgueDecomposition volume] :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * ((K.spectralMeasure μ r A).rnDeriv volume z⁻¹).toReal := by
-  let ω := K.spectralMeasure μ r A
-  let ν := K.fractionMeasure μ r A
-  let I := Ioc (0 : ℝ) 1
-  let f := fun z : ℝ => ENNReal.ofReal (z ^ 2)⁻¹ * ω.rnDeriv volume z⁻¹
-  let σ := (ω.singularPart volume).map (fun x => x⁻¹)
-  have hc : (volume.withDensity (ω.rnDeriv volume)).map (fun x => x⁻¹) =
-      volume.withDensity f := by
-    refine (map_inv_eq_withDensity (withDensity_absolutelyContinuous _ _)).trans ?_
-    apply withDensity_congr_ae
-    have he := quasiMeasurePreserving_inv_volume.ae_eq_comp
-      (Measure.rnDeriv_withDensity volume (Measure.measurable_rnDeriv ω volume))
-    exact he.mono fun z hz => congrArg (ENNReal.ofReal (z ^ 2)⁻¹ * ·) hz
-  have hν : ν = σ + volume.withDensity f := by
-    dsimp only [ν]
-    rw [K.fractionMeasure_def]
-    change ω.map (fun x => x⁻¹) = σ + volume.withDensity f
-    rw [← hc]
-    conv_lhs => rw [ω.haveLebesgueDecomposition_add volume]
-    exact Measure.map_add _ _ measurable_inv
-  have hac : (volume : Measure ℝ) ≪ (volume : Measure ℝ).map (fun x => x⁻¹) := by
-    have h := quasiMeasurePreserving_inv_volume.absolutelyContinuous.map measurable_inv
-    rwa [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
-      Measure.map_id] at h
-  have hσ : σ ⟂ₘ volume.restrict I :=
-    ((MeasurableEquiv.inv ℝ).measurableEmbedding.mutuallySingular_map
-      (ω.mutuallySingular_singularPart volume)).mono_ac
-        Measure.AbsolutelyContinuous.rfl ((Measure.restrict_le_self.absolutelyContinuous).trans hac)
-  have hs : (volume.withDensity f).restrict Iᶜ ⟂ₘ volume.restrict I :=
-    ⟨I, measurableSet_Ioc, by simp [I, Measure.restrict_apply, measurableSet_Ioc],
-      by simp [I, Measure.restrict_apply, measurableSet_Ioc]⟩
-  have h := Measure.eq_rnDeriv (μ := ν) (f := f) (by dsimp [f]; fun_prop) (hσ.add_left hs) (by
-    rw [← restrict_withDensity measurableSet_Ioc, add_assoc,
-      Measure.restrict_compl_add_restrict measurableSet_Ioc, ← hν])
-  filter_upwards [h.symm, ae_restrict_mem measurableSet_Ioc] with z hz hmem
+  have h := rnDeriv_map_inv_restrict (ν := K.spectralMeasure μ r A)
+    (s := Ioc (0 : ℝ) 1) measurableSet_Ioc
+  rw [← K.fractionMeasure_def] at h
+  filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with z hz hmem
   rw [K.collinearDensity_of_mem μ r A hmem, hz, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
-  dsimp only [ω]
   field_simp [hmem.1.ne']
 
 /-- The number density of the observed hadron as a measure in its momentum fraction: the fraction

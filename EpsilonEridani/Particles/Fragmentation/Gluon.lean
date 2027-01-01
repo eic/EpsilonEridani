@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Fragmentation.Completeness
 public import EpsilonEridani.Particles.Parton.Species
+import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import EpsilonEridani.Relativity.LightConeBasis
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -31,13 +32,14 @@ There are two differences from the quark.
   removed by the factor `1 / k⁺`. For a hadron momentum with `P_h · n = 1` this is the momentum
   fraction `z` of the hadron in the final state. The amplitude `gluonAmplitude` carries its square
   root, so that all the results for the correlators of
-  `EpsilonEridani.Particles.Fragmentation.Correlator`, `Collinear` and `Completeness` apply to the
-  gluon with this amplitude.
+  `EpsilonEridani.Particles.Fragmentation.Correlator`, `Collinear.Basic` and `Completeness`
+  apply to the gluon with this amplitude.
 
-The gluon density is therefore `z ^ 2` times the spectral density of the field strength at the
-light-cone frequency `1 / z`, while the quark density has a single factor `z`
-(`FragCorrelator.collinearDensity_ae_eq_mul`). For a translation-covariant field strength the
-bilocal in the formula above is the Fourier integral of this spectral density, by
+Lebesgue-almost everywhere on `(0, 1]`, the gluon density is `z ^ 2` times the density of the
+absolutely continuous part of the field-strength spectrum at frequency `1 / z`. The quark density
+has a single factor `z` (`FragCorrelator.collinearDensity_ae_eq_mul`). For a translation-covariant
+field strength with a σ-finite, absolutely continuous spectrum, the bilocal is the Fourier integral
+of the spectral density, by
 `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` applied to `gluonField`
 and `FragCorrelator.lightConeProfile_gluonField`. The displayed formula is the formal inverse of
 this relation. As for the quark, constant factors such as the average over the colours and
@@ -68,8 +70,9 @@ the operator.
   contraction.
 * `FragCorrelator.collinearDensity_gluonField_eq_of_frame`: the gluon density does not depend on the
   transverse frame.
-* `FragCorrelator.collinearDensity_gluonAmplitude_ae_eq_sq_mul`: the gluon density as `z ^ 2` times
-  the spectral density of the field strength, for a σ-finite spectrum.
+* `FragCorrelator.collinearDensity_gluonAmplitude_ae_eq_sq_mul`: almost everywhere on `(0, 1]`,
+  the gluon density as `z ^ 2` times the density of the absolutely continuous part of the
+  field-strength spectrum at `1 / z`.
 * `momentumSumRule_fragmentationVector`: the momentum sum rule for all parton species.
 
 ## References
@@ -233,29 +236,44 @@ theorem fractionMeasure_gluonAmplitude (hr : Measurable fun x => K.frequency (r 
     ← withDensity_mul₀ hA.coe_nnreal_ennreal hf.ennreal_ofReal.aemeasurable, Pi.mul_def]
   simp only [K.coe_stateWeight_gluonAmplitude r A, mul_comm]
 
-/-- For a σ-finite field-strength fraction spectrum, the gluon density is `z` times the density
-with quark normalization, Lebesgue-almost everywhere on `(0, 1]`. -/
+/-- For a decomposable field-strength fraction spectrum, the gluon density is `z` times the
+density with quark normalization, Lebesgue-almost everywhere on `(0, 1]`. -/
 theorem collinearDensity_gluonAmplitude_ae_eq (hr : Measurable fun x => K.frequency (r K x))
-    (hA : AEMeasurable (K.stateWeight A) μ) [SigmaFinite (K.fractionMeasure μ (r K) A)] :
+    (hA : AEMeasurable (K.stateWeight A) μ)
+    [(K.fractionMeasure μ (r K) A).HaveLebesgueDecomposition (volume.restrict (Ioc (0 : ℝ) 1))] :
     K.collinearDensity μ (r K) (gluonAmplitude r A) =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * K.collinearDensity μ (r K) A z := by
-  have h := Measure.rnDeriv_withDensity_left (μ := K.fractionMeasure μ (r K) A)
-    (ν := volume.restrict (Ioc (0 : ℝ) 1)) (f := ENNReal.ofReal)
-    (by fun_prop) (ae_of_all _ fun _ => ENNReal.ofReal_ne_top)
+  let ν := K.fractionMeasure μ (r K) A
+  let reference : Measure ℝ := volume.restrict (Ioc (0 : ℝ) 1)
+  have h : (ν.withDensity ENNReal.ofReal).rnDeriv reference =ᵐ[reference]
+      fun z => ENNReal.ofReal z * ν.rnDeriv reference z := by
+    refine (Measure.eq_rnDeriv (s := (ν.singularPart reference).withDensity ENNReal.ofReal)
+      (by fun_prop) ?_ ?_).symm
+    · exact (ν.mutuallySingular_singularPart reference).mono_ac
+        (withDensity_absolutelyContinuous _ _) Measure.AbsolutelyContinuous.rfl
+    conv_lhs => rw [ν.haveLebesgueDecomposition_add reference]
+    rw [withDensity_add_measure, ← withDensity_mul _ (g := ENNReal.ofReal)
+      (Measure.measurable_rnDeriv _ _) (by fun_prop)]
+    simp only [Pi.mul_def, mul_comm]
+  dsimp only [ν] at h
   rw [← K.fractionMeasure_gluonAmplitude r A μ hr hA] at h
   filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with z hz hmem
   rw [K.collinearDensity_of_mem _ _ _ hmem, K.collinearDensity_of_mem _ _ _ hmem, hz,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal hmem.1.le]
   ring
 
-/-- For a σ-finite field-strength spectrum, the gluon density equals its spectral density at
-`1 / z` times `z ^ 2` Lebesgue-almost everywhere on `(0, 1]`. One factor `z` is the collinear
-quark prefactor, and the other is `1 / k⁺`. -/
+/-- For a field-strength spectrum with a Lebesgue decomposition, the gluon density equals the
+density of its absolutely continuous part at `1 / z` times `z ^ 2`, Lebesgue-almost everywhere on
+`(0, 1]`. One factor `z` is the collinear quark prefactor, and the other is `1 / k⁺`. -/
 theorem collinearDensity_gluonAmplitude_ae_eq_sq_mul
     (hr : Measurable fun x => K.frequency (r K x)) (hA : AEMeasurable (K.stateWeight A) μ)
-    [SigmaFinite (K.spectralMeasure μ (r K) A)] :
+    [(K.spectralMeasure μ (r K) A).HaveLebesgueDecomposition volume] :
     K.collinearDensity μ (r K) (gluonAmplitude r A) =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z ^ 2 * ((K.spectralMeasure μ (r K) A).rnDeriv volume z⁻¹).toReal := by
+  have : (K.fractionMeasure μ (r K) A).HaveLebesgueDecomposition
+      (volume.restrict (Ioc (0 : ℝ) 1)) := by
+    rw [K.fractionMeasure_def]
+    exact haveLebesgueDecomposition_map_inv_restrict measurableSet_Ioc
   filter_upwards [K.collinearDensity_gluonAmplitude_ae_eq r A μ hr hA,
     K.collinearDensity_ae_eq_mul μ (r K) A] with z h₁ h₂
   rw [h₁, h₂]

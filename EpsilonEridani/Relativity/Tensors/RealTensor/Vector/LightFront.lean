@@ -697,6 +697,8 @@ noncomputable def lightFrontTransverseEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
       simp [LinearMap.comp_apply, LinearMap.inr_apply, lightFrontEquiv_symm_apply])
   let inverse := (LinearMap.snd ℝ ℝ E² ∘ₗ LinearMap.snd ℝ ℝ (ℝ × E²) ∘ₗ
     lightFrontEquiv.toLinearMap).domRestrict plane
+  have hforward (k : E²) : (forward k : Lorentz.Vector 3) = ofLightFront 0 0 k := rfl
+  have hinverse (v : plane) : inverse v = transversePart (v : Lorentz.Vector 3) := rfl
   refine LinearEquiv.ofLinearMap forward inverse (LinearMap.ext fun v => ?_) ?_
   · have hv := v.property
     simp only [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span,
@@ -706,17 +708,12 @@ noncomputable def lightFrontTransverseEquiv {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     have hminus : v.val.minusComponent = 0 :=
       (mul_eq_zero.mp (by simpa only [hv.1, mul_zero, add_zero] using hv.2)).resolve_left ha
     apply Subtype.ext
-    simpa only [forward, inverse, LinearMap.comp_apply, LinearMap.id_apply,
-      LinearMap.codRestrict_apply, LinearMap.domRestrict_apply, LinearMap.inr_apply,
-      LinearMap.snd_apply, LinearEquiv.coe_toLinearMap, lightFrontEquiv_apply,
-      lightFrontEquiv_symm_apply, hv.1, hminus] using
-      ofLightFront_plusComponent_minusComponent_transversePart v.val
+    rw [LinearMap.comp_apply, LinearMap.id_apply, hforward, hinverse]
+    simpa only [hv.1, hminus] using ofLightFront_plusComponent_minusComponent_transversePart v.val
   · apply LinearMap.ext
     intro k
-    simp only [forward, inverse, LinearMap.comp_apply, LinearMap.id_apply,
-      LinearMap.codRestrict_apply, LinearMap.domRestrict_apply, LinearMap.inr_apply,
-      LinearMap.snd_apply, LinearEquiv.coe_toLinearMap, lightFrontEquiv_apply,
-      lightFrontEquiv_symm_apply, transversePart_ofLightFront]
+    simp only [LinearMap.comp_apply, LinearMap.id_apply, hinverse, hforward,
+      transversePart_ofLightFront]
 
 /-- Embedding a Cartesian transverse vector gives a four-vector with zero longitudinal
 components. -/
