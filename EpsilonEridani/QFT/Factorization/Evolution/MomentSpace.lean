@@ -639,6 +639,12 @@ theorem momentVector_apply (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) 
       ((EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp τ) : ℝ) : ℂ) :=
   (rfl)
 
+/-- A component of the moment vector vanishes if and only if the moment integral does. -/
+theorem momentVector_apply_eq_zero_iff {f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor} {n : ℕ}
+    {τ : ℝ} {i : Flavor} :
+    momentVector f n τ i = 0 ↔ ∫ x in Set.Icc 0 1, x ^ n * f i x (Real.exp τ) = 0 :=
+  Complex.ofReal_eq_zero
+
 /-- Assumptions reducing an `x`-space DGLAP solution to the moment-space linear system at
 index `n`, with real anomalous dimensions `γ`.
 

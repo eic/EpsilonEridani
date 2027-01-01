@@ -29,7 +29,8 @@ completeness: `MomentumSumRule` is the identity itself.
 
 ## Main definitions
 
-* `Fragmentation.MomentumSumRule D`: the momentum sum rule for the family `D`.
+* `Fragmentation.MomentumSumRuleAt D Q2`: the momentum sum rule for the family `D` at one scale;
+  `Fragmentation.MomentumSumRule D` is the sum rule at every scale.
 * `Fragmentation.twoSpeciesFrag`, `Fragmentation.invFrag`, `Fragmentation.powerFrag`: explicit
   fragmentation families, built with `Fragmentation.indicatorUnitInterval`.
 
@@ -79,18 +80,26 @@ variable {Hadron Flavor : Type}
 
 /-! ### The momentum sum rule -/
 
-/-- The momentum sum rule: for every parton flavour `i` and scale `Q2`, the first-moment integrand
-of every hadron species is integrable on the unit interval, and the first moments of the
+/-- The momentum sum rule at the scale `Q2`: for every parton flavour `i`, the first-moment
+integrand of every hadron species is integrable on the unit interval, and the first moments of the
 fragmentation functions into all hadron species sum to one. -/
+def MomentumSumRuleAt [Fintype Hadron] (D : Frag Hadron Flavor) (Q2 : ℝ) : Prop :=
+  ∀ i, (∀ h, IntegrableOn (fun z => z * D h i z Q2) (Icc 0 1)) ∧ ∑ h, zMoment D 1 h i Q2 = 1
+
+/-- Unfolding lemma for `MomentumSumRuleAt`. -/
+lemma momentumSumRuleAt_iff [Fintype Hadron] {D : Frag Hadron Flavor} {Q2 : ℝ} :
+    MomentumSumRuleAt D Q2 ↔ ∀ i, (∀ h, IntegrableOn (fun z => z * D h i z Q2) (Icc 0 1)) ∧
+      ∑ h, zMoment D 1 h i Q2 = 1 :=
+  Iff.rfl
+
+/-- The momentum sum rule: the sum rule `MomentumSumRuleAt` at every scale. -/
 def MomentumSumRule [Fintype Hadron] (D : Frag Hadron Flavor) : Prop :=
-  ∀ (i : Flavor) (Q2 : ℝ),
-    (∀ h, IntegrableOn (fun z => z * D h i z Q2) (Icc 0 1)) ∧ ∑ h, zMoment D 1 h i Q2 = 1
+  ∀ Q2, MomentumSumRuleAt D Q2
 
 /-- Unfolding lemma for `MomentumSumRule`. -/
-lemma momentumSumRule_iff [Fintype Hadron] (D : Frag Hadron Flavor) :
-    MomentumSumRule D ↔ ∀ (i : Flavor) (Q2 : ℝ),
-      (∀ h, IntegrableOn (fun z => z * D h i z Q2) (Icc 0 1)) ∧ ∑ h, zMoment D 1 h i Q2 = 1 :=
-  (Iff.rfl)
+lemma momentumSumRule_iff [Fintype Hadron] {D : Frag Hadron Flavor} :
+    MomentumSumRule D ↔ ∀ Q2, MomentumSumRuleAt D Q2 :=
+  Iff.rfl
 
 /-- A pullback along a bijection `τ` of the hadron species and any map `σ` of the parton flavours
 preserves the momentum sum rule: the species sum of the pulled-back family is the species sum of
@@ -99,8 +108,8 @@ theorem MomentumSumRule.comap {Hadron' Flavor' : Type} [Fintype Hadron] [Fintype
     {D : Frag Hadron Flavor} (hD : MomentumSumRule D) {τ : Hadron' → Hadron}
     (hτ : Function.Bijective τ) (σ : Flavor' → Flavor) :
     MomentumSumRule (Fragmentation.comap τ σ D) := by
-  refine (momentumSumRule_iff _).2 fun i Q2 => ?_
-  obtain ⟨hint, hsum⟩ := (momentumSumRule_iff D).1 hD (σ i) Q2
+  intro Q2 i
+  obtain ⟨hint, hsum⟩ := hD Q2 (σ i)
   refine ⟨fun h => by simpa only [comap_apply] using hint (τ h), ?_⟩
   simp only [zMoment_comap]
   rw [hτ.sum_comp (fun h => zMoment D 1 h (σ i) Q2), hsum]
@@ -110,7 +119,8 @@ integrable function and equals one. -/
 lemma momentumSumRule_iff_of_unique [Fintype Hadron] [Unique Hadron] (D : Frag Hadron Flavor) :
     MomentumSumRule D ↔ ∀ (i : Flavor) (Q2 : ℝ),
       IntegrableOn (fun z => z * D default i z Q2) (Icc 0 1) ∧ zMoment D 1 default i Q2 = 1 := by
-  simp [momentumSumRule_iff, Unique.forall_iff]
+  rw [forall_comm]
+  simp [momentumSumRule_iff, momentumSumRuleAt_iff, Unique.forall_iff]
 
 /-- If the first moments of all species are non-negative and sum to one, each species carries at
 most the whole momentum of the fragmenting parton. -/
@@ -129,7 +139,7 @@ theorem MomentumSumRule.abs_zMoment_one_le_one [Fintype Hadron] {D G : Frag Hadr
     (hsum : MomentumSumRule D) {i : Flavor} {Q2 : ℝ}
     (hGD : ∀ h z, z ∈ Icc (0 : ℝ) 1 → |G h i z Q2| ≤ D h i z Q2)
     (h : Hadron) : |zMoment G 1 h i Q2| ≤ 1 := by
-  obtain ⟨hint, hone⟩ := (momentumSumRule_iff D).1 hsum i Q2
+  obtain ⟨hint, hone⟩ := hsum Q2 i
   refine (abs_zMoment_le_zMoment (by simpa only [pow_one] using hint h)
     (fun z hz => hGD h z hz)).trans ?_
   exact zMoment_one_le_one_of_sum_eq_one hone
@@ -184,7 +194,7 @@ lemma zMoment_one_twoSpeciesFrag (h : Fin 2) (Q2 : ℝ) :
 
 /-- The two-species family satisfies the momentum sum rule: `2/3 + 1/3 = 1`. -/
 theorem momentumSumRule_twoSpeciesFrag : MomentumSumRule twoSpeciesFrag := by
-  refine (momentumSumRule_iff _).2 fun _ Q2 => ⟨fun h => ?_, ?_⟩
+  refine fun Q2 _ => ⟨fun h => ?_, ?_⟩
   · rw [twoSpeciesFrag_def]
     refine integrableOn_mul_indicatorUnitInterval (Continuous.continuousOn ?_)
     fin_cases h <;>

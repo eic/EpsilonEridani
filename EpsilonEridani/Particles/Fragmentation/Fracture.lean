@@ -191,29 +191,25 @@ every scale. -/
 def MomentumSumRule [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor) : Prop :=
   ∀ Q2, MomentumSumRuleAt M f Q2
 
-/-- The momentum sum rule is the sum rule at every scale. -/
-theorem momentumSumRule_iff_forall_momentumSumRuleAt [Fintype Hadron] {M : Fracture Hadron Flavor}
-    {f : Pdf Flavor} : MomentumSumRule M f ↔ ∀ Q2, MomentumSumRuleAt M f Q2 := Iff.rfl
-
 /-- Unfolding lemma for `MomentumSumRule`. -/
 theorem momentumSumRule_iff [Fintype Hadron] {M : Fracture Hadron Flavor} {f : Pdf Flavor} :
-    MomentumSumRule M f ↔ ∀ (i : Flavor) (x Q2 : ℝ), 0 < x → x < 1 →
-      (∀ h, IntervalIntegrable (fun ζ => ζ * M h i x ζ Q2) volume 0 (1 - x)) ∧
-        ∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 = (1 - x) * f i x Q2 :=
-  ⟨fun h i x Q2 => h Q2 i x, fun h Q2 i x => h i x Q2⟩
+    MomentumSumRule M f ↔ ∀ Q2, MomentumSumRuleAt M f Q2 :=
+  Iff.rfl
 
 /-- **Each species is bounded by the remnant's momentum.** Under the sum rule at `Q²`, for a
-fracture function non-negative on `[0, 1 - x]` at the flavour `i`, the fraction `x` and the scale
-`Q²` (as the `nonneg` field of `Assumptions` provides), the momentum carried by each species is at
-most `(1 - x) f_i(x, Q²)`. -/
+fracture function non-negative almost everywhere on `[0, 1 - x]` at the flavour `i`, the fraction
+`x` and the scale `Q²` (the `nonneg` field of `Assumptions` gives it everywhere), the momentum
+carried by each species is at most `(1 - x) f_i(x, Q²)`. -/
 theorem MomentumSumRuleAt.integral_mul_le [Fintype Hadron] {M : Fracture Hadron Flavor}
     {f : Pdf Flavor} {Q2 : ℝ} (hM : MomentumSumRuleAt M f Q2) {i : Flavor} {x : ℝ} (hx₀ : 0 < x)
-    (hx₁ : x < 1) (hnonneg : ∀ h ζ, ζ ∈ Icc 0 (1 - x) → 0 ≤ M h i x ζ Q2) (h : Hadron) :
-    ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 ≤ (1 - x) * f i x Q2 := by
+    (hx₁ : x < 1) (hnonneg : ∀ h, ∀ᵐ ζ ∂volume.restrict (Icc 0 (1 - x)), 0 ≤ M h i x ζ Q2)
+    (h : Hadron) : ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 ≤ (1 - x) * f i x Q2 := by
   rw [← (hM i x hx₀ hx₁).2]
   refine Finset.single_le_sum (f := fun h => ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2)
-    (fun h' _ => intervalIntegral.integral_nonneg (by linarith) fun ζ hζ => ?_) (Finset.mem_univ h)
-  exact mul_nonneg hζ.1 (hnonneg h' ζ hζ)
+    (fun h' _ => intervalIntegral.integral_nonneg_of_ae_restrict (by linarith) ?_)
+    (Finset.mem_univ h)
+  filter_upwards [hnonneg h', ae_restrict_mem measurableSet_Icc] with ζ h0 hζ
+  exact mul_nonneg hζ.1 h0
 
 /-- The momentum defect of the fracture functions `M` against the parton densities `f`: the
 momentum of the observed hadrons minus that of the remnant,
@@ -246,6 +242,14 @@ theorem MomentumSumRuleAt.momentumDefect_eq_zero [Fintype Hadron] {M : Fracture 
     {f : Pdf Flavor} {Q2 : ℝ} (hM : MomentumSumRuleAt M f Q2) (i : Flavor) {x : ℝ} (hx₀ : 0 < x)
     (hx₁ : x < 1) : momentumDefect M f i x Q2 = 0 :=
   momentumDefect_eq_zero_iff.2 (hM i x hx₀ hx₁).2
+
+/-- Under the momentum sum rule at a scale the momentum defect vanishes there almost everywhere on
+`(0, 1]`, including the endpoint `x = 1`. -/
+theorem MomentumSumRuleAt.ae_momentumDefect_eq_zero [Fintype Hadron] {M : Fracture Hadron Flavor}
+    {f : Pdf Flavor} {Q2 : ℝ} (hM : MomentumSumRuleAt M f Q2) (i : Flavor) :
+    ∀ᵐ x ∂volume.restrict (Ioc 0 1), momentumDefect M f i x Q2 = 0 :=
+  (ae_restrict_mem measurableSet_Ioc).mono fun _ hx =>
+    hx.2.lt_or_eq.elim (hM.momentumDefect_eq_zero i hx.1) fun h => h ▸ momentumDefect_one M f i Q2
 
 /-! ### The remnant model -/
 
@@ -335,8 +339,9 @@ theorem intervalIntegrable_pow_mul_ofRemnant (f : Pdf Flavor) {D : Frag Hadron F
 satisfies the fragmentation momentum sum rule: the hadrons share the remnant's momentum `1 - x`. -/
 theorem momentumSumRule_ofRemnant [Fintype Hadron] (f : Pdf Flavor) {D : Frag Hadron Flavor}
     (hD : Fragmentation.MomentumSumRule D) : MomentumSumRule (ofRemnant f D) f := by
-  refine momentumSumRule_iff.2 fun i x Q2 _ hx₁ => ?_
-  obtain ⟨hint, hsum⟩ := (Fragmentation.momentumSumRule_iff D).1 hD i Q2
+  refine momentumSumRule_iff.2 fun Q2 => momentumSumRuleAt_iff.2 fun i x _ hx₁ => ?_
+  obtain ⟨hint, hsum⟩ :=
+    Fragmentation.momentumSumRuleAt_iff.1 (Fragmentation.momentumSumRule_iff.1 hD Q2) i
   refine ⟨fun h => by
     simpa only [pow_one] using
       intervalIntegrable_pow_mul_ofRemnant f (n := 1)

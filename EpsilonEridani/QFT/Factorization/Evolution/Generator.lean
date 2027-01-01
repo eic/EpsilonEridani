@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
+public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.RealEmission
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -102,6 +103,9 @@ in `CoefficientFunctional`.
 * `convolve_loKernelMatrix_dotProduct`, `commutesWithIntegral_loKernelMatrix`: the convolution with
   a leading-order kernel commutes with finite linear combinations and with integrals of densities,
   where the integrals converge; that of `[1 / (1 - z)]₊` only matters for an entry with a plus part.
+  `integral_dglapGenerator_loKernelMatrix` is the exchange for the generator.
+* `loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero`: the real-emission form of the kernels on
+  test functions that vanish at `z = 1`; `one_sub_mul_convolve_loKernelMatrix_sub` follows from it.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
   linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
@@ -122,6 +126,8 @@ in `CoefficientFunctional`.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector`: when the Mellin transform intertwines
   the generator with a matrix at a log scale of which `T` is a neighbourhood, the vector of moments
   of a solution has as its derivative there `αs / 2π` times that matrix applied to itself.
+  `IsMomentRegular.hasDerivAt_momentVector` is the case `n ≥ 1` of a solution that satisfies the
+  regularity hypotheses `IsMomentRegular`.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   at all log scales (`T = Set.univ`) solve that system.
@@ -395,6 +401,68 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
+/-- On a test function `φ` with `φ 1 = 0`, every entry of the leading-order kernel matrix acts as
+the integral against the unregularised kernel, when `φ z / z` is integrable on `[0, 1]`, as well as
+`φ z / (1 - z)` for an entry with a plus part. -/
+theorem loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero (s t : Species Flavor)
+    {φ : ℝ → ℝ} (h1 : φ 1 = 0) (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1)
+    (hφ₁ : flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
+        (pgg c).plusCoeff s t = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
+    loKernelMatrix c s t φ =
+      ∫ z in (0 : ℝ)..1, loSpacelikeUnregularizedKernelMatrix c s t z * φ z := by
+  simp only [loKernelMatrix_def, loSpacelikeUnregularizedKernelMatrix_apply]
+  exact flavorBlindMatrix_induction₃ (p := fun (C : CoefficientFunctional) (r : ℝ → ℝ) (a : ℝ) =>
+      IntervalIntegrable (fun z => r z * φ z) volume 0 1 →
+      (a = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) →
+      C φ = ∫ z in (0 : ℝ)..1, (r z + a * (1 - z)⁻¹) * φ z) (fun _ _ => by simp)
+    ((pqq c).pairing_eq_integral_of_apply_one_eq_zero h1)
+    ((pqg c).pairing_eq_integral_of_apply_one_eq_zero h1)
+    ((pgq c).pairing_eq_integral_of_apply_one_eq_zero h1)
+    ((pgg c).pairing_eq_integral_of_apply_one_eq_zero h1) s t
+    (intervalIntegrable_flavorBlindMatrix_regular_mul c s t hφ) hφ₁
+
+/-- **The momentum balance of the leading-order kernels.** At `0 < x ≤ 1` let the test function of
+`f` be integrable and, if `x < 1` and the entry has a plus part, let the integral of
+`[1 / (1 - z)]₊` in the convolution with `f` converge. Then
+`(1 - x) (P_st ⊗ f)(x) - (P_st ⊗ (1 - y) f)(x)` is the integral of the unregularised kernel weighted
+by the momentum `y - x` of the emitted parton, with `y = x / z`. The weight vanishes at `z = 1`,
+which removes the plus subtraction and the `δ(1 - z)` term and keeps the pole. Integrated over `z`
+at fixed `y` and summed over the emitted species, this is eq. (29) of Camici et al. -/
+theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1)
+    (hplus : x < 1 → flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
+        (pgg c).plusCoeff s t = 0 ∨ IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
+    (1 - x) * CoefficientFunctional.convolve (loKernelMatrix c s t) f x -
+        CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
+      ∫ z in (0 : ℝ)..1, loSpacelikeUnregularizedKernelMatrix c s t z *
+        mellinTestFunction (fun y => (y - x) * f y) x z := by
+  have hψ := intervalIntegrable_mellinTestFunction_sub_mul_div hx.1 hf
+  have hψ₁ := intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1 hf
+  have h1 : mellinTestFunction (fun y => (y - x) * f y) x 1 = 0 := by
+    rw [mellinTestFunction_one _ hx.2, sub_self, zero_mul]
+  have hφ₁ : flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
+      (pgg c).plusCoeff s t = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ *
+        (((1 - x) • mellinTestFunction f x) z - ((1 - x) • mellinTestFunction f x) 1))
+          volume 0 1 := by
+    rcases hx.2.eq_or_lt with rfl | hx1
+    · exact .inr (by simp)
+    refine (hplus hx1).imp_right fun h => (h.const_mul (1 - x)).congr fun z _ => ?_
+    simp only [Pi.smul_apply, smul_eq_mul, mellinTestFunction_one f hx.2]
+    ring
+  have hcancel : CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
+      (1 - x) * CoefficientFunctional.convolve (loKernelMatrix c s t) f x -
+        CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (y - x) * f y) x := by
+    simp only [CoefficientFunctional.convolve_def, mellinTestFunction_one_sub_mul,
+      mellinTestFunction_const_mul]
+    rw [loKernelMatrix_apply_sub c s t
+      (((intervalIntegrable_mellinTestFunction_div hx.1 hf).const_mul (1 - x)).congr fun z _ => by
+        simp only [Pi.smul_apply, smul_eq_mul, mul_div_assoc]) hψ
+      (hφ₁.imp_right fun h => ⟨h, by simpa only [h1, sub_zero] using hψ₁⟩),
+      loKernelMatrix_apply_smul]
+  rw [hcancel, sub_sub_cancel, CoefficientFunctional.convolve_def,
+    loKernelMatrix_apply_eq_integral_of_apply_one_eq_zero c s t h1 hψ (.inr hψ₁)]
+
 /-- The convolution with an entry of the leading-order kernel matrix commutes with a finite linear
 combination of densities at `0 < x ≤ 1`, provided that at `x < 1`, for every density of non-zero
 weight, the test function is integrable and the entry has no plus part or the integral of
@@ -448,6 +516,54 @@ theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {�
   · rw [pqq_regular]; fun_prop
   · rw [pgq_regular]; fun_prop (disch := assumption)
   · rw [pgg_regular]; fun_prop (disch := assumption)
+
+section Integral
+
+variable [Fintype Flavor] {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
+  {g : κ → Species Flavor → ℝ → ℝ} {i : Species Flavor} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
+  (h1 : ∀ j, Integrable (fun a => g a j x) ν)
+  (hg : ∀ j ≠ i, x < 1 → Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1 j) x p.2)
+    (ν.prod (volume.restrict (Ioc 0 1))))
+  (hplus : x < 1 → Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ *
+    (mellinTestFunction (g p.1 i) x p.2 - g p.1 i x)) (ν.prod (volume.restrict (Ioc 0 1))))
+
+include hx h1 hg hplus
+
+omit [Fintype Flavor] in
+private theorem commutesWithIntegral_loKernelMatrix_row (j : Species Flavor) :
+    CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c i j) ν
+      fun a => mellinTestFunction (g a j) x := by
+  rcases eq_or_ne j i with rfl | h
+  · refine commutesWithIntegral_loKernelMatrix c j j hx (h1 j) (fun hx1 => ?_) fun hx1 =>
+      .inr (hplus hx1)
+    exact integrable_of_integrable_plusOneMinus_integrand
+      (φ := fun a => mellinTestFunction (g a j) x)
+      (by simpa only [mellinTestFunction_one _ hx.2] using h1 j)
+      (by simpa only [mellinTestFunction_one _ hx.2] using hplus hx1)
+  · exact commutesWithIntegral_loKernelMatrix c i j hx (h1 j) (hg j h)
+      fun _ => .inl (flavorBlindMatrix_plusCoeff_eq_zero_of_ne c h.symm)
+
+/-- The component `i` of the leading-order generator of a family `gₐ` of density vectors is
+integrable in `a` at `0 < x ≤ 1`, when each `gₐ x` is and, for `x < 1`, the test functions of the
+other components and the integrand of `[1 / (1 - z)]₊` for the component `i` are integrable in
+`(a, z)`. -/
+theorem integrable_dglapGenerator_loKernelMatrix :
+    Integrable (fun a => dglapGenerator (loKernelMatrix c) (g a) i x) ν := by
+  simp only [dglapGenerator_apply]
+  exact integrable_finsetSum _ fun j _ =>
+    (commutesWithIntegral_loKernelMatrix_row c hx h1 hg hplus j).integrable_convolve
+
+/-- **The leading-order generator commutes with the integral of a family of density vectors**, under
+the hypotheses of `integrable_dglapGenerator_loKernelMatrix`. -/
+theorem integral_dglapGenerator_loKernelMatrix :
+    ∫ a, dglapGenerator (loKernelMatrix c) (g a) i x ∂ν =
+      dglapGenerator (loKernelMatrix c) (fun j y => ∫ a, g a j y ∂ν) i x := by
+  have h := commutesWithIntegral_loKernelMatrix_row c hx h1 hg hplus
+  simp only [dglapGenerator_apply]
+  rw [integral_finsetSum _ fun j _ => (h j).integrable_convolve]
+  exact Finset.sum_congr rfl fun j _ => (h j).convolve_integral_right.symm
+
+end Integral
 
 /-- The leading-order generator is homogeneous in the densities. -/
 theorem dglapGenerator_loKernelMatrix_const_mul [Fintype Flavor] (a : ℝ)
@@ -1195,6 +1311,54 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector
   simp only [Convolution.mellinDis_eq_mellinMoment] at hgen
   simpa only [momentVector_apply, Pi.smul_apply, smul_eq_mul, hgen, Matrix.mulVec, dotProduct]
     using hA
+
+/-- The regularity under which the first and higher moments of a family `f` of densities can be
+differentiated in the scale under the integral, on the set `T` of log scales, when `f` solves the
+evolution equation with the matrix `C` of coefficient functionals. -/
+structure IsMomentRegular (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling) (T : Set ℝ)
+    (f : ι → ℝ → ℝ → ℝ) : Prop where
+  /-- The first-moment integrands are integrable on `(0, 1]`. -/
+  integrableOn : ∀ j, ∀ τ ∈ T, IntegrableOn (fun x => x * f j x (Real.exp τ)) (Ioc 0 1)
+  /-- The first-moment integrand of the right-hand side is dominated by an integrable function,
+  locally uniformly in the scales of `T`. -/
+  dominated : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+    ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ T,
+      |x * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x
+
+/-- For a moment-regular family all the moment integrands with `n ≥ 1` are integrable. -/
+theorem IsMomentRegular.integrableOn_pow_mul {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {T : Set ℝ} {f : ι → ℝ → ℝ → ℝ} (hreg : IsMomentRegular C αs T f) {n : ℕ}
+    (hn : 1 ≤ n) (j : ι) {τ : ℝ} (hτ : τ ∈ T) :
+    IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h := hreg.integrableOn j τ hτ
+  rw [← integrableOn_Icc_iff_integrableOn_Ioc] at h ⊢
+  simpa only [pow_succ, mul_assoc] using h.continuousOn_mul (continuousOn_pow m) isCompact_Icc
+
+/-- **The moments `n ≥ 1` of a moment-regular solution follow the moment equation** at a log scale
+`τ` of which `T` is a neighbourhood, with a matrix `γ` with which the Mellin transform at `n + 1`
+intertwines the generator at `τ`. -/
+theorem IsMomentRegular.hasDerivAt_momentVector {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {T : Set ℝ} {f : ι → ℝ → ℝ → ℝ} (hreg : IsMomentRegular C αs T f)
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ} (hn : 1 ≤ n)
+    {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : T ∈ nhds τ)
+    (hγ : (fun i => mellinDis (dglapGenerator C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
+      γ *ᵥ fun j => mellinDis (fun y => f j y (Real.exp τ)) ((n : ℂ) + 1)) :
+    HasDerivAt (momentVector f n)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) τ := by
+  have hτ := mem_of_mem_nhds hT
+  refine hf.hasDerivAt_momentVector hT
+    (fun j => Filter.eventually_of_mem hT fun s hs =>
+      (hreg.integrableOn_pow_mul hn j hs).aestronglyMeasurable)
+    (fun j => hreg.integrableOn_pow_mul hn j hτ) (fun j => ?_) hγ
+  obtain ⟨ε, hε, bound, hb, hbd⟩ := hreg.dominated j τ hτ
+  obtain ⟨δ, hδ, hδT⟩ := Metric.mem_nhds_iff.1 hT
+  refine ⟨min ε δ, lt_min hε hδ, bound, hb, ?_⟩
+  filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
+  refine le_trans ?_ (hx s ⟨Metric.ball_subset_ball (min_le_left _ _) hs,
+    hδT (Metric.ball_subset_ball (min_le_right _ _) hs)⟩)
+  rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n), abs_of_pos hx01.1]
+  exact mul_le_mul_of_nonneg_right (pow_le_of_le_one hx01.1.le hx01.2 (by lia)) (abs_nonneg _)
 
 /-- **The moments of a solution of the generator equation solve the moment-space system.** Let
 `f` solve the generator equation of `C` with running coupling `αs` at all log scales, and let `S` be

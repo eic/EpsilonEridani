@@ -9,29 +9,25 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 
 /-!
-# A solution of the evolution equation that vanishes at one scale vanishes at every scale
+# Uniqueness of solutions of the evolution equation, almost everywhere on `(0, 1]`
 
-On an open interval of log scales with a continuous coupling, a solution of the evolution equation
-that is regular (`IsMomentRegular`) and vanishes at one scale vanishes at every scale, if the Mellin
-transform intertwines the generator with a matrix at every moment `n ≥ 1`.
+On an open interval of log scales with a continuous coupling, let a solution of the evolution
+equation be regular (`IsMomentRegular`) and vanish at one scale for almost every `x ∈ (0, 1]`. It
+then vanishes at every scale for almost every `x ∈ (0, 1]`, if the Mellin transform intertwines the
+generator with a matrix at every moment `n ≥ 1`.
 
 The moments `n ≥ 1` of a solution satisfy linear ordinary differential equations, whose solution
 with zero initial value is zero (`sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero`). The moment
 `n = 0` is not available, because `P_gq` and `P_gg` behave as `1 / z` at small `z`; it is not
 needed, because the moments `n ≥ 1` of `f_i(x)` are those of the integrable function `x f_i(x)`, and
 determine it for almost every `x` (`ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero`). The
-conclusion holds at every `0 < x < 1` at which the integrand of `[1 / (1 - z)]₊` in the convolution
+solution vanishes at every `0 < x < 1` at which the integrand of `[1 / (1 - z)]₊` in the convolution
 is integrable, by `Convolution.eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus`.
-
-## Main definitions
-
-* `IsMomentRegular C αs T f`: the regularity hypotheses for the moments `n ≥ 1`.
 
 ## Main results
 
-* `IsMomentRegular.hasDerivAt_momentVector`: the moment equation of a regular solution at `n ≥ 1`.
 * `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero`: a regular solution that vanishes for
-  almost every `x` at one scale does so at every scale;
+  almost every `x ∈ (0, 1]` at one scale does so at every scale;
   `IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMatrix`: the leading order.
 
 ## References
@@ -45,63 +41,11 @@ namespace EpsilonEridani.QFT.Factorization.Evolution
 
 open MeasureTheory Set Matrix QCD Particles.Parton EpsilonEridani.QFT.Factorization.Convolution
 
-variable {αs : RunningCoupling} {T : Set ℝ}
+variable {αs : RunningCoupling} {T : Set ℝ} {ι : Type} [Fintype ι]
+  {C : Matrix ι ι CoefficientFunctional} {f : PDF.Pdf ι}
 
-variable {ι : Type} [Fintype ι] {C : Matrix ι ι CoefficientFunctional} {f : PDF.Pdf ι}
-
-/-- The regularity under which the first and higher moments of a family `f` of densities can be
-differentiated in the scale under the integral, on the set `T` of log scales, when `f` solves the
-evolution equation with the matrix `C` of coefficient functionals. -/
-structure IsMomentRegular (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling) (T : Set ℝ)
-    (f : PDF.Pdf ι) : Prop where
-  /-- The first-moment integrands are integrable on `(0, 1]`. -/
-  integrableOn : ∀ j, ∀ τ ∈ T, IntegrableOn (fun x => x * f j x (Real.exp τ)) (Ioc 0 1)
-  /-- The first-moment integrand of the right-hand side is dominated by an integrable function,
-  locally uniformly in the scale. -/
-  dominated : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-    ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-      |x * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x
-
-/-- For a moment-regular family all the moment integrands with `n ≥ 1` are integrable. -/
-theorem IsMomentRegular.integrableOn_pow_mul (hreg : IsMomentRegular C αs T f) {n : ℕ}
-    (hn : 1 ≤ n) (j : ι) {τ : ℝ} (hτ : τ ∈ T) :
-    IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [← integrableOn_Icc_iff_integrableOn_Ioc]
-  simpa only [pow_succ, mul_assoc] using integrableOn_Icc_pow_mul
-    ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn j τ hτ)) m
-
-/-- **The moments `n ≥ 1` of a moment-regular solution follow the moment equation** at a log scale
-`τ` of which `T` is a neighbourhood, with a matrix `γ` with which the Mellin transform at `n + 1`
-intertwines the generator at `τ`. -/
-theorem IsMomentRegular.hasDerivAt_momentVector (hreg : IsMomentRegular C αs T f)
-    (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ} (hn : 1 ≤ n)
-    {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : T ∈ nhds τ)
-    (hγ : (fun i => mellinDis (dglapGenerator C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
-      γ *ᵥ fun j => mellinDis (fun y => f j y (Real.exp τ)) ((n : ℂ) + 1)) :
-    HasDerivAt (momentVector f n)
-      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) τ := by
-  have hτ := mem_of_mem_nhds hT
-  refine hf.hasDerivAt_momentVector hT
-    (fun j => Filter.eventually_of_mem hT fun s hs =>
-      (hreg.integrableOn_pow_mul hn j hs).aestronglyMeasurable)
-    (fun j => hreg.integrableOn_pow_mul hn j hτ) (fun j => ?_) hγ
-  obtain ⟨ε, hε, bound, hb, hbd⟩ := hreg.dominated j τ hτ
-  refine ⟨ε, hε, bound, hb, ?_⟩
-  filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
-  refine le_trans ?_ (hx s hs)
-  rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n), abs_of_pos hx01.1]
-  exact mul_le_mul_of_nonneg_right (pow_le_of_le_one hx01.1.le hx01.2 (by lia)) (abs_nonneg _)
-
-omit [Fintype ι] in
-/-- A component of the moment vector vanishes if and only if the moment integral does. -/
-private theorem momentVector_apply_eq_zero_iff {n : ℕ} {τ : ℝ} {j : ι} :
-    momentVector f n τ j = 0 ↔ ∫ x in Icc 0 1, x ^ n * f j x (Real.exp τ) = 0 := by
-  rw [momentVector_apply, Complex.ofReal_eq_zero, PDF.mellinMoment_eq_intervalIntegral,
-    intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
-
-/-- **A moment-regular solution that vanishes at one scale vanishes at every scale**, for almost
-every `x`. The set `T` of log scales is an open interval, stated as an open preconnected set, on
+/-- **A moment-regular solution that vanishes at one scale for almost every `x ∈ (0, 1]` does so at
+every scale.** The set `T` of log scales is an open interval, stated as an open preconnected set, on
 which the coupling is continuous, the solution satisfies the regularity hypotheses
 `IsMomentRegular`, and at every `n ≥ 1` the Mellin transform at `n + 1` intertwines the generator
 with a matrix `γ n` that does not depend on the scale. -/
@@ -133,9 +77,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioc] with x hx hx01
   exact (mul_eq_zero.1 hx).resolve_left hx01.1.ne'
 
-/-- **A leading-order solution that vanishes at one scale vanishes at every scale**, for almost
-every `x`, on an open interval `T` of log scales on which the coupling is continuous. The solution
-satisfies the regularity hypotheses `IsMomentRegular`, and the Mellin integrand of
+/-- **A leading-order solution that vanishes at one scale for almost every `x ∈ (0, 1]` does so at
+every scale**, on an open interval `T` of log scales on which the coupling is continuous. The
+solution satisfies the regularity hypotheses `IsMomentRegular`, and the Mellin integrand of
 `[1 / (1 - z)]₊ ⊗ f_j` at index two is integrable on the unit square at every scale in `T`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMatrix
     {c : ColorFactors} {Flavor : Type} [DecidableEq Flavor] [Fintype Flavor]

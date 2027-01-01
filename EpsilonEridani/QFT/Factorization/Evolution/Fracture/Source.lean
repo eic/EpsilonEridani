@@ -30,10 +30,11 @@ comes from the support of the densities, `f_j(y) = 0` for `y > 1`.
 
 ## Main results
 
-* `fractureSource_eq_sum_setIntegral`, `fractureSource_eq_sum_setIntegral_loSplittingFunction`: the
-  source as an integral over the momentum of the emitted parton, and over the splitting variable.
-* `sum_integral_mul_fractureSource`: the momentum of all hadrons in the source is that of the
-  emitted partons.
+* `fractureSource_eq_sum_setIntegral`: the source over the momentum of the emitted parton;
+  `fractureSource_eq_sum_setIntegral_loSpacelikeSplittingFunction`: over the splitting variable.
+* `sum_integral_mul_fractureSource`: if the fragmentation functions satisfy the momentum sum rule at
+  the scale, the parton densities vanish above `1` and their test functions are integrable, then the
+  momentum of all hadrons in the source is that of the emitted partons.
 
 ## References
 
@@ -107,20 +108,21 @@ theorem fractureSource_eq_sum_setIntegral {f : PDF.Pdf (Species Flavor)}
 keeps the fraction `z` of the momentum `x / z` of its parent, the emitted parton carries
 `x (1 - z) / z`, and `z` runs from `x` to `x / (x + ζ)`. This holds for `x, ζ > 0`, when
 the densities vanish above `1`. -/
-theorem fractureSource_eq_sum_setIntegral_loSplittingFunction {f : PDF.Pdf (Species Flavor)}
-    (D : Frag Hadron (Species Flavor)) (h : Hadron) (i : Species Flavor) {x ζ Q2 : ℝ}
-    (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) :
+theorem fractureSource_eq_sum_setIntegral_loSpacelikeSplittingFunction
+    {f : PDF.Pdf (Species Flavor)} (D : Frag Hadron (Species Flavor)) (h : Hadron)
+    (i : Species Flavor) {x ζ Q2 : ℝ} (hf : ∀ j y, 1 < y → f j y Q2 = 0) (hx : 0 < x) (hζ : 0 < ζ) :
     fractureSource c f D h i x ζ Q2 =
-      ∑ k, ∫ z in Icc x (x / (x + ζ)), (∑ j, loSplittingFunction c i j k z * f j (x / z) Q2) / z *
-        (D h k (ζ / (x * (1 - z) / z)) Q2 / (x * (1 - z) / z)) := by
+      ∑ k, ∫ z in Icc x (x / (x + ζ)),
+        (∑ j, loSpacelikeSplittingFunction c i j k z * f j (x / z) Q2) / z *
+          (D h k (ζ / (x * (1 - z) / z)) Q2 / (x * (1 - z) / z)) := by
   rw [fractureSource_eq_sum_setIntegral c D h i hf hx hζ]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub _ hx hζ.le]
   refine setIntegral_congr_fun measurableSet_Icc fun z hz => ?_
   have hz0 : z ≠ 0 := (hx.trans_le hz.1).ne'
   have hw : x / z - x = x * (1 - z) / z := by field_simp
-  simp only [smul_eq_mul, splittingPairDensity_apply, add_sub_cancel, div_div_cancel₀ hx.ne', ← hw]
-  field_simp
+  rw [smul_eq_mul, mul_div_assoc, ← mul_assoc,
+    div_sq_mul_splittingPairDensity_div_sub c _ i k hx.ne' hz0, hw]
 
 /-- The momentum integrand of one summand of the source, from the emitted parton `k`. -/
 private theorem integrableOn_mul_mellinConv_splittingPairDensity {f : Species Flavor → ℝ → ℝ}
@@ -134,19 +136,6 @@ private theorem integrableOn_mul_mellinConv_splittingPairDensity {f : Species Fl
     ((mellinDisConvergent_splittingPairDensity c hf1 i k hx hf).mellinConv
       (mellinDisConvergent_natCast_add_one_iff.2
         (by simpa only [pow_one] using hD.mono_set Ioc_subset_Icc_self)))
-
-/-- The momentum integrand `ζ S_h^i(x, ζ)` of the source is integrable on `(0, 1]` at `0 < x`,
-when the densities vanish above `1`, the test function of each density at `x` is integrable, and
-`z D_h^k(z)` is integrable on `[0, 1]` for every parton `k`. -/
-theorem integrableOn_mul_fractureSource {f : PDF.Pdf (Species Flavor)}
-    {D : Frag Hadron (Species Flavor)} (h : Hadron) (i : Species Flavor) {x Q2 : ℝ}
-    (hx : 0 < x) (hf1 : ∀ j y, 1 < y → f j y Q2 = 0)
-    (hf : ∀ j, IntervalIntegrable (mellinTestFunction (fun y => f j y Q2) x) volume 0 1)
-    (hD : ∀ k, IntegrableOn (fun z => z * D h k z Q2) (Icc 0 1)) :
-    IntegrableOn (fun ζ => ζ * fractureSource c f D h i x ζ Q2) (Ioc 0 1) := by
-  simp only [fractureSource_apply, Finset.mul_sum]
-  exact integrable_finsetSum _ fun k _ =>
-    integrableOn_mul_mellinConv_splittingPairDensity c i hx hf1 hf (hD k)
 
 /-- **The momentum of one hadron species in the source** is that of the emitted partons `k` times
 the momentum fraction `∫₀¹ z D_h^k(z) dz` they pass to `h`:
@@ -180,18 +169,20 @@ theorem integral_mul_fractureSource {f : PDF.Pdf (Species Flavor)}
 
 /-- **The momentum of the source is that of the emitted partons**, under the hypotheses of
 `integral_mul_fractureSource` for every hadron, when the fragmentation functions satisfy their
-momentum sum rule at the scale: `∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ = ∑_k ∫₀^{1-x} w G_ik(x, w) dw`. -/
+momentum sum rule `MomentumSumRuleAt` at the scale:
+`∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ = ∑_k ∫₀^{1-x} w G_ik(x, w) dw`. -/
 theorem sum_integral_mul_fractureSource [Fintype Hadron] {f : PDF.Pdf (Species Flavor)}
     {D : Frag Hadron (Species Flavor)} (i : Species Flavor) {x Q2 : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) (hf1 : ∀ j y, 1 < y → f j y Q2 = 0)
     (hf : ∀ j, IntervalIntegrable (mellinTestFunction (fun y => f j y Q2) x) volume 0 1)
-    (hD : ∀ h k, IntegrableOn (fun z => z * D h k z Q2) (Icc 0 1))
-    (hD1 : ∀ k, ∑ h, zMoment D 1 h k Q2 = 1) :
+    (hD : MomentumSumRuleAt D Q2) :
     ∑ h, ∫ ζ in 0..1 - x, ζ * fractureSource c f D h i x ζ Q2 =
       splittingMomentum c (fun j y => f j y Q2) i x := by
-  rw [Finset.sum_congr rfl fun h _ => integral_mul_fractureSource c h i hx hf1 hf (hD h),
+  rw [Finset.sum_congr rfl fun h _ => integral_mul_fractureSource c h i hx hf1 hf fun k =>
+      (momentumSumRuleAt_iff.1 hD k).1 h,
     Finset.sum_comm, splittingMomentum_apply]
-  exact Finset.sum_congr rfl fun k _ => by rw [← Finset.mul_sum, hD1 k, mul_one]
+  exact Finset.sum_congr rfl fun k _ => by
+    rw [← Finset.mul_sum, (momentumSumRuleAt_iff.1 hD k).2, mul_one]
 
 /-- The fracture functions `M` solve the **leading-order evolution equation**, with the source from
 the parton densities `f` and the fragmentation functions `D`, at the log scales in `T`. The
