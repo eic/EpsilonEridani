@@ -82,8 +82,10 @@ zero energy.
   (`Frame.genKtDist_smul_smul_self`).
 * `Frame.durhamDist_eq_zero_of_energy_eq_zero_left`, `Frame.durhamDist_eq_zero_of_cosAngle_eq_one`:
   the Durham distance vanishes when either momentum carries no energy or the opening angle has
-  cosine one. It vanishes on two nonnegative multiples of one momentum if a coefficient is zero,
-  the momentum has zero energy, or it has nonzero spatial norm (`Frame.durhamDist_smul_smul_self`).
+  cosine one, which for a `g` symmetric and nonpositive on spatial momenta means that the opening
+  angle is zero (`Frame.durhamDist_eq_zero_of_angle_eq_zero`). It vanishes on two
+  nonnegative multiples of one momentum if a coefficient is zero, the momentum has zero energy, or
+  it has nonzero spatial norm (`Frame.durhamDist_smul_smul_self`).
   In particular, it vanishes on the fragments of an exact collinear split under these conditions
   (`Frame.durhamDist_smul_one_sub_smul`).
 * `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
@@ -498,6 +500,14 @@ theorem durhamDist_eq_zero_of_cosAngle_eq_one (Q2 : ℝ) {a b : V} (h : F.cosAng
     F.durhamDist Q2 a b = 0 := by
   rw [durhamDist_def, h]
   simp
+
+/-- For a `g` symmetric and nonpositive on spatial momenta, the Durham distance vanishes on a pair
+of opening angle zero. -/
+theorem durhamDist_eq_zero_of_angle_eq_zero
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (Q2 : ℝ) {a b : V}
+    (h : F.angle a b = 0) : F.durhamDist Q2 a b = 0 :=
+  F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 ((F.angle_eq_zero_iff_cosAngle_eq_one hg hs).1 h)
 
 /-- The Durham distance vanishes on two nonnegative multiples of a momentum if either
 coefficient is zero, the momentum has zero energy, or it has nonzero spatial norm. -/

@@ -3,13 +3,17 @@
 that publishes them and for scripts/physlib-search-setup.sh, which reads them
 (docs/cache-infrastructure.md, "The Physlib search index").
 
-There are two indices, one per scope:
+There are three indices, one per scope:
 
     physlib   Physlib at the commit lake-manifest.json pins; one per Physlib commit
     project   the same, the project itself at a commit of main, and the part of the pinned
               TauCeti that the project builds on; only the newest is kept
+    mathlib   Mathlib at the commit lake-manifest.json pins; one per Mathlib commit. An index
+              of its own, as it changes only with a Mathlib bump: an estimated five times
+              the Physlib index and two to three times the project's
 
-    ref MANIFEST                          the Physlib commit a lake-manifest.json pins
+    ref MANIFEST [mathlib]                the Physlib commit a lake-manifest.json pins, or
+                                          the Mathlib one
     plan SCOPE MANIFEST COMMIT REPOSITORY TAUCETI_MODULES TAUCETI_MIN_IMPORTERS
                                           what the workflow builds for a scope, as key=value
                                           lines for $GITHUB_OUTPUT: the object's name, the
@@ -19,11 +23,11 @@ There are two indices, one per scope:
     same DESCRIPTION IDENTITY             exit status 0 when a published DESCRIPTION is of the
                                           index that IDENTITY (the plan's JSON) names, else 4
     commit DESCRIPTION                    the project commit a description of scope project names
-    unpack [--project] DESCRIPTION REF ARCHIVE DEST
+    unpack [--project|--mathlib] DESCRIPTION REF ARCHIVE DEST
                                           check ARCHIVE against its published DESCRIPTION (the
                                           identity, "sha256" and "size") and unpack it to DEST;
-                                          REF is the Physlib commit, or with --project the
-                                          project's
+                                          REF is the Physlib commit, with --project the
+                                          project's, with --mathlib the Mathlib one
 
 Standard library only. Exit status 1 with a message on stderr for anything refused.
 """
@@ -39,15 +43,15 @@ COMMIT = re.compile(r"\A[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"\A[0-9a-f]{64}\Z")
 MEMBER = re.compile(r"\A\.(/[A-Za-z0-9._-]+)*\Z")
 DATABASE = "lean_explore.db"
-# Far above an index (about 250 MB unpacked for Physlib, twice that with the project); a bound,
-# so that an archive cannot fill the disk.
-MAX_UNPACKED = 4 * 1024**3
+# Far above an index (about 250 MB unpacked for Physlib, twice that with the project, and an
+# estimated 1.3 GB for Mathlib); a bound, so that an archive cannot fill the disk.
+MAX_UNPACKED = 8 * 1024**3
 
 
 # Each scope: the name of its newest index's objects, and the field of a description that the
-# reader checks. A physlib index is named by its commit, so its name is not fixed.
+# reader checks. A physlib or mathlib index is named by its commit, so its name is not fixed.
 PROJECT_OBJECT = "main"
-IDENTITY = {"physlib": "physlib_ref", "project": "commit"}
+IDENTITY = {"physlib": "physlib_ref", "project": "commit", "mathlib": "mathlib_ref"}
 REPOSITORY = re.compile(r"\Ahttps://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\Z")
 
 
@@ -104,6 +108,21 @@ def plan(scope: str, manifest: pathlib.Path, commit: str, repository: str,
         raise Refused(f"{commit!r} is not a full commit id")
     if not REPOSITORY.match(repository):
         raise Refused(f"{repository!r} is not a GitHub repository address")
+    if scope == "mathlib":
+        ref = pinned(manifest, "mathlib")
+        mathlib = {
+            "name": "mathlib",
+            "repo": "https://github.com/leanprover-community/mathlib4",
+            "ref": ref,
+            "licence": "Apache-2.0",
+            "module_prefixes": ["Mathlib"],
+        }
+        return {
+            "name": ref,
+            "subject": f"Mathlib {ref}",
+            "identity": json.dumps({"mathlib_ref": ref}),
+            "registry": json.dumps({"version": 1, "packages": [mathlib]}, sort_keys=True),
+        }
     ref = physlib_ref(manifest)
     packages = [{
         "name": "physlib",
@@ -222,6 +241,8 @@ def main(argv: list[str]) -> int:
     try:
         if len(argv) == 3 and argv[1] == "ref":
             print(physlib_ref(pathlib.Path(argv[2])))
+        elif len(argv) == 4 and argv[1:4:2] == ["ref", "mathlib"]:
+            print(pinned(pathlib.Path(argv[2]), "mathlib"))
         elif len(argv) == 8 and argv[1] == "plan":
             for key, value in plan(argv[2], pathlib.Path(argv[3]), *argv[4:8]).items():
                 print(f"{key}={value}")
@@ -229,8 +250,9 @@ def main(argv: list[str]) -> int:
             return 0 if same(pathlib.Path(argv[2]), argv[3]) else 4
         elif len(argv) == 3 and argv[1] == "commit":
             print(project_commit(pathlib.Path(argv[2])))
-        elif len(argv) in (6, 7) and argv[1] == "unpack" and (len(argv) == 6 or argv[2] == "--project"):
-            scope = "project" if len(argv) == 7 else "physlib"
+        elif len(argv) in (6, 7) and argv[1] == "unpack" \
+                and (len(argv) == 6 or argv[2] in ("--project", "--mathlib")):
+            scope = argv[2][2:] if len(argv) == 7 else "physlib"
             description_path, ref, archive, dest = argv[-4:]
             if not COMMIT.match(ref):
                 raise Refused(f"{ref!r} is not a full commit id")

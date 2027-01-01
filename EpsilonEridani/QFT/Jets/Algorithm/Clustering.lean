@@ -65,6 +65,8 @@ never paired with itself.
   histories can be continued to a common state, and the terminal state is unique. Ties between
   beam distances are allowed, so this covers a constant beam distance, as in the exclusive
   algorithms above and the Cambridge–Aachen algorithm.
+* `isPairTieFree_map`: a criterion for the absence of ties below a cut among pseudojets labelled by
+  a finite set, comparing each pair only with the pairs that miss one of its labels.
 * `reflTransGen_clusterStep_absSub_tie` and `exists_reflTransGen_clusterStep_jets_card_ne`: with a
   tie between two pair distances the terminal state is not unique, even in its number of jets; the
   tie decides which pair is merged first, and the two choices end with one and with two jets.
@@ -300,6 +302,53 @@ structure IsPairTieFree (m : ClusteringMeasure V) (yCut : WithTop ℝ) (P : Mult
   /-- No pair distance below the cut equals a beam distance. -/
   pairDist_ne_beamDist : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P →
     (m.pairDist a b : WithTop ℝ) < yCut → ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c
+
+/-- Pseudojets without ties below a cut have none below a lower cut. -/
+theorem IsPairTieFree.anti {y : WithTop ℝ} {P : Multiset V} (h : IsPairTieFree m yCut P)
+    (hy : y ≤ yCut) : IsPairTieFree m y P :=
+  ⟨fun a b c d r r' hr hr' hc => h.eq_of_pairDist_eq a b c d r r' hr hr' (hc.trans_le hy),
+    fun a b r hr hc => h.pairDist_ne_beamDist a b r hr (hc.trans_le hy)⟩
+
+/-- Pseudojets `f A`, labelled by the elements `A` of a finite set, have no ties below the cut if
+every distance of a pair of labels `A ≠ B` that is below the cut differs from that of every pair
+`C ≠ D` not containing `A`, and from every beam distance. -/
+theorem isPairTieFree_map {β : Type*} {s : Finset β} {f : β → V}
+    (hpair : ∀ A ∈ s, ∀ B ∈ s, ∀ C ∈ s, ∀ D ∈ s, A ≠ B → C ≠ D → A ≠ C → A ≠ D →
+      (m.pairDist (f A) (f B) : WithTop ℝ) < yCut →
+        m.pairDist (f A) (f B) ≠ m.pairDist (f C) (f D))
+    (hbeam : ∀ A ∈ s, ∀ B ∈ s, ∀ C ∈ s, A ≠ B →
+      (m.pairDist (f A) (f B) : WithTop ℝ) < yCut →
+        m.pairDist (f A) (f B) ≠ m.beamDist (f C)) :
+    IsPairTieFree m yCut (s.val.map f) := by
+  -- a pair of pseudojets has two different labels
+  have hlabel {a b : V} {r : Multiset V} (h : a ::ₘ b ::ₘ r = s.val.map f) :
+      ∃ A ∈ s, ∃ B ∈ s, A ≠ B ∧ f A = a ∧ f B = b := by
+    obtain ⟨A, B, T, hT, hA, hB, -⟩ := Multiset.exists_cons_cons_eq_of_cons_cons_eq_map h
+    have hnd := hT ▸ s.nodup
+    refine ⟨A, ?_, B, ?_, ?_, hA, hB⟩
+    · rw [← Finset.mem_val, ← hT]; simp
+    · rw [← Finset.mem_val, ← hT]; simp
+    · rintro rfl
+      simp at hnd
+  refine ⟨fun a b c d r r' hr hr' hcut heq => ?_, fun a b r hr hcut c hc => ?_⟩
+  · obtain ⟨A, hA, B, hB, hAB, rfl, rfl⟩ := hlabel hr
+    obtain ⟨C, hC, D, hD, hCD, rfl, rfl⟩ := hlabel hr'
+    by_cases hA' : A = C ∨ A = D
+    · by_cases hB' : B = C ∨ B = D
+      · -- both labels agree, in one order or the other
+        rcases hA' with rfl | rfl <;> rcases hB' with rfl | rfl
+        · exact absurd rfl hAB
+        · rfl
+        · exact Sym2.eq_swap
+        · exact absurd rfl hAB
+      · obtain ⟨hBC, hBD⟩ := not_or.1 hB'
+        rw [m.pairDist_comm] at heq hcut
+        exact absurd heq (hpair B hB A hA C hC D hD hAB.symm hCD hBC hBD hcut)
+    · obtain ⟨hAC, hAD⟩ := not_or.1 hA'
+      exact absurd heq (hpair A hA B hB C hC D hD hAB hCD hAC hAD hcut)
+  · obtain ⟨A, hA, B, hB, hAB, rfl, rfl⟩ := hlabel hr
+    obtain ⟨C, hC, rfl⟩ := Multiset.mem_map.1 hc
+    exact hbeam A hA B hB C hC hAB hcut
 
 /-- At most two pseudojets form at most one unordered pair, so no two pair distances can be tied
 and only a tie of a pair distance below the cut with a beam distance remains to be excluded. -/
