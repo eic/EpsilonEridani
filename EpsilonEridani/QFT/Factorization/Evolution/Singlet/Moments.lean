@@ -151,9 +151,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.singletGluon_momentVector_eq_exp_mulVec
     {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
     singletGluon (momentVector f n τ) =
       NormedSpace.exp ((integratedCouplingLogScale (fun s => αs (Real.exp s)) τ₀ τ : ℂ) •
-        gammaS c (n + 1)) *ᵥ singletGluon (momentVector f n τ₀) :=
-  IsMomentSolutionOn.eq_exp_mulVec
-    (F := fun s => singletGluon (momentVector f n s))
+        gammaS c (n + 1)) *ᵥ singletGluon (momentVector f n τ₀) := by
+  rw [← momentFlow_def]
+  exact IsMomentSolutionOn.eq_momentFlow_mulVec (F := fun s => singletGluon (momentVector f n s))
     (isMomentSolutionOn_iff.2 fun s hs => (hf.hasDerivAt_singletGluon_momentVector hnf hn
       (hTo.mem_nhds hs)
       (fun j => (hTo.eventually_mem hs).mono fun r hr => (hint j r hr).aestronglyMeasurable)

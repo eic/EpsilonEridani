@@ -110,16 +110,15 @@ right of `τm`, these include the scales immediately above the threshold.
   `momentVector_eq_loMatchingMatrix_mulVec`: convolution with the matching kernels acts on the
   densities at each `x ≤ 1`, and on the values of the totalized Mellin transform and of
   `momentVector`, by the matching matrix. Whether those values are convergent moments is the subject
-  of the next two statements.
+  of the next two statements. The matched density of a heavy species is zero at every `x`
+  (`convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range`).
 * `mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff`,
   `mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range`: convergence
   of the Mellin transforms of the matched densities.
-* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec`,
-  `IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec`: the derivative of a moment
-  at the matching scale involves only the columns of the anomalous-dimension matrix for the light
-  species and the gluon.
-* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`,
-  `IsMomentSolution.hasDerivAt_apply_of_notMem_range`: with a flavour-blind
+* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec`: the derivative of a
+  moment at the matching scale involves only the columns of the anomalous-dimension matrix for the
+  light species and the gluon.
+* `IsMomentSolutionOn.hasDerivWithinAt_apply_of_notMem_range`: with a flavour-blind
   anomalous-dimension matrix, gluon splitting is the only contribution to the derivative of the
   heavy-quark moment at the matching scale.
 * `IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range`: when that derivative is nonzero,
@@ -352,6 +351,16 @@ theorem convolveKernelMatrix_loMatchingKernelMatrix_of_one_lt (f : Species Flavo
     convolveKernelMatrix (loMatchingKernelMatrix e) f s x = 0 := by
   rw [loMatchingKernelMatrix_def, convolveKernelMatrix_map_deltaAtOne_of_one_lt _ f s hx]
 
+/-- **The matched density of a heavy species vanishes** at every `x`, for a species outside the
+image of `Species.map e`. -/
+@[simp]
+theorem convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range (f : Species Flavor → ℝ → ℝ)
+    {s : Species Flavor'} (hs : s ∉ Set.range (Species.map e)) (x : ℝ) :
+    convolveKernelMatrix (loMatchingKernelMatrix e) f s x = 0 := by
+  have hst (t : Species Flavor) : s ≠ t.map e := fun h => hs ⟨t, h.symm⟩
+  simp only [convolveKernelMatrix_apply, loMatchingKernelMatrix_apply, hst, ↓reduceIte,
+    convolve_zero, Finset.sum_const_zero]
+
 /-- On `(0, 1]` the matched density of a species agrees with the entry of the matching matrix
 applied to the densities below the threshold. -/
 private theorem convolveKernelMatrix_loMatchingKernelMatrix_ae_eq (f : Species Flavor → ℝ → ℝ)
@@ -406,16 +415,14 @@ theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_gluon_if
   simpa using mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_map_iff e
     (f := f) (N := N) (t := gluon)
 
-/-- The Mellin transform of the matched density of a heavy species, which is zero on `(0, 1]`,
-converges at every index. -/
+/-- The Mellin transform of the matched density of a heavy species, which is zero, converges at
+every index. -/
 @[simp]
 theorem mellinDisConvergent_convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range
     (f : Species Flavor → ℝ → ℝ) (N : ℂ) {s : Species Flavor'}
     (hs : s ∉ Set.range (Species.map e)) :
     Convolution.MellinDisConvergent (convolveKernelMatrix (loMatchingKernelMatrix e) f s) N := by
-  rw [Convolution.mellinDisConvergent_congr_ae
-    (convolveKernelMatrix_loMatchingKernelMatrix_ae_eq e f s)]
-  simpa only [loMatchingMatrix_mulVec_eq_zero_of_notMem_range e _ hs] using
+  simpa only [funext (convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range e f hs)] using
     Convolution.mellinDisConvergent_zero N
 
 /-- **The Mellin transform turns the matching kernels into the matching matrix.** At every complex
@@ -474,7 +481,7 @@ end Kernel
 section Generation
 
 variable [Fintype Flavor] [Fintype Flavor'] [DecidableEq Flavor']
-  {S' : DglapMomentSystem (Species Flavor')} {e : Flavor ↪ Flavor'} {N : ℂ}
+  {e : Flavor ↪ Flavor'}
   {G : ℝ → Species Flavor' → ℂ} {qq qg gq gg : ℂ} {τm : ℝ} {v : Species Flavor → ℂ}
   {γ' : Matrix (Species Flavor') (Species Flavor') ℂ} {a' : ℝ → ℝ} {T' : Set ℝ}
 
@@ -526,34 +533,6 @@ theorem IsMomentSolutionOn.eventually_apply_ne_zero_of_notMem_range
     ∀ᶠ τ in nhdsWithin τm (T' \ {τm}), G τ s ≠ 0 :=
   (hG.hasDerivWithinAt_apply_of_notMem_range hτm hm hs).eventually_ne
     (mul_ne_zero (by exact_mod_cast div_ne_zero ha (by positivity)) (mul_ne_zero hqg hv))
-
-/-- **The derivative at the matching scale.** Let `G` solve the moment-space system `S'` and take
-at the log-scale `τm` the matched value of a vector `v` on the light species. At `τm` the
-derivative of the moment of any species `s` is the coupling `α_s / (2π)` times
-`∑ₜ γ(N) s (t.map e) * v t`: only the columns of `γ(N)` belonging to the light species and the
-gluon contribute. -/
-theorem IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec
-    (hG : IsMomentSolution S' N G) (hm : G τm = loMatchingMatrix e *ᵥ v) (s : Species Flavor') :
-    HasDerivAt (fun τ => G τ s) (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) *
-      ∑ t, S'.gamma N s (t.map e) * v t) τm :=
-  hasDerivWithinAt_univ.1 <| (isMomentSolution_iff_isMomentSolutionOn.1
-    hG).hasDerivWithinAt_apply_of_eq_loMatchingMatrix_mulVec (Set.mem_univ τm) hm s
-
-/-- **The derivative of the heavy species at the threshold.** Let `G` solve a moment-space system
-whose anomalous-dimension matrix at `N` is flavour-blind, as at leading order, and take at the
-log-scale `τm` the matched value of a vector `v` on the light species. The derivative at `τm` of the
-moment of a heavy species, one outside the range of `Species.map e`, is the coupling `α_s / (2π)`
-times `qg`, the quark-from-gluon entry, times the gluon moment: gluon splitting is the only
-contribution to it. That the moment itself vanishes at `τm` is
-`loMatchingMatrix_mulVec_eq_zero_of_notMem_range`. -/
-theorem IsMomentSolution.hasDerivAt_apply_of_notMem_range (hG : IsMomentSolution S' N G)
-    (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg) (hm : G τm = loMatchingMatrix e *ᵥ v)
-    {s : Species Flavor'} (hs : s ∉ Set.range (Species.map e)) :
-    HasDerivAt (fun τ => G τ s)
-      (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon)) τm := by
-  have h := isMomentSolution_iff_isMomentSolutionOn.1 hG
-  rw [hγ] at h
-  exact hasDerivWithinAt_univ.1 (h.hasDerivWithinAt_apply_of_notMem_range (Set.mem_univ τm) hm hs)
 
 end Generation
 

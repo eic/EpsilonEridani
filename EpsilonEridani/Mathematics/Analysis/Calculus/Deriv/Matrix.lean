@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Calculus.FDeriv.Linear
-import TauCeti.Analysis.Matrix.Normed
 
 /-!
 # Derivatives of matrix paths
@@ -24,10 +23,8 @@ matrix exponential, this turns a matrix differential equation into the different
 solved by its solution with a given initial vector.
 
 Matrices carry no global norm instance, and `HasDerivAt` needs only a topological vector space
-as codomain, so the statement is about the product topology on matrices. As in
-`Mathlib.Analysis.Normed.Algebra.MatrixExponential`, the `L∞` operator norm
-(`Matrix.Norms.Operator`) is installed locally inside the proof only; it induces the product
-topology, and no matrix norm appears in the statement.
+as codomain, so the statement is about the product topology on matrices, over any topological
+`𝕜`-algebra with continuous scalar multiplication.
 
 Derivatives of a matrix path can also be taken entry by entry, with entries in any normed
 space `F` over `𝕜`. Antisymmetry is preserved: the entrywise derivatives of a family of
@@ -50,23 +47,23 @@ variable {𝕜 𝔸 m : Type*} [NontriviallyNormedField 𝕜]
 
 /-- A matrix path differentiable within a set, applied to a fixed vector: the derivative of
 `s ↦ M s *ᵥ v` within `T` at `t` is `M' *ᵥ v`. -/
-theorem HasDerivWithinAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing 𝔸]
-    [NormedAlgebra 𝕜 𝔸] {M : 𝕜 → Matrix m n 𝔸} {M' : Matrix m n 𝔸} {T : Set 𝕜} {t : 𝕜}
-    (hM : HasDerivWithinAt M M' T t) (v : n → 𝔸) :
+theorem HasDerivWithinAt.mulVec_const {n : Type*} [Fintype n] [Ring 𝔸] [Algebra 𝕜 𝔸]
+    [TopologicalSpace 𝔸] [IsTopologicalRing 𝔸] [ContinuousSMul 𝕜 𝔸] {M : 𝕜 → Matrix m n 𝔸}
+    {M' : Matrix m n 𝔸} {T : Set 𝕜} {t : 𝕜} (hM : HasDerivWithinAt M M' T t) (v : n → 𝔸) :
     HasDerivWithinAt (fun s => M s *ᵥ v) (M' *ᵥ v) T t := by
-  have := Fintype.ofFinite m
-  open scoped Norms.Operator in
-  -- applying a matrix to `v` is a bounded linear map for the operator norm
-  simpa only [Function.comp_def, ContinuousLinearMap.flip_apply,
-    IsBoundedBilinearMap.toContinuousLinearMap_apply] using
-    ((isBoundedBilinearMap_mulVec (𝕜 := 𝕜) (α := 𝔸) (m := m)
-      (n := n)).toContinuousLinearMap.flip v).hasFDerivAt.comp_hasDerivWithinAt t hM
+  -- applying a matrix to `v` is a continuous linear map
+  let L : Matrix m n 𝔸 →L[𝕜] (m → 𝔸) :=
+    ⟨(mulVecBilin 𝕜 𝕜).flip v, continuous_id.matrix_mulVec continuous_const⟩
+  have hL (A : Matrix m n 𝔸) : L A = A *ᵥ v := mulVecBilin_apply 𝕜 𝕜 A v
+  simpa only [Function.comp_def, hL, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
+    (L.hasFDerivAt.comp_hasFDerivWithinAt t hM.hasFDerivWithinAt).hasDerivWithinAt
 
 /-- A differentiable matrix path applied to a fixed vector: the derivative of `s ↦ M s *ᵥ v` at
 `t` is `M' *ᵥ v`. -/
-theorem HasDerivAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing 𝔸]
-    [NormedAlgebra 𝕜 𝔸]
-    {M : 𝕜 → Matrix m n 𝔸} {M' : Matrix m n 𝔸} {t : 𝕜} (hM : HasDerivAt M M' t) (v : n → 𝔸) :
+theorem HasDerivAt.mulVec_const {n : Type*} [Fintype n] [Ring 𝔸] [Algebra 𝕜 𝔸]
+    [TopologicalSpace 𝔸] [IsTopologicalRing 𝔸] [ContinuousSMul 𝕜 𝔸] {M : 𝕜 → Matrix m n 𝔸}
+    {M' : Matrix m n 𝔸} {t : 𝕜} (hM : HasDerivAt M M' t) (v : n → 𝔸) :
     HasDerivAt (fun s => M s *ᵥ v) (M' *ᵥ v) t :=
   hasDerivWithinAt_univ.1 (hM.hasDerivWithinAt.mulVec_const v)
 
