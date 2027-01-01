@@ -168,6 +168,17 @@ Momentum conservation determines the hadronic momentum as `p + (k - k' - ℓ)`. 
 @[simp] theorem ofPhoton_pX (k p kPrime photon : V) :
     (ofPhoton k p kPrime photon).pX = p + (k - kPrime - photon) := (rfl)
 
+/-- Photon-constructed events are equal exactly when their input momenta agree. -/
+@[simp] theorem ofPhoton_injEq (k p kPrime photon k' p' kPrime' photon' : V) :
+    ofPhoton k p kPrime photon = ofPhoton k' p' kPrime' photon' ↔
+      k = k' ∧ p = p' ∧ kPrime = kPrime' ∧ photon = photon' := by
+  constructor
+  · intro h
+    exact ⟨congrArg RadiativeEvent.k h, congrArg RadiativeEvent.p h,
+      congrArg RadiativeEvent.kPrime h, congrArg RadiativeEvent.photon h⟩
+  · rintro ⟨rfl, rfl, rfl, rfl⟩
+    rfl
+
 variable [Module ℝ V] (e : RadiativeEvent V)
 
 /-! ### The hard scattering and the true invariants -/
@@ -348,13 +359,6 @@ omit [Module ℝ V] in
 omit [Module ℝ V] in
 /-- The hadronic final state of the image of an event. -/
 @[simp] theorem map_pX (f : F) : (e.map f).pX = f e.pX := (rfl)
-
-omit [Module ℝ V] in
-/-- Mapping an event constructed from a photon maps each of its four input momenta. -/
-theorem map_ofPhoton (f : F) (k p kPrime photon : V) :
-    (ofPhoton k p kPrime photon).map f = ofPhoton (f k) (f p) (f kPrime) (f photon) := by
-  simpa only [map_k, map_p, map_kPrime, map_photon, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime,
-    ofPhoton_photon] using ((ofPhoton k p kPrime photon).map f).ofPhoton_eq_self.symm
 
 omit [Module ℝ V] in
 /-- Carrying an event along the identity leaves it unchanged. -/
@@ -586,6 +590,25 @@ theorem trueInvariants_y_eq_apply_k_sub_kPrime_sub_div (g : Bilin V) (l : Emissi
         (g e.p e.k - if l = .initialState then g e.p e.photon else 0) := by
   rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
   cases l <;> simp [map_sub]
+
+/-- The true invariants of an event constructed from a null photon, in terms of the measured
+lepton transfer and the photon momentum. -/
+theorem trueInvariants_ofPhoton {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
+    {k p kPrime photon : V} (hll : g photon photon = 0) :
+    let ν := g p (k - kPrime) - g p photon
+    let Q2 := (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon
+    (ofPhoton k p kPrime photon).trueInvariants g l =
+      ⟨Q2 / (2 * ν), Q2, ν / (g p k - if l = .initialState then g p photon else 0)⟩ := by
+  dsimp only
+  let e := ofPhoton k p kPrime photon
+  have hQ2 := e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l
+    (by simpa only [e, ofPhoton_photon] using hll)
+  ext
+  · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, hQ2]
+    simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon]
+  · simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon] using hQ2
+  · simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon] using
+      e.trueInvariants_y_eq_apply_k_sub_kPrime_sub_div g l
 
 /-! ### Initial-state radiation -/
 
@@ -922,15 +945,6 @@ variable (δ : RadiativeEvent V)
 
 /-- The hadronic final state of `e + t δ`. -/
 @[simp] theorem addSMul_pX (t : ℝ) : (e.addSMul δ t).pX = e.pX + t • δ.pX := (rfl)
-
-/-- For a photon-constructed base event and direction, each constructor input is displaced by
-`t` times the corresponding input of the direction event. -/
-theorem addSMul_ofPhoton (k p kPrime photon dk dp dkPrime dPhoton : V) (t : ℝ) :
-    (ofPhoton k p kPrime photon).addSMul (ofPhoton dk dp dkPrime dPhoton) t =
-      ofPhoton (k + t • dk) (p + t • dp) (kPrime + t • dkPrime) (photon + t • dPhoton) := by
-  simpa only [addSMul_k, addSMul_p, addSMul_kPrime, addSMul_photon, ofPhoton_k, ofPhoton_p,
-    ofPhoton_kPrime, ofPhoton_photon] using
-    ((ofPhoton k p kPrime photon).addSMul (ofPhoton dk dp dkPrime dPhoton) t).ofPhoton_eq_self.symm
 
 /-- The line of events through `e` passes through `e` at `t = 0`. -/
 @[simp] theorem addSMul_zero : e.addSMul δ 0 = e := by

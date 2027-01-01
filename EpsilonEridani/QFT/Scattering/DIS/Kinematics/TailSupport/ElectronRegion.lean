@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.IsotropicPairings
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
-import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # The electron-method tail region
@@ -124,23 +123,25 @@ theorem mem_tailSupport_electronMethod_iff
       exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg ht
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
   obtain ⟨photon, hll, hpl, hql⟩ :=
-    (g.exists_isotropic_with_pairings_iff (q := k - kPrime) Real.isSquare_iff.mpr hg hrank hp hneg
+    (g.exists_apply_self_eq_zero_with_pairings_iff (q := k - kPrime)
+      Real.isSquare_iff.mpr hg hrank hp hneg
       (c := (t.Q2 - (electronMethod g k p kPrime).Q2) / 2)).2
       (by simpa only [electronMethod_Q2, sub_eq_add_neg] using hangle)
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
     rw [hql]
     ring
-  obtain ⟨e, he, hekp, -, ht⟩ := exists_mem_tailEvents_of_photon hg l hk' hpk' hll
-    (by simpa only [hpl] using hu)
-    (by rw [hpl]; exact add_pos_of_pos_of_nonneg hp (sub_nonneg.mpr hua))
-    (by rwa [hQ2, hpl])
-  obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
-  refine mem_tailSupport_iff.2 ⟨e, he, by rw [hek, hep, hekp], ht.trans ?_⟩
-  rw [hQ2, hpl]
-  ext
-  · exact hx.symm
-  · rfl
-  · exact hy.symm
+  let e := ofPhoton k p kPrime photon
+  have he : e ∈ tailEvents g k p ω :=
+    (ofPhoton_mem_tailEvents_iff hg l hll).2 ⟨hk', hpk', by simpa only [hpl] using hu,
+      by rw [hpl]; exact add_pos_of_pos_of_nonneg hp (sub_nonneg.mpr hua),
+      by rwa [hQ2, hpl]⟩
+  refine mem_tailSupport_iff.2 ⟨e, he, ?_, (trueInvariants_ofPhoton hg l hll).trans ?_⟩
+  · simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime]
+  · rw [hQ2, hpl]
+    ext
+    · exact hx.symm
+    · rfl
+    · exact hy.symm
 
 /-- Let the form be symmetric with image of rank at least three, a
 timelike target and negative semidefinite target orthogonal complement. For a scattered lepton on

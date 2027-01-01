@@ -28,8 +28,7 @@ so that a bound on the photon energy in the target rest frame bounds the shift i
 For a symmetric form with image of rank at least three that is negative semidefinite on
 `h^⊥`, the orthogonal complement of `h` and any other vector contains a negative direction when
 `B h h ≠ 0`. Adding a multiple of that direction changes the squared norm while preserving
-both prescribed pairings. This lets one adjust the squared norm when constructing an
-isotropic vector with those pairings.
+both prescribed pairings. This allows a witness with those pairings to have zero self-pairing.
 -/
 
 public section

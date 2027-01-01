@@ -166,45 +166,32 @@ theorem mem_tailEvents_of_Q2_le_two_mul_pq {g : Bilin V} (hg : g.IsSymm)
     linarith
   · exact (e.apply_self_le_apply_pX_self_iff_Q2_le_two_mul_pq g hg l).2 hW
 
-/-- For a symmetric form and a scattered lepton on the common lepton mass shell with positive
-target contraction, a null photon with `0 ≤ p·ℓ ≤ ω` yields a tail event if the hadronic
-target contraction is positive and the hadronic invariant mass squared is at least `p²`.
-The event has the given scattered lepton and photon, with the displayed true invariants. -/
-theorem exists_mem_tailEvents_of_photon {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
-    {k p kPrime photon : V} {ω : ℝ} (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
-    (hll : g photon photon = 0) (hu : g p photon ∈ Set.Icc 0 ω)
-    (henergy_pos : 0 < g p p + (g p (k - kPrime) - g p photon))
-    (hW : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon ≤
-      2 * (g p (k - kPrime) - g p photon)) :
+/-- A photon-constructed event with a null photon lies in the tail exactly when the lepton
+mass shell, the target contractions, the photon cutoff and the virtuality threshold hold. -/
+theorem ofPhoton_mem_tailEvents_iff {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
+    {k p kPrime photon : V} {ω : ℝ} (hll : g photon photon = 0) :
     let ν := g p (k - kPrime) - g p photon
     let Q2 := (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon
-    ∃ e ∈ tailEvents g k p ω, e.kPrime = kPrime ∧ e.photon = photon ∧
-      e.trueInvariants g l = ⟨Q2 / (2 * ν), Q2,
-        ν / (g p k - if l = .initialState then g p photon else 0)⟩ := by
-  let e := RadiativeEvent.ofPhoton k p kPrime photon
-  have hlle : g e.photon e.photon = 0 := by simpa only [e, ofPhoton_photon] using hll
+    ofPhoton k p kPrime photon ∈ tailEvents g k p ω ↔
+      g kPrime kPrime = g k k ∧ 0 < g p kPrime ∧ g p photon ∈ Set.Icc 0 ω ∧
+        0 < g p p + ν ∧ Q2 ≤ 2 * ν := by
+  dsimp only
+  let e := ofPhoton k p kPrime photon
   have hQ2 : (e.trueInvariants g l).Q2 =
-      (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon := by
-    simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon] using
-      e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hlle
+      (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon :=
+    congrArg TrueInvariants.Q2 (trueInvariants_ofPhoton hg l hll)
   have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p photon := by
     rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
     simp only [e, ofPhoton_p, ofPhoton_k, ofPhoton_kPrime, ofPhoton_photon]
-  have he : e ∈ tailEvents g e.k e.p ω := by
-    refine mem_tailEvents_of_Q2_le_two_mul_pq hg l ?_ ?_ hlle ?_ ?_ ?_
-    · simpa only [e, ofPhoton_kPrime, ofPhoton_k] using hk'
-    · simpa only [e, ofPhoton_p, ofPhoton_kPrime] using hpk'
-    · simpa only [e, ofPhoton_p, ofPhoton_photon] using hu
-    · rw [htransfer]
-      simpa only [e, ofPhoton_p] using henergy_pos
-    · rwa [hQ2, htransfer]
-  refine ⟨e, by simpa only [e, ofPhoton_k, ofPhoton_p] using he,
-    by simp only [e, ofPhoton_kPrime], by simp only [e, ofPhoton_photon], ?_⟩
-  ext
-  · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer, hQ2]
-  · exact hQ2
-  · simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon] using
-      e.trueInvariants_y_eq_apply_k_sub_kPrime_sub_div g l
+  have henergy : g e.p e.pX = g p p + (g p (k - kPrime) - g p photon) := by
+    simp only [e, ofPhoton_p, ofPhoton_pX, map_add, map_sub]
+  have hparams : tailEvents g e.k e.p ω = tailEvents g k p ω := by
+    simp only [e, ofPhoton_k, ofPhoton_p]
+  change e ∈ tailEvents g k p ω ↔ _
+  rw [← hparams, mem_tailEvents_iff, e.apply_self_le_apply_pX_self_iff_Q2_le_two_mul_pq g hg l,
+    henergy, hQ2, htransfer]
+  simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon,
+    hll, true_and, Set.mem_Icc, and_assoc]
 
 /-- Raising the photon energy bound admits more events. -/
 theorem tailEvents_mono (g : Bilin V) (k p : V) : Monotone (tailEvents g k p) := by
@@ -273,13 +260,14 @@ theorem exists_mem_tailSupport_electronMethod_toReconstructedInvariants_eq (hg :
   have hQ : (electronMethod g k p kPrime).Q2 ≤ 2 * g p (k - kPrime) := by
     rw [electronMethod_x, div_le_one (by positivity)] at hx
     rwa [electronMethod_Q2]
-  obtain ⟨e, he, hekp, hphoton, -⟩ :=
-    exists_mem_tailEvents_of_photon hg l (photon := 0) hk' hpk' (by simp)
-      (by simpa using hω) (by simpa using add_pos_of_nonneg_of_pos hp hpq)
-      (by simpa using hQ)
-  obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
+  let e := ofPhoton k p kPrime (0 : V)
+  have hphoton : e.photon = 0 := ofPhoton_photon ..
+  have he : e ∈ tailEvents g k p ω :=
+    (ofPhoton_mem_tailEvents_iff hg l (photon := 0) (by simp)).2
+      ⟨hk', hpk', by simpa using hω, by simpa using add_pos_of_nonneg_of_pos hp hpq,
+        by simpa using hQ⟩
   have hm : electronMethod g e.k e.p e.kPrime = electronMethod g k p kPrime := by
-    rw [hek, hep, hekp]
+    simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime]
   exact ⟨e.trueInvariants g l, mem_tailSupport_iff.2 ⟨e, he, hm, rfl⟩,
     (e.electronMethod_eq_trueInvariants_of_photon_eq_zero g l hphoton).symm.trans hm⟩
 
