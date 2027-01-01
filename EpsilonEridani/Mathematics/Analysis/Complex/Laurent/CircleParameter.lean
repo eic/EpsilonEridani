@@ -121,8 +121,8 @@ theorem fderiv_circleLaurentCoeff_apply_of_continuousOn_fderiv {𝕜 E G : Type*
     fderiv 𝕜 (fun q ↦ circleLaurentCoeff (F q) a ρ n) p v =
       circleLaurentCoeff (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p v) a ρ n := by
   have hcont : ContinuousOn (fun z ↦ fderiv 𝕜 (fun q ↦ F q z) p) (sphere a |ρ|) :=
-    hF'.comp (by fun_prop : Continuous fun z : ℂ ↦ (p, z)).continuousOn
-      fun z hz ↦ ⟨mem_of_mem_nhds hU, hz⟩
+    ContinuousOn.uncurry_left (f := fun q z ↦ fderiv 𝕜 (fun q' ↦ F q' z) q) p
+      (mem_of_mem_nhds hU) hF'
   rw [(hasFDerivAt_circleLaurentCoeff_of_continuousOn_fderiv hU hF hd hF' n).fderiv,
     ContinuousLinearMap.circleLaurentCoeff_apply hcont.circleIntegrable']
 

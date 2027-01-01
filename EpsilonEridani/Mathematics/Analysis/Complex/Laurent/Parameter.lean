@@ -27,10 +27,12 @@ coefficients of the Laurent expansion, of its pole part and of the principal par
 the coefficients is stated for finite orders and `∞`, not for the analytic index `ω`.
 
 No common bound on the orders of the poles is needed for a single coefficient. Without such a bound
-it is a separate hypothesis that the derivative of the family in a direction `v` is holomorphic on
-the punctured disc and meromorphic at `a`. It is needed to identify the derivatives of the
-coefficients with the coefficients of a meromorphic germ, that of the derivative of the family.
-The coefficients are differentiable without it, and joint smoothness on one circle suffices.
+it is a separate hypothesis that the derivative of the family in a direction `v` is meromorphic at
+`a`: only with it can the derivatives of the coefficients be identified with the coefficients of a
+meromorphic germ, that of the derivative of the family. The coefficients are differentiable without
+it. The holomorphy of that derivative on the punctured disc is a separate hypothesis because the
+family is assumed jointly `C¹` only on one circle; for a family jointly `C¹` on the whole punctured
+disc it follows from `EpsilonEridani.differentiableOn_fderiv_slice_of_contDiffOn`.
 
 ## Main statements
 
@@ -126,9 +128,8 @@ theorem ContDiffOn.fderiv_coeff_laurentSeries_apply {ρ : ℝ}
     fderiv ℝ (fun q ↦ (laurentSeries a (meromorphicGermOf (F q) a)).coeff n) p v =
       (laurentSeries a (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)).coeff n := by
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere a |ρ|) :=
-    hF.differentiableOn_and_continuousOn_fderiv_left.2.comp
-      (by fun_prop : Continuous fun z : ℂ ↦ (p, z)).continuousOn
-      fun z hz ↦ ⟨mem_interior_iff_mem_nhds.2 hU, hz⟩
+    ContinuousOn.uncurry_left (f := fun q z ↦ fderiv ℝ (fun q' ↦ F q' z) q) p
+      (mem_interior_iff_mem_nhds.2 hU) hF.differentiableOn_and_continuousOn_fderiv_left.2
   rw [(hF.hasFDerivAt_coeff_laurentSeries hol hmer hU hρ hρr n).fderiv,
     circleLaurentCoeff_fderiv_left_apply hcont.circleIntegrable' hder_v hρ hρr hv]
 

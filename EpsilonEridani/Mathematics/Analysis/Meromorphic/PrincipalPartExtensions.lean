@@ -9,21 +9,23 @@ public import EpsilonEridani.Mathematics.Analysis.Meromorphic.Germ
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
 
 /-!
-# The principal part of a function at a point where it is meromorphic
+# The germ of a polynomial in `(z - a)⁻¹`
 
-Tau Ceti's `TauCeti.meromorphicGerms.principalPart` is the principal part of a meromorphic germ at
-`a`, a polynomial in `(z - a)⁻¹` without constant term. This file states its relation to functions,
-through the germ `EpsilonEridani.meromorphicGermOf f a` of a function `f`.
+Tau Ceti's `TauCeti.meromorphicGerms.evalInvSub a P` is the meromorphic germ at `a` represented
+by the function `z ↦ P.eval (z - a)⁻¹`. This file identifies it with the germ
+`EpsilonEridani.meromorphicGermOf f a` of a function: the germ at `a` of a polynomial in
+`(z - a)⁻¹` is `evalInvSub a P`. This applies in particular to the principal part
+`TauCeti.meromorphicGerms.principalPart φ` of a meromorphic germ `φ`.
+
+For the analytic remainder of a function minus its principal part, use Tau Ceti's
+`TauCeti.meromorphicGerms.exists_analyticAt_coe_sub_evalInvSub_principalPart` on the germ
+`EpsilonEridani.meromorphicGermOf f a`.
 
 ## Main statements
 
 * `EpsilonEridani.meromorphicGermOf_eval_inv_sub`: the germ of a polynomial in `(z - a)⁻¹` is Tau
   Ceti's `TauCeti.meromorphicGerms.evalInvSub`; `EpsilonEridani.meromorphicGermOf_eval_inv` is the
   case `a = 0`.
-
-For the analytic remainder of a function minus its principal part, use Tau Ceti's
-`TauCeti.meromorphicGerms.exists_analyticAt_coe_sub_evalInvSub_principalPart` on the germ
-`EpsilonEridani.meromorphicGermOf f a`.
 -/
 
 public section

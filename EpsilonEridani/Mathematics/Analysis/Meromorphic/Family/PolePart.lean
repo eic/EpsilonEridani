@@ -179,8 +179,8 @@ theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) 
     isOpen_interior hr v
   obtain ⟨ρ, hρ, hρr, -⟩ := exists_sphere_subset_eball_sdiff_singleton a hr
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere a |ρ|) :=
-    (h.contDiffOn_sphere hρ hρr).differentiableOn_and_continuousOn_fderiv_left.2.comp
-      (by fun_prop : Continuous fun z : ℂ ↦ (p, z)).continuousOn fun z hz ↦ ⟨hp, hz⟩
+    ContinuousOn.uncurry_left (f := fun q z ↦ fderiv ℝ (fun q' ↦ F q' z) q) p hp
+      (h.contDiffOn_sphere hρ hρr).differentiableOn_and_continuousOn_fderiv_left.2
   rw [(h.hasFDerivAt_eval_principalPart hU hρ hρr w).fderiv,
     meromorphicGerms.eval_principalPart_eq_sum
       (meromorphicGermOf (fun z ↦ fderiv ℝ (fun q ↦ F q z) p v) a)
