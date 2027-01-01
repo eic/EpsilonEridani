@@ -118,7 +118,7 @@ namespace Scattering
 namespace DIS
 namespace Kinematics
 
-variable {V : Type} [AddCommGroup V] [Module ℝ V]
+variable {V : Type} [AddCommGroup V]
 
 /-- The lepton line from which the photon of a radiative event is emitted. -/
 inductive EmissionLine
@@ -147,7 +147,27 @@ conservation. -/
 
 namespace RadiativeEvent
 
-variable (e : RadiativeEvent V)
+/-- Construct a radiative event from the measured lepton momenta, target and photon.
+Momentum conservation determines the hadronic momentum as `p + (k - k' - ℓ)`. -/
+def ofPhoton (k p kPrime photon : V) : RadiativeEvent V :=
+  ⟨k, p, kPrime, photon, p + (k - kPrime - photon), by abel⟩
+
+@[simp] theorem ofPhoton_k (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).k = k := (rfl)
+
+@[simp] theorem ofPhoton_p (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).p = p := (rfl)
+
+@[simp] theorem ofPhoton_kPrime (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).kPrime = kPrime := (rfl)
+
+@[simp] theorem ofPhoton_photon (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).photon = photon := (rfl)
+
+@[simp] theorem ofPhoton_pX (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).pX = p + (k - kPrime - photon) := (rfl)
+
+variable [Module ℝ V] (e : RadiativeEvent V)
 
 /-! ### The hard scattering and the true invariants -/
 
@@ -580,14 +600,22 @@ theorem trueInvariants_y_of_collinear_initialState (hcol : e.photon = (1 - z) �
 
 /-- After exactly collinear initial-state emission of the fraction `1 - z` of the incoming lepton
 momentum, the true virtuality is `Q² = z Q²_e + (1 - z) (z k² - k'²)` in terms of the
-electron-method one. The on-shell photon forces `k² = 0`, so `Q² = z Q²_e - (1 - z) k'²`, and
-`Q² = z Q²_e` for a massless scattered lepton. -/
+electron-method one. For nonzero `1 - z`, an on-shell photon forces `k² = 0`. Then
+`Q² = z Q²_e - (1 - z) k'²`, giving `Q² = z Q²_e` for a massless scattered lepton. -/
 theorem trueInvariants_Q2_of_collinear_initialState (hcol : e.photon = (1 - z) • e.k) :
     (e.trueInvariants g .initialState).Q2 = z * (electronMethod g e.k e.p e.kPrime).Q2 +
       (1 - z) * (z * g e.k e.k - g e.kPrime e.kPrime) := by
   rw [trueInvariants_Q2_eq_neg_apply_pX_sub_p, pX_sub_p_of_collinear_initialState hcol,
     LinearMap.BilinForm.apply_smul_sub_self, electronMethod_Q2]
   ring
+
+/-- For massless incoming and scattered leptons with collinear initial-state emission,
+the true virtuality is `Q² = z Q²_e`. -/
+theorem trueInvariants_Q2_of_massless_collinear_initialState (hk : g e.k e.k = 0)
+    (hk' : g e.kPrime e.kPrime = 0) (hcol : e.photon = (1 - z) • e.k) :
+    (e.trueInvariants g .initialState).Q2 = z * (electronMethod g e.k e.p e.kPrime).Q2 := by
+  simp only [trueInvariants_Q2_of_collinear_initialState g hcol, hk, hk', mul_zero, sub_zero,
+    add_zero]
 
 /-- After exactly collinear initial-state emission of the fraction `1 - z` of the momentum of a
 massless lepton, the true Bjorken variable is `x = z Q²_e / (2 p·(z k - k'))` in terms of the
@@ -597,9 +625,8 @@ theorem trueInvariants_x_of_collinear_initialState (hk : g e.k e.k = 0)
     (e.trueInvariants g .initialState).x =
       z * (electronMethod g e.k e.p e.kPrime).Q2 / (2 * (z * g e.p e.k - g e.p e.kPrime)) := by
   rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p,
-    trueInvariants_Q2_of_collinear_initialState g hcol, hk, hk',
+    trueInvariants_Q2_of_massless_collinear_initialState g hk hk' hcol,
     apply_pX_sub_p_of_collinear_initialState g hcol]
-  ring
 
 /-- After exactly collinear initial-state emission of the fraction `1 - z > 0` of the momentum of
 a massless incoming lepton, the electron method overestimates the virtuality, `Q² < Q²_e`, for a

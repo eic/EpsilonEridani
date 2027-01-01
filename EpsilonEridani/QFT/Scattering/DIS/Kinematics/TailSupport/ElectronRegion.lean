@@ -6,7 +6,9 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
+public import Mathlib.LinearAlgebra.Dimension.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.IsotropicPairings
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 
 /-!
 # The electron-method tail region
@@ -16,14 +18,16 @@ At a fixed electron-method reconstruction, write `a = p·(k - k')` and
 with target contraction `a - u` and target-rest-frame energy `(a - u) / √(p²)`. It changes
 the virtuality by `2 (k - k')·ℓ`.
 
-For a symmetric nondegenerate form in finite dimension at least three, with a timelike target
+For a symmetric nondegenerate form of rank at least three, with a timelike target
 and negative semidefinite orthogonal complement, the angular range of the photon pairing runs
 from parallel to antiparallel spatial momenta in the target rest frame. The hadronic mass
-threshold clips this range at `Q² ≤ 2 (a - u)`. The resulting inequalities characterize the
-support with the incoming and scattered leptons on the same mass shell and positive scattered
-lepton target contraction. The underlying momentum-transfer identities
-are those used for the electron-method tail in Mo and Tsai, *Radiative corrections to elastic and
-inelastic ep and μp scattering*, Rev. Mod. Phys. **41** (1969) 205.
+threshold clips this range at `Q² ≤ 2 (a - u)`. The characterization also requires
+`0 ≤ u ≤ ω`, `u ≤ a`, `x = Q² / (2 (a - u))` and `y = (a - u) / (p·k_eff)`, where
+`k_eff = k - ℓ` for initial-state emission and `k_eff = k` for final-state emission. It assumes
+the incoming and scattered leptons are on the same mass shell and the scattered lepton has
+positive target contraction. The underlying momentum-transfer identities are those used for the
+electron-method tail in Mo and Tsai, *Radiative corrections to elastic and inelastic ep and μp
+scattering*, Rev. Mod. Phys. **41** (1969) 205.
 -/
 
 public section
@@ -34,9 +38,10 @@ open RadiativeEvent
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
-/-- Every point of the electron-method tail has a photon contraction `u` within the energy
-cutoff and the measured target-frame transfer. Its true invariants satisfy the hadronic mass
-threshold and the angular bound for that contraction, for either emission line. -/
+/-- Every point of the electron-method tail has a photon contraction satisfying
+`0 ≤ p·ℓ ≤ ω` and `p·ℓ ≤ p·(k - k')`. Dividing the contractions by `√(p²)` gives the
+target-rest-frame energies. The true invariants satisfy the hadronic mass threshold and the
+angular bound for that contraction, for either emission line. -/
 theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
     {g : Bilin V} (hg : g.IsSymm) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
@@ -51,7 +56,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
         t.y = (a - u) / (g p k - if l = .initialState then u else 0) := by
   dsimp only
   obtain ⟨e, he, hr, rfl⟩ := mem_tailSupport_iff.1 ht
-  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hu_le := apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents hg hp hneg he
   have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
   obtain ⟨hek, hep, -, -, hll, hu0, huω, -, hW⟩ := mem_tailEvents_iff.1 he
   have ha : g p (e.k - e.kPrime) = g p (k - kPrime) := by
@@ -73,8 +78,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
     g.sub_apply_mul_div_sq_le (q := e.k - e.kPrime) (ℓ := e.photon) hg hp.ne' hneg
   rw [hll, sub_zero] at hangle
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [← hep, htransfer] at hν
-    exact sub_nonneg.mp hν
+  · rwa [← ha, map_sub, hek]
   · rw [e.apply_pX_self g hg l, htransfer, hep] at hW
     linarith
   · rw [ha, hdot] at hangle
@@ -82,7 +86,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
   · rw [trueInvariants_y_eq_apply_k_sub_kPrime_sub_div, hep, ha, hek]
 
-/-- Let the form be symmetric and nondegenerate in finite dimension at least three, with a
+/-- Let the form be symmetric and nondegenerate, with rank at least three, a
 timelike target and negative semidefinite target orthogonal complement. At the reconstruction of
 a scattered lepton on the common mass shell with positive target contraction, the
 electron-method tail support consists exactly of the points obtained by
@@ -94,7 +98,7 @@ and hadronic restrictions on `(x, Q²)` apply to either emitting line. -/
 @[simp↓]
 theorem mem_tailSupport_electronMethod_iff
     {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
-    (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
+    (hdim : 2 < Module.rank ℝ V) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
     (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
     {l : EmissionLine} {ω : ℝ} {t : TrueInvariants} :
@@ -115,7 +119,7 @@ theorem mem_tailSupport_electronMethod_iff
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
     rw [hql]
     ring
-  obtain ⟨e, he, hekp, -, -, -, ht⟩ := exists_mem_tailEvents_of_photon hg l hk' hpk' hll
+  obtain ⟨e, he, hekp, -, ht⟩ := exists_mem_tailEvents_of_photon hg l hk' hpk' hll
     (by simpa only [hpl] using hu)
     (by rw [hpl]; exact add_pos_of_pos_of_nonneg hp (sub_nonneg.mpr hua))
     (by rwa [hQ2, hpl])
@@ -127,7 +131,7 @@ theorem mem_tailSupport_electronMethod_iff
   · rfl
   · exact hy.symm
 
-/-- Let the form be symmetric and nondegenerate in finite dimension at least three, with a
+/-- Let the form be symmetric and nondegenerate, with rank at least three, a
 timelike target and negative semidefinite target orthogonal complement. For a scattered lepton on
 the common mass shell with positive target contraction, and for `x > 0` and `Q² > 0`, the
 electron-method tail reaches `(x, Q²)` exactly when
@@ -137,7 +141,7 @@ lepton line radiates. -/
 @[simp↓]
 theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
     {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
-    (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
+    (hdim : 2 < Module.rank ℝ V) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
     (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
     {l : EmissionLine} {ω x Q2 : ℝ} (hx : 0 < x) (hQ : 0 < Q2) :
