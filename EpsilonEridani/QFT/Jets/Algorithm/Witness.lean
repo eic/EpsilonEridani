@@ -40,15 +40,16 @@ open Relation
 unit energy has a terminal `p`-scheme output consisting of the zero momentum. The momentum defect
 is twice the rest frame vector. -/
 theorem exists_reflTransGen_clusterStep_pScheme_sum_sub_jets_sum_eq_two_smul_n :
-    ∃ t, ReflTransGen (ClusterStep (restFrameWit.genKtMeasure gWit_isSymm 0 (2 * Real.pi))
-        restFrameWit.pScheme ⊤)
+    ∃ t, ReflTransGen
+        (ClusterStep (restFrameWit.genKtMeasure (gWit_isSymm.restrict _) 0 (2 * Real.pi))
+          restFrameWit.pScheme ⊤)
         (.init (((1, 1, 0) : ℝ × ℝ × ℝ) ::ₘ (1, -1, 0) ::ₘ 0)) t ∧
       t.IsTerminal ∧ t.jets = {0} ∧
       (((1, 1, 0) : ℝ × ℝ × ℝ) ::ₘ (1, -1, 0) ::ₘ 0).sum -
         t.jets.sum = (2 : ℝ) • restFrameWit.n := by
   let a : ℝ × ℝ × ℝ := (1, 1, 0)
   let b : ℝ × ℝ × ℝ := (1, -1, 0)
-  let m := restFrameWit.genKtMeasure gWit_isSymm 0 (2 * Real.pi)
+  let m := restFrameWit.genKtMeasure (gWit_isSymm.restrict _) 0 (2 * Real.pi)
   have hmerge : restFrameWit.pScheme.merge a b = 0 := pScheme_merge_backToBack_restFrameWit
   have hbeam (c : ℝ × ℝ × ℝ) : m.beamDist c = 1 := by simp [m]
   have hdist : m.pairDist a b ≤ 1 := by
@@ -183,13 +184,14 @@ merges the first two and then merges their sum `(4, 2, 1, 1)` with the third at 
 theorem exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE (p : ℝ) {R : ℝ}
     (hR : Real.pi / 3 ≤ |R|) :
     ∃ (s : Multiset (Fin 4 → ℝ)) (l : List ℝ) (t : ClusterState (Fin 4 → ℝ)),
-      ClusterHistory (restFrameFour.genKtMeasure gFour_isSymm p R) (eScheme _) ⊤ (.init s) l t ∧
+      ClusterHistory (restFrameFour.genKtMeasure (gFour_isSymm.restrict _) p R) (eScheme _) ⊤
+        (.init s) l t ∧
       t.IsTerminal ∧ ¬ l.SortedLE := by
   have hR0 : R ≠ 0 := by
     rintro rfl
     simp only [abs_zero] at hR
     linarith [Real.pi_pos]
-  set m := restFrameFour.genKtMeasure gFour_isSymm p R with hm
+  set m := restFrameFour.genKtMeasure (gFour_isSymm.restrict _) p R with hm
   -- the pairs merged are at opening angle at most `π / 3 ≤ |R|`, so below their beam distances
   have hAB : restFrameFour.angle triA triB ≤ |R| := by
     rwa [angle_tri (.inl rfl) (.inr (.inl rfl)) triA_ne_triB]

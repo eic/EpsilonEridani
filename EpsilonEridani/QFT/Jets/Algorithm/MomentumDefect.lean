@@ -19,9 +19,9 @@ including for massive particles.
 
 In every clustering history the total spatial momentum of pseudojets and jets is conserved,
 and the exact four-momentum defect is a multiple of the frame vector. For every terminal
-history we identify the constituent multiset partition. For a symmetric form
-nonpositive on spatial momenta and inputs with energy at least their spatial magnitude,
-each constituent block has a nonnegative energy loss. In particular these hypotheses include
+history we identify the constituent multiset partition. For a form nonpositive on spatial
+momenta and inputs with energy at least their spatial magnitude, each constituent block has a
+nonnegative energy loss. In particular these hypotheses include
 future-directed massless inputs in a Minkowski frame.
 
 The `p` scheme follows S. Bethke, Z. Kunszt, D. E. Soper and W. J. Stirling,
@@ -123,14 +123,14 @@ theorem evalTree_pScheme {α : Type*} (p : α → V) (T : FreeAddMagma α) :
 
 /-- The energy lost by a constituent block is nonnegative whenever every constituent has
 energy at least its spatial magnitude and the spatial form is negative semidefinite. -/
-theorem energy_pSchemeJetMomentum_le (hg : g.IsSymm)
+theorem energy_pSchemeJetMomentum_le
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {B : Multiset V}
     (hB : ∀ a ∈ B, F.spatialNorm a ≤ F.energy a) :
     F.energy (F.pSchemeJetMomentum B) ≤ F.energy B.sum := by
   rw [energy_pSchemeJetMomentum]
   split_ifs with h
   · calc
-      F.spatialNorm B.sum ≤ (B.map F.spatialNorm).sum := F.spatialNorm_sum_le (hg.restrict _) hs B
+      F.spatialNorm B.sum ≤ (B.map F.spatialNorm).sum := F.spatialNorm_sum_le hs B
       _ ≤ (B.map F.energy).sum := Multiset.sum_map_le_sum_map _ _ hB
       _ = F.energy B.sum := (map_multiset_sum F.energy B).symm
   · rfl
@@ -240,7 +240,7 @@ theorem exists_constituents_energy_sum_sub_energy_jets_sum_eq_of_reflTransGen_cl
 /-- The total output energy is at most the initial energy in a terminal `p`-scheme clustering
 of inputs whose energies are at least their spatial momentum magnitudes, in a frame with
 negative semidefinite spatial form. -/
-theorem energy_jets_sum_le_of_reflTransGen_clusterStep_pScheme (hg : g.IsSymm)
+theorem energy_jets_sum_le_of_reflTransGen_clusterStep_pScheme
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (hphys : ∀ a ∈ s, F.spatialNorm a ≤ F.energy a)
     (h : ReflTransGen (ClusterStep m F.pScheme yCut) (.init s) t) (ht : t.IsTerminal) :
@@ -252,7 +252,7 @@ theorem energy_jets_sum_le_of_reflTransGen_clusterStep_pScheme (hg : g.IsSymm)
   rw [hin, hout]
   apply Multiset.sum_map_le_sum_map
   intro B hB
-  apply F.energy_pSchemeJetMomentum_le hg hs
+  apply F.energy_pSchemeJetMomentum_le hs
   intro a ha
   apply hphys a
   rw [← hC]

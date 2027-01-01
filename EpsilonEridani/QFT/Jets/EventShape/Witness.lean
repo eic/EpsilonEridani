@@ -22,7 +22,7 @@ are the Euclidean ones of the last three components.
   (`cParameter_restFrameFour_mercedes`).
 * Three momenta of equal energy along the three orthogonal spatial axes have `C = 1`
   (`cParameter_restFrameFour_orthogonal`). In three spatial dimensions this is the largest value
-  of `C` (`cParameter_restFrameFour_le_one`).
+  of `C` (`Frame.cParameter_le_one`).
 
 ## References
 
@@ -73,9 +73,8 @@ theorem cParameter_restFrameFour_orthogonal :
     spatialNorm_restFrameFour_apply, cosAngle_restFrameFour_apply]
   norm_num
 
-/-- Every final state has `C ≤ 1` in the rest frame of the `+---` Minkowski form, the value attained
-by three massless momenta of equal energy along orthogonal axes. -/
-theorem cParameter_restFrameFour_le_one (s : Multiset (Fin 4 → ℝ)) :
+/-- The bound `Frame.cParameter_le_one` applies to the rest frame of the `+---` Minkowski form. -/
+example (s : Multiset (Fin 4 → ℝ)) :
     restFrameFour.cParameter s ≤ 1 :=
   cParameter_le_one (gFour_isSymm.restrict _) apply_spatialPart_self_restFrameFour_nonpos
     (by simp) s

@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.P
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Reference frames: energy, spatial part and opening angle
@@ -55,6 +56,8 @@ Without any such hypothesis `spatialNorm`, `cosAngle` and `angle` are just the s
 * `Frame.energy`, `Frame.spatialPart`: the energy functional and the spatial projection of a frame.
 * `Frame.spatialNorm`, `Frame.cosAngle`, `Frame.angle`: the magnitude of the spatial part, and the
   cosine of the opening angle and the opening angle between two momenta.
+* `Frame.restrict`: the restriction of a frame to a subspace containing the frame vector, with the
+  same energies, spatial parts, spatial norms and opening angles.
 
 The frame vector is data only up to positive rescaling: `Frame.energy_eq_of_n_eq_smul_of_pos`,
 `Frame.spatialPart_eq_of_n_eq_smul`, `Frame.spatialNorm_eq_of_n_eq_smul`,
@@ -87,6 +90,8 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
 * `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one`, `Frame.cos_angle`: for a `g`
   symmetric and nonpositive on spatial momenta, the Cauchy–Schwarz inequality for spatial parts, the
   bound `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle.
+* `Frame.spatialNorm_add_le`, `Frame.spatialNorm_sum_le`: for a `g` nonpositive on spatial momenta,
+  symmetric or not, the spatial norm satisfies the triangle inequality.
 * `Frame.continuousAt_cosAngle`, `Frame.continuousAt_angle`: on a finite-dimensional momentum space
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.exists_forall_angle_eq_arccos_cos_sub`: two orthogonal spatial directions span a circle of
@@ -242,8 +247,8 @@ theorem range_spatialPart : LinearMap.range F.spatialPart = g.flip.orthogonal (�
 the momentum space. -/
 theorem finrank_range_spatialPart_add_one [Module.Finite ℝ V] :
     Module.finrank ℝ (LinearMap.range F.spatialPart) + 1 = Module.finrank ℝ V := by
-  rw [← F.spatialPart.finrank_range_add_finrank_ker, F.ker_spatialPart,
-    finrank_span_singleton F.n_ne_zero]
+  rw [F.range_spatialPart]
+  exact g.flip.finrank_orthogonal_span_singleton_add_one F.timelike.ne'
 
 /-- The momenta of zero energy are the spatial momenta: the kernel of the energy is the range
 `g.flip.orthogonal (ℝ ∙ n)` of the spatial projection. -/
@@ -268,7 +273,18 @@ theorem spatialPart_pairing_spatialPart (hg : g.IsSymm) (a b : V) :
 /-- For a `g` symmetric on spatial momenta, the pairing of two spatial parts is symmetric. -/
 theorem apply_spatialPart_comm (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (a b : V) : g (F.spatialPart a) (F.spatialPart b) = g (F.spatialPart b) (F.spatialPart a) := by
-  simpa using hg.eq ⟨F.spatialPart a, a, rfl⟩ ⟨F.spatialPart b, b, rfl⟩
+  simpa [LinearMap.BilinForm.restrict_apply] using
+    hg.eq (F.spatialPart.rangeRestrict a) (F.spatialPart.rangeRestrict b)
+
+/-- A form is symmetric on spatial momenta exactly when the pairing of any two spatial parts is
+symmetric. -/
+theorem isSymm_restrict_range_spatialPart_iff :
+    (g.restrict (LinearMap.range F.spatialPart)).IsSymm ↔
+      ∀ a b, g (F.spatialPart a) (F.spatialPart b) = g (F.spatialPart b) (F.spatialPart a) := by
+  refine ⟨F.apply_spatialPart_comm, fun h => ⟨fun x y => ?_⟩⟩
+  obtain ⟨a, ha⟩ := LinearMap.mem_range.mp x.property
+  obtain ⟨b, hb⟩ := LinearMap.mem_range.mp y.property
+  simpa [LinearMap.BilinForm.restrict_apply, ← ha, ← hb] using h a b
 
 /-- For a `g` symmetric and nonpositive on spatial momenta, as a Minkowski form is, `-g` is positive
 semidefinite on spatial momenta. -/
@@ -278,8 +294,9 @@ theorem isPosSemidef_neg_restrict_range_spatialPart
     (-g.restrict (LinearMap.range F.spatialPart)).IsPosSemidef := by
   refine LinearMap.BilinForm.isPosSemidef_def.2 ⟨⟨fun a b => ?_⟩, ⟨?_⟩⟩
   · simpa using hg.eq a b
-  · rintro ⟨_, v, rfl⟩
-    simpa using hs v
+  · intro x
+    obtain ⟨v, hv⟩ := LinearMap.mem_range.mp x.property
+    simpa [LinearMap.BilinForm.restrict_apply, ← hv] using hs v
 
 /-! ### The spatial norm and the opening angle -/
 
@@ -464,9 +481,9 @@ theorem abs_apply_spatialPart_le (hg : (g.restrict (LinearMap.range F.spatialPar
   have hB := LinearMap.BilinForm.isPosSemidef_iff.1
     (F.isPosSemidef_neg_restrict_range_spatialPart hg hs)
   have h := LinearMap.BilinForm.apply_sq_le_of_symm _ hB.nonneg hB.isSymm
-    ⟨F.spatialPart a, a, rfl⟩ ⟨F.spatialPart b, b, rfl⟩
+    (F.spatialPart.rangeRestrict a) (F.spatialPart.rangeRestrict b)
   rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a))]
-  exact Real.abs_le_sqrt (by simpa using h)
+  exact Real.abs_le_sqrt (by simpa [LinearMap.BilinForm.restrict_apply] using h)
 
 /-- For a `g` symmetric and nonpositive on spatial momenta, multiplying the opening-angle cosine
 by the product of the spatial norms recovers the negated spatial pairing, including at zero norm. -/
@@ -481,36 +498,43 @@ theorem cosAngle_mul_spatialNorm_mul_spatialNorm
     simp [h, hab]
   rw [cosAngle_def, div_mul_cancel₀ _ h]
 
-/-- The spatial momentum magnitude satisfies the triangle inequality for a form
-that is symmetric and nonpositive on spatial momenta. -/
-theorem spatialNorm_add_le (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
+/-- The spatial momentum magnitude satisfies the triangle inequality for a form nonpositive on
+spatial momenta. The form need not be symmetric, since the norm depends only on its diagonal. -/
+theorem spatialNorm_add_le (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
     F.spatialNorm (a + b) ≤ F.spatialNorm a + F.spatialNorm b := by
+  -- The Cauchy–Schwarz inequality for the symmetric part of `-g` on spatial parts.
+  let B : Bilin V := -(g + g.flip).compl₁₂ F.spatialPart F.spatialPart
+  have hB (v w : V) : B v w = -(g (F.spatialPart v) (F.spatialPart w) +
+      g (F.spatialPart w) (F.spatialPart v)) := by simp [B]
+  have hab := B.apply_sq_le_of_symm (fun v => by linarith [hB v v, hs v])
+    ⟨fun v w => by simp [hB, add_comm]⟩ a b
   have ha := F.spatialNorm_sq (hs a)
   have hb := F.spatialNorm_sq (hs b)
-  have hab := (abs_le.1 (F.abs_apply_spatialPart_le hg hs a b)).1
+  have h : B a b ≤ 2 * (F.spatialNorm a * F.spatialNorm b) := by
+    refine le_of_sq_le_sq (hab.trans_eq ?_)
+      (mul_nonneg zero_le_two (mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b)))
+    rw [mul_pow, mul_pow, ha, hb, hB, hB]
+    ring
   rw [spatialNorm_def, Real.sqrt_le_left (add_nonneg (F.spatialNorm_nonneg a)
     (F.spatialNorm_nonneg b))]
-  simp only [map_add, LinearMap.add_apply, F.apply_spatialPart_comm hg b a]
-  nlinarith
+  simp only [map_add, LinearMap.add_apply]
+  linarith [hB a b]
 
-/-- For a `g` symmetric and nonpositive on spatial momenta, the spatial norm of a multiset sum
-is at most the sum of the spatial norms. -/
-theorem spatialNorm_sum_le (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
-    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (s : Multiset V) :
+/-- For a `g` nonpositive on spatial momenta, the spatial norm of a multiset sum is at most the sum
+of the spatial norms. -/
+theorem spatialNorm_sum_le (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (s : Multiset V) :
     F.spatialNorm s.sum ≤ (s.map F.spatialNorm).sum :=
-  Multiset.le_sum_of_subadditive F.spatialNorm (by simp) (F.spatialNorm_add_le hg hs) s
+  Multiset.le_sum_of_subadditive F.spatialNorm (by simp) (F.spatialNorm_add_le hs) s
 
-/-- For a `g` symmetric and nonpositive on spatial momenta, a sum with nonzero spatial norm
-has a summand with nonzero spatial norm. -/
+/-- For a `g` nonpositive on spatial momenta, a sum with nonzero spatial norm has a summand with
+nonzero spatial norm. -/
 theorem exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) {s : Multiset V}
     (h : F.spatialNorm s.sum ≠ 0) : ∃ p ∈ s, F.spatialNorm p ≠ 0 := by
   by_contra! hz
   have hsum : (s.map F.spatialNorm).sum = 0 :=
     Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 hz)
-  have hle := F.spatialNorm_sum_le hg hs s
+  have hle := F.spatialNorm_sum_le hs s
   rw [hsum] at hle
   exact h (hle.antisymm (F.spatialNorm_nonneg _))
 
@@ -764,6 +788,45 @@ theorem angle_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.n) :
     F'.angle = F.angle := by
   ext a b
   rw [angle_def, angle_def, F.cosAngle_eq_of_n_eq_smul F' h]
+
+/-! ### Restriction to a subspace -/
+
+section Restrict
+
+variable (U : Submodule ℝ V) (hn : F.n ∈ U)
+
+/-- The restriction of a frame to a subspace of momenta containing the frame vector. -/
+def restrict : Frame (g.restrict U) where
+  n := ⟨F.n, hn⟩
+  timelike := F.timelike
+
+@[simp]
+theorem coe_n_restrict : ((F.restrict U hn).n : V) = F.n :=
+  (rfl)
+
+@[simp]
+theorem energy_restrict (p : U) : (F.restrict U hn).energy p = F.energy p := by
+  simp [energy_apply, LinearMap.BilinForm.restrict_apply]
+
+/-- Spatial parts relative to a restricted frame are those relative to the frame. -/
+@[simp]
+theorem coe_spatialPart_restrict (p : U) :
+    ((F.restrict U hn).spatialPart p : V) = F.spatialPart p := by
+  simp [spatialPart_apply, LinearMap.BilinForm.restrict_apply]
+
+@[simp]
+theorem spatialNorm_restrict (p : U) : (F.restrict U hn).spatialNorm p = F.spatialNorm p := by
+  simp [spatialNorm_def, LinearMap.BilinForm.restrict_apply]
+
+@[simp]
+theorem cosAngle_restrict (a b : U) : (F.restrict U hn).cosAngle a b = F.cosAngle a b := by
+  simp [cosAngle_def, LinearMap.BilinForm.restrict_apply]
+
+@[simp]
+theorem angle_restrict (a b : U) : (F.restrict U hn).angle a b = F.angle a b := by
+  rw [angle_def, angle_def, cosAngle_restrict]
+
+end Restrict
 
 end Frame
 

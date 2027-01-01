@@ -252,9 +252,8 @@ theorem cosAngle_restFrameFour_apply (a b : Fin 4 → ℝ) :
 /-- The Minkowski form `gFour` is nonpositive on the spatial parts of its rest frame, so the
 bounds `|cos θ| ≤ 1` and the Durham-distance bounds apply to it. -/
 theorem apply_spatialPart_self_restFrameFour_nonpos (v : Fin 4 → ℝ) :
-    gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 := by
-  rw [← neg_nonneg, isSpatialCoordinates_restFrameFour.neg_apply_spatialPart]
-  exact Matrix.dotProduct_self_nonneg _
+    gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 :=
+  isSpatialCoordinates_restFrameFour.apply_spatialPart_self_nonpos v
 
 end Witness
 end Frame

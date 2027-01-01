@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.Jets.Frame.Coordinates
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -43,10 +42,12 @@ The `C` parameter is expressed through this tensor in
 * `Frame.rank_linearizedMomentumTensor_le`: its rank is at most the dimension of the span of the
   coordinate vectors of the final state, so at most two for a planar event.
 * `Frame.isCollinearSafe_linearizedMomentumTensor`: the tensor is collinear safe.
-* `Frame.IsSpatialCoordinates.trace_linearizedMomentumTensor`: it has unit trace when the total
-  spatial norm is nonzero.
-* `Frame.IsSpatialCoordinates.trace_linearizedMomentumTensor_mul_self`: the trace of its square as a
-  sum over pairs of particles.
+* `Frame.IsSpatialCoordinates.linearizedMomentumTensor_map_spatialPart`: in spatial coordinates, the
+  tensor depends only on the spatial parts of the momenta.
+* `Frame.IsSpatialCoordinates.trace_linearizedMomentumTensor`: in spatial coordinates, it has unit
+  trace when the total spatial norm is nonzero.
+* `Frame.IsSpatialCoordinates.trace_linearizedMomentumTensor_mul_self`: in spatial coordinates, the
+  trace of its square as a sum over pairs of particles.
 
 ## References
 
@@ -114,26 +115,36 @@ theorem linearizedMomentumTensor_cons_of_spatialNorm_eq_zero {p : V} (hp : F.spa
     F.linearizedMomentumTensor x (p ::ₘ s) = F.linearizedMomentumTensor x s := by
   simp [linearizedMomentumTensor_def, hp]
 
+/-- The term of a momentum in the numerator of the tensor is homogeneous of degree one in the size
+of the momentum. -/
+private theorem inv_spatialNorm_smul_vecMulVec_smul (c : ℝ) (p : V) :
+    (F.spatialNorm (c • p))⁻¹ • vecMulVec (x (c • p)) (x (c • p)) =
+      |c| • (F.spatialNorm p)⁻¹ • vecMulVec (x p) (x p) := by
+  simp only [spatialNorm_smul, map_smul, smul_vecMulVec, vecMulVec_smul, smul_smul]
+  congr 1
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · rw [← abs_mul_abs_self c]
+    field_simp
+
 /-- The tensor is unchanged when every momentum is rescaled by the same nonzero factor `c`: the
 sums in its numerator and in its denominator both scale by `|c|`. -/
 @[simp]
 theorem linearizedMomentumTensor_map_smul {c : ℝ} (hc : c ≠ 0) (s : Multiset V) :
     F.linearizedMomentumTensor x (s.map (c • ·)) = F.linearizedMomentumTensor x s := by
-  have hc' : |c| ≠ 0 := abs_ne_zero.2 hc
-  have h (p : V) : x (c • p) = c • x p := map_smul x c p
-  ext i j
-  simp only [linearizedMomentumTensor_apply, Multiset.map_map, Function.comp_def, h, Pi.smul_apply,
-    smul_eq_mul, spatialNorm_smul, Multiset.sum_map_mul_left]
-  have hterm (p : V) : c * x p i * (c * x p j) / (|c| * F.spatialNorm p) =
-      |c| * (x p i * x p j / F.spatialNorm p) := by
-    rw [mul_mul_mul_comm, ← abs_mul_abs_self c, mul_assoc, mul_div_mul_left _ _ hc', mul_div_assoc]
-  simp only [hterm, Multiset.sum_map_mul_left, mul_div_mul_left _ _ hc']
+  have h : (s.map fun p => |c| • (F.spatialNorm p)⁻¹ • vecMulVec (x p) (x p)).sum =
+      |c| • (s.map fun p => (F.spatialNorm p)⁻¹ • vecMulVec (x p) (x p)).sum := by
+    rw [Multiset.smul_sum, Multiset.map_map, Function.comp_def]
+  simp only [linearizedMomentumTensor_def, Multiset.map_map, Function.comp_def,
+    inv_spatialNorm_smul_vecMulVec_smul, h]
+  simp only [spatialNorm_smul, Multiset.sum_map_mul_left, smul_smul]
+  rw [_root_.mul_inv_rev, inv_mul_cancel_right₀ (abs_ne_zero.2 hc)]
 
 /-- The linearised momentum tensor is positive semidefinite, and in particular symmetric. -/
 theorem posSemidef_linearizedMomentumTensor (s : Multiset V) :
     (F.linearizedMomentumTensor x s).PosSemidef := by
   rw [linearizedMomentumTensor_def]
-  refine PosSemidef.smul (Multiset.sum_induction _ _ (fun _ _ => PosSemidef.add) .zero ?_)
+  refine PosSemidef.smul ((PosSemidef.addSubmonoid ι ℝ).multiset_sum_mem _ ?_)
     (inv_nonneg.2 (Multiset.sum_nonneg ?_))
   · refine Multiset.forall_mem_map_iff.2 fun p _ => ?_
     exact (posSemidef_vecMulVec_self (x p)).smul (inv_nonneg.2 (F.spatialNorm_nonneg p))
@@ -148,12 +159,7 @@ theorem isCollinearSafe_linearizedMomentumTensor :
     (fun (N : ℝ) (T : Matrix ι ι ℝ) => N⁻¹ • T)
     (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc p => ?_)
   · rw [spatialNorm_smul, abs_of_nonneg hc, smul_eq_mul]
-  · simp only [spatialNorm_smul, abs_of_nonneg hc, map_smul, smul_vecMulVec, vecMulVec_smul,
-      smul_smul]
-    congr 1
-    rcases eq_or_ne c 0 with rfl | hc₀
-    · simp
-    · field_simp
+  · rw [F.inv_spatialNorm_smul_vecMulVec_smul, abs_of_nonneg hc]
 
 /-- The rank of the linearised momentum tensor is at most the dimension of the span of the
 coordinate vectors of the momenta of the final state. -/
@@ -162,22 +168,31 @@ theorem rank_linearizedMomentumTensor_le (s : Multiset V) :
       finrank ℝ (Submodule.span ℝ (x '' {p | p ∈ s})) := by
   have : Module.Finite ℝ (Submodule.span ℝ (x '' {p | p ∈ s})) :=
     Module.Finite.span_of_finite ℝ (s.finite_toSet.image x)
-  -- Each column lies in the span, since each summand has columns proportional to some `x p`.
+  rw [← finrank_span_range_col]
   refine Submodule.finrank_mono (Submodule.span_le.2 ?_)
   rintro _ ⟨j, rfl⟩
-  rw [SetLike.mem_coe, linearizedMomentumTensor_def, col_smul, Pi.smul_apply]
-  refine Submodule.smul_mem _ _ (Multiset.sum_induction
-    (fun A : Matrix ι ι ℝ => A.col j ∈ Submodule.span ℝ (x '' {p | p ∈ s})) _
-    (fun A B hA hB => ?_) (by simp) (Multiset.forall_mem_map_iff.2 fun p hp => ?_))
-  · rw [col_add, Pi.add_apply]
-    exact add_mem hA hB
-  · rw [col_smul, Pi.smul_apply, col_vecMulVec, op_smul_eq_smul]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _
-      (Submodule.subset_span (Set.mem_image_of_mem x hp)))
+  -- The matrices whose `j`-th column lies in the span form a submodule, which contains each summand
+  -- since its columns are proportional to some `x p`.
+  let S := (Submodule.span ℝ (x '' {p | p ∈ s})).comap
+    (LinearMap.proj j ∘ₗ (colLinearEquiv ι ι ℝ ℝ).toLinearMap)
+  suffices h : F.linearizedMomentumTensor x s ∈ S from h
+  rw [linearizedMomentumTensor_def]
+  refine S.smul_mem _ (multiset_sum_mem _ (Multiset.forall_mem_map_iff.2 fun p hp => ?_))
+  refine S.smul_mem _ (Submodule.mem_comap.2 ?_)
+  simpa [col_vecMulVec] using
+    Submodule.smul_mem _ (x p j) (Submodule.subset_span (Set.mem_image_of_mem x hp))
 
 variable {F x} [Fintype ι]
 
 namespace IsSpatialCoordinates
+
+/-- Replacing every momentum of a final state by its spatial part does not change the linearised
+momentum tensor in spatial coordinates. -/
+@[simp]
+theorem linearizedMomentumTensor_map_spatialPart (hx : F.IsSpatialCoordinates x) (s : Multiset V) :
+    F.linearizedMomentumTensor x (s.map F.spatialPart) = F.linearizedMomentumTensor x s := by
+  simp only [linearizedMomentumTensor_def, Multiset.map_map, Function.comp_def,
+    spatialNorm_spatialPart, hx.apply_spatialPart]
 
 /-- The linearised momentum tensor has **unit trace** when some momentum has nonzero spatial norm,
 that is, when the total spatial norm is nonzero. -/

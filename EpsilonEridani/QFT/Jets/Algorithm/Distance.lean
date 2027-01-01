@@ -87,8 +87,8 @@ zero energy.
   In particular, it vanishes on the fragments of an exact collinear split under these conditions
   (`Frame.durhamDist_smul_one_sub_smul`).
 * `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
-  `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
-  nonpositive on spatial momenta and `0 ≤ Q²`.
+  `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a `g`
+  symmetric and nonpositive on spatial momenta and `0 ≤ Q²`.
 
 ## References
 
@@ -241,9 +241,10 @@ theorem genKtDist_def (p R : ℝ) (a b : V) :
       min (F.genKtBeamDist p a) (F.genKtBeamDist p b) * F.angle a b ^ 2 / R ^ 2 :=
   (rfl)
 
-theorem genKtDist_comm (hg : g.IsSymm) (p R : ℝ) (a b : V) :
+theorem genKtDist_comm
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p R : ℝ) (a b : V) :
     F.genKtDist p R a b = F.genKtDist p R b a := by
-  rw [genKtDist_def, genKtDist_def, min_comm, F.angle_comm (hg.restrict _)]
+  rw [genKtDist_def, genKtDist_def, min_comm, F.angle_comm hg]
 
 @[simp]
 theorem genKtDist_nonneg (p R : ℝ) (a b : V) : 0 ≤ F.genKtDist p R a b := by
@@ -405,21 +406,22 @@ theorem tendsto_genKtDist_nhds_self [TopologicalSpace V] [IsModuleTopology ℝ V
   rwa [F.angle_self ha] at h
 
 /-- The generalised-`k_T` clustering measure with exponent `p` and radius `R` relative to the
-frame, for a symmetric `g`: the pair distance `Frame.genKtDist` and the beam distance
-`Frame.genKtBeamDist`. -/
-def genKtMeasure (hg : g.IsSymm) (p R : ℝ) : ClusteringMeasure V where
+frame, for a `g` symmetric on spatial momenta: the pair distance `Frame.genKtDist` and the beam
+distance `Frame.genKtBeamDist`. -/
+def genKtMeasure
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p R : ℝ) : ClusteringMeasure V where
   pairDist := F.genKtDist p R
   beamDist := F.genKtBeamDist p
   pairDist_comm := F.genKtDist_comm hg p R
   pairDist_nonneg := F.genKtDist_nonneg p R
 
 @[simp]
-theorem genKtMeasure_pairDist (hg : g.IsSymm) (p R : ℝ) :
+theorem genKtMeasure_pairDist (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p R : ℝ) :
     (F.genKtMeasure hg p R).pairDist = F.genKtDist p R :=
   (rfl)
 
 @[simp]
-theorem genKtMeasure_beamDist (hg : g.IsSymm) (p R : ℝ) :
+theorem genKtMeasure_beamDist (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p R : ℝ) :
     (F.genKtMeasure hg p R).beamDist = F.genKtBeamDist p :=
   (rfl)
 
@@ -434,19 +436,22 @@ theorem durhamDist_def (Q2 : ℝ) (a b : V) :
     F.durhamDist Q2 a b = 2 * min (F.energy a ^ 2) (F.energy b ^ 2) * (1 - F.cosAngle a b) / Q2 :=
   (rfl)
 
-theorem durhamDist_comm (hg : g.IsSymm) (Q2 : ℝ) (a b : V) :
+theorem durhamDist_comm
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (Q2 : ℝ) (a b : V) :
     F.durhamDist Q2 a b = F.durhamDist Q2 b a := by
-  rw [durhamDist_def, durhamDist_def, min_comm, F.cosAngle_comm (hg.restrict _)]
+  rw [durhamDist_def, durhamDist_def, min_comm, F.cosAngle_comm hg]
 
-theorem durhamDist_nonneg (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+theorem durhamDist_nonneg
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) : 0 ≤ F.durhamDist Q2 a b := by
   rw [durhamDist_def]
-  have := sub_nonneg.2 (F.cosAngle_le_one (hg.restrict _) hs a b)
+  have := sub_nonneg.2 (F.cosAngle_le_one hg hs a b)
   positivity
 
 /-- The Durham pair distance with constant beam distance `b`. When the cut is at most `b`,
 all merges below the cut take place before any jet is completed. -/
-def durhamMeasure (hg : g.IsSymm)
+def durhamMeasure (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (Q2 : ℝ) (hQ2 : 0 ≤ Q2) (b : ℝ) : ClusteringMeasure V where
   pairDist := F.durhamDist Q2
@@ -455,14 +460,14 @@ def durhamMeasure (hg : g.IsSymm)
   pairDist_nonneg := F.durhamDist_nonneg hg hs hQ2
 
 @[simp]
-theorem durhamMeasure_pairDist (hg : g.IsSymm)
+theorem durhamMeasure_pairDist (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (Q2 : ℝ) (hQ2 : 0 ≤ Q2) (b : ℝ) :
     (F.durhamMeasure hg hs Q2 hQ2 b).pairDist = F.durhamDist Q2 :=
   (rfl)
 
 @[simp]
-theorem durhamMeasure_beamDist (hg : g.IsSymm)
+theorem durhamMeasure_beamDist (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (Q2 : ℝ) (hQ2 : 0 ≤ Q2) (b : ℝ) (a : V) :
     (F.durhamMeasure hg hs Q2 hQ2 b).beamDist a = b :=
@@ -520,16 +525,16 @@ theorem durhamDist_smul_one_sub_smul (Q2 : ℝ) {p : V}
     (fun hz₀ hz₁ => hp ⟨hz₀, sub_pos.1 hz₁⟩)
 
 /-- The Durham distance is at most `4 min (E(a)², E(b)²) / Q²`, since `1 - cos θ_ab ≤ 2`. -/
-theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)
+theorem durhamDist_le_four_mul_min_div (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) :
     F.durhamDist Q2 a b ≤ 4 * min (F.energy a ^ 2) (F.energy b ^ 2) / Q2 := by
   rw [durhamDist_def]
   have hm : 0 ≤ min (F.energy a ^ 2) (F.energy b ^ 2) := le_min (sq_nonneg _) (sq_nonneg _)
-  have hc := F.neg_one_le_cosAngle (hg.restrict _) hs a b
+  have hc := F.neg_one_le_cosAngle hg hs a b
   exact div_le_div_of_nonneg_right (by nlinarith) hQ2
 
 /-- The Durham distance is at most `4 max (E(a)², E(b)²) / Q²`. -/
-theorem durhamDist_le_four_mul_max_div (hg : g.IsSymm)
+theorem durhamDist_le_four_mul_max_div (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) :
     F.durhamDist Q2 a b ≤ 4 * max (F.energy a ^ 2) (F.energy b ^ 2) / Q2 :=
   (F.durhamDist_le_four_mul_min_div hg hs hQ2 a b).trans (by gcongr; exact min_le_max)

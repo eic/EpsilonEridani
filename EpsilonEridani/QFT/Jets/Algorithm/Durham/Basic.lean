@@ -52,7 +52,7 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
 namespace Frame
 
-variable {g : Bilin V} (F : Frame g) (hg : g.IsSymm)
+variable {g : Bilin V} (F : Frame g) (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
   (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (Q2 : ℝ) (hQ2 : 0 ≤ Q2)
 
 /-- A cut strictly above all pair distances that can occur during complete `E`-scheme clustering

@@ -21,9 +21,10 @@ carries the spatial pairing to the dot product. For a Minkowski form the compone
 orthonormal basis of the space of spatial momenta, a triad in the signature `+---`, are such a
 system.
 
-On a finite-dimensional momentum space, spatial coordinates exist for every form that is symmetric
-and nonpositive on spatial momenta, and as many of them suffice as the rank of the form on spatial
-momenta, which is at most the number of spatial dimensions.
+Spatial coordinates exist for every form that is symmetric and nonpositive on spatial momenta and of
+finite rank there, in particular on a finite-dimensional momentum space, and as many of them suffice
+as that rank, which is at most the number of spatial dimensions. Conversely, a form with a system of
+spatial coordinates is symmetric and nonpositive on spatial momenta.
 Nothing is asked of the pairings of spatial momenta with the frame vector. The form need not be
 definite on spatial momenta: a momentum whose spatial part is null for `g` has all its coordinates
 zero.
@@ -39,9 +40,13 @@ zero.
   opening angles are those of the coordinate vectors.
 * `Frame.IsSpatialCoordinates.apply_spatialPart`, `Frame.IsSpatialCoordinates.apply_n`: spatial
   coordinates only see the spatial part of a momentum, and vanish on the frame vector.
-* `Frame.exists_isSpatialCoordinates_of_finrank_range_le`, `Frame.exists_isSpatialCoordinates`: a
-  system of `d` spatial coordinates exists, with `d` any bound on the rank of the form on spatial
-  momenta, and in particular with `d` the dimension of the space of spatial parts.
+* `Frame.IsSpatialCoordinates.isSymm_restrict_range_spatialPart`,
+  `Frame.IsSpatialCoordinates.apply_spatialPart_self_nonpos`: a form with a system of spatial
+  coordinates is symmetric and nonpositive on spatial momenta.
+* `Frame.exists_isSpatialCoordinates_of_rank_range_le`, `Frame.exists_isSpatialCoordinates`: for a
+  form symmetric and nonpositive on spatial momenta, a system of `d` spatial coordinates exists,
+  with `d` any finite bound on the rank of the form on spatial momenta, and in particular, on a
+  finite-dimensional momentum space, with `d` the dimension of the space of spatial parts.
 -/
 
 public section
@@ -77,6 +82,18 @@ theorem neg_apply_spatialPart (hx : F.IsSpatialCoordinates x) (a b : V) :
     -g (F.spatialPart a) (F.spatialPart b) = x a ⬝ᵥ x b :=
   hx a b
 
+/-- A form with a system of spatial coordinates is symmetric on spatial momenta. -/
+theorem isSymm_restrict_range_spatialPart (hx : F.IsSpatialCoordinates x) :
+    (g.restrict (LinearMap.range F.spatialPart)).IsSymm :=
+  F.isSymm_restrict_range_spatialPart_iff.2 fun a b => neg_injective <| by
+    rw [hx.neg_apply_spatialPart, hx.neg_apply_spatialPart, dotProduct_comm]
+
+/-- A form with a system of spatial coordinates is nonpositive on spatial momenta. -/
+theorem apply_spatialPart_self_nonpos (hx : F.IsSpatialCoordinates x) (p : V) :
+    g (F.spatialPart p) (F.spatialPart p) ≤ 0 := by
+  rw [← neg_nonneg, hx.neg_apply_spatialPart]
+  exact Matrix.dotProduct_self_nonneg _
+
 /-- The spatial norm is the Euclidean norm of the coordinate vector. -/
 theorem spatialNorm_sq (hx : F.IsSpatialCoordinates x) (p : V) :
     F.spatialNorm p ^ 2 = x p ⬝ᵥ x p := by
@@ -111,16 +128,16 @@ end IsSpatialCoordinates
 
 variable (F)
 
-/-- On a finite-dimensional momentum space, a form symmetric and nonpositive on spatial momenta, as
-a Minkowski form is, has `d` spatial coordinates whenever its rank on spatial momenta is at most
-`d`. -/
-theorem exists_isSpatialCoordinates_of_finrank_range_le [Module.Finite ℝ V]
+/-- A form symmetric and nonpositive on spatial momenta, as a Minkowski form is, has `d` spatial
+coordinates whenever its rank on spatial momenta is at most `d`. The momentum space may be
+infinite-dimensional. -/
+theorem exists_isSpatialCoordinates_of_rank_range_le
     (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ}
-    (hd : finrank ℝ (LinearMap.range (g.restrict (LinearMap.range F.spatialPart))) ≤ d) :
+    (hd : Module.rank ℝ (LinearMap.range (g.restrict (LinearMap.range F.spatialPart))) ≤ d) :
     ∃ x : V →ₗ[ℝ] (Fin d → ℝ), F.IsSpatialCoordinates x := by
   obtain ⟨x, hx⟩ := (F.isPosSemidef_neg_restrict_range_spatialPart hg hs)
-    |>.exists_linearMap_apply_eq_dotProduct_of_finrank_range_le (d := d)
+    |>.exists_linearMap_apply_eq_dotProduct_of_rank_range_le (d := d)
       (by rwa [LinearMap.range_neg])
   refine ⟨x ∘ₗ F.spatialPart.rangeRestrict, fun a b => ?_⟩
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← hx]
@@ -134,7 +151,8 @@ theorem exists_isSpatialCoordinates [Module.Finite ℝ V]
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
     ∃ x : V →ₗ[ℝ] (Fin (finrank ℝ (LinearMap.range F.spatialPart)) → ℝ),
       F.IsSpatialCoordinates x :=
-  F.exists_isSpatialCoordinates_of_finrank_range_le hg hs (LinearMap.finrank_range_le _)
+  F.exists_isSpatialCoordinates_of_rank_range_le hg hs
+    ((rank_range_le _).trans_eq (Module.finrank_eq_rank _ _).symm)
 
 end Frame
 

@@ -10,7 +10,7 @@ public import EpsilonEridani.QFT.Jets.Algorithm.Cone.Basic
 /-!
 # Existence of stable cones
 
-For a symmetric `g` nonpositive on spatial momenta and an opening radius in `[0, π)`, a stable
+For a `g` symmetric and nonpositive on spatial momenta and an opening radius in `[0, π)`, a stable
 cone exists exactly when some input momentum has nonzero spatial norm. For any `g` admitting the
 frame, a radius of at least `π` puts every particle in every cone, so existence then depends on
 the spatial norm of the total momentum.
@@ -39,7 +39,9 @@ namespace EpsilonEridani.QFT.Jets.Frame
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
-  (F : Frame g) (hg : g.IsSymm) (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0)
+  (F : Frame g)
+  (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+  (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0)
 
 private def coneScore (R : ℝ) (t : Multiset V) : ℝ :=
   F.spatialNorm t.sum - Real.cos R * (t.map F.spatialNorm).sum
@@ -64,7 +66,7 @@ include hg hs
 
 private theorem sum_coneWeight_le (R : ℝ) (n : V) (t : Multiset V) :
     (t.map (F.coneWeight R n)).sum ≤ F.spatialNorm n * F.coneScore R t := by
-  have h := (neg_le_abs _).trans (F.abs_apply_spatialPart_le (hg.restrict _) hs t.sum n)
+  have h := (neg_le_abs _).trans (F.abs_apply_spatialPart_le hg hs t.sum n)
   rw [F.sum_coneWeight, coneScore]
   linarith only [h]
 
@@ -76,7 +78,7 @@ private theorem sum_coneWeight_self (R : ℝ) (t : Multiset V) :
 
 private theorem coneWeight_eq (R : ℝ) (n p : V) :
     F.coneWeight R n p = (F.cosAngle p n - Real.cos R) * F.spatialNorm n * F.spatialNorm p := by
-  rw [coneWeight, ← F.cosAngle_mul_spatialNorm_mul_spatialNorm (hg.restrict _) hs p n]
+  rw [coneWeight, ← F.cosAngle_mul_spatialNorm_mul_spatialNorm hg hs p n]
   ring
 
 private theorem coneWeight_nonneg_iff {R : ℝ} (hR : 0 ≤ R) (hπ : R ≤ Real.pi)
@@ -85,9 +87,10 @@ private theorem coneWeight_nonneg_iff {R : ℝ} (hR : 0 ≤ R) (hπ : R ≤ Real
   have hn' := lt_of_le_of_ne (F.spatialNorm_nonneg n) hn.symm
   have hp' := lt_of_le_of_ne (F.spatialNorm_nonneg p) hp.symm
   rw [F.coneWeight_eq hg hs R n p, mul_nonneg_iff_of_pos_right hp',
-    mul_nonneg_iff_of_pos_right hn', sub_nonneg, ← F.cos_angle (hg.restrict _) hs]
+    mul_nonneg_iff_of_pos_right hn', sub_nonneg, ← F.cos_angle hg hs]
   exact Real.strictAntiOn_cos.le_iff_ge ⟨hR, hπ⟩ ⟨F.angle_nonneg p n, F.angle_le_pi p n⟩
 
+omit hg in
 private theorem spatialNorm_sum_ne_zero_of_coneScore_max {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.pi)
     {s t : Multiset V} (ht : t ≤ s)
     (hmax : ∀ u ≤ s, F.coneScore R u ≤ F.coneScore R t)
@@ -97,7 +100,7 @@ private theorem spatialNorm_sum_ne_zero_of_coneScore_max {R : ℝ} (hR : 0 ≤ R
   intro ht0
   -- Removing a particle from a cancelling sum exposes its opposite spatial momentum.
   have hsum : (t.erase p).sum + p = t.sum := (add_comm _ _).trans (Multiset.sum_erase hp)
-  have hl := F.spatialNorm_add_le (hg.restrict _) hs (a := -(t.erase p).sum) (b := t.sum)
+  have hl := F.spatialNorm_add_le hs (a := -(t.erase p).sum) (b := t.sum)
   rw [spatialNorm_neg, ht0, add_zero, ← hsum, neg_add_cancel_left] at hl
   have hmax' := hmax (t.erase p) ((Multiset.erase_le p t).trans ht)
   have hparts := (Multiset.sum_map_erase (f := F.spatialNorm) hp).symm
@@ -108,6 +111,7 @@ private theorem spatialNorm_sum_ne_zero_of_coneScore_max {R : ℝ} (hR : 0 ≤ R
     (show 0 < 1 + Real.cos R by linarith)
   nlinarith only [hl, hmax', hpos]
 
+omit hg in
 private theorem exists_coneScore_max {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.pi)
     {s : Multiset V} {p : V} (hp : p ∈ s) (hn : F.spatialNorm p ≠ 0) :
     ∃ t ≤ s, F.spatialNorm t.sum ≠ 0 ∧ ∀ u ≤ s, F.coneScore R u ≤ F.coneScore R t := by
@@ -119,7 +123,7 @@ private theorem exists_coneScore_max {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.pi
   by_cases ht0 : F.spatialNorm t.sum = 0
   · have hzero q (hq : q ∈ t) : F.spatialNorm q = 0 := by
       by_contra hq0
-      exact F.spatialNorm_sum_ne_zero_of_coneScore_max hg hs hR hπ hts hm hq hq0 ht0
+      exact F.spatialNorm_sum_ne_zero_of_coneScore_max hs hR hπ hts hm hq hq0 ht0
     have hc : F.coneScore R t = 0 := by
       rw [coneScore, ht0, Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 hzero)]
       ring
@@ -165,13 +169,13 @@ private theorem coneWeight_nonneg_of_mem_max {R : ℝ} {s t : Multiset V} (ht : 
   have hsum := Multiset.sum_map_erase (f := F.coneWeight R t.sum) hq
   linarith only [hle, hsum]
 
-/-- For a symmetric `g` nonpositive on spatial momenta and a radius in `[0, π)`, a stable axis
+/-- For a `g` symmetric and nonpositive on spatial momenta and a radius in `[0, π)`, a stable axis
 can be chosen as the sum of an input submultiset whenever the input contains a momentum of nonzero
 spatial norm. -/
 theorem exists_isStableCone_sum_of_mem {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.pi)
     {s : Multiset V} {p : V} (hp : p ∈ s) (hn : F.spatialNorm p ≠ 0) :
     ∃ t ≤ s, F.IsStableCone R t.sum s := by
-  obtain ⟨t, ht, ht0, hmax⟩ := F.exists_coneScore_max hg hs hR hπ hp hn
+  obtain ⟨t, ht, ht0, hmax⟩ := F.exists_coneScore_max hs hR hπ hp hn
   let c := F.cone R t.sum s
   have hc : c ≤ s := F.cone_le R t.sum s
   -- The cone maximizes the projected weights, while the unprojected score bounds them.
@@ -184,11 +188,11 @@ theorem exists_isStableCone_sum_of_mem {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.
   have hproj := hhigh.antisymm (by simpa only [hmc] using hlow)
   -- A nonzero spatial constituent of the maximizer belongs to the closed cone.
   obtain ⟨q, hq, hq0⟩ :=
-    F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg.restrict _) hs ht0
+    F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero hs ht0
   have hqc : q ∈ c := F.mem_cone.2 ⟨Multiset.mem_of_le ht hq,
     (F.coneWeight_nonneg_iff hg hs hR hπ.le ht0 hq0).1
       (F.coneWeight_nonneg_of_mem_max hg hs ht hmax hq)⟩
-  have hc0 := F.spatialNorm_sum_ne_zero_of_coneScore_max hg hs hR hπ hc
+  have hc0 := F.spatialNorm_sum_ne_zero_of_coneScore_max hs hR hπ hc
     (fun u hu => by simpa only [hmc] using hmax u hu) hqc hq0
   have heq : -g (F.spatialPart c.sum) (F.spatialPart t.sum) =
       F.spatialNorm c.sum * F.spatialNorm t.sum := by
@@ -197,7 +201,7 @@ theorem exists_isStableCone_sum_of_mem {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.
   refine ⟨t, ht, F.isStableCone_def.2 (F.angle_eq_zero_iff.mpr ?_)⟩
   rw [F.cosAngle_def, heq, div_self (mul_ne_zero hc0 ht0)]
 
-/-- For a symmetric `g` nonpositive on spatial momenta and a radius smaller than `π`, a stable
+/-- For a `g` symmetric and nonpositive on spatial momenta and a radius smaller than `π`, a stable
 cone exists exactly when the radius is nonnegative and some input momentum has nonzero spatial
 norm. -/
 theorem exists_isStableCone_iff_of_lt_pi {R : ℝ} (hπ : R < Real.pi) {s : Multiset V} :
@@ -205,7 +209,7 @@ theorem exists_isStableCone_iff_of_lt_pi {R : ℝ} (hπ : R < Real.pi) {s : Mult
   constructor
   · rintro ⟨n, hn⟩
     obtain ⟨p, hp, hp0⟩ :=
-      F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg.restrict _) hs
+      F.exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero hs
         hn.spatialNorm_sum_ne_zero
     obtain ⟨hps, hangle⟩ := F.mem_cone.1 hp
     exact ⟨(F.angle_nonneg p n).trans hangle, p, hps, hp0⟩

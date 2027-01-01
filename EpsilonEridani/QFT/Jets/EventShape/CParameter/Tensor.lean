@@ -26,12 +26,14 @@ introduced.
 
 The tensor also gives the sharp upper bound. A symmetric matrix of rank at most `d` has
 `(tr Θ)² ≤ d tr Θ²` (`Matrix.IsHermitian.sq_re_trace_le_rank_mul_re_trace_mul_self`), so
-`C ≤ (3 / 2) (1 - 1 / d)` whenever `Θ` has rank at most `d`, in particular when the spatial parts of
-the momenta span a space of dimension at most `d`; for a planar event, `d = 2`, this is
-`C ≤ 3 / 4`. For a form symmetric and nonpositive on spatial momenta, spatial coordinates exist, and
-the bound holds in `d` spatial dimensions without reference to them, with `C ≤ 1` in at most three.
-Three momenta of equal nonzero spatial norm along orthogonal axes attain `C = 1`
-(`Frame.Witness.cParameter_restFrameFour_orthogonal`).
+`C ≤ (3 / 2) (1 - 1 / d)` whenever `Θ`, taken in spatial coordinates, has rank at most `d`. For a
+form symmetric and nonpositive on spatial momenta and of finite rank there, spatial coordinates
+exist, and the bound can be stated without them. For such a form of rank at most `d` on spatial
+momenta, in particular in `d` spatial dimensions, `C ≤ (3 / 2) (1 - 1 / d)`, which is `C ≤ 1` in at
+most three spatial dimensions. For a form symmetric and nonpositive on spatial momenta, of any rank,
+the same bound holds for a final state whose spatial parts span a space of dimension at most `d`, so
+that a planar event, `d = 2`, has `C ≤ 3 / 4`. Three momenta of equal nonzero spatial norm along
+orthogonal axes attain `C = 1` (`Frame.Witness.cParameter_restFrameFour_orthogonal`).
 
 ## Main statements
 
@@ -41,14 +43,15 @@ Three momenta of equal nonzero spatial norm along orthogonal axes attain `C = 1`
   second elementary symmetric function of the eigenvalues of `Θ`.
 * `Frame.IsSpatialCoordinates.cParameter_eq_three_mul_sum_eigenvalue_products`:
   `C = 3 (λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁)` for three spatial coordinates.
-* `Frame.IsSpatialCoordinates.cParameter_le_of_rank_le`: `C ≤ (3 / 2) (1 - 1 / d)` when `Θ` has
-  rank at most `d`, and `Frame.IsSpatialCoordinates.cParameter_le_of_finrank_span_le` when the
-  coordinate vectors of the momenta span a space of dimension at most `d`.
+* `Frame.IsSpatialCoordinates.cParameter_le_of_rank_le`: `C ≤ (3 / 2) (1 - 1 / d)` when `Θ`, taken
+  in a system of spatial coordinates, has rank at most `d`, and
+  `Frame.IsSpatialCoordinates.cParameter_le_of_finrank_span_le` when the vectors of spatial
+  coordinates of the momenta span a space of dimension at most `d`.
 * `Frame.cParameter_le_of_finrank_span_spatialPart_le`: for a form symmetric and nonpositive on
   spatial momenta, `C ≤ (3 / 2) (1 - 1 / d)` when the spatial parts of the momenta span a space of
   dimension at most `d`.
-* `Frame.cParameter_le_of_finrank_range_le`: the same bound when the form has rank at most `d` on
-  spatial momenta.
+* `Frame.cParameter_le_of_rank_range_le`: the same bound for every final state when the form is
+  symmetric, nonpositive and of rank at most `d` on spatial momenta.
 * `Frame.cParameter_le_of_finrank_le`, `Frame.cParameter_le_one`: for a form symmetric and
   nonpositive on spatial momenta, `C ≤ (3 / 2) (1 - 1 / d)` on a momentum space of dimension at most
   `d + 1`, and `C ≤ 1` in dimension at most four.
@@ -96,7 +99,7 @@ theorem cParameter_eq_three_halves_mul_sq_trace_sub_trace_mul_self (hx : F.IsSpa
     simp only [cParameterWeight_def, mul_sub, mul_one, Multiset.sum_map_sub,
       Multiset.sum_map_mul_left, Multiset.sum_map_mul_right, sq (s.map F.spatialNorm).sum]
   rw [hx.trace_linearizedMomentumTensor hs, hx.trace_linearizedMomentumTensor_mul_self,
-    cParameter_def, hN, mul_div_assoc, sub_div, div_self (pow_ne_zero 2 hs), one_pow]
+    cParameter_def, hN, mul_div_assoc, same_sub_div (pow_ne_zero 2 hs), one_pow]
 
 /-- **The `C` parameter from the eigenvalues of the linearised momentum tensor**: in any system of
 spatial coordinates, `C` is three times the second elementary symmetric function `∑_{i < j} λ_i λ_j`
@@ -122,12 +125,14 @@ theorem cParameter_eq_three_mul_sum_eigenvalue_products {x : V →ₗ[ℝ] (Fin 
     (hx : F.IsSpatialCoordinates x) (s : Multiset V) :
     letI eig := (F.posSemidef_linearizedMomentumTensor x s).isHermitian.eigenvalues
     F.cParameter s = 3 * (eig 0 * eig 1 + eig 1 * eig 2 + eig 2 * eig 0) := by
-  have h (f : Fin 3 → ℝ) : Finset.univ.val.map f = f 0 ::ₘ f 1 ::ₘ {f 2} := rfl
+  have h (f : Fin 3 → ℝ) : Finset.univ.val.map f = f 0 ::ₘ f 1 ::ₘ {f 2} := by
+    simp [Fin.univ_val_map, List.ofFn_succ, ← Multiset.cons_coe]
   rw [hx.cParameter_eq_three_mul_esymm_two_eigenvalues, h, Multiset.esymm_cons,
     Multiset.esymm_pair_one, Multiset.esymm_pair_two]
   ring
 
-/-- When the linearised momentum tensor has rank at most `d`, `C ≤ (3 / 2) (1 - 1 / d)`. -/
+/-- When the linearised momentum tensor in a system of spatial coordinates has rank at most `d`,
+`C ≤ (3 / 2) (1 - 1 / d)`. -/
 theorem cParameter_le_of_rank_le (hx : F.IsSpatialCoordinates x) {d : ℕ} {s : Multiset V}
     (hd : (F.linearizedMomentumTensor x s).rank ≤ d) :
     F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
@@ -146,8 +151,8 @@ theorem cParameter_le_of_rank_le (hx : F.IsSpatialCoordinates x) {d : ℕ} {s : 
   gcongr
   exact (inv_le_iff_one_le_mul₀' hd₀).2 h'
 
-/-- When the coordinate vectors of the momenta span a space of dimension at most `d`,
-`C ≤ (3 / 2) (1 - 1 / d)`. -/
+/-- When the vectors of spatial coordinates of the momenta, in a system satisfying
+`Frame.IsSpatialCoordinates`, span a space of dimension at most `d`, `C ≤ (3 / 2) (1 - 1 / d)`. -/
 theorem cParameter_le_of_finrank_span_le (hx : F.IsSpatialCoordinates x) {d : ℕ} {s : Multiset V}
     (hd : finrank ℝ (Submodule.span ℝ (x '' {p | p ∈ s})) ≤ d) :
     F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) :=
@@ -160,31 +165,47 @@ theorem cParameter_le_of_card_le (hx : F.IsSpatialCoordinates x) {d : ℕ}
 
 end IsSpatialCoordinates
 
+/-- When the form is symmetric and nonpositive on spatial momenta and of rank at most `d` there,
+`C ≤ (3 / 2) (1 - 1 / d)`. The momentum space may be infinite-dimensional. -/
+theorem cParameter_le_of_rank_range_le
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ}
+    (hd : Module.rank ℝ (LinearMap.range (g.restrict (LinearMap.range F.spatialPart))) ≤ d)
+    (s : Multiset V) : F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
+  obtain ⟨x, hx⟩ := F.exists_isSpatialCoordinates_of_rank_range_le hg hs hd
+  exact hx.cParameter_le_of_card_le (Fintype.card_fin d).le s
+
 /-- When the spatial parts of the momenta span a space of dimension at most `d`,
 `C ≤ (3 / 2) (1 - 1 / d)`, for a form symmetric and nonpositive on spatial momenta. For a planar
-event, `d = 2`, this is `C ≤ 3 / 4`. -/
-theorem cParameter_le_of_finrank_span_spatialPart_le [Module.Finite ℝ V]
+event, `d = 2`, this is `C ≤ 3 / 4`. The momentum space may be infinite-dimensional. -/
+theorem cParameter_le_of_finrank_span_spatialPart_le
     (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ} {s : Multiset V}
     (hd : finrank ℝ (Submodule.span ℝ (F.spatialPart '' {p | p ∈ s})) ≤ d) :
     F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
-  obtain ⟨x, hx⟩ := F.exists_isSpatialCoordinates hg hs
-  refine hx.cParameter_le_of_finrank_span_le (le_trans ?_ hd)
-  -- The coordinate vectors are the images under `x` of the spatial parts.
-  have h : x '' {p | p ∈ s} = x '' (F.spatialPart '' {p | p ∈ s}) := by
-    simp only [Set.image_image, hx.apply_spatialPart]
-  rw [h, ← Submodule.map_span]
-  exact Submodule.finrank_map_le _ _
-
-/-- When the form is symmetric and nonpositive on spatial momenta and of rank at most `d` there,
-`C ≤ (3 / 2) (1 - 1 / d)`. -/
-theorem cParameter_le_of_finrank_range_le [Module.Finite ℝ V]
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ}
-    (hd : finrank ℝ (LinearMap.range (g.restrict (LinearMap.range F.spatialPart))) ≤ d)
-    (s : Multiset V) : F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
-  obtain ⟨x, hx⟩ := F.exists_isSpatialCoordinates_of_finrank_range_le hg hs hd
-  exact hx.cParameter_le_of_card_le (Fintype.card_fin d).le s
+  -- Restrict the frame to the finite-dimensional span `U` of the momenta and the frame vector.
+  let U := Submodule.span ℝ (insert F.n {p | p ∈ s})
+  have hn : F.n ∈ U := Submodule.subset_span (Set.mem_insert _ _)
+  have : Module.Finite ℝ U := Module.Finite.span_of_finite ℝ (s.finite_toSet.insert _)
+  obtain ⟨t, ht⟩ : ∃ t : Multiset U, t.map (↑) = s :=
+    ⟨s.attach.map fun p : {p // p ∈ s} =>
+      ⟨p, Submodule.subset_span (Set.mem_insert_of_mem _ p.property)⟩, by simp [Multiset.map_map]⟩
+  rw [← ht, ← F.cParameter_restrict U hn]
+  refine cParameter_le_of_rank_range_le
+    ((F.restrict U hn).isSymm_restrict_range_spatialPart_iff.2 fun a b => ?_) (fun v => ?_) ?_ t
+  · simpa [LinearMap.BilinForm.restrict_apply] using F.apply_spatialPart_comm hg a b
+  · simpa [LinearMap.BilinForm.restrict_apply] using hs v
+  -- The spatial parts of `U` are spanned by those of the momenta.
+  have hmap : (LinearMap.range (F.restrict U hn).spatialPart).map U.subtype =
+      Submodule.span ℝ (F.spatialPart '' {p | p ∈ s}) := by
+    have h : U.subtype ∘ₗ (F.restrict U hn).spatialPart = F.spatialPart ∘ₗ U.subtype := by
+      ext p
+      simp
+    rw [← LinearMap.range_comp, h, LinearMap.range_comp, Submodule.range_subtype,
+      Submodule.map_span, Set.image_insert_eq, spatialPart_n, Submodule.span_insert_zero]
+  refine (rank_range_le _).trans ?_
+  rw [← Module.finrank_eq_rank, Nat.cast_le, ← Submodule.finrank_map_subtype_eq, hmap]
+  exact hd
 
 /-- **The bound on the `C` parameter in `d` spatial dimensions**, `C ≤ (3 / 2) (1 - 1 / d)` on a
 momentum space of dimension at most `d + 1`, for a form symmetric and nonpositive on spatial
@@ -193,7 +214,8 @@ theorem cParameter_le_of_finrank_le [Module.Finite ℝ V]
     (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {d : ℕ} (hd : finrank ℝ V ≤ d + 1)
     (s : Multiset V) : F.cParameter s ≤ 3 / 2 * (1 - (d : ℝ)⁻¹) := by
-  refine cParameter_le_of_finrank_range_le hg hs ((LinearMap.finrank_range_le _).trans ?_) s
+  refine cParameter_le_of_rank_range_le hg hs ((rank_range_le _).trans ?_) s
+  rw [← Module.finrank_eq_rank, Nat.cast_le]
   have := F.finrank_range_spatialPart_add_one
   omega
 

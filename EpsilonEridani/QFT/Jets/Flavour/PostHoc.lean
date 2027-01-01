@@ -197,7 +197,8 @@ end Definition
 section Unsafe
 
 variable {Flavor : Type} [DecidableEq Flavor] {V : Type} [AddCommGroup V] [Module ℝ V]
-  {g : Bilin V} (F : Frame g) (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} {a b u v : V}
+  {g : Bilin V} (F : Frame g)
+  (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p : ℝ) {ρ : ℝ} {a b u v : V}
 
 section Configuration
 
@@ -319,7 +320,7 @@ theorem Frame.not_tendsto_postHocFlavorMultiplicity_genKtMeasure [TopologicalSpa
       (𝓝[{k | ∀ x ∈ ({a, b} : Set V), δ ≤ F.angle x k.1 ∧ δ ≤ F.angle x k.2}] 0) (𝓝 L) := by
   intro h
   have hbu : δ ≤ F.angle b u := by
-    rw [F.angle_comm (hg.restrict _)]
+    rw [F.angle_comm hg]
     exact (hδu.trans_lt hau).le.trans (hsep u (by simp) b (by simp)).le
   have hav : δ ≤ F.angle a v := (hδu.trans_lt hau).le.trans (hsep a (by simp) v (by simp)).le
   have hsoft {c d : V} (hc : δ ≤ F.angle a c ∧ δ ≤ F.angle b c)
@@ -349,7 +350,7 @@ theorem Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure [N
     ¬ IsFlavorInfraredSafe F fun s : Multiset (Species Flavor × V) =>
       postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤ s := by
   intro h
-  obtain ⟨x, hxE, hxN, hx⟩ := F.exists_forall_angle_eq_arccos_cos_sub (hg.restrict _) h₁ h₂ h₁₂
+  obtain ⟨x, hxE, hxN, hx⟩ := F.exists_forall_angle_eq_arccos_cos_sub hg h₁ h₂ h₁₂
   -- gluons at `0` and `π`, the quark at `δ` and the antiquark at `π - δ`
   obtain ⟨δ, hδ, hδρ, hδπ⟩ : ∃ δ, 0 < δ ∧ δ < ρ ∧ ρ < Real.pi - 2 * δ := by
     obtain ⟨δ, hδ, h⟩ := exists_between (lt_min hρ (half_pos (sub_pos.2 hπ)))
@@ -358,7 +359,7 @@ theorem Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure [N
     rw [hx, ← neg_sub, Real.cos_neg, Real.arccos_cos (sub_nonneg.2 h0) h1]
   have hau : F.angle (x 0) (x δ) = δ := by rw [hangle] <;> linarith
   have hbv : F.angle (x Real.pi) (x (Real.pi - δ)) = δ := by
-    rw [F.angle_comm (hg.restrict _), hangle] <;> linarith
+    rw [F.angle_comm hg, hangle] <;> linarith
   have hab : F.angle (x 0) (x Real.pi) = Real.pi := by rw [hangle] <;> linarith
   have hav : F.angle (x 0) (x (Real.pi - δ)) = Real.pi - δ := by rw [hangle] <;> linarith
   have hub : F.angle (x δ) (x Real.pi) = Real.pi - δ := by rw [hangle] <;> linarith
@@ -376,7 +377,7 @@ theorem Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure [N
   have hu : ∀ y ∈ ((.gluon, x 0) ::ₘ {(.gluon, x Real.pi)} : Multiset (Species Flavor × V)),
       F.angle y.2 (x δ) ≠ 0 := by
     simp only [Multiset.mem_cons, Multiset.mem_singleton, forall_eq_or_imp, forall_eq, hau,
-      F.angle_comm (hg.restrict _) (x Real.pi), hub]
+      F.angle_comm hg (x Real.pi), hub]
     constructor <;> linarith
   have hv : ∀ y ∈ ((.gluon, x 0) ::ₘ {(.gluon, x Real.pi)} : Multiset (Species Flavor × V)),
       F.angle y.2 (x (Real.pi - δ)) ≠ 0 := by

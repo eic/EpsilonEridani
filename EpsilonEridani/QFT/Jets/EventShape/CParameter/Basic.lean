@@ -66,8 +66,11 @@ nonpositive on spatial momenta, are in `EpsilonEridani.QFT.Jets.EventShape.CPara
   safe, and infrared and collinear safe for a form symmetric and nonpositive on spatial momenta on a
   finite-dimensional momentum space.
 * `Frame.cParameter_eq_of_n_eq_smul`: the `C` parameter is unchanged when the frame vector is
-  rescaled. That any two Breit frames give the same `C` is in
+  rescaled. That any two Breit frames of a configuration give the same `C`, for a symmetric form and
+  a momentum transfer of nonzero self-pairing, is in
   `EpsilonEridani.QFT.Jets.EventShape.CParameter.Breit`.
+* `Frame.cParameter_restrict`: the `C` parameter of a final state in a subspace containing the frame
+  vector is the same relative to the frame and to its restriction.
 
 ## References
 
@@ -375,6 +378,14 @@ theorem cParameter_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.
   ext s
   simp only [cParameter_def, cParameterWeight_def, F.spatialNorm_eq_of_n_eq_smul F' h,
     F.cosAngle_eq_of_n_eq_smul F' h]
+
+/-- The `C` parameter of a final state in a subspace containing the frame vector, relative to the
+restricted frame, is the one relative to the frame. -/
+@[simp]
+theorem cParameter_restrict (U : Submodule ℝ V) (hn : F.n ∈ U) (s : Multiset U) :
+    (F.restrict U hn).cParameter s = F.cParameter (s.map (↑)) := by
+  simp only [cParameter_def, cParameterWeight_def, spatialNorm_restrict, cosAngle_restrict,
+    Multiset.map_map, Function.comp_def]
 
 end Frame
 
