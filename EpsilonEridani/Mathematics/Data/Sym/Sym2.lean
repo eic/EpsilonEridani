@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
+public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
 
 /-!
 # Unordered pairs and two-element multisets
@@ -46,6 +47,23 @@ theorem cons_cons_eq_cons_singleton_iff {a b c d : α} {r : Multiset α} :
 end Multiset
 
 namespace EpsilonEridani
+
+/-- A pair at distinct positions of `x ::ₘ s` either pairs the added entry with an entry of
+`s` or already occurs at distinct positions of `s`. -/
+theorem Multiset.exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq {α : Type*}
+    {a b x : α} {r s : Multiset α} (h : a ::ₘ b ::ₘ r = x ::ₘ s) :
+    (∃ p t, p ::ₘ t = s ∧ s(a, b) = s(x, p)) ∨ ∃ t, a ::ₘ b ::ₘ t = s := by
+  by_cases ha : a = x
+  · subst a
+    exact Or.inl ⟨b, r, (Multiset.cons_inj_right _).1 h, rfl⟩
+  by_cases hb : b = x
+  · subst b
+    rw [Multiset.cons_swap] at h
+    exact Or.inl ⟨a, r, (Multiset.cons_inj_right _).1 h, Sym2.eq_swap⟩
+  have hx : x ∉ a ::ₘ ({b} : Multiset α) := by
+    simpa [eq_comm] using And.intro ha hb
+  exact Or.inr (Multiset.exists_cons_cons_eq_iff.2
+    ((Multiset.le_cons_of_notMem hx).1 (Multiset.exists_cons_cons_eq_iff.1 ⟨r, h⟩)))
 
 /-- Any two pairs at distinct positions in a multiset of cardinality at most two are equal
 as unordered pairs. -/

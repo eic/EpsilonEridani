@@ -220,12 +220,12 @@ theorem exists_clusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V)
   push Not at hp
   obtain ⟨c, d, r, hcd, hcb, hcc⟩ := hp
   -- some pair calls for a merge, so a pair of smallest pair distance does
-  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := (a ::ₘ rest).pairs.exists_min_image
-    (fun p => m.pairDist p.1 p.2) ⟨(c, d), Multiset.mem_pairs.2 ⟨r, hcd⟩⟩
+  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := (multisetOffDiagFinset (a ::ₘ rest)).exists_min_image
+    (fun p => m.pairDist p.1 p.2) ⟨(c, d), mem_multisetOffDiagFinset.2 ⟨r, hcd⟩⟩
   have hmem : ∀ (e f : V) (r'' : Multiset V), e ::ₘ f ::ₘ r'' = a ::ₘ rest →
       m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he =>
-    hmin (e, f) (Multiset.mem_pairs.2 ⟨r'', he⟩)
-  obtain ⟨r', hx⟩ := Multiset.mem_pairs.1 hx
+    hmin (e, f) (mem_multisetOffDiagFinset.2 ⟨r'', he⟩)
+  obtain ⟨r', hx⟩ := mem_multisetOffDiagFinset.1 hx
   have hle : m.pairDist a' b' ≤ m.pairDist c d := hmem c d r hcd
   rw [← hx]
   refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmem e f r'' (he.trans hx))
@@ -407,6 +407,26 @@ theorem IsMinPairUnique.lt_of_ne {d : V → V → ℝ} {P : Multiset V} (h : IsM
     d a b < d c e :=
   lt_of_le_of_ne (hmin c e r' hr') fun heq =>
     hne (isMinPairUnique_def.1 h a b r hr hmin c e r' hr' heq)
+
+/-- If the image multiset has no repetitions, a unique minimizing pair in the image is
+strictly closer than the image of any other unordered pair in the original multiset. -/
+theorem IsMinPairUnique.lt_of_ne_map {A : Type*} {f : A → V} {dist : V → V → ℝ}
+    {a b : A} {r : Multiset A} {P : Multiset V}
+    (huniq : IsMinPairUnique dist P) (hP : (a ::ₘ b ::ₘ r).map f = P) (hnd : P.Nodup)
+    (hmin : ∀ c d r', c ::ₘ d ::ₘ r' = P → dist (f a) (f b) ≤ dist c d)
+    {c d : A} {r' : Multiset A} (hr : c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r)
+    (hne : s(a, b) ≠ s(c, d)) : dist (f a) (f b) < dist (f c) (f d) := by
+  have hcd : f c ::ₘ f d ::ₘ r'.map f = P := by
+    simpa only [Multiset.map_cons] using (congrArg (Multiset.map f) hr).trans hP
+  refine huniq.lt_of_ne (by simpa only [Multiset.map_cons] using hP) hcd hmin fun heq => hne ?_
+  have hinj := Multiset.inj_on_of_nodup_map (hP.symm ▸ hnd)
+  have ha := Multiset.mem_cons_self a (b ::ₘ r)
+  have hb : b ∈ a ::ₘ b ::ₘ r := Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
+  have hc : c ∈ a ::ₘ b ::ₘ r := hr ▸ Multiset.mem_cons_self _ _
+  have hd : d ∈ a ::ₘ b ::ₘ r := hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
+  rcases Sym2.eq_iff.1 heq with ⟨hac, hbd⟩ | ⟨had, hbc⟩
+  · exact Sym2.eq_iff.2 (Or.inl ⟨hinj a ha c hc hac, hinj b hb d hd hbd⟩)
+  · exact Sym2.eq_iff.2 (Or.inr ⟨hinj a ha d hd had, hinj b hb c hc hbc⟩)
 
 /-- All pairs attaining the minimum pair distance below the cut produce the same multiset
 after recombination. Ties at larger distances do not affect the choice of merge. -/

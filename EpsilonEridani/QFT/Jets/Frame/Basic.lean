@@ -329,13 +329,6 @@ theorem continuous_apply_spatialPart_of_continuous_bilin [TopologicalSpace V] [I
   hg.comp ((F.continuous_spatialPart.comp continuous_fst).prodMk
     (F.continuous_spatialPart.comp continuous_snd))
 
-/-- On a finite-dimensional momentum space with its canonical topology, the pairing
-`g (a_s, b_s)` of spatial parts is continuous in the pair `(a, b)`. -/
-theorem continuous_apply_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V]
-    [Module.Finite ℝ V] : Continuous fun x : V × V => g (F.spatialPart x.1) (F.spatialPart x.2) :=
-  F.continuous_apply_spatialPart_of_continuous_bilin
-    (IsModuleTopology.continuous_bilinear_of_finite_left g)
-
 /-- The spatial norm for a continuous bilinear form is continuous. -/
 theorem continuous_spatialNorm_of_continuous_bilin [TopologicalSpace V] [IsModuleTopology ℝ V]
     (hg : Continuous (fun p : V × V => g p.1 p.2)) : Continuous F.spatialNorm := by

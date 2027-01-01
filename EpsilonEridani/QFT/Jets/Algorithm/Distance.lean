@@ -479,25 +479,6 @@ theorem continuousAt_durhamDist [TopologicalSpace V] [IsModuleTopology ℝ V]
   exact ((((hleft.pow 2).min (hright.pow 2)).const_mul 2).mul
     (continuousAt_const.sub (F.continuousAt_cosAngle_of_continuous_bilin hg ha hb))).div_const Q2
 
-/-- In a finite-dimensional momentum space with the canonical topology, the Durham distance is
-continuous wherever both spatial norms are nonzero. -/
-theorem continuousAt_durhamDist_of_finiteDimensional [TopologicalSpace V] [IsModuleTopology ℝ V]
-    [Module.Finite ℝ V] (Q2 : ℝ) {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
-    ContinuousAt (fun p : V × V => F.durhamDist Q2 p.1 p.2) (a, b) :=
-  F.continuousAt_durhamDist Q2 (IsModuleTopology.continuous_bilinear_of_finite_left g) ha hb
-
-/-- The Durham distance along two converging momenta tends to their limiting distance when
-both limiting spatial norms are nonzero. -/
-theorem tendsto_durhamDist [TopologicalSpace V] [IsModuleTopology ℝ V]
-    (Q2 : ℝ) (hg : Continuous (fun p : V × V => g p.1 p.2))
-    {X : Type*} {l : Filter X} {a b : X → V} {p q : V}
-    (ha : Tendsto a l (𝓝 p)) (hb : Tendsto b l (𝓝 q))
-    (hp : F.spatialNorm p ≠ 0) (hq : F.spatialNorm q ≠ 0) :
-    Tendsto (fun x => F.durhamDist Q2 (a x) (b x)) l (𝓝 (F.durhamDist Q2 p q)) := by
-  change Tendsto ((fun v : V × V => F.durhamDist Q2 v.1 v.2) ∘ fun x => (a x, b x)) l _
-  apply Tendsto.comp (F.continuousAt_durhamDist Q2 hg hp hq).tendsto
-  exact ha.prodMk_nhds hb
-
 /-- The Durham distance vanishes when the first momentum carries no energy. -/
 theorem durhamDist_eq_zero_of_energy_eq_zero_left (Q2 : ℝ) {a : V} (ha : F.energy a = 0) (b : V) :
     F.durhamDist Q2 a b = 0 := by
@@ -559,7 +540,7 @@ theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)
   exact div_le_div_of_nonneg_right (by nlinarith) hQ2
 
 /-- The Durham distance is bounded by the first momentum's energy squared times `4 / Q²`. -/
-theorem durhamDist_le_four_mul_energy_sq_div (hg : g.IsSymm)
+theorem durhamDist_le_four_mul_energy_sq_div_left (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) :
     F.durhamDist Q2 a b ≤ 4 * F.energy a ^ 2 / Q2 :=
   (F.durhamDist_le_four_mul_min_div hg hs hQ2 a b).trans (by gcongr; exact min_le_left _ _)
