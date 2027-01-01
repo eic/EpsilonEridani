@@ -227,15 +227,15 @@ theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
   simpa only [hT.ncard_sdiff_eq_loopNumber] using
     (symanzikU_isHomogeneous_of_isSpanningForest (R := R) hT)
 
-/-- The nonvanishing of the first Symanzik polynomial is invariant under a common nonzero
+/-- The zero locus of the first Symanzik polynomial is invariant under a common nonzero
 rescaling of the edge weights. -/
 @[simp]
-theorem eval_symanzikU_smul_ne_zero_iff [NoZeroDivisors R] [Finite E(G)] {t : R}
-    {x : β → R} (ht : t ≠ 0) : eval (t • x) (symanzikU R G) ≠ 0 ↔
-      eval x (symanzikU R G) ≠ 0 := by
+theorem eval_symanzikU_smul_eq_zero_iff [NoZeroDivisors R] [Finite E(G)] {t : R}
+    {x : β → R} (ht : t ≠ 0) : eval (t • x) (symanzikU R G) = 0 ↔
+      eval x (symanzikU R G) = 0 := by
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   rw [(symanzikU_isHomogeneous_of_isSpanningForest hT).eval_smul,
-    mul_ne_zero_iff_left (pow_ne_zero _ ht)]
+    mul_eq_zero_iff_left (pow_ne_zero _ ht)]
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by

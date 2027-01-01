@@ -31,13 +31,15 @@ the second Symanzik polynomial to the first (`eval_symanzikF₀_div_eval_symanzi
 exponent that the Gaussian integral over the loop momenta produces in the Schwinger representation.
 The quadratic form need not be positive, and individual weights may vanish as long as `U ≠ 0`.
 
-The proof reads the weights as resistances. Completing the square removes the loop momenta, so the
-constant is a quadratic form in the external momenta alone, and conservation of momentum expresses
-it by its values on unit flows between two legs. The value on a unit flow from `v` to `w` is the
-effective resistance: the flow that remains, multiplied by the resistances, is the differential of a
-potential, and Cramer's rule for the weighted Laplacian
+At nonzero weights the proof reads the weights as resistances. Completing the square removes the
+loop momenta, so the constant is a quadratic form in the external momenta alone. Conservation of
+momentum expresses it by its values on unit flows between two legs. The value on a unit flow from
+`v` to `w` is the effective resistance. The flow that remains, multiplied by the resistances, is the
+differential of a potential. Cramer's rule for the weighted Laplacian
 (`Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`) and the matrix-tree theorem write `U`
-times its value as a sum over the spanning two-forests separating `v` from `w`.
+times its value as a sum over the spanning two-forests separating `v` from `w`. The adjugate
+identity `symanzikF₀_eq_mul_sub_sum_adjugate_mul_cyclePairingPolynomial` clears the denominator
+to give a polynomial identity valid at all weights. The ratio formula follows wherever `U ≠ 0`.
 
 ## References
 
@@ -204,7 +206,7 @@ private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M
     eval x (symanzikU ℝ G * (∑ e : E(G), X e.val * C (Q (q e))) -
       ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
         (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
-          cyclePairingPolynomial (o := o) hT (QuadraticMap.associated Q) q i j) =
+          cyclePairingPolynomial (fundamentalCycleMatrix o hT) (QuadraticMap.associated Q) q i j) =
       eval x (symanzikU ℝ G) *
         (∑ e : E(G), x e * Q (q e) -
             ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
@@ -224,7 +226,8 @@ theorem symanzikF₀_eq_mul_sub_sum_adjugate_mul_cyclePairingPolynomial [Fintype
       symanzikU ℝ G * (∑ e : E(G), X e.val * C (Q (q e))) -
         ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
           (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
-            cyclePairingPolynomial (o := o) hT (QuadraticMap.associated Q) q i j := by
+            cyclePairingPolynomial (fundamentalCycleMatrix o hT)
+              (QuadraticMap.associated Q) q i j := by
   classical
   refine MvPolynomial.funext_set (fun _ => Set.Ioi (0 : ℝ))
     (fun _ => Set.Ioi_infinite _) fun x hx => ?_

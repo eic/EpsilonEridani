@@ -24,22 +24,21 @@ open scoped TensorProduct
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
-variable {α β M : Type*} {G : Graph α β} [Fintype E(G)] [DecidableEq V(G)] {T : Set β}
-  {o : G.Orientation} [AddCommGroup M]
+variable {α β ι M : Type*} {G : Graph α β} [Fintype E(G)] [AddCommGroup M]
 
-/-- If the weighted fundamental-cycle sums vanish, the cycle pairing has zero value
+/-- If the weighted sums for the rows of `A` vanish, the cycle pairing has zero value
 and zero first parameter derivatives at those weights. -/
 theorem jetAlgebra_cyclePairingPolynomial_eq_zero {R : Type*} [CommRing R]
     [Module R M] [DecidableEq β]
-    (hT : G.IsSpanningForest T)
+    (A : Matrix ι E(G) ℤ)
     (B : LinearMap.BilinForm R M) (q : E(G) → M) (x : β → R)
-    (hloop : ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : R) • q e = 0)
-    (i j : (E(G) \ T : Set β)) :
-    TauCeti.jetAlgebra x (cyclePairingPolynomial (o := o) hT B q i j) = 0 := by
+    (hloop : ∀ i, ∑ e, (A i e * x e : R) • q e = 0)
+    (i j : ι) :
+    TauCeti.jetAlgebra x (cyclePairingPolynomial A B q i j) = 0 := by
   classical
   let P := MvPolynomial β R
-  let v (k : (E(G) \ T : Set β)) (e : E(G)) := (fundamentalCycleMatrix o hT k e : R) • q e
-  have hcenter (k : (E(G) \ T : Set β)) :
+  let v (k : ι) (e : E(G)) := (A k e : R) • q e
+  have hcenter (k : ι) :
       (∑ e : E(G), (X e.val : P) ⊗ₜ[R] v k e) =
         ∑ e : E(G), (X e.val - C (x e) : P) ⊗ₜ[R] v k e := by
     have hconst (e : E(G)) : (C (x e) : P) ⊗ₜ[R] v k e = (1 : P) ⊗ₜ[R] (x e • v k e) := by

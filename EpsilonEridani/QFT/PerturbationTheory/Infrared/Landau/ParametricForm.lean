@@ -36,10 +36,16 @@ variable {α β L M : Type*} {G : Graph α β}
 (`q² - m²` in the inverse propagator). The second Symanzik polynomial uses `-Q` so that
 its mass term has the same sign as in the Euclidean representation. The zero and
 complementarity equations are stated before simplex normalization. -/
-def IsParametricLandauSolution (Q : QuadraticForm ℝ M) (m : β → ℝ)
-    (a : L → V(G)) (p : L → M) (x : β → ℝ) : Prop :=
-  Finite E(G) ∧ (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
-    ∀ e : E(G), x e * eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0
+structure IsParametricLandauSolution (Q : QuadraticForm ℝ M) (m : β → ℝ)
+    (a : L → V(G)) (p : L → M) (x : β → ℝ) : Prop where
+  /-- The graph has finitely many edges. -/
+  finite_edgeSet : Finite E(G)
+  /-- Some edge has nonzero weight. -/
+  ne_zero : (x ∘ (Subtype.val : E(G) → β)) ≠ 0
+  /-- The second Symanzik polynomial vanishes at the given weights. -/
+  eval_symanzikF_eq_zero : eval x (symanzikF G (-Q) a p m) = 0
+  /-- On each edge, the product of the weight and the evaluated parameter derivative vanishes. -/
+  mul_eval_pderiv_eq_zero (e : E(G)) : x e * eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0
 
 /-- The projective equations require finitely many edges, some nonzero edge weight, and
 vanishing of the polynomial and each weight times its parameter derivative. -/
@@ -48,7 +54,16 @@ theorem isParametricLandauSolution_def {Q : QuadraticForm ℝ M} {m : β → ℝ
     IsParametricLandauSolution Q m a p x ↔
       Finite E(G) ∧ (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
         ∀ e : E(G), x e * eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 :=
-  Iff.rfl
+  ⟨fun h => ⟨h.finite_edgeSet, h.ne_zero, h.eval_symanzikF_eq_zero, h.mul_eval_pderiv_eq_zero⟩,
+    fun ⟨hfin, hne, hF, hd⟩ => ⟨hfin, hne, hF, hd⟩⟩
+
+/-- At each edge of nonzero weight, the parameter derivative of the second Symanzik polynomial
+vanishes. -/
+theorem IsParametricLandauSolution.eval_pderiv_eq_zero {Q : QuadraticForm ℝ M} {m : β → ℝ}
+    {a : L → V(G)} {p : L → M} {x : β → ℝ}
+    (h : IsParametricLandauSolution Q m a p x) {e : E(G)} (he : x e ≠ 0) :
+    eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 :=
+  (mul_eq_zero_iff_left he).mp (h.mul_eval_pderiv_eq_zero e)
 
 /-- On a finite edge set, a nonzero edge-weight family satisfies the parametric equations when
 `F` vanishes and its partial derivatives vanish on every edge of nonzero weight. -/
@@ -57,8 +72,9 @@ theorem isParametricLandauSolution_iff [Finite E(G)] {Q : QuadraticForm ℝ M} {
     IsParametricLandauSolution Q m a p x ↔
       (x ∘ (Subtype.val : E(G) → β)) ≠ 0 ∧ eval x (symanzikF G (-Q) a p m) = 0 ∧
         ∀ e : E(G), x e ≠ 0 → eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 := by
-  simp only [isParametricLandauSolution_def, ‹Finite E(G)›, true_and, mul_eq_zero,
-    or_iff_not_imp_left]
+  refine ⟨fun h => ⟨h.ne_zero, h.eval_symanzikF_eq_zero, fun _ => h.eval_pderiv_eq_zero⟩, ?_⟩
+  rintro ⟨hne, hF, hd⟩
+  exact ⟨inferInstance, hne, hF, fun e => mul_eq_zero.mpr (or_iff_not_imp_left.mpr (hd e))⟩
 
 variable {Q : QuadraticForm ℝ M} {m : β → ℝ} {a : L → V(G)} {p : L → M} {x : β → ℝ}
 
@@ -66,7 +82,7 @@ variable {Q : QuadraticForm ℝ M} {m : β → ℝ} {a : L → V(G)} {p : L → 
 @[simp]
 theorem not_isParametricLandauSolution_zero : ¬ IsParametricLandauSolution Q m a p 0 := by
   intro h
-  apply (isParametricLandauSolution_def.mp h).2.1
+  apply h.ne_zero
   funext e
   simp only [Function.comp_apply, Pi.zero_apply]
 

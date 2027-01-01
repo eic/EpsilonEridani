@@ -41,4 +41,15 @@ theorem IsLandauSolution.eq_of_eval_symanzikU_ne_zero
     ⟨hq.mem_momentumRoutings, ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp hq).2.2.2⟩
     ⟨hr.mem_momentumRoutings, ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp hr).2.2.2⟩
 
+/-- Rescaling first-type Landau weights by a common nonzero factor preserves the unique
+momentum-form routing. -/
+theorem IsLandauSolution.smul_iff_eq_of_eval_symanzikU_ne_zero
+    (h : IsLandauSolution o Q m a p (x ∘ Subtype.val) q)
+    (hU : eval x (symanzikU ℝ G) ≠ 0) {t : ℝ} (ht : t ≠ 0) :
+    IsLandauSolution o Q m a p ((t • x) ∘ Subtype.val) r ↔ r = q := by
+  have hscaled : IsLandauSolution o Q m a p ((t • x) ∘ Subtype.val) q :=
+    h.smul ht
+  exact ⟨fun hr => hr.eq_of_eval_symanzikU_ne_zero hscaled
+    (((eval_symanzikU_smul_eq_zero_iff ht).not).mpr hU), fun hr => hr.symm ▸ hscaled⟩
+
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

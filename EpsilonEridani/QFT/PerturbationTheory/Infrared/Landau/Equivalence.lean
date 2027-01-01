@@ -47,26 +47,21 @@ private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
         ∀ e : E(G), x e * (Q (q e) - m e ^ 2) = 0 := by
   classical
   let s := ∑ e : E(G), x e * ((-Q) (q e) + m e ^ 2)
-  let U := symanzikU ℝ G
   obtain ⟨hval, hFd⟩ :=
-    eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero hG hT hq (-Q) m x hcycle
-  change eval x (symanzikF G (-Q) a p m) = eval x U * s at hval
+    eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero hG hT hq (-Q) m x hcycle (s := s) rfl
   have hderiv (hs : s = 0) (e : E(G)) :
-      eval x (pderiv e.val (symanzikF G (-Q) a p m)) = eval x U * (m e ^ 2 - Q (q e)) := by
-    have he := hFd e
-    change _ = eval x (pderiv e.val U) * s + eval x U * ((-Q) (q e) + m e ^ 2) at he
-    rw [he, hs, mul_zero, zero_add, neg_apply, add_comm, ← sub_eq_add_neg]
-  have hPu : eval x U ≠ 0 := hU
-  rw [isParametricLandauSolution_def]
+      eval x (pderiv e.val (symanzikF G (-Q) a p m)) =
+        eval x (symanzikU ℝ G) * (m e ^ 2 - Q (q e)) := by
+    rw [hFd e, hs, mul_zero, zero_add, neg_apply, add_comm, ← sub_eq_add_neg]
   constructor
-  · rintro ⟨_, hne, hz, hd⟩
-    have hs : s = 0 := (mul_eq_zero.mp (hval.symm.trans hz)).resolve_left hPu
-    refine ⟨hne, fun e => ?_⟩
-    have he := hd e
+  · intro h
+    have hs : s = 0 := (mul_eq_zero_iff_left hU).mp (hval.symm.trans h.eval_symanzikF_eq_zero)
+    refine ⟨h.ne_zero, fun e => ?_⟩
+    have he := h.mul_eval_pderiv_eq_zero e
     rw [hderiv hs] at he
-    have hz : eval x U * (x e * (Q (q e) - m e ^ 2)) = 0 := by
+    have hz : eval x (symanzikU ℝ G) * (x e * (Q (q e) - m e ^ 2)) = 0 := by
       linear_combination -he
-    exact (mul_eq_zero.mp hz).resolve_left hPu
+    exact (mul_eq_zero_iff_left hU).mp hz
   · rintro ⟨hne, hd⟩
     have hs : s = 0 := by
       dsimp only [s]
@@ -78,7 +73,7 @@ private theorem isParametricLandauSolution_iff_onShell (hG : G.Connected)
         _ = 0 := by simp [hd e]
     refine ⟨inferInstance, hne, by rw [hval, hs, mul_zero], fun e => ?_⟩
     rw [hderiv hs]
-    linear_combination -(eval x U) * hd e
+    linear_combination -(eval x (symanzikU ℝ G)) * hd e
 
 /-- On a connected graph with `U ≠ 0`, the parametric equations are equivalent to the
 momentum equations at a supplied routing with vanishing weighted fundamental-cycle sums. -/
@@ -108,7 +103,7 @@ parameter vector with `U ≠ 0` solves the parametric equations if and only if i
 unique momentum-form solution with the same multipliers. This includes boundary points of the
 nonnegative simplex with `U ≠ 0`. For a quadratic form with separating polar form, the routing
 is the unique critical point described by
-`existsUnique_mem_momentumRoutings_and_lineDeriv_loop_eq_zero`. -/
+`existsUnique_mem_momentumRoutings_and_lineDeriv_fundamentalCycleMatrix_smul_eq_zero`. -/
 theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (hG : G.Connected)
     (hp : ∑ l, p l = 0) (hU : eval x (symanzikU ℝ G) ≠ 0) :
     IsParametricLandauSolution Q m a p x ↔
@@ -124,16 +119,5 @@ theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (hG : G.Con
     exact ⟨q, hsol, fun r hr => hr.eq_of_eval_symanzikU_ne_zero hsol hU⟩
   · rintro ⟨q, hq, _⟩
     exact hq.isParametricLandauSolution hG hU
-
-/-- Rescaling first-type Landau weights by a common nonzero factor preserves the unique
-momentum-form routing. -/
-theorem IsLandauSolution.smul_iff_eq_of_eval_symanzikU_ne_zero {q r : E(G) → M}
-    (h : IsLandauSolution o Q (m ∘ Subtype.val) a p (x ∘ Subtype.val) q)
-    (hU : eval x (symanzikU ℝ G) ≠ 0) {t : ℝ} (ht : t ≠ 0) :
-    IsLandauSolution o Q (m ∘ Subtype.val) a p ((t • x) ∘ Subtype.val) r ↔ r = q := by
-  have hscaled : IsLandauSolution o Q (m ∘ Subtype.val) a p ((t • x) ∘ Subtype.val) q :=
-    h.smul ht
-  exact ⟨fun hr => hr.eq_of_eval_symanzikU_ne_zero hscaled
-    ((eval_symanzikU_smul_ne_zero_iff ht).mpr hU), fun hr => hr.symm ▸ hscaled⟩
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared
