@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Prod
 import EpsilonEridani.Mathematics.Data.Multiset.AddSub
+import EpsilonEridani.Mathematics.Data.Nat.BasicExtensions
 
 /-!
 # Off-diagonal pairs in a multiset
@@ -41,12 +42,7 @@ namespace Multiset
 
 variable {α β : Type*} [DecidableEq α]
 
-private theorem pair_count_pos (n : ℕ) : 0 < n * (n - 1) ↔ 2 ≤ n := by
-  rw [Nat.pos_iff_ne_zero, ne_eq, Nat.mul_eq_zero, not_or]
-  omega
-
 /-- Membership in the off-diagonal finset is equivalent to being able to remove both entries. -/
-@[grind =]
 theorem mem_offDiagFinset {s : Multiset α} {p : α × α} :
     p ∈ s.offDiagFinset ↔ ∃ r, p.1 ::ₘ p.2 ::ₘ r = s := by
   obtain ⟨a, b⟩ := p
@@ -56,16 +52,17 @@ theorem mem_offDiagFinset {s : Multiset α} {p : α × α} :
       List.count_offDiag_eq_mul_sub_ite, exists_cons_cons_eq_iff]
     by_cases hab : a = b
     · subst b
-      have hcount := pair_count_pos (l.count a)
+      have hcount := Nat.mul_sub_one_pos_iff (l.count a)
       simp only [Nat.mul_sub, Nat.mul_one] at hcount
-      rw [ite_eq_left rfl, hcount, ← coe_count, le_count_iff_replicate_le]
-      simp only [replicate_succ, replicate_zero, cons_zero]
+      rw [ite_eq_left rfl, hcount, ← coe_count]
+      simp only [le_count_iff_replicate_le, replicate_succ, replicate_zero, cons_zero]
     · simp only [ite_eq_right hab, Nat.sub_zero, Nat.pos_iff_ne_zero, ne_eq, Nat.mul_eq_zero,
-        not_or, List.count_eq_zero, not_not]
-      rw [cons_le_of_notMem (by simpa using hab), singleton_le, mem_coe, mem_coe]
+        not_or, List.count_eq_zero, not_not,
+        cons_le_of_notMem (show a ∉ ({b} : Multiset α) from by simpa using hab),
+        singleton_le, mem_coe]
 
 /-- A pair belongs to the off-diagonal finset when its two entries form a submultiset. -/
-@[simp]
+@[simp, grind =]
 theorem mem_offDiagFinset_iff_le {s : Multiset α} {p : α × α} :
     p ∈ s.offDiagFinset ↔ p.1 ::ₘ {p.2} ≤ s :=
   mem_offDiagFinset.trans exists_cons_cons_eq_iff
@@ -116,7 +113,7 @@ theorem offDiagFinset_nonempty {s : Multiset α} :
   induction s using Quotient.inductionOn with
   | _ l =>
     simp only [quot_mk_to_coe, List.offDiagFinset_coe, List.toFinset_nonempty_iff, coe_card]
-    rw [← List.length_pos_iff_ne_nil, List.length_offDiag', pair_count_pos]
+    rw [← List.length_pos_iff_ne_nil, List.length_offDiag', Nat.mul_sub_one_pos_iff]
 
 /-- The off-diagonal finset is empty exactly when the multiset has fewer than two entries. -/
 @[simp]

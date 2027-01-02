@@ -6,9 +6,11 @@ Authors: Wouter Deconinck, Joseph Tooby-Smith
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.Topology.Algebra.Ring.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 import Mathlib.LinearAlgebra.Reflection
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Topology.Algebra.GroupWithZero
 
 /-!
 # Orthogonal projection along a non-null vector
@@ -160,6 +162,16 @@ lemma orthogonalProjectionCompl_pairing (g : BilinForm K V) (u v w : V) :
   rw [orthogonalProjectionCompl_apply, orthogonalProjectionCompl_apply, apply_sub_smul_sub_smul]
   field_simp
   ring
+
+/-- A continuous bilinear form gives a continuous pairing of vectors projected along fixed `u`. -/
+theorem continuous_orthogonalProjectionCompl_pairing (g : BilinForm K V) (u : V)
+    [TopologicalSpace K] [IsTopologicalRing K] [TopologicalSpace V]
+    (hg : Continuous (fun p : V × V => g p.1 p.2)) :
+    Continuous (fun p : V × V =>
+      g (g.orthogonalProjectionCompl u p.1) (g.orthogonalProjectionCompl u p.2)) := by
+  simp_rw [g.orthogonalProjectionCompl_pairing]
+  exact hg.sub (((hg.comp (continuous_fst.prodMk continuous_const)).mul
+    (hg.comp (continuous_const.prodMk continuous_snd))).div_const _)
 
 /-- The projection of `v` lies in the plane of `v` and `u`. -/
 lemma orthogonalProjectionCompl_mem_span_pair (g : BilinForm K V) (u v : V) :

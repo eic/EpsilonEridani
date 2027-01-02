@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
-import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 
 /-!
 # Unordered pairs and two-element multisets
@@ -70,10 +69,9 @@ theorem sym2_eq_of_cons_cons_eq_of_map_eq {α β : Type*} {f : α → β}
   have hd : p d := by simpa only [p, heq] using Sym2.mem_mk_right (f c) (f d)
   have ha' : p a := by simpa only [p] using Sym2.mem_mk_left (f a) (f b)
   have hb' : p b := by simpa only [p] using Sym2.mem_mk_right (f a) (f b)
-  have h := congrArg (Multiset.filter p) hr
-  rw [filter_cons_of_pos _ hc, filter_cons_of_pos _ hd,
-    filter_cons_of_pos _ ha', filter_cons_of_pos _ hb', hfilter,
-    cons_zero] at h
+  have h : c ::ₘ d ::ₘ r'.filter p = a ::ₘ ({b} : Multiset α) := by
+    simpa only [filter_cons_of_pos, hc, hd, ha', hb', hfilter, cons_zero] using
+      congrArg (Multiset.filter p) hr
   exact (cons_cons_eq_cons_singleton_iff.1 h).2.symm
 
 end Multiset
@@ -85,19 +83,11 @@ namespace EpsilonEridani
 theorem exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq {α : Type*}
     {a b x : α} {r s : Multiset α} (h : a ::ₘ b ::ₘ r = x ::ₘ s) :
     (∃ p t, p ::ₘ t = s ∧ s(a, b) = s(x, p)) ∨ ∃ t, a ::ₘ b ::ₘ t = s := by
-  classical
-  have hp : (a, b) ∈ (x ::ₘ s).offDiagFinset := Multiset.mem_offDiagFinset.2 ⟨r, h⟩
-  rw [Multiset.offDiagFinset_cons, Finset.mem_union, Finset.mem_union] at hp
-  rcases hp with (hp | hp) | hp
-  · obtain ⟨p, hp, he⟩ := Finset.mem_image.1 hp
-    obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (Multiset.mem_toFinset.1 hp)
-    cases he
-    exact Or.inl ⟨_, t, ht.symm, rfl⟩
-  · obtain ⟨p, hp, he⟩ := Finset.mem_image.1 hp
-    obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (Multiset.mem_toFinset.1 hp)
-    cases he
-    exact Or.inl ⟨_, t, ht.symm, Sym2.eq_swap⟩
-  · exact Or.inr (Multiset.mem_offDiagFinset.1 hp)
+  rcases Multiset.cons_eq_cons.1 h with ⟨rfl, rfl⟩ | ⟨_, t, htail, hs⟩
+  · exact Or.inl ⟨b, r, rfl, rfl⟩
+  rcases Multiset.cons_eq_cons.1 htail with ⟨rfl, rfl⟩ | ⟨_, t', rfl, rfl⟩
+  · exact Or.inl ⟨a, r, hs.symm, Sym2.eq_swap⟩
+  · exact Or.inr ⟨t', by rw [hs]⟩
 
 /-- Any two pairs at distinct positions in a multiset of cardinality at most two are equal
 as unordered pairs. -/

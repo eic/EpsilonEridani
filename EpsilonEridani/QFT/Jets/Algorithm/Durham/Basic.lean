@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
+public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale.Basic
 
 import EpsilonEridani.Mathematics.Data.List.TakeWhile
 import EpsilonEridani.QFT.Jets.Frame.Recombination

@@ -23,6 +23,22 @@ namespace EpsilonEridani
 
 open Filter Topology
 
+/-- A continuous pair cost along two trajectories at distinct positions converges
+to the cost of their limiting values. -/
+theorem tendsto_pairCost_of_map {X V C : Type*} {L : Filter X}
+    [TopologicalSpace V] [TopologicalSpace C] {d : V → V → C}
+    {P : Multiset (X → V)} {x₀ : X}
+    (ht : ∀ a ∈ P, Tendsto a L (𝓝 (a x₀)))
+    (hc : ∀ a b r, a ::ₘ b ::ₘ r = P.map (fun f => f x₀) →
+      ContinuousAt (fun p : V × V => d p.1 p.2) (a, b))
+    (a b : X → V) (r : Multiset (X → V)) (hr : a ::ₘ b ::ₘ r = P) :
+    Tendsto (fun x => d (a x) (b x)) L (𝓝 (d (a x₀) (b x₀))) := by
+  have ha : a ∈ P := hr ▸ Multiset.mem_cons_self _ _
+  have hb : b ∈ P := hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
+  have hr₀ : a x₀ ::ₘ b x₀ ::ₘ r.map (fun f => f x₀) = P.map (fun f => f x₀) := by
+    simpa only [Multiset.map_cons] using congrArg (Multiset.map (fun f => f x₀)) hr
+  exact (hc _ _ _ hr₀).tendsto.comp ((ht a ha).prodMk_nhds (ht b hb))
+
 variable {V C : Type*} [LinearOrder C] [TopologicalSpace C] [OrderClosedTopology C]
 
 /-- If every pair cost converges, a unique minimizing pair with separated endpoints at the

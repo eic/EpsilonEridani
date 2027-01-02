@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Jets.Algorithm.Durham.Basic
 import EpsilonEridani.Mathematics.Data.List.TakeWhile
 import EpsilonEridani.Mathematics.Order.Filter.Finite
+import EpsilonEridani.QFT.Jets.Algorithm.MergeScale.Continuity
 
 /-!
 # The soft limit of Durham merge scales
@@ -177,7 +178,10 @@ private theorem eventually_dist_getElem_lt_after_soft_merge {s : Multiset V} {k 
     · obtain ⟨_, _, rfl⟩ := Multiset.mem_map.1 ha
       exact tendsto_const_nhds
   filter_upwards [ht.eventually_dist_getElem_lt (fun _ _ _ _ _ => by simp) hn hcard
-      (fun _ _ _ _ _ _ _ _ => hR.continuousAt) hcont hP hlim hε]
+      (fun _ _ _ _ _ _ _ _ _ => hR.continuousAt)
+      (fun u hu _ huCard =>
+        let hc := hcont u hu (by omega)
+        ⟨hc.1, fun huCard' => hc.2 (by omega)⟩) hP hlim hε]
     with x hx b J u ys hy hys
   rw [← hmap] at hy
   exact hx (hpair b) (fun _ _ _ _ _ => by simp) hy hys

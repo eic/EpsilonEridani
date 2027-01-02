@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Data.List.TakeWhile
-public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
+public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale.Basic
 
 /-!
 # Dependence of an exclusive clustering on its cut

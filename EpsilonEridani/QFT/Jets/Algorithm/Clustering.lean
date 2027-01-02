@@ -267,7 +267,8 @@ theorem card_pseudojets_le_of_reflTransGen_clusterStep
     (fun u => u.pseudojets.card) fun _ _ h => h.card_pseudojets_lt.le
 
 /-- Every state reachable by clustering retains the completed jets of the starting state. -/
-theorem jets_le_of_reflTransGen_clusterStep (h : ReflTransGen (ClusterStep m R yCut) s t) :
+theorem _root_.Relation.ReflTransGen.jets_le_of_clusterStep
+    (h : ReflTransGen (ClusterStep m R yCut) s t) :
     s.jets ≤ t.jets := by
   simpa [reflTransGen_eq_self] using h.lift (p := (· ≤ ·))
     ClusterState.jets fun _ _ h => h.jets_le
@@ -416,9 +417,7 @@ theorem _root_.EpsilonEridani.IsMinPairUnique.isMinPairMergeUnique {P : Multiset
 recombination is unique. -/
 theorem isMinPairMergeUnique_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2) :
     IsMinPairMergeUnique m R yCut P :=
-  isMinPairMergeUnique_def.2 fun _ _ _ hr _ _ _ _ _ hr' _ =>
-    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
-      (sym2_eq_of_cons_cons_eq_of_card_le_two hP hr' hr)
+  (isMinPairUnique_of_card_le_two (d := m.pairDist) hP).isMinPairMergeUnique
 
 /-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
 theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :

@@ -37,6 +37,12 @@ theorem isMinPairUnique_def [LE C] {d : V → V → C} {P : Multiset V} :
         ∀ c e r', c ::ₘ e ::ₘ r' = P → d c e ≤ d a b → s(a, b) = s(c, e) :=
   Iff.rfl
 
+/-- A multiset with at most two entries has at most one unordered pair at distinct positions. -/
+theorem isMinPairUnique_of_card_le_two [LE C] {d : V → V → C} {P : Multiset V}
+    (hP : P.card ≤ 2) : IsMinPairUnique d P :=
+  isMinPairUnique_def.2 fun _ _ _ hr _ _ _ _ hr' _ =>
+    sym2_eq_of_cons_cons_eq_of_card_le_two hP hr hr'
+
 /-- A unique minimizing pair is strictly closer than every other unordered pair. -/
 theorem IsMinPairUnique.lt_of_ne [Preorder C] {d : V → V → C} {P : Multiset V}
     (h : IsMinPairUnique d P)
