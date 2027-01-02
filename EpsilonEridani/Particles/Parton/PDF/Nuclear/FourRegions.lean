@@ -128,8 +128,7 @@ private def regionShape (t : ℝ) : Pdf (Species LightFlavor) :=
     weight (fun _ => t) perturbationPdf
 
 private def regionDensity (t : ℝ) : Pdf (Species LightFlavor) :=
-  weight fourRegionSpeciesWeight
-    (fun i x Q2 => (Ioc (0 : ℝ) 1).indicator (regionShape t i · Q2) x)
+  fun i x Q2 => (Ioc (0 : ℝ) 1).indicator (weight fourRegionSpeciesWeight (regionShape t) i · Q2) x
 
 private lemma regionDensity_apply (t : ℝ) (i : Species LightFlavor) (x Q2 : ℝ) :
     regionDensity t i x Q2 = fourRegionSpeciesWeight i * (Ioc (0 : ℝ) 1).indicator (shape t) x := by
@@ -137,7 +136,7 @@ private lemma regionDensity_apply (t : ℝ) (i : Species LightFlavor) (x Q2 : �
   · simp only [regionDensity, weight_apply, indicator_of_mem hx, regionShape, Pi.add_apply,
       modelPdf_apply_of_mem_Icc _ _ _ (Ioc_subset_Icc_self hx), pow_zero, one_mul,
       perturbationPdf, shape]
-  · simp only [regionDensity, weight_apply, indicator_of_notMem hx]
+  · simp only [regionDensity, indicator_of_notMem hx, mul_zero]
 
 /-- The free isoscalar reference with normalized quadratic shape, cut off to `(0, 1]`
 and strictly positive on `(0, 1)`. -/
@@ -147,7 +146,7 @@ def fourRegionReference : Pdf (Species LightFlavor) := regionDensity 0
 reference. For carbon-12 and other isoscalar nuclei it satisfies the nuclear sum rules. -/
 def fourRegionModel (nuc : Nucleus) : NuclearPdf nuc (Species LightFlavor) :=
   ofFreeNucleon nuc (regionDensity (1 / 1000)) (fun i x Q2 hx => by
-    simp only [regionDensity, weight_apply, indicator_of_notMem hx, mul_zero])
+    simp only [regionDensity, indicator_of_notMem hx])
 
 private lemma fourRegionModel_perNucleon :
     (fourRegionModel nuc).perNucleon = regionDensity (1 / 1000) := by
@@ -206,10 +205,10 @@ private lemma integrable_regionDensity (t : ℝ) (i : Species LightFlavor) (Q2 :
     Integrable fun x => regionDensity t i x Q2 := by
   simpa only [pow_zero, one_mul] using integrable_pow_mul_regionDensity t i Q2 0
 
-private lemma mellinMoment_regionDensity (t : ℝ) (i : Species LightFlavor) (Q2 : ℝ)
-    {k : ℕ} (hk : k < 3) :
+private lemma mellinMoment_regionDensity (t : ℝ) (i : Species LightFlavor) (Q2 : ℝ) (k : ℕ) :
     mellinMoment (regionDensity t) k i Q2 =
-      fourRegionSpeciesWeight i * (3 * (2 * (((k : ℝ) + 1) * (k + 2) * (k + 3))⁻¹)) := by
+      fourRegionSpeciesWeight i * (3 * (2 * (((k : ℝ) + 1) * (k + 2) * (k + 3))⁻¹) +
+        t * mellinMoment perturbationPdf k i Q2) := by
   have hbase : IntervalIntegrable
       (fun x => x ^ k * weight (fun _ => 3) (modelPdf (Species LightFlavor) 0 2) i x Q2)
       volume 0 1 := by
@@ -221,44 +220,44 @@ private lemma mellinMoment_regionDensity (t : ℝ) (i : Species LightFlavor) (Q2
       (continuous_id.pow k).mul (continuous_const.mul contDiff_perturbation.continuous)
     simp only [weight_apply, perturbationPdf]
     exact hc.intervalIntegrable _ _
+  unfold regionDensity
+  rw [mellinMoment_Ioc_indicator, mellinMoment_weight, regionShape,
+    mellinMoment_add hbase hcorrection]
+  simp only [mellinMoment_weight, mellinMoment_modelPdf_zero_two]
+
+private lemma mellinMoment_regionDensity_of_lt (t : ℝ) (i : Species LightFlavor) (Q2 : ℝ)
+    {k : ℕ} (hk : k < 3) :
+    mellinMoment (regionDensity t) k i Q2 =
+      fourRegionSpeciesWeight i * (3 * (2 * (((k : ℝ) + 1) * (k + 2) * (k + 3))⁻¹)) := by
   have hcubic : mellinMoment perturbationPdf k i Q2 = 0 := by
     rw [mellinMoment_eq_setIntegral_Ioc]
     simpa only [perturbationPdf, perturbation] using
       setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt hk
-  have hcut : mellinMoment (fun j x q => (Ioc (0 : ℝ) 1).indicator (regionShape t j · q) x)
-      k i Q2 = mellinMoment (regionShape t) k i Q2 := by
-    rw [mellinMoment_eq_intervalIntegral, intervalIntegral_pow_mul_indicator_eq_mellinMoment le_rfl]
-  rw [regionDensity, mellinMoment_weight, hcut, regionShape, mellinMoment_add hbase hcorrection]
-  simp [hcubic]
+  rw [mellinMoment_regionDensity, hcubic, mul_zero, add_zero]
 
-/-- The reference's Mellin moments below degree three are those of the weighted quadratic. -/
-theorem mellinMoment_fourRegionReference (i : Species LightFlavor) (Q2 : ℝ)
-    {k : ℕ} (hk : k < 3) :
+/-- The reference's Mellin moments are those of the weighted quadratic. -/
+theorem mellinMoment_fourRegionReference (i : Species LightFlavor) (Q2 : ℝ) (k : ℕ) :
     mellinMoment fourRegionReference k i Q2 =
       fourRegionSpeciesWeight i * (3 * (2 * (((k : ℝ) + 1) * (k + 2) * (k + 3))⁻¹)) := by
-  rw [fourRegionReference, mellinMoment_regionDensity _ _ _ hk]
+  rw [fourRegionReference, mellinMoment_regionDensity, zero_mul, add_zero]
 
 /-- The perturbation leaves the model's first three per-species Mellin moments unchanged. -/
 theorem mellinMoment_fourRegionModel_perNucleon (i : Species LightFlavor) (Q2 : ℝ)
     {k : ℕ} (hk : k < 3) :
     mellinMoment (fourRegionModel nuc).perNucleon k i Q2 =
       mellinMoment fourRegionReference k i Q2 := by
-  rw [fourRegionModel_perNucleon, mellinMoment_regionDensity _ _ _ hk,
-    mellinMoment_fourRegionReference _ _ hk]
+  rw [fourRegionModel_perNucleon, mellinMoment_regionDensity_of_lt _ _ _ hk,
+    mellinMoment_fourRegionReference]
 
 private lemma integral_pow_mul_regionDensity {a : ℝ} (ha : 1 ≤ a) (t : ℝ)
     (i : Species LightFlavor) (Q2 : ℝ) {k : ℕ} (hk : k < 3) :
     (∫ x in (0 : ℝ)..a, x ^ k * regionDensity t i x Q2) =
       fourRegionSpeciesWeight i * (3 * (2 * (((k : ℝ) + 1) * (k + 2) * (k + 3))⁻¹)) := by
-  have hcut (b : ℝ) (hb : 1 ≤ b) :
-      (∫ x in (0 : ℝ)..b, x ^ k * regionDensity t i x Q2) =
-        mellinMoment (weight fourRegionSpeciesWeight (regionShape t)) k i Q2 := by
-    simpa only [regionDensity, weight_apply,
-      ← indicator_mul_right _ (fun _ : ℝ => fourRegionSpeciesWeight i)] using
-      intervalIntegral_pow_mul_indicator_eq_mellinMoment hb
-        (weight fourRegionSpeciesWeight (regionShape t)) k i Q2
-  rw [← mellinMoment_regionDensity t i Q2 hk, mellinMoment_eq_intervalIntegral,
-    hcut a ha, hcut 1 le_rfl]
+  rw [intervalIntegral_pow_mul_eq_mellinMoment_of_eq_zero ha,
+    mellinMoment_regionDensity_of_lt _ _ _ hk]
+  intro x hx
+  have hx' : x ∉ Ioc (0 : ℝ) 1 := fun h => hx.1.not_ge h.2
+  rw [regionDensity, indicator_of_notMem hx']
 
 private lemma integral_regionDensity_eq_speciesWeight {a : ℝ} (ha : 1 ≤ a) (t : ℝ)
     (i : Species LightFlavor) (Q2 : ℝ) :
@@ -287,7 +286,8 @@ private lemma fourRegionModel_numberSumRule (i : LightFlavor) (Q2 : ℝ) :
         fourRegionSpeciesWeight s := by
     simp only [fourRegionModel_perNucleon,
       integral_regionDensity_eq_speciesWeight nuc.one_le_cast_massNumber]
-  exact NumberSumRule.of_integral_eq (hint _) (hint _) (hm (.quark i)) (hm (.antiquark i))
+  exact NumberSumRule.of_quark_integral_eq_of_antiquark_integral_eq
+    (hint _) (hint _) (hm (.quark i)) (hm (.antiquark i))
 
 private lemma sum_integral_mul_regionDensity {a : ℝ} (ha : 1 ≤ a) (t Q2 : ℝ) :
     ∑ i, (∫ x in (0 : ℝ)..a, x * regionDensity t i x Q2) = 1 := by
@@ -343,14 +343,6 @@ theorem fourRegionReference_sumRules (Q2 : ℝ) :
       sum_integral_mul_regionDensity le_rfl 0 Q2
   · norm_num [fourRegionReference, valenceNumber_regionDensity, fourRegionSpeciesWeight]
 
-/-- The isoscalar reference has equal up and down quark densities and equal up and down
-antiquark densities. -/
-theorem fourRegionReference_quark_u_eq_d_and_antiquark_u_eq_d (x Q2 : ℝ) :
-    fourRegionReference (.quark .u) x Q2 = fourRegionReference (.quark .d) x Q2 ∧
-      fourRegionReference (.antiquark .u) x Q2 = fourRegionReference (.antiquark .d) x Q2 := by
-  simp only [fourRegionReference_apply, fourRegionSpeciesWeight_quark_u,
-    fourRegionSpeciesWeight_quark_d, fourRegionSpeciesWeight_antiquark, and_self]
-
 /-- The per-nucleon density is strictly positive on the cutoff interval `(0, 1]`. -/
 theorem fourRegionModel_perNucleon_pos (i : Species LightFlavor) (Q2 : ℝ) {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) : 0 < (fourRegionModel nuc).perNucleon i x Q2 := by
@@ -381,34 +373,27 @@ theorem fourRegionReference_pos (i : Species LightFlavor) (Q2 : ℝ) {x : ℝ}
   rw [fourRegionReference_apply, indicator_of_mem (Ioo_subset_Ioc_self hx)]
   exact mul_pos (fourRegionSpeciesWeight_pos i) (referenceShape_pos hx)
 
-/-- Every reference moment integrand is integrable. -/
-theorem integrable_pow_mul_fourRegionReference (i : Species LightFlavor) (Q2 : ℝ) (k : ℕ) :
-    Integrable fun x => x ^ k * fourRegionReference i x Q2 := by
-  rw [fourRegionReference]
-  exact integrable_pow_mul_regionDensity 0 i Q2 k
-
-/-- Every per-nucleon moment integrand of the model is integrable. -/
-theorem integrable_pow_mul_fourRegionModel_perNucleon (i : Species LightFlavor) (Q2 : ℝ) (k : ℕ) :
-    Integrable fun x => x ^ k * (fourRegionModel nuc).perNucleon i x Q2 := by
-  simpa only [fourRegionModel_perNucleon] using
-    integrable_pow_mul_regionDensity (1 / 1000) i Q2 k
-
 /-- The reference satisfies the PDF support, nonnegativity, and regularity assumptions. -/
-theorem fourRegionReference_assumptions : PDF.Assumptions fourRegionReference where
+theorem assumptions_fourRegionReference : PDF.Assumptions fourRegionReference where
   support i _ Q2 hx := fourRegionReference_eq_zero_of_notMem i Q2
     (fun h => hx.elim (fun hlt => h.1.not_gt hlt) (fun hlt => h.2.not_gt hlt))
   nonneg i x Q2 _ _ := fourRegionReference_nonneg i x Q2
   measurable i Q2 := by
     rw [fourRegionReference]
     exact (integrable_regionDensity 0 i Q2).aestronglyMeasurable
-  momentIntegrable k i Q2 := integrable_pow_mul_fourRegionReference i Q2 k
+  momentIntegrable k i Q2 := by
+    rw [fourRegionReference]
+    exact integrable_pow_mul_regionDensity 0 i Q2 k
 
 /-- The per-nucleon density satisfies the analytic PDF assumptions. -/
-theorem fourRegionModel_regularity : PDF.Regularity (fourRegionModel nuc).perNucleon where
+theorem regularity_fourRegionModel_perNucleon :
+    PDF.Regularity (fourRegionModel nuc).perNucleon where
   measurable i Q2 := by
     rw [fourRegionModel_perNucleon]
     exact (integrable_regionDensity (1 / 1000) i Q2).aestronglyMeasurable
-  momentIntegrable k i Q2 := integrable_pow_mul_fourRegionModel_perNucleon i Q2 k
+  momentIntegrable k i Q2 := by
+    rw [fourRegionModel_perNucleon]
+    exact integrable_pow_mul_regionDensity (1 / 1000) i Q2 k
 
 private lemma modificationRatio_fourRegionModel_eq (i : Species LightFlavor) (Q2 : ℝ)
     {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
@@ -425,20 +410,6 @@ theorem modificationRatio_fourRegionModel (i : Species LightFlavor) (Q2 : ℝ)
     (fourRegionModel nuc).modificationRatio fourRegionReference i x Q2 =
       1 + (1 / 1000 : ℝ) * (legendre 3).eval (2 * x - 1) / (3 * (1 - x) ^ 2) := by
   simpa only [perturbation] using modificationRatio_fourRegionModel_eq i Q2 hx
-
-private lemma modificationRatio_fourRegionModel_lt_one (i : Species LightFlavor) (Q2 : ℝ)
-    {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hp : perturbation x < 0) :
-    (fourRegionModel nuc).modificationRatio fourRegionReference i x Q2 < 1 := by
-  rw [modificationRatio_fourRegionModel_eq i Q2 hx, add_lt_iff_neg_left,
-    div_lt_iff₀ (referenceShape_pos hx), zero_mul]
-  exact mul_neg_of_pos_of_neg (by norm_num) hp
-
-private lemma one_lt_modificationRatio_fourRegionModel (i : Species LightFlavor) (Q2 : ℝ)
-    {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hp : 0 < perturbation x) :
-    1 < (fourRegionModel nuc).modificationRatio fourRegionReference i x Q2 := by
-  rw [modificationRatio_fourRegionModel_eq i Q2 hx, lt_add_iff_pos_right,
-    div_pos_iff_of_pos_right (referenceShape_pos hx)]
-  exact mul_pos (by norm_num) hp
 
 /-- The nuclear modification ratio is smooth in the interior of the unit interval. -/
 theorem contDiffOn_modificationRatio_fourRegionModel (i : Species LightFlavor) (Q2 : ℝ) :
@@ -487,16 +458,35 @@ theorem fourRegionModel_regions (i : Species LightFlavor) (Q2 : ℝ) :
   have hbc : (1 / 2 : ℝ) < c := by dsimp [c]; linarith
   have hc : c < 1 := by dsimp [c]; linarith
   obtain ⟨hshadow, hanti, hemc, hfermi⟩ := eval_legendre_three_two_mul_sub_one_signs
-  rw [shadowing_iff, antishadowing_iff, emcDepletion_iff, fermiRise_iff]
-  refine ⟨⟨ha, hab, hbc, hc⟩, fun x hx => ?_, fun x hx => ?_, ⟨hc, fun x hx => ?_⟩,
-    ⟨hc, fun x hx => ?_, tendsto_modificationRatio_fourRegionModel_nhdsLT_one_atTop i Q2⟩⟩
-  · exact modificationRatio_fourRegionModel_lt_one i Q2
-      ⟨hx.1, hx.2.trans (hab.trans (hbc.trans hc))⟩ (hshadow x hx.2)
-  · exact one_lt_modificationRatio_fourRegionModel i Q2
-      ⟨ha.trans hx.1, hx.2.trans (hbc.trans hc)⟩ (hanti x hx)
-  · exact modificationRatio_fourRegionModel_lt_one i Q2
-      ⟨ha.trans (hab.trans hx.1), hx.2.trans hc⟩ (hemc x hx)
-  · exact one_lt_modificationRatio_fourRegionModel i Q2
-      ⟨ha.trans (hab.trans (hbc.trans hx.1)), hx.2⟩ (hfermi x hx.1)
+  refine ⟨⟨ha, hab, hbc, hc⟩, regions_of_eq_one_add_div ha hab hbc hc
+    (fun _ hx => modificationRatio_fourRegionModel_eq i Q2 hx) (fun _ hx => referenceShape_pos hx)
+    ?_ ?_ ?_ ?_ (tendsto_modificationRatio_fourRegionModel_nhdsLT_one_atTop i Q2)⟩
+  · exact fun x hx => mul_neg_of_pos_of_neg (by norm_num) (hshadow x hx)
+  · exact fun x hx => mul_pos (by norm_num) (hanti x hx)
+  · exact fun x hx => mul_neg_of_pos_of_neg (by norm_num) (hemc x hx)
+  · exact fun x hx => mul_pos (by norm_num) (hfermi x hx)
+
+/-- The carbon-12 model satisfies the nuclear sum rules at every scale. Relative to the
+isoscalar reference, its ratio is smooth and exhibits all four modification regions
+for every species. -/
+theorem fourRegionModel_carbon12_sumRules_and_regions (Q2 : ℝ) :
+    let f := fourRegionModel Nucleus.carbon12
+    let a := (1 - Real.sqrt (3 / 5)) / 2
+    let c := (1 + Real.sqrt (3 / 5)) / 2
+    f.NumberSumRule .u Q2 Nucleus.carbon12.upValenceCount ∧
+      f.NumberSumRule .d Q2 Nucleus.carbon12.downValenceCount ∧
+      f.NoOtherNetValence .u .d Q2 ∧ f.MomentumSumRule Q2 ∧
+      (∀ x, fourRegionReference (.quark .u) x Q2 = fourRegionReference (.quark .d) x Q2 ∧
+        fourRegionReference (.antiquark .u) x Q2 = fourRegionReference (.antiquark .d) x Q2) ∧
+      (0 < a ∧ a < 1 / 2 ∧ 1 / 2 < c ∧ c < 1) ∧
+      ∀ i, let R := (fun x => f.modificationRatio fourRegionReference i x Q2)
+        ContDiffOn ℝ ∞ R (Ioo (0 : ℝ) 1) ∧ Shadowing R a ∧ Antishadowing R a (1 / 2) ∧
+          EMCDepletion R (1 / 2) c ∧ FermiRise R c := by
+  obtain ⟨hu, hd, hs, hm⟩ := fourRegionModel_sumRules Nucleus.isIsoscalar_carbon12 Q2
+  refine ⟨hu, hd, hs, hm, ?_, (fourRegionModel_regions (nuc := Nucleus.carbon12) .gluon Q2).1,
+    fun i => ⟨contDiffOn_modificationRatio_fourRegionModel i Q2, (fourRegionModel_regions i Q2).2⟩⟩
+  intro x
+  simp only [fourRegionReference_apply, fourRegionSpeciesWeight_quark_u,
+    fourRegionSpeciesWeight_quark_d, fourRegionSpeciesWeight_antiquark, and_self]
 
 end EpsilonEridani.Particles.Parton.PDF.NuclearPdf

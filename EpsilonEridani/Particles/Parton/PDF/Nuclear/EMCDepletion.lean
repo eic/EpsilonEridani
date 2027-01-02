@@ -162,9 +162,15 @@ private lemma emcModel_integral_moment (nuc : Nucleus) (t : ℝ) (k : ℕ)
     (s : Species LightFlavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..nuc.massNumber, x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) =
       mellinMoment (weight (emcWeight nuc) (emcShape t)) k s Q2 := by
-  simpa only [emcModel_apply, weight_apply] using
-    intervalIntegral_pow_mul_indicator_eq_mellinMoment nuc.one_le_cast_massNumber
-      (weight (emcWeight nuc) (emcShape t)) k s Q2
+  have hcut : (emcDepletionModel nuc t).perNucleon = fun j x q =>
+      (Ioc (0 : ℝ) 1).indicator (weight (emcWeight nuc) (emcShape t) j · q) x := by
+    funext j x q
+    exact emcModel_apply nuc t j x q
+  rw [intervalIntegral_pow_mul_eq_mellinMoment_of_eq_zero nuc.one_le_cast_massNumber, hcut,
+    mellinMoment_Ioc_indicator]
+  intro x hx
+  have hx' : x ∉ Ioc (0 : ℝ) 1 := fun h => hx.1.not_ge h.2
+  rw [emcModel_apply, indicator_of_notMem hx']
 
 private def emcModel_sumRuleAssumptions (nuc : Nucleus) (t : ℝ) :
     SumRuleAssumptions (weight (emcWeight nuc) (emcShape t)) := by
@@ -187,8 +193,8 @@ private lemma emcModel_numberSumRule (nuc : Nucleus) (t : ℝ) (i : LightFlavor)
       (∫ x in (0 : ℝ)..nuc.massNumber, (emcDepletionModel nuc t).perNucleon s x Q2) =
         mellinMoment (weight (emcWeight nuc) (emcShape t)) 0 s Q2 := by
     simpa only [pow_zero, one_mul] using emcModel_integral_moment nuc t 0 s Q2
-  have hrule := NumberSumRule.of_integral_eq (hint (.quark i)) (hint (.antiquark i))
-    (hmoment (.quark i)) (hmoment (.antiquark i))
+  have hrule := NumberSumRule.of_quark_integral_eq_of_antiquark_integral_eq
+    (hint (.quark i)) (hint (.antiquark i)) (hmoment (.quark i)) (hmoment (.antiquark i))
   rw [← PDF.valenceNumber_def,
     valenceNumber_eq_sub_valenceTarget (emcModel_sumRuleAssumptions nuc t)] at hrule
   have htarget (s : Species LightFlavor) :

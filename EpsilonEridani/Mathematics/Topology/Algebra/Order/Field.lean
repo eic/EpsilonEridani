@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Limits of division and multiplication in ordered fields
@@ -14,7 +15,7 @@ import Mathlib.Topology.Order.DenselyOrdered
 A positive constant divided by a variable tending to zero from the right tends to positive
 infinity. In regulated integrals this lets an upper endpoint expressed as a positive fixed
 cutoff divided by the regulator tend to infinity as the regulator tends to zero.
-For the reciprocal power criterion at a left endpoint, see
+For the reciprocal power criterion as `x` approaches `a` from below, see
 `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff`.
 
 A neighbourhood of a point `x` contains the start `x, x r, …, x r ^ N` of a geometric progression
@@ -36,24 +37,24 @@ theorem Filter.Tendsto.div_nhdsGT_zero_atTop_of_pos {α 𝕜 : Type*} [Semifield
   simpa only [div_eq_mul_inv, Pi.inv_apply] using
     hp.pos_mul_atTop hL hd.inv_tendsto_nhdsGT_zero
 
-private theorem tendsto_mul_sub_pow_nhdsLT_nhdsGT_zero
+/-- A positive multiple of a nonzero power of `a - x` tends to zero from above as `x`
+approaches `a` from below. -/
+theorem EpsilonEridani.tendsto_mul_sub_pow_nhdsLT_nhdsGT_zero
     {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
     [OrderTopology 𝕜] {a c : 𝕜} {n : ℕ} (hc : 0 < c) (hn : n ≠ 0) :
     Tendsto (fun x => c * (a - x) ^ n) (𝓝[<] a) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · have hcont : Continuous fun x => c * (a - x) ^ n := by fun_prop
-    exact (hcont.tendsto' a 0 (by rw [sub_self, zero_pow hn, mul_zero])).mono_left
-      nhdsWithin_le_nhds
-  · exact mem_of_superset self_mem_nhdsWithin fun x hx => mul_pos hc (pow_pos (sub_pos.2 hx) n)
+  have hinv := (TauCeti.tendsto_inv_pow_sub_nhdsLT_iff (a := a) (k := n)).2 hn
+  simpa only [Function.comp_def, mul_inv, inv_inv] using
+    tendsto_inv_atTop_nhdsGT_zero.comp (hinv.const_mul_atTop (inv_pos.2 hc))
 
-/-- At the left endpoint `a`, a quotient with positive numerator limit and denominator
-`c * (a - x)^n`, where `c > 0` and `n ≠ 0`, tends to positive infinity. -/
+/-- A quotient with positive numerator limit and denominator `c * (a - x)^n`, where
+`c > 0` and `n ≠ 0`, tends to positive infinity as `x` approaches `a` from below. -/
 theorem Filter.Tendsto.div_mul_sub_pow_nhdsLT_atTop
     {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
     [OrderTopology 𝕜] {p : 𝕜 → 𝕜} {a L c : 𝕜} {n : ℕ}
     (hp : Tendsto p (𝓝[<] a) (𝓝 L)) (hL : 0 < L) (hc : 0 < c) (hn : n ≠ 0) :
     Tendsto (fun x => p x / (c * (a - x) ^ n)) (𝓝[<] a) atTop :=
-  hp.div_nhdsGT_zero_atTop_of_pos hL (tendsto_mul_sub_pow_nhdsLT_nhdsGT_zero hc hn)
+  hp.div_nhdsGT_zero_atTop_of_pos hL (EpsilonEridani.tendsto_mul_sub_pow_nhdsLT_nhdsGT_zero hc hn)
 
 namespace EpsilonEridani
 

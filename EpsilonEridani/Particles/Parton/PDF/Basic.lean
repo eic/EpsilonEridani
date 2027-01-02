@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.Mathematics.Logic.Function.DependsOn
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Indicator
 /-!
 
 # Collinear PDF Object Model
@@ -47,15 +47,25 @@ lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (
     mellinMoment f n i Q2 = ∫ x in (0 : ℝ)..1, x ^ n * f i x Q2 := by
   rw [mellinMoment_eq_setIntegral_Ioc, intervalIntegral.integral_of_le zero_le_one]
 
-/-- The moment integral of a PDF cut off to `(0, 1]` agrees with its Mellin moment
-when the upper endpoint is at least one. -/
-lemma intervalIntegral_pow_mul_indicator_eq_mellinMoment {a : ℝ} (ha : 1 ≤ a)
-    (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
-    (∫ x in (0 : ℝ)..a, x ^ n * (Set.Ioc (0 : ℝ) 1).indicator (f i · Q2) x) =
+/-- Cutting a PDF off to `(0, 1]` preserves its Mellin moments. -/
+lemma mellinMoment_Ioc_indicator (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment (fun j x q => (Set.Ioc (0 : ℝ) 1).indicator (f j · q) x) n i Q2 =
       mellinMoment f n i Q2 := by
+  rw [mellinMoment_eq_intervalIntegral, mellinMoment_eq_setIntegral_Ioc]
   simp_rw [← Set.indicator_mul_right _ (fun x : ℝ => x ^ n)]
-  rw [intervalIntegral_indicator_of_subset_Ioc measurableSet_Ioc.nullMeasurableSet
-    (Set.Ioc_subset_Ioc_right ha), mellinMoment_eq_setIntegral_Ioc]
+  exact intervalIntegral_indicator_of_subset_Ioc measurableSet_Ioc.nullMeasurableSet
+    (fun _ hx => hx)
+
+/-- Integrating a Mellin integrand out to `a ≥ 1` gives the unit-interval moment if the
+PDF vanishes on `(1, a]`. -/
+lemma intervalIntegral_pow_mul_eq_mellinMoment_of_eq_zero {a : ℝ} (ha : 1 ≤ a)
+    (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) (hf : ∀ x ∈ Set.Ioc 1 a, f i x Q2 = 0) :
+    (∫ x in (0 : ℝ)..a, x ^ n * f i x Q2) = mellinMoment f n i Q2 := by
+  rw [mellinMoment_eq_setIntegral_Ioc, intervalIntegral.integral_of_le (zero_le_one.trans ha)]
+  refine MeasureTheory.setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+    (Set.Ioc_subset_Ioc_right ha) fun x hx => ?_
+  have h₁ : 1 < x := lt_of_not_ge fun h => hx.2 ⟨hx.1.1, h⟩
+  rw [hf x ⟨h₁, hx.1.2⟩, mul_zero]
 
 /-- The difference of two moments of the same order, of two densities at two flavours, is the
 interval integral of the difference of the moment integrands, when both are integrable on the unit

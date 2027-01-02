@@ -163,7 +163,7 @@ theorem legendre_three : legendre 3 = C 2⁻¹ * (5 * X ^ 3 - 3 * X) := by
   ring
 
 /-- The factorization of `P₃(2x - 1)` at its three real roots. -/
-theorem legendre_three_eval_two_mul_sub_one_eq_prod_sub_roots (x : ℝ) :
+theorem legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub (x : ℝ) :
     (legendre 3).eval (2 * x - 1) = 20 * (x - (1 - Real.sqrt (3 / 5)) / 2) *
       (x - 1 / 2) * (x - (1 + Real.sqrt (3 / 5)) / 2) := by
   have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3 / 5)
@@ -181,7 +181,7 @@ theorem eval_legendre_three_two_mul_sub_one_signs :
   intro a c
   have hs : 0 < Real.sqrt (3 / 5) := Real.sqrt_pos.2 (by norm_num)
   dsimp only [a, c]
-  simpa only [legendre_three_eval_two_mul_sub_one_eq_prod_sub_roots] using
+  simpa only [legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub] using
     (mul_sub_mul_sub_mul_sub_signs (k := (20 : ℝ)) (b := 1 / 2)
       (by norm_num) (by linarith : (1 - Real.sqrt (3 / 5)) / 2 < 1 / 2)
       (by linarith : (1 / 2 : ℝ) < (1 + Real.sqrt (3 / 5)) / 2))

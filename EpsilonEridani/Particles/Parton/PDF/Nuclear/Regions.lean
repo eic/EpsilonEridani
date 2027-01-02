@@ -278,6 +278,28 @@ end NumberSumRule
 
 /-! ### The four regions realised together -/
 
+/-- A ratio given by one plus a quotient with positive denominator realizes all four regions
+when the numerator alternates in sign across three ordered boundaries and the ratio diverges
+as `x` approaches one from below. -/
+theorem regions_of_eq_one_add_div {R p d : ℝ → ℝ} {a b c : ℝ}
+    (h₀ : 0 < a) (hab : a < b) (hbc : b < c) (h₁ : c < 1)
+    (hR : ∀ x ∈ Ioo (0 : ℝ) 1, R x = 1 + p x / d x)
+    (hd : ∀ x ∈ Ioo (0 : ℝ) 1, 0 < d x)
+    (hs : ∀ x < a, p x < 0) (ha : ∀ x ∈ Ioo a b, 0 < p x)
+    (he : ∀ x ∈ Ioo b c, p x < 0) (hf : ∀ x > c, 0 < p x)
+    (hlim : Tendsto R (𝓝[<] 1) atTop) :
+    Shadowing R a ∧ Antishadowing R a b ∧ EMCDepletion R b c ∧ FermiRise R c := by
+  have hlt (x : ℝ) (hx : x ∈ Ioo (0 : ℝ) 1) : R x < 1 ↔ p x < 0 := by
+    rw [hR x hx, add_lt_iff_neg_left, div_lt_iff₀ (hd x hx), zero_mul]
+  have hgt (x : ℝ) (hx : x ∈ Ioo (0 : ℝ) 1) : 1 < R x ↔ 0 < p x := by
+    rw [hR x hx, lt_add_iff_pos_right, div_pos_iff_of_pos_right (hd x hx)]
+  rw [shadowing_iff, antishadowing_iff, emcDepletion_iff, fermiRise_iff]
+  refine ⟨fun x hx => ?_, fun x hx => ?_, ⟨h₁, fun x hx => ?_⟩, ⟨h₁, fun x hx => ?_, hlim⟩⟩
+  · exact (hlt x ⟨hx.1, hx.2.trans (hab.trans (hbc.trans h₁))⟩).2 (hs x hx.2)
+  · exact (hgt x ⟨h₀.trans hx.1, hx.2.trans (hbc.trans h₁)⟩).2 (ha x hx)
+  · exact (hlt x ⟨h₀.trans (hab.trans hx.1), hx.2.trans h₁⟩).2 (he x hx)
+  · exact (hgt x ⟨h₀.trans (hab.trans (hbc.trans hx.1)), hx.2⟩).2 (hf x hx.1)
+
 /-- The cubic `(x - 1/10)(x - 3/10)(x - 7/10)`, whose sign alternates across the region
 boundaries used in `exists_shadowing_antishadowing_emcDepletion_fermiRise`. -/
 private def regionCubic (x : ℝ) : ℝ := (x - 1 / 10) * (x - 3 / 10) * (x - 7 / 10)
@@ -299,17 +321,6 @@ private lemma modificationRatio_regionPdf {i : Flavor} {x Q2 : ℝ} (hx : x ∈ 
   simp only [modificationRatio_def, regionPdf, regionReference, indicator_of_mem hx']
   field_simp
 
-private lemma modificationRatio_regionPdf_lt_one_iff {i : Flavor} {x Q2 : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1) :
-    (regionPdf nuc).modificationRatio regionReference i x Q2 < 1 ↔ regionCubic x < 0 := by
-  rw [modificationRatio_regionPdf hx, add_lt_iff_neg_left, div_lt_iff₀ (sub_pos.2 hx.2), zero_mul]
-
-private lemma one_lt_modificationRatio_regionPdf_iff {i : Flavor} {x Q2 : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1) :
-    1 < (regionPdf nuc).modificationRatio regionReference i x Q2 ↔ 0 < regionCubic x := by
-  rw [modificationRatio_regionPdf hx, lt_add_iff_pos_right,
-    div_pos_iff_of_pos_right (sub_pos.2 hx.2)]
-
 /-- **The four regions can be realised together.** For every nucleus there are a nuclear density
 and a free-nucleon reference whose modification ratio, for every flavour and scale, shows
 shadowing on `(0, 1/10)`, antishadowing on `(1/10, 3/10)`, an EMC depletion on `(3/10, 7/10)` and
@@ -323,16 +334,15 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
   obtain ⟨hs, ha, he, hf⟩ := mul_sub_mul_sub_mul_sub_signs
     (k := (1 : ℝ)) (a := 1 / 10) (b := 3 / 10) (c := 7 / 10)
     zero_lt_one (by norm_num) (by norm_num)
-  refine ⟨regionPdf nuc, regionReference, fun i Q2 => ⟨fun x hx => ?_, fun x hx => ?_,
-    ⟨by norm_num, fun x hx => ?_⟩, by norm_num, fun x hx => ?_, ?_⟩⟩
-  · rw [modificationRatio_regionPdf_lt_one_iff ⟨hx.1, by linarith [hx.2]⟩]
-    simpa only [regionCubic, one_mul] using hs x hx.2
-  · rw [one_lt_modificationRatio_regionPdf_iff ⟨by linarith [hx.1], by linarith [hx.2]⟩]
-    simpa only [regionCubic, one_mul] using ha x hx
-  · rw [modificationRatio_regionPdf_lt_one_iff ⟨by linarith [hx.1], by linarith [hx.2]⟩]
-    simpa only [regionCubic, one_mul] using he x hx
-  · rw [one_lt_modificationRatio_regionPdf_iff ⟨by linarith [hx.1], hx.2⟩]
-    simpa only [regionCubic, one_mul] using hf x hx.1
+  refine ⟨regionPdf nuc, regionReference, fun i Q2 => ?_⟩
+  refine regions_of_eq_one_add_div (p := regionCubic) (d := fun x => 1 - x)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ hx => modificationRatio_regionPdf hx) (fun _ hx => sub_pos.2 hx.2)
+    ?_ ?_ ?_ ?_ ?_
+  · simpa only [regionCubic, one_mul] using hs
+  · simpa only [regionCubic, one_mul] using ha
+  · simpa only [regionCubic, one_mul] using he
+  · simpa only [regionCubic, one_mul] using hf
   · have hcont : Continuous regionCubic := by unfold regionCubic; fun_prop
     have hnum := hcont.continuousAt.tendsto.mono_left
       (nhdsWithin_le_nhds (a := (1 : ℝ)) (s := Iio 1))
