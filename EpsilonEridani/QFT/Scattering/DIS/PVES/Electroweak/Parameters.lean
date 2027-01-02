@@ -211,12 +211,6 @@ theorem helicityCoupling_chargeConj (h : Bool) :
   rw [helicityCoupling_def, helicityCoupling_def, chargeConj_gV, chargeConj_gA, helicitySign_not]
   ring
 
-/-- The charge-conjugate vertex at the opposite helicity has the opposite helicity coupling:
-`-g_V - (-λ) g_A = -(g_V - λ g_A)`. -/
-theorem helicityCoupling_chargeConj_not (h : Bool) :
-    c.chargeConj.helicityCoupling (!h) = -c.helicityCoupling h := by
-  rw [helicityCoupling_chargeConj, Bool.not_not]
-
 /-- The parity-conjugate coupling pair `(g_V, -g_A)`: the vertex `γ^μ (g_V - g_A γ⁵)` reflected
 by parity, which preserves the vector current and reverses the sign of the axial current. -/
 @[no_expose] def parityConj : VectorAxialCouplings := ⟨c.gV, -c.gA⟩

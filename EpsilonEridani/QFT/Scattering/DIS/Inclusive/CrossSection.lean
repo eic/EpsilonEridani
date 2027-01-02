@@ -314,23 +314,16 @@ lemma partonAngularWeight_def (M x Q2 y : ℝ) (same : Bool) :
     partonAngularWeight M x Q2 y false = (1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
   simp [partonAngularWeight_def]
 
-/-- The sum of the two angular weights is the coefficient `Y₊ - 2 M² x² y² / Q²` of `F₂` in the
-bracket of a Callan-Gross pair (`crossSectionBracket_of_isCallanGross`). -/
-lemma partonAngularWeight_true_add_false (M x Q2 y : ℝ) :
-    partonAngularWeight M x Q2 y true + partonAngularWeight M x Q2 y false =
-      Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
-  rw [partonAngularWeight_true, partonAngularWeight_false, Yplus_def]
-  ring
-
 /-- For either value of the helicity label `h`, the angular weights at `!h` and at `h` add up to the
-coefficient `Y₊ - 2 M² x² y² / Q²` of `F₂` in the bracket of a Callan-Gross pair. -/
+coefficient `Y₊ - 2 M² x² y² / Q²` of `F₂` in the bracket of a Callan-Gross pair
+(`crossSectionBracket_of_isCallanGross`). -/
 lemma partonAngularWeight_not_add_self (M x Q2 y : ℝ) (h : Bool) :
     partonAngularWeight M x Q2 y (!h) + partonAngularWeight M x Q2 y h =
       Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
-  rw [← partonAngularWeight_true_add_false]
-  cases h
-  · rw [Bool.not_false]
-  · rw [Bool.not_true, add_comm]
+  cases h <;>
+  · simp only [Bool.not_false, Bool.not_true, partonAngularWeight_true, partonAngularWeight_false,
+      Yplus_def]
+    ring
 
 /-- The difference of the two angular weights is the parity-odd inelasticity factor `Y₋`, without a
 target-mass term. -/

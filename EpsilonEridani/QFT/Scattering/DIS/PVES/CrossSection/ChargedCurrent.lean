@@ -428,7 +428,7 @@ theorem chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_chargeConj_
   simp only [chargedCurrentCrossSection_def]
   congr 1
   exact helicityLeptonicContraction_congr K
-    (by rw [VectorAxialCouplings.helicityCoupling_chargeConj_not, neg_mul_neg])
+    (by rw [VectorAxialCouplings.helicityCoupling_chargeConj, Bool.not_not, neg_mul_neg])
     (by cases h <;> simp) F1 F2
 
 /-- **The `W⁺` cross section is the `W⁻` cross section of the charge-conjugate target.** The
@@ -503,7 +503,7 @@ theorem chargedCurrentPlusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime
               f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
     chargedCurrentMinusLO_eq K GF mW _ _ V up down _ M hk hk' hp hpk hx,
-    VectorAxialCouplings.helicityCoupling_chargeConj_not,
+    VectorAxialCouplings.helicityCoupling_chargeConj, Bool.not_not,
     neg_div, neg_sq]
   congr 1
   refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => ?_
@@ -731,7 +731,7 @@ theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
     rw [comp_apply, chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
       chargeConj_chargeConj]
   have hℓ' : ℓ.chargeConj.helicityCoupling (!h) ≠ 0 := by
-    rw [VectorAxialCouplings.helicityCoupling_chargeConj_not]
+    rw [VectorAxialCouplings.helicityCoupling_chargeConj, Bool.not_not]
     exact neg_ne_zero.2 hℓ
   -- The conjugate helicity `!h` exchanges the two channel weights.
   have hs' := (dependsOn_chargedCurrentMinusLO_iff hk hk' hp hpk hx hGF hmW hW
