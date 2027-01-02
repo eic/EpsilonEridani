@@ -5,10 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.CompletelyMonotone.Stieltjes.SubtractedDispersion
 public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 public import EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic
 public import EpsilonEridani.QFT.Scattering.Amplitude.Analyticity
-public import TauCeti.Analysis.CompletelyMonotone.Stieltjes.CompleteBernstein
 import EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact
 import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.SlopeExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
@@ -55,7 +55,9 @@ also follows from the representation at spacelike `t` alone.
 The analytic properties and the bound at infinity are **hypotheses, not results**: they are not
 derived here from properties of the current matrix element. Nonnegativity of the spectral function
 is a further hypothesis. The single-pole form factor `singlePole` of nonzero charge, with a pole at
-`Λ² > 0`, does not satisfy the hypotheses, which exclude poles.
+`Λ² > 0`, does not satisfy the hypotheses on the continuation, which exclude poles. The results that
+need only the representation at spacelike `t` hold for any measure in place of `ds`, and with a
+point mass at `Λ²` they apply to it.
 
 ## Main definitions
 
@@ -63,8 +65,6 @@ is a further hypothesis. The single-pole form factor `singlePole` of nonzero cha
   `f` in the spacelike region.
 * `HasSpectralFunction t₀ f F A`: in addition, `F` has the boundary value `A` on the cut and
   satisfies the two conditions on growth and convergence above.
-* `subtractedSpectralMeasure t₀ ρ`: for a real spectral function `ρ`, such as `Im A`, the positive
-  part of the measure `ρ(s) / (π s) ds` on the cut, pushed forward to `ℝ≥0` along `Real.toNNReal`.
 
 ## Main results
 
@@ -76,14 +76,11 @@ is a further hypothesis. The single-pole form factor `singlePole` of nonzero cha
 * `HasSpectralFunction.eq_add_integral`: the once-subtracted spectral representation.
 * `HasSpectralFunction.forall_sub_apply_zero_eq_iff`: two form factors agree up to their charges
   exactly when their spectral functions agree on the cut.
-* `hasDerivWithinAt_zero_of_eq_add_integral` and `chargeRadiusSq_of_eq_add_integral`: the slope at
-  zero and the squared charge radius of any form factor with the spectral representation at
-  spacelike `t`. `HasSpectralFunction.chargeRadiusSq_eq_integral` is the case of a form factor with
-  a continuation.
-* `isCompleteBernsteinFunction_of_eq_add_integral`, `iteratedDeriv_succ_nonneg_of_eq_add_integral`
-  and `monotoneOn_of_eq_add_integral`: the consequences of a nonnegative spectral function, again
-  from the representation at spacelike `t` alone. The corresponding theorems for a form factor with
-  a continuation are in the namespace `HasSpectralFunction`.
+* `chargeRadiusSq_of_eq_add_integral`: the squared charge radius of any form factor with the
+  spectral representation at spacelike `t`. `HasSpectralFunction.chargeRadiusSq_eq_integral` is the
+  case of a form factor with a continuation.
+* `HasSpectralFunction.isCompleteBernsteinFunction`, `HasSpectralFunction.iteratedDeriv_succ_nonneg`
+  and `HasSpectralFunction.monotoneOn`: the consequences of a nonnegative spectral function.
 * `hasSpectralFunction_ofReal_sub_cpow`: the power `(t₀ - t) ^ α` satisfies the hypotheses for
   `0 < α < 1`.
 
@@ -107,8 +104,11 @@ there.
   `TauCeti.Analysis.Complex.RealIdentity`, and hermitian analyticity uses
   `TauCeti.differentiableOn_conj_conj_of_symmetric` of
   `TauCeti.Analysis.Complex.Conformal.Reflection.Basic`.
-* Complete Bernstein functions and their representing measures are those of
-  `TauCeti.Analysis.CompletelyMonotone.Stieltjes.CompleteBernstein`.
+* The slope at zero and the consequences of a nonnegative spectral function are derived from the
+  representation at spacelike `t` alone in
+  `EpsilonEridani.Mathematics.Analysis.CompletelyMonotone.Stieltjes.SubtractedDispersion`. That
+  module also defines the representing measure `subtractedSpectralMeasure`. Complete Bernstein
+  functions are those of `TauCeti.Analysis.CompletelyMonotone.Stieltjes.CompleteBernstein`.
 
 ## References
 
@@ -126,9 +126,8 @@ namespace EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor
 open Bornology Complex ComplexConjugate Filter MeasureTheory Set Topology
 open EpsilonEridani.QFT.Scattering.Amplitude (IsCutPlaneContinuation cutPlane_subset_rightCutPlane)
 open UpperHalfPlane (upperHalfPlaneSet)
-open scoped NNReal
 
-variable {t₀ : ℝ} {f g ρ ρ' : ℝ → ℝ} {F G : ℂ → ℂ} {A B : ℝ → ℂ} {w z : ℂ}
+variable {t₀ : ℝ} {f g : ℝ → ℝ} {F G : ℂ → ℂ} {A B : ℝ → ℂ} {w z : ℂ}
 
 /-! ### The continuation of the form factor -/
 
@@ -283,241 +282,47 @@ theorem hasSpectralFunction_const (t₀ c : ℝ) :
     simpa using (tendsto_const_div_pow_cobounded one_ne_zero (c : ℂ)).mono_left inf_le_left
   integrableOn := by simp
 
-/-! ### The subtracted spectral measure -/
-
-/-- The positive part of `ρ(s) / (π s) ds` on the cut, pushed forward to `ℝ≥0` along
-`Real.toNNReal`. For a nonnegative spectral function `ρ` and `0 ≤ t₀` it represents the
-subtracted form factor `f 0 - f (-Q²)` (`representsCompleteBernstein_of_eq_add_integral`). Where
-the quotient `ρ(s) / (π s)` is negative the density is replaced by `0`.
-
-The threshold of a hadron is positive, and for `0 ≤ t₀` the measure has no atom at zero
-(`subtractedSpectralMeasure_singleton_zero`). The definition also admits a negative threshold, which
-the representing theorems never use. Then `Real.toNNReal` collapses the part `(t₀, 0]` of the cut to
-the point `0`, whose mass is `∫⁻ s in Ioc t₀ 0, ENNReal.ofReal (ρ s / (Real.pi * s))` by
-`subtractedSpectralMeasure_apply`. In that case `0` is an atom exactly when this mass is positive.
-At `s < 0` the density is positive where `ρ` is negative. -/
-noncomputable def subtractedSpectralMeasure (t₀ : ℝ) (ρ : ℝ → ℝ) : Measure ℝ≥0 :=
-  ((volume.restrict (Ioi t₀)).withDensity
-    fun s ↦ ENNReal.ofReal (ρ s / (Real.pi * s))).map Real.toNNReal
-
-theorem subtractedSpectralMeasure_def (t₀ : ℝ) (ρ : ℝ → ℝ) :
-    subtractedSpectralMeasure t₀ ρ = ((volume.restrict (Ioi t₀)).withDensity
-      fun s ↦ ENNReal.ofReal (ρ s / (Real.pi * s))).map Real.toNNReal := (rfl)
-
-/-- The subtracted spectral measure of a measurable set is the integral of its density over the
-points of the cut that `Real.toNNReal` maps into the set. -/
-theorem subtractedSpectralMeasure_apply (t₀ : ℝ) (ρ : ℝ → ℝ) {S : Set ℝ≥0} (hS : MeasurableSet S) :
-    subtractedSpectralMeasure t₀ ρ S = ∫⁻ s in Real.toNNReal ⁻¹' S ∩ Ioi t₀,
-      ENNReal.ofReal (ρ s / (Real.pi * s)) := by
-  have hS' := measurable_real_toNNReal hS
-  rw [subtractedSpectralMeasure_def, Measure.map_apply measurable_real_toNNReal hS,
-    withDensity_apply _ hS', Measure.restrict_restrict hS']
-
-/-- The subtracted spectral measure depends only on the spectral function on the cut, up to a null
-set. -/
-theorem subtractedSpectralMeasure_congr
-    (h : ∀ᵐ s ∂volume.restrict (Ioi t₀), ρ s = ρ' s) :
-    subtractedSpectralMeasure t₀ ρ = subtractedSpectralMeasure t₀ ρ' := by
-  rw [subtractedSpectralMeasure_def, subtractedSpectralMeasure_def]
-  exact congrArg (Measure.map _) (withDensity_congr_ae (h.mono fun s hs ↦ by simp only [hs]))
-
-/-- The subtracted spectral measure has no atom at zero when the threshold is nonnegative. -/
-@[simp]
-theorem subtractedSpectralMeasure_singleton_zero (ht₀ : 0 ≤ t₀) :
-    subtractedSpectralMeasure t₀ ρ {0} = 0 := by
-  have hempty : Real.toNNReal ⁻¹' {0} ∩ Ioi t₀ = ∅ := by
-    ext s
-    simpa using fun hs : s ≤ 0 ↦ hs.trans ht₀
-  rw [subtractedSpectralMeasure_apply t₀ ρ (measurableSet_singleton 0), hempty,
-    Measure.restrict_empty, lintegral_zero_measure]
-
-/-- Integration against the subtracted spectral measure is integration over the cut with the
-positive part of `ρ(s) / (π s)` as weight. -/
-theorem integral_subtractedSpectralMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (hρ : AEMeasurable (fun s ↦ ENNReal.ofReal (ρ s / (Real.pi * s)))
-      (volume.restrict (Ioi t₀)))
-    {k : ℝ≥0 → E} (hk : AEStronglyMeasurable k (subtractedSpectralMeasure t₀ ρ)) :
-    ∫ x, k x ∂subtractedSpectralMeasure t₀ ρ =
-      ∫ s in Ioi t₀, max (ρ s / (Real.pi * s)) 0 • k s.toNNReal := by
-  rw [subtractedSpectralMeasure_def] at hk ⊢
-  rw [integral_map (by fun_prop) hk, integral_withDensity_eq_integral_toReal_smul₀ hρ
-    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [ENNReal.toReal_ofReal']
-
-/-- Where `ρ(s) / (π s)` is nonnegative on the cut, integration against the subtracted spectral
-measure is integration over the cut with this weight. -/
-theorem integral_subtractedSpectralMeasure_of_nonneg {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E]
-    (hρ : AEMeasurable (fun s ↦ ENNReal.ofReal (ρ s / (Real.pi * s)))
-      (volume.restrict (Ioi t₀)))
-    (hnn : ∀ᵐ s ∂volume.restrict (Ioi t₀), 0 ≤ ρ s / (Real.pi * s))
-    {k : ℝ≥0 → E} (hk : AEStronglyMeasurable k (subtractedSpectralMeasure t₀ ρ)) :
-    ∫ x, k x ∂subtractedSpectralMeasure t₀ ρ =
-      ∫ s in Ioi t₀, (ρ s / (Real.pi * s)) • k s.toNNReal := by
-  rw [integral_subtractedSpectralMeasure hρ hk]
-  exact integral_congr_ae (hnn.mono fun s hs ↦ by simp only [max_eq_left hs])
-
-/-- The density of the subtracted spectral measure is measurable on the cut when `ρ(s) / s²` is
-integrable there. -/
-theorem aemeasurable_subtractedSpectralMeasure_density
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀)) :
-    AEMeasurable (fun s ↦ ENNReal.ofReal (ρ s / (Real.pi * s)))
-      (volume.restrict (Ioi t₀)) := by
-  refine ((hρ.aestronglyMeasurable.aemeasurable.mul
-    (by fun_prop : Measurable fun s : ℝ ↦ s / Real.pi).aemeasurable).congr
-      (ae_of_all _ fun s ↦ ?_)).ennreal_ofReal
-  rcases eq_or_ne s 0 with rfl | hs
-  · simp
-  · simp only [Pi.mul_apply]
-    field_simp
-
-/-- The subtracted spectral measure satisfies the integrability condition of Stieltjes functions
-when the threshold is nonnegative and `ρ(s) / s²` is integrable on the cut. -/
-theorem integrable_stieltjesWeight_subtractedSpectralMeasure (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀)) :
-    Integrable TauCeti.stieltjesWeight (subtractedSpectralMeasure t₀ ρ) := by
-  have hdm := aemeasurable_subtractedSpectralMeasure_density hρ
-  rw [subtractedSpectralMeasure_def, integrable_map_measure (by fun_prop) (by fun_prop),
-    integrable_withDensity_iff_integrable_smul₀' hdm (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine Integrable.mono' (hρ.norm.const_mul Real.pi⁻¹)
-    (hdm.ennreal_toReal.aestronglyMeasurable.smul
-      (by fun_prop : Measurable _).aestronglyMeasurable) ?_
-  refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun s hs ↦ ?_)
-  have hs0 : 0 < s := ht₀.trans_lt hs
-  rw [ENNReal.toReal_ofReal', smul_eq_mul, Function.comp_apply, TauCeti.stieltjesWeight_apply,
-    Real.coe_toNNReal s hs0.le, norm_mul, Real.norm_of_nonneg (le_max_right _ _),
-    Real.norm_of_nonneg (by positivity : 0 ≤ (1 + s)⁻¹)]
-  calc max (ρ s / (Real.pi * s)) 0 * (1 + s)⁻¹ ≤ |ρ s / (Real.pi * s)| * s⁻¹ := by
-        gcongr
-        · exact max_le (le_abs_self _) (abs_nonneg _)
-        · linarith
-    _ = Real.pi⁻¹ * ‖ρ s / s ^ 2‖ := by
-        rw [Real.norm_eq_abs, abs_div, abs_div, abs_of_pos (by positivity : 0 < Real.pi * s),
-          abs_of_pos (by positivity : 0 < s ^ 2)]
-        field_simp
-
 /-! ### The charge radius from the spacelike representation -/
 
-/-- **The slope at zero from the spacelike representation.** Suppose that, for spacelike `t` near
-zero, `f t = f 0 + (t / π) ∫_{t₀}^∞ ρ(s) / (s (s - t)) ds` with a real spectral function `ρ`, and
-that `ρ(s) / s²` is integrable on the cut. Then `f` has the slope `π⁻¹ ∫_{t₀}^∞ ρ(s) / s² ds` at
-zero within the spacelike region. No continuation of `f` to complex momentum transfer is assumed,
-and the threshold may be zero. -/
-theorem hasDerivWithinAt_zero_of_eq_add_integral (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀))
-    (hf : ∀ᶠ t in 𝓝[≤] 0,
-      f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
-    HasDerivWithinAt f (Real.pi⁻¹ * ∫ s in Ioi t₀, ρ s / s ^ 2) (Iic 0) 0 := by
-  have hker : ∀ s t : ℝ, ρ s / (s * (s - t)) = ρ s / s ^ 2 * (s / (s - t)) := fun s t ↦ by
-    rcases eq_or_ne s 0 with rfl | hs
-    · simp
-    · rw [div_mul_div_comm, sq, mul_assoc, mul_comm (ρ s), mul_div_mul_left _ _ hs]
-  -- for `t ≤ 0 < s` the kernel is bounded by its value at `t = 0`
-  have hcont : ContinuousWithinAt (fun t ↦ ∫ s in Ioi t₀, ρ s / (s * (s - t))) (Iic 0) 0 := by
-    simp only [hker]
-    refine continuousWithinAt_of_dominated (.of_forall fun t ↦ hρ.aestronglyMeasurable.mul
-      (by fun_prop : Measurable fun s : ℝ ↦ s / (s - t)).aestronglyMeasurable) ?_ hρ.norm ?_
-    · filter_upwards [self_mem_nhdsWithin] with t (ht : t ≤ 0)
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      have hs0 : 0 < s := ht₀.trans_lt hs
-      rw [norm_mul, Real.norm_of_nonneg (div_nonneg hs0.le (by linarith))]
-      exact mul_le_of_le_one_right (norm_nonneg _) (div_le_one_of_le₀ (by linarith) (by linarith))
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      have hs0 : s - 0 ≠ 0 := by simpa using (ht₀.trans_lt hs).ne'
-      exact (continuousAt_const.mul (continuousAt_const.div (by fun_prop) hs0)).continuousWithinAt
-  have key := (hcont.hasDerivWithinAt_sub_smul.const_mul Real.pi⁻¹).const_add (f 0)
-  simp only [sub_zero, smul_eq_mul, ← mul_assoc, ← sq] at key
-  exact key.congr_of_eventuallyEq hf (by simp)
-
 /-- **The squared charge radius from the spacelike representation**,
-`(6 / π) ∫_{t₀}^∞ ρ(s) / s² ds`, for a form factor with the once-subtracted spectral representation
-at spacelike `t` near zero and a real spectral function `ρ` with `ρ(s) / s²` integrable on the
-cut. -/
-theorem chargeRadiusSq_of_eq_add_integral (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀))
+`(6 / π) ∫_{s > t₀} ρ(s) / s² dμ(s)`, for a form factor with the once-subtracted spectral
+representation at spacelike `t` near zero and a real spectral function `ρ` with `ρ(s) / s²`
+integrable on the cut. The measure `μ` is Lebesgue measure for a spectral function in the usual
+sense, and may have atoms, such as the point mass of a single pole. -/
+theorem chargeRadiusSq_of_eq_add_integral {μ : Measure ℝ} {ρ : ℝ → ℝ} (ht₀ : 0 ≤ t₀)
+    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀) μ)
     (hf : ∀ᶠ t in 𝓝[≤] 0,
-      f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
-    chargeRadiusSq f = 6 / Real.pi * ∫ s in Ioi t₀, ρ s / s ^ 2 := by
+      f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t)) ∂μ) :
+    chargeRadiusSq f = 6 / Real.pi * ∫ s in Ioi t₀, ρ s / s ^ 2 ∂μ := by
   rw [chargeRadiusSq_eq (hasDerivWithinAt_zero_of_eq_add_integral ht₀ hρ hf)]
   ring
 
 /-- For a nonnegative spectral function the squared charge radius `6 df/dt (0)` is nonnegative. Only
 the representation at spacelike `t` near zero is used. -/
-theorem chargeRadiusSq_nonneg_of_eq_add_integral (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀)) (hnn : 0 ≤ᵐ[volume.restrict (Ioi t₀)] ρ)
+theorem chargeRadiusSq_nonneg_of_eq_add_integral {μ : Measure ℝ} {ρ : ℝ → ℝ} (ht₀ : 0 ≤ t₀)
+    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀) μ) (hnn : 0 ≤ᵐ[μ.restrict (Ioi t₀)] ρ)
     (hf : ∀ᶠ t in 𝓝[≤] 0,
-      f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
+      f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t)) ∂μ) :
     0 ≤ chargeRadiusSq f := by
   rw [chargeRadiusSq_of_eq_add_integral ht₀ hρ hf]
   exact mul_nonneg (by positivity) (setIntegral_nonneg_of_ae_restrict
     (hnn.mono fun s hs ↦ div_nonneg hs (sq_nonneg s)))
 
-/-! ### Nonnegative spectral functions in the spacelike representation -/
-
-/-- **The representing measure of the subtracted form factor.** If the form factor has the
-once-subtracted spectral representation at spacelike `t` with a nonnegative spectral function `ρ`,
-then `f 0 - f (-Q²) = ∫ Q² / (Q² + s) dμ(s)` for `Q² ≥ 0`, where `μ` is the subtracted spectral
-measure `ρ(s) / (π s) ds` on the cut. -/
-theorem representsCompleteBernstein_of_eq_add_integral (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀)) (hnn : 0 ≤ᵐ[volume.restrict (Ioi t₀)] ρ)
-    (hf : ∀ t ≤ 0, f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
-    TauCeti.RepresentsCompleteBernstein (subtractedSpectralMeasure t₀ ρ) 0 0
-      fun Q2 ↦ f 0 - f (-Q2) := by
-  refine (TauCeti.representsCompleteBernstein_stieltjesBernsteinTransform
-    (subtractedSpectralMeasure_singleton_zero ht₀)
-    (integrable_stieltjesWeight_subtractedSpectralMeasure ht₀ hρ)).congr
-      fun Q2 (hQ2 : 0 ≤ Q2) ↦ ?_
-  have hnn' : ∀ᵐ s ∂volume.restrict (Ioi t₀), 0 ≤ ρ s / (Real.pi * s) := by
-    filter_upwards [hnn, ae_restrict_mem measurableSet_Ioi] with s hs hst
-    exact div_nonneg hs (mul_pos Real.pi_pos (ht₀.trans_lt hst)).le
-  simp only [TauCeti.stieltjesBernsteinTransform_apply, NNReal.coe_zero, zero_mul, zero_add]
-  rw [integral_subtractedSpectralMeasure_of_nonneg
-      (aemeasurable_subtractedSpectralMeasure_density hρ) hnn'
-      (by fun_prop : Measurable _).aestronglyMeasurable,
-    hf _ (neg_nonpos.mpr hQ2), sub_add_cancel_left, mul_neg, neg_mul, neg_neg,
-    ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-  have hs0 : 0 < s := ht₀.trans_lt hs
-  have hsQ : s + Q2 ≠ 0 := by positivity
-  simp only [Real.coe_toNNReal s hs0.le, sub_neg_eq_add, add_comm Q2 s, smul_eq_mul]
-  field_simp
-
-/-- **Form factors with a nonnegative spectral function.** The subtracted form factor
-`f 0 - f (-Q²)` is a complete Bernstein function of `Q² = -t ≥ 0`. By
-`TauCeti.IsCompleteBernsteinFunction.isBernsteinFunction` it is in particular nonnegative, and its
-derivative in `Q²` is completely monotone for `Q² > 0`. In terms of `t` every derivative of the form
-factor is nonnegative at `t < 0` (`iteratedDeriv_succ_nonneg_of_eq_add_integral`). -/
-theorem isCompleteBernsteinFunction_of_eq_add_integral (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀)) (hnn : 0 ≤ᵐ[volume.restrict (Ioi t₀)] ρ)
-    (hf : ∀ t ≤ 0, f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
-    TauCeti.IsCompleteBernsteinFunction fun Q2 ↦ f 0 - f (-Q2) :=
-  TauCeti.isCompleteBernsteinFunction_iff.mpr
-    ⟨0, 0, _, representsCompleteBernstein_of_eq_add_integral ht₀ hρ hnn hf⟩
-
-/-- **The signs of the derivatives.** For a nonnegative spectral function every derivative of the
-form factor in `t` is nonnegative at `t < 0`. In terms of `Q² = -t` the successive derivatives of
-`f (-Q²)` alternate in sign, starting with a nonpositive first derivative. -/
-theorem iteratedDeriv_succ_nonneg_of_eq_add_integral (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀)) (hnn : 0 ≤ᵐ[volume.restrict (Ioi t₀)] ρ)
-    (hf : ∀ t ≤ 0, f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t)))
-    (n : ℕ) {t : ℝ} (ht : t < 0) : 0 ≤ iteratedDeriv (n + 1) f t := by
-  have key := (isCompleteBernsteinFunction_of_eq_add_integral ht₀ hρ hnn hf).isBernsteinFunction
-    |>.deriv_isCompletelyMonotoneOnIoi.neg_one_pow_mul_iteratedDeriv_nonneg n (neg_pos.mpr ht)
-  rw [← iteratedDeriv_succ', iteratedDeriv_const_sub n.succ_pos, iteratedDeriv_neg,
-    iteratedDeriv_comp_neg, neg_neg, smul_eq_mul, pow_succ] at key
-  have hsq : ((-1 : ℝ) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; simp
-  linear_combination key + iteratedDeriv (n + 1) f t * hsq
-
-/-- For a nonnegative spectral function the form factor is nondecreasing in `t` in the spacelike
-region: it falls from its value at `t = 0` as `Q² = -t` grows. -/
-theorem monotoneOn_of_eq_add_integral (ht₀ : 0 ≤ t₀)
-    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀)) (hnn : 0 ≤ᵐ[volume.restrict (Ioi t₀)] ρ)
-    (hf : ∀ t ≤ 0, f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
-    MonotoneOn f (Iic 0) := fun t ht t' ht' htt' ↦ by
-  have := (isCompleteBernsteinFunction_of_eq_add_integral ht₀ hρ hnn hf).isBernsteinFunction
-    |>.monotoneOn (neg_nonneg.mpr ht') (neg_nonneg.mpr ht) (neg_le_neg htt')
-  simp only [neg_neg] at this
-  linarith
+/-- The single-pole form factor of nonnegative charge has the representation at spacelike `t` with a
+point mass at the pole `Λ² > 0`, so its subtracted form is a complete Bernstein function of `Q²`. -/
+example {e Λsq : ℝ} (he : 0 ≤ e) (hΛ : 0 < Λsq) :
+    TauCeti.IsCompleteBernsteinFunction fun Q2 ↦ singlePole e Λsq 0 - singlePole e Λsq (-Q2) := by
+  classical
+  have hμ : (Measure.dirac Λsq).restrict (Ioi 0) = Measure.dirac Λsq := by
+    rw [restrict_dirac' measurableSet_Ioi, ite_eq_left (mem_Ioi.mpr hΛ)]
+  refine isCompleteBernsteinFunction_of_eq_add_integral (μ := Measure.dirac Λsq)
+    (ρ := fun _ ↦ Real.pi * (e * Λsq)) le_rfl ?_ (ae_of_all _ fun _ ↦ by positivity) fun t ht ↦ ?_
+  · rw [IntegrableOn, hμ]
+    exact integrable_dirac (by finiteness)
+  · have hne : Λsq - t ≠ 0 := by linarith
+    rw [hμ, integral_dirac, singlePole_zero e hΛ.ne', singlePole_def]
+    field_simp
+    ring
 
 /-! ### Closure properties and continuity of the boundary value -/
 
@@ -747,7 +552,7 @@ theorem chargeRadiusSq_eq_integral (ht₀ : 0 < t₀) :
 /-- For a nonnegative spectral function `Im A` the subtracted spectral measure represents
 `f 0 - f (-Q²)` as a complete Bernstein function of `Q²`. -/
 theorem representsCompleteBernstein (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s → 0 ≤ (A s).im) :
-    TauCeti.RepresentsCompleteBernstein (subtractedSpectralMeasure t₀ fun s ↦ (A s).im) 0 0
+    TauCeti.RepresentsCompleteBernstein (subtractedSpectralMeasure volume t₀ fun s ↦ (A s).im) 0 0
       fun Q2 ↦ f 0 - f (-Q2) :=
   representsCompleteBernstein_of_eq_add_integral ht₀.le h.integrableOn
     (ae_restrict_of_forall_mem measurableSet_Ioi hA) fun _ ↦ h.apply_eq_add_integral ht₀
