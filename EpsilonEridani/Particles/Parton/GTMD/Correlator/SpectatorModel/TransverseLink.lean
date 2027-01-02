@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel.Basic
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath.LightFront
+public import EpsilonEridani.Relativity.LightConeBasis
 
 /-!
 # The transverse staple link in the spectator correlator
@@ -14,11 +14,13 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath.LightFront
 The model uses `TMD.LinkPath.staplePathAtCutoff` with the minus-coordinate form and its
 normalized direction `ofLightFront 0 1 0`. Both legs end at minus coordinate `Λ`. Since the
 two field points are on the light front, the far segment is purely transverse. The Wilson link
-along that segment converges pointwise in the spectator position to `transverseLinkAtInfinity`.
-The two longitudinal links are trivial in axial gauge. Deleting the far segment gives the
-same correlator as setting the link parameter `q` to zero, with the original fields and
-target states. The correlators for the common-minus-cutoff staple and the equal-leg-length
-staple converge to the same complex value in each spin channel
+along that segment converges pointwise to `transverseLinkAtFutureInfinity` at each spectator
+position.
+The two longitudinal links are trivial in the original spectator representative, which is in
+light-cone gauge. Deleting the far segment in that representative gives the same correlator as
+setting the link parameter `q` to zero, with the original fields and target states. The correlators
+for the common-minus-cutoff staple and the equal-leg-length staple converge to the same complex
+value in each spin channel
 (`tendsto_correlatorTransverseStaple` and `tendsto_correlator`).
 
 The potential satisfies the Lorenz condition (`divergence_gaugePotential`), and the segment
@@ -41,7 +43,7 @@ noncomputable section
 
 namespace EpsilonEridani.Particles.Parton.GTMD.SpectatorModel
 
-open Fermion Fermion.Dirac Filter LightFront Lorentz.Vector MeasureTheory Topology
+open Fermion Fermion.Dirac Filter Gaussian LightFront Lorentz.Vector MeasureTheory Topology
 open LinearMap.BilinForm.LightConeBasis
 open scoped InnerProductSpace
 
@@ -49,7 +51,7 @@ local notation "E[" i "," j "]" =>
   Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
 
 local notation "minusCutoffEndpoint" =>
-  TMD.LinkPath.cutoffEndpoint (minus (minkowskiAxis 2)) (ofLightFront 0 1 0)
+  Module.Dual.cutoffEndpoint (minus (minkowskiAxis 2)) (ofLightFront 0 1 0)
 
 local notation "minusCutoffStaple" =>
   TMD.LinkPath.staplePathAtCutoff (minus (minkowskiAxis 2)) (ofLightFront 0 1 0)
@@ -77,14 +79,14 @@ private theorem pathLink_staplePathAtMinusCutoff (q : Transverse) (Λ : ℝ) (z 
       (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))) = stapleLink q Λ (0, z.2) := by
   rw [TMD.LinkPath.pathLink_staplePathAtCutoff_of_isAxialGauge
     (isAxialGauge_gaugeLink q (n := ofLightFront 0 1 0) (by simp)),
-    TMD.LinkPath.cutoffEndpoint_ofLightFront_minus, TMD.LinkPath.cutoffEndpoint_ofLightFront_minus,
+    cutoffEndpoint_ofLightFront_minus, cutoffEndpoint_ofLightFront_minus,
     transverseLink_atMinusCutoff_eq_stapleLink]
 
 /-- At each spectator position, the Wilson link along the transverse segment at common minus
 coordinate `Λ` tends to the model's transverse link at infinity. -/
 theorem tendsto_transverseLink_atMinusCutoff (q zT : Transverse) (s : ℝ × Transverse) :
     Tendsto (fun Λ => gaugeLink q (ofLightFront 0 Λ (-((2 : ℝ)⁻¹ • zT)))
-      (ofLightFront 0 Λ ((2 : ℝ)⁻¹ • zT)) s) atTop (𝓝 (transverseLinkAtInfinity q zT)) := by
+      (ofLightFront 0 Λ ((2 : ℝ)⁻¹ • zT)) s) atTop (𝓝 (transverseLinkAtFutureInfinity q zT)) := by
   simpa only [transverseLink_atMinusCutoff_eq_stapleLink] using tendsto_stapleLink q (0, zT) s
 
 /-- The forward spectator profile using the staple whose two far endpoints have minus
@@ -102,12 +104,18 @@ theorem transverseStapleProfile_def (q : Transverse) (p : Lorentz.Vector)
         (fun a b => (gaugeLink q).pathLink (minusCutoffStaple Λ a b))
         (targetState p α).val (targetState p β).val := (rfl)
 
+private theorem continuous_integral_stapleLink_zero_minus (q : Transverse) (Λ : ℝ) :
+    Continuous fun z : ℝ × Transverse => ∫ s : ℝ × Transverse,
+      (stapleLink q Λ (0, z.2) s : ℂ) * prodGaussian 2 s :=
+  (continuous_integral_stapleLink q Λ).comp (continuous_const.prodMk continuous_snd)
+
 private theorem integrable_transverseStapleProfile_single (q : Transverse) (p : Lorentz.Vector)
     (u : ι × Fin 4 → E) (Λ : ℝ) (α β : ι) (i j : Fin 4) :
     Integrable (transverseStapleProfile q p u E[i,j] Λ α β) := by
   rw [transverseStapleProfile]
-  exact integrable_quarkLightFrontProfileOfLink_staple q p u Λ (α, i) (β, j)
-    aemeasurable_const (ae_of_all _ (pathLink_staplePathAtMinusCutoff q Λ))
+  apply integrable_quarkLightFrontProfileOfLink_single p u (α, i) (β, j)
+  simpa only [pathLink_staplePathAtMinusCutoff] using
+    (continuous_integral_stapleLink_zero_minus q Λ).aestronglyMeasurable
 
 /-- The profile of the common-minus-cutoff staple is integrable at every cutoff. -/
 theorem integrable_transverseStapleProfile (q : Transverse) (p : Lorentz.Vector)
@@ -170,8 +178,14 @@ theorem tendsto_correlatorTransverseStaple (q : Transverse) (p : Lorentz.Vector)
       integrable_transverseStapleProfile_single q p u Λ α β i j
   · intro i j _
     simpa only [quarkCorrelatorFourier_def] using
-      tendsto_quarkCorrelatorFourier_staple q p u (α, i) (β, j) x kT (r := fun _ => 0)
-        aemeasurable_const (.of_forall fun Λ => ae_of_all _ (pathLink_staplePathAtMinusCutoff q Λ))
+      (tendsto_quarkCorrelatorFourier_single q p u (α, i) (β, j) x kT
+        (link := fun Λ a b => (gaugeLink q).pathLink (minusCutoffStaple Λ a b))
+        (.of_forall fun Λ => by
+          simpa only [pathLink_staplePathAtMinusCutoff] using
+            (continuous_integral_stapleLink_zero_minus q Λ).aestronglyMeasurable)
+        (ae_of_all _ fun z => by
+          simpa only [pathLink_staplePathAtMinusCutoff] using
+            tendsto_integral_stapleLink q (0, z.2)))
 
 /-- The real part of the diagonal common-minus-cutoff correlator converges to the same limit as
 the equal-leg-length correlator in `tendsto_re_correlator_diagonal`. -/
@@ -180,13 +194,15 @@ theorem tendsto_re_correlatorTransverseStaple_diagonal (q : Transverse) (p : Lor
     Tendsto (fun Λ =>
         (correlatorTransverseStaple q p u (chiralBasis.end (i, i)) Λ α α x kT).re) atTop
       (𝓝 ((16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2))) := by
-  exact tendsto_re_of_tendsto_diagonal_limit q p u α i x kT
+  rw [← re_diagonal_limit]
+  exact (Complex.continuous_re.tendsto _).comp
     (tendsto_correlatorTransverseStaple q p u (chiralBasis.end (i, i)) α α x kT)
 
 /-- The forward quark correlator with the rung at common minus coordinate `Λ` omitted,
 evaluated in the model's light-cone-gauge representative. It uses the two leg links with the
 same Fourier normalization, field points and target states as the full correlator. Under a gauge
-change, deleting the rung leaves uncancelled gauge factors at the two far endpoints. -/
+change, deleting the rung leaves residual gauge factors at the two far endpoints. They cancel
+when the gauge transformation takes the same value at both far endpoints. -/
 def correlatorWithoutTransverseLink (q : Transverse)
     (p : Lorentz.Vector) (u : ι × Fin 4 → E)
     (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) : ℂ :=
@@ -225,12 +241,10 @@ theorem correlatorWithoutTransverseLink_eq_correlator_zero (q : Transverse)
           gaugeLink q (minusCutoffEndpoint Λ b) b =
         (gaugeLink 0).pathLink
           (TMD.LinkPath.stapleFuture.cutoffPath (ofLightFront 0 1 0) Λ a b) := by
-    simp only [TMD.LinkPath.cutoffPath_stapleFuture, TMD.GaugeLink.pathLink_staplePath,
-      TMD.GaugeLink.transverseLink_def, gaugeLink_zero_apply,
-      TMD.LinkPath.cutoffEndpoint_def, minkowskiAxis_two_minus_eq_minusComponent,
-      minusComponent_ofLightFront, div_one,
-      hAxial.stapleLegs_mul_eq_one (Λ - minusComponent a)
-        (Λ - minusComponent b) a b, mul_one]
+    obtain ⟨ha, hb⟩ := TMD.LinkPath.staplePathAtCutoff_legs_eq_one hAxial
+      (minus (minkowskiAxis 2)) Λ a b
+    rw [ha, hb, mul_one]
+    simp [TMD.GaugeLink.pathLink_staplePath, TMD.GaugeLink.transverseLink_def, gaugeLink_zero_apply]
   rw [quarkLightFrontProfile_eq_ofLink]
   simp only [hLink]
 
@@ -245,16 +259,11 @@ private theorem exists_tendsto_re_correlatorTransverseStaple_lt
         atTop (𝓝 full) ∧
       Tendsto (fun Λ => (correlatorWithoutTransverseLink q p u A Λ α α x kT).re)
         atTop (𝓝 omitted) ∧ full < omitted := by
-  obtain ⟨full, omitted, hFull, hOmitted, hlt⟩ :=
-    exists_tendsto_re_correlator_diagonal_lt_re_correlator_zero q p u α i hu x kT hk
-  have hOmitted' : Tendsto (fun Λ =>
-      (correlatorWithoutTransverseLink q p u (chiralBasis.end (i, i)) Λ α α x kT).re)
-      atTop (𝓝 omitted) := by
-    simpa only [correlatorWithoutTransverseLink_eq_correlator_zero] using hOmitted
-  have hRegular := tendsto_re_correlator_diagonal q p u α i x kT
-  have hTransverse := tendsto_re_correlatorTransverseStaple_diagonal q p u α i x kT
-  rw [← tendsto_nhds_unique hFull hRegular] at hTransverse
-  exact ⟨full, omitted, hFull, hTransverse, hOmitted', hlt⟩
+  refine ⟨_, _, tendsto_re_correlator_diagonal q p u α i x kT,
+    tendsto_re_correlatorTransverseStaple_diagonal q p u α i x kT, ?_,
+    diagonal_limit_lt_zero_parameter q p u α i hu x kT hk⟩
+  simpa only [correlatorWithoutTransverseLink_eq_correlator_zero] using
+    tendsto_re_correlator_diagonal 0 p u α i x kT
 
 /-- The diagonal common-minus-cutoff correlator has strictly smaller real part than the
 correlator with the transverse link omitted in the model's light-cone-gauge representative.
@@ -273,9 +282,11 @@ theorem eventually_re_correlatorTransverseStaple_lt_re_correlatorWithoutTransver
 
 /-- At the target transverse momentum in the diagonal channel `(α, i)`, the full staple with
 equal leg lengths and the full staple with common minus cutoff have the same real-part limit.
-Both full correlators can be evaluated in any gauge transform of the spectator representative,
-which satisfies the Lorenz condition. Deleting the far segment from the
-common-minus-cutoff staple in light-cone gauge gives a strictly larger real-part limit when
+Both full correlators can be evaluated in any gauge transform of the spectator representative.
+Taking the identity transformation gives the full correlators in the original representative,
+whose potential satisfies the Lorenz condition. Deleting the far segment from the
+common-minus-cutoff staple in the original light-cone-gauge representative gives a strictly
+larger real-part limit when
 `q ≠ 0` and `u (α, i) ≠ 0`. -/
 theorem gauge_link_transverse_not_removable {q : Transverse} (hq : q ≠ 0)
     (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0)
@@ -297,8 +308,7 @@ theorem gauge_link_transverse_not_removable {q : Transverse} (hq : q ≠ 0)
         atTop (𝓝 full) ∧
       Tendsto (fun Λ => (correlatorWithoutTransverseLink q p u A Λ α α x (transversePart p)).re)
         atTop (𝓝 omitted) ∧ full < omitted := by
-  have hk := (momentumDensity_lt_momentumDensity_zero_iff _ _ _ _).1
-    (momentumDensity_lt_momentumDensity_zero_at_transversePart hq p x)
+  have hk := norm_sub_sq_lt_norm_sub_add_sq_at_transversePart hq p
   obtain ⟨full, omitted, hFull, hTransverse, hOmitted, hlt⟩ :=
     exists_tendsto_re_correlatorTransverseStaple_lt q p u α i hu x (transversePart p) hk
   refine ⟨full, omitted, hFull.congr fun Λ => ?_, hTransverse.congr fun Λ => ?_, hOmitted, hlt⟩
