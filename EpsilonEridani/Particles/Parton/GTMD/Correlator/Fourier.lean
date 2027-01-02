@@ -45,6 +45,21 @@ theorem lightFrontFourier_eq_fourier_withLp (kPlus : ℝ) (kT : Transverse)
   norm_num
   ring
 
+/-- Almost-everywhere equal profiles have the same light-front Fourier transform. -/
+theorem lightFrontFourier_congr_ae (kPlus : ℝ) (kT : Transverse)
+    {φ ψ : ℝ × Transverse → ℂ} (h : φ =ᵐ[volume] ψ) :
+    lightFrontFourier kPlus kT φ = lightFrontFourier kPlus kT ψ := by
+  rw [lightFrontFourier_eq_fourier_withLp, lightFrontFourier_eq_fourier_withLp]
+  apply Real.fourier_congr_ae
+  have hLp := WithLp.volume_preserving_symm_measurableEquiv_toLp_prod ℝ Transverse
+  exact hLp.quasiMeasurePreserving.ae_eq_comp h
+
+/-- Almost-everywhere equal profiles have the same normalized Fourier transform. -/
+theorem quarkCorrelatorFourier_congr_ae (kPlus : ℝ) (kT : Transverse)
+    {φ ψ : ℝ × Transverse → ℂ} (h : φ =ᵐ[volume] ψ) :
+    quarkCorrelatorFourier kPlus kT φ = quarkCorrelatorFourier kPlus kT ψ := by
+  simp only [quarkCorrelatorFourier_def, lightFrontFourier_congr_ae kPlus kT h]
+
 /-- The light-front transform is the transverse Fourier transform of the longitudinal integral,
 evaluated at transverse frequency `kT / (2π)`. -/
 theorem lightFrontFourier_eq_fourier (kPlus : ℝ) (kT : Transverse)

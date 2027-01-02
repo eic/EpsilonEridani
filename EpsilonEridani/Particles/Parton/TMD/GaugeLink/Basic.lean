@@ -424,11 +424,12 @@ theorem IsAxialGauge.apply_eq_one_of_sub_eq_smul {W : GaugeLink V G} {n : V}
   rw [h]
   exact hW x t
 
-/-- The product of the outgoing and returning legs of an axial staple is trivial. -/
-theorem IsAxialGauge.stapleLegs_mul_eq_one {W : GaugeLink V G} {n : V}
+/-- The outgoing and returning legs of an axial staple are individually trivial. -/
+theorem IsAxialGauge.stapleLegs_eq_one {W : GaugeLink V G} {n : V}
     (hW : W.IsAxialGauge n) (Λa Λb : ℝ) (a b : V) :
-    W a (a + Λa • n) * W (b + Λb • n) b = 1 := by
-  rw [W.apply_swap_eq_inv b, hW a Λa, hW b Λb, inv_one, mul_one]
+    W a (a + Λa • n) = 1 ∧ W (b + Λb • n) b = 1 := by
+  refine ⟨hW a Λa, ?_⟩
+  rw [W.apply_swap_eq_inv b, hW b Λb, inv_one]
 
 /-- **In axial gauge the staple link is the transverse link**: in axial gauge for `n` (light-cone
 gauge for light-like `n`), for the staple from `x` to

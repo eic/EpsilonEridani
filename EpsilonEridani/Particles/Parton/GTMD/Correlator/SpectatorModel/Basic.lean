@@ -8,11 +8,9 @@ module
 public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
-public import Physlib.Mathematics.Calculus.Divergence
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import EpsilonEridani.Particles.Parton.TMD.GaugeLink.SeparableIntegral
 import EpsilonEridani.Relativity.LightConeBasis
-import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -43,7 +41,7 @@ imposes no spectral condition, so its momentum distribution is not supported in 
 
 ## Main results
 
-* `GTMD.SpectatorModel.divergence_gaugePotential`: the model satisfies the Lorenz condition.
+* `SpectatorModel.GaugePotential` proves that the model satisfies the Lorenz condition.
 * `GTMD.SpectatorModel.gaugeLink_apply_eq_exp_neg_integral`: the straight link is its Wilson phase.
 * `GTMD.SpectatorModel.isNullPlaneCovariant`,
   `GTMD.SpectatorModel.isAsymptoticallyFlat_stapleFuture`,
@@ -91,20 +89,6 @@ theorem minkowskiProduct_gaugePotential (q : Transverse) (sMinus : ℝ)
         ⟪q, transversePart w⟫_ℝ := by
   rw [gaugePotential_def, minkowskiProduct_symm, map_smul, minkowskiProduct_symm]
   simp
-
-/-- The raised model potential satisfies the Lorenz condition: its divergence vanishes at every
-spacetime point. -/
-@[simp]
-theorem divergence_gaugePotential (q : Transverse) (sMinus : ℝ) (z : Lorentz.Vector) :
-    divergence ℝ (gaugePotential q sMinus) z = 0 := by
-  let f := minkowskiProduct (minkowskiAxis (2 : Fin 3)).nPlus
-  have hf (w : Lorentz.Vector) : f w = minusComponent w := by simp [f]
-  have h := (differentiable_div_sqrt_one_add_sq (f z - sMinus)).hasFDerivAt.comp z
-    ((f.hasFDerivAt (x := z)).sub_const sMinus)
-  simp only [Function.comp_def, hf] at h
-  unfold gaugePotential potential
-  rw [divergence, TauCeti.trace_fderiv_smul_const h.differentiableAt, h.fderiv]
-  simp [hf]
 
 /-- The link of the potential centred at the light-cone position `s`. The divided difference of
 `√(1 + t²)` is written in its symmetric form, which is continuous at coinciding light-cone
@@ -184,7 +168,7 @@ theorem gaugeLink_apply_eq_exp_neg_integral (q : Transverse) (a b : Lorentz.Vect
   · fun_prop
   · intro t _
     exact ((Real.hasDerivAt_sqrt_one_add_sq (t - s.1)).comp_sub_const t s.1).hasDerivWithinAt
-  · exact (differentiable_div_sqrt_one_add_sq.continuous.comp
+  · exact ((contDiff_div_sqrt_one_add_sq (n := 0)).continuous.comp
       (continuous_id.sub continuous_const)).intervalIntegrable _ _
 
 private theorem pathLink_gaugeLink_apply (q : Transverse) (l : List Lorentz.Vector)
@@ -436,7 +420,7 @@ theorem transverseLinkAtFutureInfinity_add (q zT wT : Transverse) :
 
 /-- The limiting link at zero transverse displacement is trivial. -/
 @[simp]
-theorem transverseLinkAtFutureInfinity_zero (q : Transverse) :
+theorem transverseLinkAtFutureInfinity_zero_right (q : Transverse) :
     transverseLinkAtFutureInfinity q 0 = 1 := by
   simp [transverseLinkAtFutureInfinity_def]
 
@@ -485,7 +469,8 @@ theorem isAsymptoticallyFlat_stapleFuture (q : Transverse) (S : Set Lorentz.Vect
   simpa only [transverseForm_apply, mul_one] using
     Circle.exp_mul_exp_mul_exp_eq_one (transverseForm q) 1 a b c
 
-/-- The equal-leg-length future staple link between the field points at separation `z`. -/
+/-- The equal-leg-length future staple link between the field points at separation `z`.
+The signed parameter `Λ` displaces both far endpoints by `Λ • ofLightFront 0 1 0`. -/
 def stapleLink (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) : C(ℝ × Transverse, Circle) :=
   (gaugeLink q).pathLink (TMD.LinkPath.stapleFuture.cutoffPath (ofLightFront 0 1 0) Λ
     (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
@@ -496,20 +481,27 @@ theorem stapleLink_def (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) :
       (ofLightFront 0 1 0) Λ (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
       (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))) := (rfl)
 
+/-- In the model's light-cone gauge, the future staple link is the segment link between the
+two shifted field points. -/
+theorem stapleLink_eq_gaugeLink (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) :
+    stapleLink q Λ z =
+      gaugeLink q (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)) + Λ • ofLightFront 0 1 0)
+        (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2) + Λ • ofLightFront 0 1 0) := by
+  have hAxial := isAxialGauge_gaugeLink q (n := ofLightFront 0 1 0) (by simp)
+  rw [stapleLink_def, TMD.LinkPath.cutoffPath_stapleFuture,
+    hAxial.pathLink_staplePath_sub_eq_transverseLink, TMD.GaugeLink.transverseLink_def]
+  abel_nf
+
 /-- At each spectator position, the equal-leg-length staple evaluates to the Wilson phase
 along its far segment. -/
 theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Transverse) :
     stapleLink q Λ z s = Circle.exp (-(⟪q, z.2⟫_ℝ *
       ((-(z.1 / 2) + Λ - s.1) + (z.1 / 2 + Λ - s.1)) /
         (√(1 + (-(z.1 / 2) + Λ - s.1) ^ 2) + √(1 + (z.1 / 2 + Λ - s.1) ^ 2)))) := by
-  have hAxial := isAxialGauge_gaugeLink q (n := ofLightFront 0 1 0) (by simp)
-  rw [stapleLink_def, TMD.LinkPath.cutoffPath_stapleFuture,
-    hAxial.pathLink_staplePath_sub_eq_transverseLink,
-    TMD.GaugeLink.transverseLink_def, gaugeLink_apply]
-  have hb : -(z.1 / 2) + Λ + z.1 - s.1 = z.1 / 2 + Λ - s.1 := by ring
+  rw [stapleLink_eq_gaugeLink, gaugeLink_apply]
   have hz := invOf_two_smul_add_invOf_two_smul ℝ z.2
   simp [invOf_eq_inv] at hz
-  simp [hz, hb]
+  simp [hz]
 
 /-- The equal-leg-length staple converges pointwise in the spectator position to the transverse
 link at infinity. -/
@@ -810,7 +802,8 @@ theorem lightFrontFourier_limitProfile (q : Transverse) (p : Lorentz.Vector) (u 
 /-! ### The correlator -/
 
 /-- The forward quark correlator of the model between the target states `α` and `β`,
-using the future-pointing staple with equal leg lengths `Λ`. -/
+using the future-pointing staple with both far endpoints displaced by
+`Λ • ofLightFront 0 1 0` for the signed parameter `Λ`. -/
 def correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
     (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) : ℂ :=
   regularQuarkCorrelator (gaugeLink q) (phaseMul (E := E) (p := 2) (μ := volume))
@@ -860,7 +853,7 @@ theorem tendsto_re_correlator_diagonal [DecidableEq ι] (q : Transverse) (p : Lo
 omit [Fintype ι] [InnerProductSpace ℂ E] in
 /-- Increasing the squared transverse distance strictly decreases the diagonal limit for a
 nonzero spectator amplitude. -/
-theorem diagonal_limit_lt_zero_parameter (q : Transverse) (p : Lorentz.Vector)
+theorem re_diagonal_limit_lt_re_diagonal_limit_zero (q : Transverse) (p : Lorentz.Vector)
     (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0)
     (x : ℝ) (kT : Transverse)
     (hk : ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2) :
@@ -883,7 +876,7 @@ theorem exists_tendsto_re_correlator_diagonal_lt_re_correlator_zero [DecidableEq
       full < zero := by
   exact ⟨_, _, tendsto_re_correlator_diagonal q p u α i x kT,
     tendsto_re_correlator_diagonal 0 p u α i x kT,
-    diagonal_limit_lt_zero_parameter q p u α i hu x kT hk⟩
+    re_diagonal_limit_lt_re_diagonal_limit_zero q p u α i hu x kT hk⟩
 
 /-- If the shift increases the squared transverse distance and `u (α, i) ≠ 0`, the real part of
 the equal-leg-length diagonal correlator is strictly smaller than at parameter zero for all

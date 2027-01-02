@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.AffineSpace.AffineMapExtensions
+public import EpsilonEridani.Mathematics.LinearAlgebra.Dual.CutoffEndpoint
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions

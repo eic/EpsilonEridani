@@ -496,15 +496,6 @@ theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGener
       fun_prop
     exact (hc.continuousAt.tendsto.comp (hkPlus.prodMk_nhds hkT)).mul hz
 
-/-- Almost-everywhere equal profiles have the same light-front Fourier transform. -/
-theorem lightFrontFourier_congr_ae (kPlus : ℝ) (kT : Transverse)
-    {φ ψ : ℝ × Transverse → ℂ} (h : φ =ᵐ[volume] ψ) :
-    lightFrontFourier kPlus kT φ = lightFrontFourier kPlus kT ψ := by
-  simp only [lightFrontFourier_def]
-  apply integral_congr_ae
-  filter_upwards [h] with z hz
-  rw [hz]
-
 /-- Multiplying a profile by a constant multiplies its light-front Fourier transform. -/
 theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)
     (c : ℂ) (φ : ℝ × Transverse → ℂ) :
@@ -640,11 +631,13 @@ theorem quarkCorrelatorFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transv
       ∑ i ∈ s, quarkCorrelatorFourier kPlus kT (φ i) := by
   simp only [quarkCorrelatorFourier_def, lightFrontFourier_finsetSum kPlus kT s φ h, Finset.mul_sum]
 
-/-- Almost-everywhere equal profiles have the same normalized Fourier transform. -/
-theorem quarkCorrelatorFourier_congr_ae (kPlus : ℝ) (kT : Transverse)
-    {φ ψ : ℝ × Transverse → ℂ} (h : φ =ᵐ[volume] ψ) :
-    quarkCorrelatorFourier kPlus kT φ = quarkCorrelatorFourier kPlus kT ψ := by
-  simp only [quarkCorrelatorFourier_def, lightFrontFourier_congr_ae kPlus kT h]
+/-- The normalization can be factored out of a weighted sum of quark Fourier transforms. -/
+theorem sum_mul_quarkCorrelatorFourier {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (kPlus : ℝ) (kT : Transverse) (c : ι → κ → ℂ) (φ : ι → κ → ℝ × Transverse → ℂ) :
+    (∑ i, ∑ j, c i j * quarkCorrelatorFourier kPlus kT (φ i j)) =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∑ i, ∑ j, c i j * lightFrontFourier kPlus kT (φ i j) := by
+  simp only [quarkCorrelatorFourier_def, Finset.mul_sum,
+    mul_left_comm _ ((16 * (Real.pi : ℂ) ^ 3)⁻¹)]
 
 /-- Conjugating and reflecting a profile conjugates its normalized transform. -/
 theorem quarkCorrelatorFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}

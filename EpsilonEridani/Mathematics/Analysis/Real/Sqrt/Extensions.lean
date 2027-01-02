@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
@@ -43,11 +43,10 @@ end Real
 
 namespace EpsilonEridani
 
-/-- The scalar profile `t / √(1 + t²)` is differentiable on the real line. -/
-theorem differentiable_div_sqrt_one_add_sq :
-    Differentiable ℝ (fun t : ℝ => t / √(1 + t ^ 2)) := by
+/-- The scalar profile `t / √(1 + t²)` is smooth on the real line. -/
+theorem contDiff_div_sqrt_one_add_sq {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun t : ℝ => t / √(1 + t ^ 2)) := by
   simpa only [div_eq_mul_inv, id_eq] using
-    ((contDiff_id : ContDiff ℝ 1 (fun t : ℝ => t)).mul
-      contDiff_id.inv_sqrt_one_add_sq).differentiable_one
+    (contDiff_id : ContDiff ℝ n (fun t : ℝ => t)).mul contDiff_id.inv_sqrt_one_add_sq
 
 end EpsilonEridani

@@ -237,8 +237,10 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
       atTop (𝓝 ((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
         ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
           lightFrontFourier (x * plusComponent p) kT fun z => F z (α, i) (β, j))) := by
-  simp only [regularQuarkCorrelator_forward, quarkLightFrontProfile_eq_ofLink, Finset.mul_sum,
-    mul_left_comm ((16 * (Real.pi : ℂ) ^ 3)⁻¹)]
+  simp only [regularQuarkCorrelator_forward, quarkLightFrontProfile_eq_ofLink]
+  rw [← sum_mul_quarkCorrelatorFourier (x * plusComponent p) kT
+    (fun i j : Fin 4 => LinearMap.toMatrix chiralBasis chiralBasis A i j)
+    (fun i j z => F z (α, i) (β, j))]
   refine tendsto_quarkCorrelatorFourier_profileOfLink ρ ψ A f
     (fun Λ a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b)) (v α).val (v β).val
     (fun _ => x * plusComponent p) (fun _ => kT) (.of_forall fun Λ i j _ => ?_) ?_
