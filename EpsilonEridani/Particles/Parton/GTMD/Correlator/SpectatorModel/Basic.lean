@@ -401,11 +401,6 @@ theorem transverseLinkAtFutureInfinity_add (q zT wT : Transverse) :
       transverseLinkAtFutureInfinity q zT * transverseLinkAtFutureInfinity q wT := by
   exact (transverseLinkAtFutureInfinity q).map_add_eq_mul zT wT
 
-/-- The limiting link at zero transverse displacement is trivial. -/
-@[simp]
-theorem transverseLinkAtFutureInfinity_zero_right (q : Transverse) :
-    transverseLinkAtFutureInfinity q 0 = 1 := (transverseLinkAtFutureInfinity q).map_zero_eq_one
-
 /-- The limiting link for zero transverse potential is trivial. -/
 @[simp]
 theorem transverseLinkAtFutureInfinity_zero_left (zT : Transverse) :
@@ -450,7 +445,7 @@ theorem isAsymptoticallyFlat_stapleFuture (q : Transverse) (S : Set Lorentz.Vect
   simp only [u, mul_apply, one_apply, ContinuousMap.const_apply,
     ← transverseLinkAtFutureInfinity_add, ← transversePart_add]
   rw [show (b - a) + (c - b) + (a - c) = 0 by abel, transversePart_zero,
-    transverseLinkAtFutureInfinity_zero_right]
+    AddChar.map_zero_eq_one]
 
 /-- The equal-leg-length future staple link between the field points at separation `z`.
 The signed parameter `Λ` displaces both far endpoints by `Λ • ofLightFront 0 1 0`. -/
