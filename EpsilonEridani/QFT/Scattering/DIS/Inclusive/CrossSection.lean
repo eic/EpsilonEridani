@@ -304,6 +304,16 @@ lemma partonAngularWeight_def (M x Q2 y : ℝ) (same : Bool) :
     partonAngularWeight M x Q2 y same =
       (if same then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := (rfl)
 
+/-- For equal helicities the angular weight is `1 - μ`. -/
+@[simp] lemma partonAngularWeight_true (M x Q2 y : ℝ) :
+    partonAngularWeight M x Q2 y true = 1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
+  simp [partonAngularWeight_def]
+
+/-- For opposite helicities the angular weight is `(1 - y)² - μ`. -/
+@[simp] lemma partonAngularWeight_false (M x Q2 y : ℝ) :
+    partonAngularWeight M x Q2 y false = (1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
+  simp [partonAngularWeight_def]
+
 /-- The inclusive cross section `d²σ/dx dQ² = (K / (x Q²)) · bracket` for an exchange with flux
 factor `K`; for pure photon exchange `K = 2π α² / Q²`. In terms of `F_L` see
 `dSigmaDxDQ2_eq_FL`. -/

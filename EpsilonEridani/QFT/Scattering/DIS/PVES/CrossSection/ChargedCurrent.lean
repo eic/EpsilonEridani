@@ -475,8 +475,8 @@ theorem chargedCurrentMinusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrim
   rw [hterm]
   cases h <;>
   · simp only [crossSectionBracket_def, VectorAxialCouplings.helicityCoupling_def,
-      helicitySign_false, helicitySign_true, partonAngularWeight_def, Bool.not_false, Bool.not_true,
-      ite_true, Bool.false_eq_true, ite_false, Yminus_def]
+      helicitySign_false, helicitySign_true, Bool.not_false, Bool.not_true,
+      partonAngularWeight_true, partonAngularWeight_false, Yminus_def]
     -- The target-mass term enters both sides only as the common shift `μ` of the two weights.
     generalize M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g = μ
     field_simp
@@ -566,7 +566,7 @@ theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * (f (quark (up i)) (K.xBj g) (K.Q2 g) +
           (1 - K.yInel g) ^ 2 * f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentMinusLO_eq K GF mW _ false V up down f 0 hk hk' (by simp [hp]) hpk hx]
-  norm_num [partonAngularWeight_def, VectorAxialCouplings.helicityCoupling_def]
+  norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-- **The antineutrino cross section.** For a right-handed antineutrino, massless leptons, a
 massless target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is
@@ -579,7 +579,7 @@ theorem chargedCurrentMinusLO_antilepton_true (hk : g K.k K.k = 0)
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * ((1 - K.yInel g) ^ 2 * f (quark (up i)) (K.xBj g) (K.Q2 g) +
           f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentMinusLO_eq K GF mW _ true V up down f 0 hk hk' (by simp [hp]) hpk hx]
-  norm_num [partonAngularWeight_def, VectorAxialCouplings.helicityCoupling_def]
+  norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-- **The neutrino cross section.** For a left-handed neutrino, massless leptons, a massless
 target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁺` cross section is
@@ -592,7 +592,7 @@ theorem chargedCurrentPlusLO_lepton_false (hk : g K.k K.k = 0)
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * (f (quark (down j)) (K.xBj g) (K.Q2 g) +
           (1 - K.yInel g) ^ 2 * f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentPlusLO_eq K GF mW _ false V up down f 0 hk hk' (by simp [hp]) hpk hx]
-  norm_num [partonAngularWeight_def, VectorAxialCouplings.helicityCoupling_def]
+  norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-- **The positron cross section.** For a right-handed positron, massless leptons, a massless
 target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁺` cross section is
@@ -605,7 +605,7 @@ theorem chargedCurrentPlusLO_antilepton_true (hk : g K.k K.k = 0)
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * ((1 - K.yInel g) ^ 2 * f (quark (down j)) (K.xBj g) (K.Q2 g) +
           f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentPlusLO_eq K GF mW _ true V up down f 0 hk hk' (by simp [hp]) hpk hx]
-  norm_num [partonAngularWeight_def, VectorAxialCouplings.helicityCoupling_def]
+  norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-!
 ### Flavour selection

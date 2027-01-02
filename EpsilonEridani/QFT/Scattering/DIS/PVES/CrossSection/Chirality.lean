@@ -145,8 +145,7 @@ theorem neutralCurrent_eq_sum_chiralTermLO (K M x Q2 y q η : ℝ)
   apply Finset.sum_congr rfl
   intro i _
   -- At each flavour the two squares give the even coupling sum and odd coupling difference.
-  cases h <;>
-    simp [partonAngularWeight_def, VectorAxialCouplings.helicityCoupling_def, Yminus_def] <;> ring
+  cases h <;> simp [VectorAxialCouplings.helicityCoupling_def, Yminus_def] <;> ring
 
 section
 
