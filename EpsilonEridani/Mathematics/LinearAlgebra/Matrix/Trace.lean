@@ -30,7 +30,9 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
 - `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`: the full contraction
   `trace (A * X * A * Yᵀ)` of two tensors through a symmetric `A` is symmetric in `X` and `Y`.
 - `LinearMap.traceTrilinearMap`: a curried trace of three factors, with a linear map
-  applied to each factor before multiplication.
+  applied to each factor. The first two mapped factors are multiplied before the third.
+- `Matrix.trace_transpose_mul_mul`: transposing all three factors reverses the order under
+  the trace over a commutative semiring.
 - `Matrix.trace_map_algebraMap_mul_comm`: a factor from the base semiring moves cyclically
   under the trace.
 - `Matrix.trace_map_smul_mul_map_smul_mul_map_smul`: the trace of three entrywise-scaled matrices
@@ -54,6 +56,12 @@ theorem IsSymm.trace_mul_mul_mul_transpose_comm {n R : Type*} [Fintype n] [CommS
     {A : Matrix n n R} (hA : A.IsSymm) (X Y : Matrix n n R) :
     trace (A * X * A * Yᵀ) = trace (A * Y * A * Xᵀ) := by
   simpa [Matrix.mul_assoc, transpose_mul, hA.eq] using (hA.trace_mul_transpose (X * A * Yᵀ)).symm
+
+/-- Transposing the three factors of a trace reverses their order. -/
+theorem trace_transpose_mul_mul {m n p R : Type*} [Fintype m] [Fintype n] [Fintype p]
+    [NonUnitalCommSemiring R] (X : Matrix m n R) (Y : Matrix p m R) (Z : Matrix n p R) :
+    (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
+  rw [Matrix.mul_assoc, ← transpose_mul Z Y, trace_transpose_mul]
 
 variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
@@ -82,15 +90,15 @@ open Matrix
 variable {ι R A : Type*} [Fintype ι] [CommSemiring R] [NonUnitalNonAssocSemiring A]
   [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
 
-/-- The trace of the ordered product of three matrices after applying `f`, `g`, and `h`
-to their respective factors, as a curried trilinear map. -/
+/-- The curried trilinear map `trace ((f X * g Y) * h Z)`. The first two mapped factors
+are multiplied before the third. -/
 def traceTrilinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
     Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] A :=
   let mulMap := LinearMap.mul R (A := Matrix ι ι A)
   let traceMul := (mulMap.compr₂ (Matrix.traceLinearMap ι R A)).compl₂ h
   (mulMap.compl₁₂ f g).compr₂ traceMul
 
-/-- Evaluating the curried trace multiplies the three mapped matrices in argument order. -/
+/-- Evaluating the curried trace multiplies the first two mapped factors before the third. -/
 @[simp]
 theorem traceTrilinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A)
     (X Y Z : Matrix ι ι A) :

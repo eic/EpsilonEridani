@@ -19,7 +19,8 @@ and Yoshida, Phys. Rev. D **82** (2010), 054005, equations (1)–(2).
 The field components are colour matrices with entries in a complex operator algebra.
 The two orientations of the colour trace preserve the insertion order of the operators.
 For generators in the defining representation with `Tr(Tᵃ Tᵇ) = δᵃᵇ / 2`, the weights are
-the standard QCD `dᵃᵇᶜ` and `i fᵃᵇᶜ`. In general the weights are given by `ColorChannel.contract`.
+the standard QCD `dᵃᵇᶜ` and `i fᵃᵇᶜ` in the common generator basis at the anchor, after
+transport. In general the weights are given by `CubicColorChannel.contract`.
 
 The transport uses an external classical (c-number) gauge link `W` acting through the
 complex colour representation `ρ`. This models the transport of the QCD operator with
@@ -50,7 +51,7 @@ In the twist-three application the insertions lie on a lightlike line and the fi
 `F^{+i}` components. For trivial
 collinear links, `trilocal_eq_contract_of_isAxialGauge` gives the link-free contraction.
 The operator is complex-linear in each field. -/
-def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* GeneralLinearGroup ι ℂ)
+def trilocal (c : CubicColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* GeneralLinearGroup ι ℂ)
     (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) :
     (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ]
       (V → V → V → A) := by
@@ -76,8 +77,9 @@ def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* GeneralLine
 -- Prefer the gauge-transformation and straight-path rules before expanding the link transports.
 /-- The trilocal contraction with its two realized link transports. -/
 @[simp 50]
-theorem trilocal_apply (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* GeneralLinearGroup ι ℂ)
-    (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
+theorem trilocal_apply (c : CubicColorChannel) (W : TMD.GaugeLink V G)
+    (ρ : G →* GeneralLinearGroup ι ℂ) (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ)
+    (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z =
       c.contract (F₁ x) (conjAlgAutOfAlgebraMap ℂ (ρ (W.pathLink (L₁.cutoffPath n Λ x y))) (F₂ y))
         (conjAlgAutOfAlgebraMap ℂ (ρ (W.pathLink (L₂.cutoffPath n Λ x z))) (F₃ z)) := by
@@ -87,7 +89,7 @@ theorem trilocal_apply (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* G
 -- Simplify gauge transformations before evaluating straight links.
 /-- With two straight paths the operator uses the direct links from the insertion points. -/
 @[simp low]
-theorem trilocal_straight (c : ColorChannel) (W : TMD.GaugeLink V G)
+theorem trilocal_straight (c : CubicColorChannel) (W : TMD.GaugeLink V G)
     (ρ : G →* GeneralLinearGroup ι ℂ) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ .straight .straight n Λ F₁ F₂ F₃ x y z =
       c.contract (F₁ x) (conjAlgAutOfAlgebraMap ℂ (ρ (W x y)) (F₂ y))
@@ -95,7 +97,7 @@ theorem trilocal_straight (c : ColorChannel) (W : TMD.GaugeLink V G)
   simp [trilocal_apply]
 
 /-- For collinear insertions in the path direction, both links reduce to straight links. -/
-theorem trilocal_of_sub_mem_span_singleton (c : ColorChannel)
+theorem trilocal_of_sub_mem_span_singleton (c : CubicColorChannel)
     (W : TMD.GaugeLink V G) (ρ : G →* GeneralLinearGroup ι ℂ) (L₁ L₂ : TMD.LinkPath)
     (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V)
     (hy : y - x ∈ ℝ ∙ n) (hz : z - x ∈ ℝ ∙ n) :
@@ -108,7 +110,7 @@ theorem trilocal_of_sub_mem_span_singleton (c : ColorChannel)
 /-- The three-gluon operator is invariant under a simultaneous local gauge transformation
 of the link and all three inserted fields. -/
 @[simp↓]
-theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
+theorem trilocal_gaugeLink_smul (c : CubicColorChannel) (W : TMD.GaugeLink V G)
     (ρ : G →* GeneralLinearGroup ι ℂ) (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (Ω : V → G)
     (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c (Ω • W) ρ L₁ L₂ n Λ
@@ -118,20 +120,18 @@ theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
       trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z := by
   simp only [trilocal_apply, ← AlgEquiv.mul_apply, ← map_mul (conjAlgAutOfAlgebraMap ℂ),
     TMD.LinkPath.map_pathLink_cutoffPath_smul_mul]
-  simp only [map_mul, AlgEquiv.mul_apply, ColorChannel.contract_conjAlgAutOfAlgebraMap]
+  simp only [map_mul, AlgEquiv.mul_apply, CubicColorChannel.contract_conjAlgAutOfAlgebraMap]
 
 /-- On the line through the anchor in direction `n`, the gauge-linked operator reduces to
 the direct colour contraction in axial gauge. For lightlike `n` this is light-cone gauge. -/
-theorem trilocal_eq_contract_of_isAxialGauge (c : ColorChannel) {W : TMD.GaugeLink V G}
+theorem trilocal_eq_contract_of_isAxialGauge (c : CubicColorChannel) {W : TMD.GaugeLink V G}
     (ρ : G →* GeneralLinearGroup ι ℂ) (L₁ L₂ : TMD.LinkPath) {n : V} (hW : W.IsAxialGauge n)
     (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V)
     (hy : y - x ∈ ℝ ∙ n) (hz : z - x ∈ ℝ ∙ n) :
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z = c.contract (F₁ x) (F₂ y) (F₃ z) := by
-  obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.mp hy
-  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hz
   rw [trilocal_of_sub_mem_span_singleton c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z hy hz,
-    trilocal_straight, hW.apply_eq_one_of_sub_eq_smul hs.symm,
-    hW.apply_eq_one_of_sub_eq_smul ht.symm]
+    trilocal_straight, hW.apply_eq_one_of_sub_mem_span_singleton hy,
+    hW.apply_eq_one_of_sub_mem_span_singleton hz]
   simp
 
 end EpsilonEridani.Particles.Parton.HigherTwist.ThreeGluon

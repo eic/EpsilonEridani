@@ -257,6 +257,7 @@ theorem pathLink_cutoffPath_smul (Ω : V → G) (W : GaugeLink V G) (L : LinkPat
 
 /-- Transporting a transformed endpoint by a represented path leaves only the gauge
 transformation at the anchor. -/
+@[simp↓]
 theorem map_pathLink_cutoffPath_smul_mul (L : LinkPath) {H : Type*} [Group H]
     (ρ : G →* H) (Ω : V → G) (W : GaugeLink V G) (n : V) (Λ : ℝ) (x y : V) :
     ρ ((Ω • W).pathLink (L.cutoffPath n Λ x y)) * ρ (Ω y) =

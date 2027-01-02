@@ -424,6 +424,12 @@ theorem IsAxialGauge.apply_eq_one_of_sub_eq_smul {W : GaugeLink V G} {n : V}
   rw [h]
   exact hW x t
 
+/-- In axial gauge for `n`, a link between points separated along the span of `n` is trivial. -/
+theorem IsAxialGauge.apply_eq_one_of_sub_mem_span_singleton {W : GaugeLink V G} {n : V}
+    (hW : W.IsAxialGauge n) {x y : V} (h : y - x ∈ ℝ ∙ n) : W x y = 1 := by
+  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp h
+  exact hW.apply_eq_one_of_sub_eq_smul ht.symm
+
 /-- **In axial gauge the staple link is the transverse link**: in axial gauge for `n` (light-cone
 gauge for light-like `n`), for the staple from `x` to
 `x + s • n + w` with legs along `n` to light-cone distance `L`, the two legs contribute nothing,
