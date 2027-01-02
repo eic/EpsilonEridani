@@ -17,6 +17,8 @@ import Mathlib.LinearAlgebra.QuadraticForm.Prod
 For a quadratic map with separating polar form, the weighted fundamental-cycle equations
 express stationarity in the loop momenta. Invertibility of the loop matrix gives uniqueness
 of this stationary routing.
+The derivative formula uses Mathlib's `QuadraticMap.hasLineDerivAt` and
+`QuadraticMap.Ring.polar_pi` for the quadratic form on the routing space.
 -/
 
 public section

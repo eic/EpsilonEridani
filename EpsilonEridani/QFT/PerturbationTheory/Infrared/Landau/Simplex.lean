@@ -5,26 +5,43 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
+public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.Equivalence
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.Rescaling
 
 /-!
 # Landau solutions on the edge simplex
 
 Positive rescaling gives a unique representative of each physical momentum-form solution
 on the closed edge simplex and preserves zero multipliers. TauCeti's `normalizeWeights` gives
-this representative.
+this representative. At a first-type simplex representative the parametric equations at any
+positive rescaling are equivalent to the existence of a unique physical routing on the simplex.
 -/
 
 public section
 
-open Graph
+open Graph MvPolynomial
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
+
+open FeynmanIntegrals
 
 variable {α β L M : Type*} {G : Graph α β} {o : G.Orientation}
   [Fintype L] [Fintype E(G)] [DecidableEq V(G)] [AddCommGroup M] [Module ℝ M]
   {Q : QuadraticForm ℝ M} {a : L → V(G)} {p : L → M}
+
+/-- At first-type simplex weights `y`, the parametric equations at any positive rescaling of
+their zero extension hold exactly when there is a unique physical routing at `y`. -/
+theorem isParametricLandauSolution_smul_iff_existsUnique_isPhysicalLandauSolution_of_mem_simplex
+    (o : G.Orientation) (hG : G.Connected) (hp : ∑ l, p l = 0)
+    {m y : E(G) → ℝ} (hy : y ∈ TauCeti.simplex E(G)) {t : ℝ} (ht : 0 < t)
+    (hU : eval (Function.extend Subtype.val y 0) (symanzikU ℝ G) ≠ 0) :
+    IsParametricLandauSolution Q (Function.extend Subtype.val m 0) a p
+        (t • Function.extend Subtype.val y 0) ↔
+      ∃! q, IsPhysicalLandauSolution o Q m a p y q :=
+  (isParametricLandauSolution_smul_iff ht.ne').trans
+    (isParametricLandauSolution_iff_existsUnique_isPhysicalLandauSolution o hG hp
+      (TauCeti.mem_simplex_iff.mp hy).1 hU)
 
 /-- The multipliers of a physical Landau solution have a unique positive rescaling on the edge
 simplex, and the same routing solves the physical Landau equations at those weights. -/

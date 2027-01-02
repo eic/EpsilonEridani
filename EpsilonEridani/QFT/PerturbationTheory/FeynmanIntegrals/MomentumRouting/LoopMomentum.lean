@@ -27,7 +27,7 @@ of the space of routings has dimension `G.loopNumber * finrank R M` for a finite
 and that the momentum of a bridge is fixed by the external momenta.
 
 This split is the starting point for integrating out the loop momenta: the Gram matrix of `C`
-weighted by the Schwinger parameters is `loopMatrix`.
+weighted by the Schwinger parameters is `Matrix.loopMatrix`.
 
 ## Main definitions
 

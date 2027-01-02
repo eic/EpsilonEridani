@@ -107,6 +107,19 @@ theorem sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul (hW : W.IsSymm)
     rw [rowSpanSchurCompl_eq_sub, transpose_mul, hW.eq, Matrix.mul_assoc _ C W]
   simp only [h, Matrix.sub_apply, sub_smul, sum_sub_distrib, sum_sum_transpose_mul_mul_smul_apply]
 
+/-- For diagonal weights, the original form is a weighted sum of the diagonal pairings,
+and the correction pairs the weighted row sums of `C`. -/
+theorem sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_diagonal_smul [DecidableEq κ]
+    (x : κ → R) (B : M →ₗ[R] M →ₗ[R] N) (q : κ → M) :
+    ∑ e, x e • B (q e) (q e) -
+        ∑ i, ∑ j, (C * diagonal x * Cᵀ)⁻¹ i j •
+          B (∑ e, (C i e * x e) • q e) (∑ e, (C j e * x e) • q e) =
+      ∑ e, ∑ f, rowSpanSchurCompl C (diagonal x) e f • B (q e) (q f) := by
+  have hdiag (e : κ) : ∑ f, diagonal x e f • B (q e) (q f) = x e • B (q e) (q e) := by
+    simp only [diagonal_apply, ite_smul, zero_smul, sum_ite_eq, mem_univ, ite_true]
+  simpa only [hdiag, mul_diagonal] using
+    C.sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul (isSymm_diagonal x) B q
+
 end SchurCompl
 
 section Form

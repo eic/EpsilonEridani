@@ -34,12 +34,4 @@ theorem sum_X_mul_pderiv_eq_of_vars_subset {σ R : Type*} [CommSemiring R] {n : 
   simpa only [map_sum, map_mul, rename_X, ← pderiv_rename Subtype.val_injective,
     hP', map_nsmul] using h
 
-/-- Evaluating Euler's identity over a finite set containing the polynomial's variables. -/
-theorem sum_mul_eval_pderiv_eq_of_vars_subset {σ R : Type*} [CommSemiring R] {n : ℕ}
-    {P : MvPolynomial σ R} (hP : P.IsHomogeneous n) {S : Set σ} [Fintype S]
-    (hvars : (↑P.vars : Set σ) ⊆ S) (x : σ → R) :
-    ∑ i : S, x i * eval x (pderiv i.val P) = n * eval x P := by
-  simpa only [map_sum, map_mul, eval_X, map_nsmul, nsmul_eq_mul, map_natCast] using
-    congrArg (eval x) (hP.sum_X_mul_pderiv_eq_of_vars_subset hvars)
-
 end MvPolynomial.IsHomogeneous

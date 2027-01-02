@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.QuadraticForm
 public import TauCeti.RingTheory.MvPolynomial.FirstJet
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.MatrixExtensions
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.WeightedRowPairing.FirstJet
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
@@ -16,12 +17,13 @@ import TauCeti.RingTheory.MvPolynomial.LinearSubst
 On a connected graph, at a fixed routing with vanishing weighted fundamental-cycle sums,
 the value and first parameter derivatives of the second Symanzik polynomial agree with
 those of the weighted sum `∑ e, x e * (Q (q e) + m e ^ 2)` multiplied by the first Symanzik
-polynomial.
+polynomial. The derivatives are with respect to the edge parameters, holding the routing fixed.
 This holds at all weights, including on faces of the parameter simplex. Where the first Symanzik
 polynomial is nonzero, the identity relates the parametric Landau equations to mass-shell
 conditions at the stationary routing. The completed-square polynomial identity
 `symanzikF₀_eq_mul_sub_completedSquareCorrection` uses the Symanzik convention of
-C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010), §§3–4.
+C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010),
+§2, equations (6) and (8)–(9).
 The weighted kinetic and mass terms use Mathlib's `Matrix.toMvPolynomial` and TauCeti's
 `Matrix.pderiv_toMvPolynomial`. The first-order vanishing of the completed-square correction
 uses TauCeti's first jet algebra.
@@ -77,8 +79,8 @@ theorem eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
   let P := rename Subtype.val
     (Matrix.toMvPolynomial (replicateRow Unit fun e : E(G) => Q (q e) + m e ^ 2) ())
   have hP : eval x P = ∑ e : E(G), x e * (Q (q e) + m e ^ 2) := by
-    simp only [P, eval_rename, toMvPolynomial_eval_eq_apply, replicateRow_mulVec_eq_const,
-      Function.const_apply, dotProduct, Function.comp_apply, mul_comm]
+    simp only [P, rename_toMvPolynomial_eq_sum, map_sum, map_mul, eval_C, eval_X,
+      replicateRow_apply, mul_comm]
   have hPd (e : E(G)) : eval x (pderiv e.val P) = Q (q e) + m e ^ 2 := by
     dsimp only [P]
     rw [pderiv_rename Subtype.val_injective, pderiv_toMvPolynomial, rename_C,
@@ -94,12 +96,7 @@ theorem eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
     have hadd : (fun e : E(G) => Q (q e) + m e ^ 2) =
         (fun e => Q (q e)) + (fun e : E(G) => m e ^ 2) := rfl
     rw [hadd, replicateRow_add, toMvPolynomial_add]
-    have hmass : rename Subtype.val
-        (Matrix.toMvPolynomial (replicateRow Unit fun e : E(G) => m e ^ 2) ()) =
-        ∑ e : E(G), C (m e ^ 2) * X e.val := by
-      simp only [toMvPolynomial_eq_sum_smul_X, MvPolynomial.smul_eq_C_mul, map_sum, map_mul,
-        rename_C, rename_X, replicateRow_apply]
-    simp only [Pi.add_apply, map_add, hmass]
+    simp only [Pi.add_apply, map_add, rename_toMvPolynomial_eq_sum, replicateRow_apply]
   simp only [hF, map_sub, hR, hRd, sub_zero, pderiv_mul, map_add, map_mul, hP, hPd,
     true_and, implies_true]
 

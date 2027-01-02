@@ -38,16 +38,6 @@ noncomputable def weightedRowPairingPolynomial (A : Matrix ι κ R)
     (∑ e : κ, X (label e) ⊗ₜ[R] (A i e • q e))
     (∑ e : κ, X (label e) ⊗ₜ[R] (A j e • q e))
 
-/-- The weighted row pairing is the base-changed bilinear form applied to the two tensor sums. -/
-theorem weightedRowPairingPolynomial_def (A : Matrix ι κ R)
-    (label : κ → β) (B : LinearMap.BilinForm R M) (q : κ → M) (i j : ι) :
-    A.weightedRowPairingPolynomial label B q i j =
-      B.baseChange (MvPolynomial β R)
-        (∑ e : κ, X (label e) ⊗ₜ[R] (A i e • q e))
-        (∑ e : κ, X (label e) ⊗ₜ[R] (A j e • q e)) := by
-  unfold weightedRowPairingPolynomial
-  rfl
-
 /-- The row-pairing polynomial is a sum over all pairs of columns, with each pair contributing
 the product of its two labeled variables times the bilinear pairing of the scaled vectors. -/
 theorem weightedRowPairingPolynomial_eq_sum (A : Matrix ι κ R)
@@ -57,7 +47,7 @@ theorem weightedRowPairingPolynomial_eq_sum (A : Matrix ι κ R)
   have hrow (k : ι) : (∑ e : κ, X (label e) ⊗ₜ[R] (A k e • q e)) =
       ∑ e : κ, X (label e) • ((1 : MvPolynomial β R) ⊗ₜ[R] (A k e • q e)) :=
     sum_congr rfl fun e _ => TensorProduct.tmul_eq_smul_one_tmul _ _
-  rw [weightedRowPairingPolynomial_def, hrow i, hrow j, LinearMap.apply_sum_smul_sum_smul]
+  rw [weightedRowPairingPolynomial, hrow i, hrow j, LinearMap.apply_sum_smul_sum_smul]
   simp only [LinearMap.BilinForm.baseChange_one_tmul_one_tmul,
     MvPolynomial.algebraMap_eq, smul_eq_mul]
   exact sum_congr rfl fun e _ => sum_congr rfl fun f _ => by ac_rfl
@@ -71,7 +61,7 @@ theorem map_weightedRowPairingPolynomial (A : Matrix ι κ R)
       B.baseChange S
         (∑ e : κ, f (X (label e)) ⊗ₜ[R] (A i e • q e))
         (∑ e : κ, f (X (label e)) ⊗ₜ[R] (A j e • q e)) := by
-  rw [weightedRowPairingPolynomial_def, ← LinearMap.BilinForm.baseChange_rTensor_rTensor f]
+  rw [weightedRowPairingPolynomial, ← LinearMap.BilinForm.baseChange_rTensor_rTensor f]
   simp only [map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
 
 /-- Evaluating the row-pairing polynomial pairs the weighted row sums at the supplied weights. -/

@@ -68,9 +68,10 @@ theorem IsParametricLandauSolution.eval_symanzikF_eq_zero {Q : QuadraticForm ℝ
   let := Fintype.ofFinite E(G)
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   have hhom := symanzikF_isHomogeneous_of_isSpanningForest hT (-Q) a p m
-  have heuler := hhom.sum_mul_eval_pderiv_eq_of_vars_subset
-    (vars_symanzikF_subset_edgeSet (-Q) a p m) x
-  simp only [h.mul_eval_pderiv_eq_zero, sum_const_zero] at heuler
+  have heuler := congrArg (eval x) (hhom.sum_X_mul_pderiv_eq_of_vars_subset
+    (vars_symanzikF_subset_edgeSet (-Q) a p m))
+  simp only [map_sum, map_mul, eval_X, nsmul_eq_mul, map_natCast,
+    h.mul_eval_pderiv_eq_zero, sum_const_zero] at heuler
   have hpos : (((E(G) \ T).ncard + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   exact (mul_eq_zero_iff_left hpos).mp heuler.symm
 

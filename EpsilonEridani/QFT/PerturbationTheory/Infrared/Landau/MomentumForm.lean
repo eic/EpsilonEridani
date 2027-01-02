@@ -128,6 +128,16 @@ structure IsPhysicalLandauSolution (o : G.Orientation) (Q : QuadraticForm ℝ M)
 variable {o : G.Orientation} {Q : QuadraticForm ℝ M} {m : E(G) → ℝ} {a : L → V(G)} {p : L → M}
   {x : E(G) → ℝ} {q : E(G) → M}
 
+/-- The all-zero multiplier vector cannot solve the momentum-form equations. -/
+@[simp]
+theorem not_isLandauSolution_zero : ¬ IsLandauSolution o Q m a p 0 q :=
+  fun h => h.ne_zero rfl
+
+/-- The all-zero multiplier vector cannot solve the physical momentum-form equations. -/
+@[simp]
+theorem not_isPhysicalLandauSolution_zero : ¬ IsPhysicalLandauSolution o Q m a p 0 q :=
+  fun h => not_isLandauSolution_zero h.toIsLandauSolution
+
 /-- **The Landau equations with one loop equation for each independent loop.** The loop equations
 hold for every cycle as soon as they hold for the fundamental cycles of a spanning forest. -/
 theorem isLandauSolution_iff_fundamentalCycleMatrix {T : Set β} (hT : G.IsSpanningForest T) :

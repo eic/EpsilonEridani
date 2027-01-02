@@ -33,7 +33,7 @@ direction at a momentum-form Landau solution. -/
 theorem IsLandauSolution.lineDeriv_along_loopRouting_eq_zero {q : E(G) → M}
     {y n : E(G) → ℝ} (h : IsLandauSolution o Q n a p y q)
     (hT : G.IsSpanningForest T) (δ : (E(G) \ T : Set β) → M) :
-    lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
+    lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), y e • Q (k e)) q
       (loopRouting ℝ M o hT δ) = 0 :=
   lineDeriv_along_loopRouting_eq_zero_of_sum_smul_eq_zero hT
     (h.sum_smul_fundamentalCycleMatrix_eq_zero hT) δ
@@ -46,7 +46,7 @@ theorem IsLandauSolution.mem_momentumRoutings_and_forall_lineDeriv_eq_zero_iff
     (hT : G.IsSpanningForest T) (hQ : Q.polarBilin.SeparatingLeft)
     (hU : eval x (symanzikU ℝ G) ≠ 0) :
     (r ∈ momentumRoutings ℝ o a p ∧
-      ∀ δ, lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) r
+      ∀ δ, lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e • Q (k e)) r
         (loopRouting ℝ M o hT δ) = 0) ↔ r = q := by
   have huniq := existsUnique_mem_momentumRoutings_and_forall_lineDeriv_along_loopRouting_eq_zero
     hT hQ

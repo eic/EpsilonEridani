@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Algebra.MvPolynomial.WeightedRowPairing
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.LoopMomentum
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.MatrixExtensions
 import EpsilonEridani.Mathematics.Graph.MatrixTree
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.CompletingSquare
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.ReducedLaplacian
@@ -30,8 +31,9 @@ its quadratic part. Completing the square leaves the constant
 
 where `q` is any routing of the external momenta and `C` is the matrix of fundamental cycles of a
 spanning forest. This file proves that the constant is `F₀ / U`, the ratio of the momentum part of
-the second Symanzik polynomial to the first (`eval_symanzikF₀_div_eval_symanzikU`). It is the
-exponent that the Gaussian integral over the loop momenta produces in the Schwinger representation.
+the second Symanzik polynomial to the first (`eval_symanzikF₀_div_eval_symanzikU`).
+The Gaussian integral over loop momenta contributes the exponential factor `exp (-F₀ / U)`
+for the momentum term in the Euclidean Schwinger representation.
 The quadratic form need not be positive, and individual weights may vanish as long as `U ≠ 0`.
 
 When all weights are nonzero and `U ≠ 0`, the proof reads the weights as resistances.
@@ -43,15 +45,17 @@ differential of a potential. Cramer's rule for the weighted Laplacian
 (`Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`) and the matrix-tree theorem write `U`
 times its value as a sum over the spanning two-forests separating `v` from `w`. The adjugate
 identity `symanzikF₀_eq_mul_sub_completedSquareCorrection` clears the denominator
-to give a polynomial identity valid at all weights. The ratio formula follows wherever `U ≠ 0`.
-Mathlib's `Matrix.toMvPolynomial` encodes the weighted kinetic term.
+to give a polynomial identity. Mathlib’s `MvPolynomial.funext_set` extends the identity from
+positive weights to all weights. The ratio formula follows wherever `U ≠ 0`.
+Mathlib's `Matrix.toMvPolynomial` encodes the weighted kinetic term, and
+`RingHom.map_adjugate` evaluates the adjugate of the polynomial loop matrix.
 The correction uses TauCeti's `Matrix.trace_transpose_mul_eq_sum` and
 `Matrix.adjugate_eq_det_smul_of_mul_eq_one`.
 
 ## References
 
 * C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010) 2585,
-  §§3–4.
+  §2, equations (6) and (8)–(9), for the convention and completed square, and §4 for forests.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach (1971), ch. 2.
 * TauCeti, `TauCeti.Combinatorics.ElectricalNetwork.SpanningTree`, for Kirchhoff's formula for the
   effective resistance of a simple graph with conductances, whose proof by Cramer's rule is
@@ -140,15 +144,12 @@ private theorem sub_sum_inv_loopMatrix_eq_sum_rowSpanSchurCompl
           (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) =
       ∑ e, ∑ e', rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ))
         (diagonal x) e e' * QuadraticMap.associated Q (q e) (q e') := by
-  have h := sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul
-    ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (isSymm_diagonal x)
+  have h := sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_diagonal_smul
+    ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) x
     (QuadraticMap.associated (R := ℝ) Q) q
-  have hdiag (e : E(G)) :
-      ∑ e', diagonal x e e' * QuadraticMap.associated Q (q e) (q e') = x e * Q (q e) := by
-    simp only [diagonal_apply, ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true,
-      QuadraticMap.associated_eq_self_apply]
   rw [← loopMatrix_def] at h
-  simpa only [smul_eq_mul, hdiag, mul_diagonal, Matrix.map_apply, Int.coe_castRingHom] using h
+  simpa only [smul_eq_mul, QuadraticMap.associated_eq_self_apply,
+    Matrix.map_apply, Int.coe_castRingHom] using h
 
 /-- The completed square of a routing `q` is minus half the sum, over the pairs of legs, of the
 values of the Schur complement on the unit flows between them, each weighted by the bilinear form of
@@ -291,8 +292,8 @@ private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M
   have hadj := adjugate_eq_det_smul_of_mul_eq_one (mul_nonsing_inv A hA)
   rw [hdet] at hadj
   simp only [A] at hadj
-  simp only [map_sub, map_mul, eval_rename, toMvPolynomial_eval_eq_apply,
-    replicateRow_mulVec_eq_const, Function.const_apply, dotProduct, mul_comm (Q _) (x _),
+  simp only [map_sub, rename_toMvPolynomial_eq_sum, map_sum, map_mul, eval_C, eval_X,
+    replicateRow_apply, mul_comm (Q _) (x _),
     eval_completedSquareCorrection,
     ← sub_sum_inv_loopMatrix_eq_sum_rowSpanSchurCompl, hadj, Matrix.smul_apply, smul_eq_mul,
     Function.comp_apply, mul_sub, mul_sum, mul_assoc]

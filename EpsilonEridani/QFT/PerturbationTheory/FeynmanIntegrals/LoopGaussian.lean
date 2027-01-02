@@ -56,7 +56,7 @@ and `det A` is the first Symanzik polynomial `U` at `x`. For a connected graph t
 
 public section
 
-open Finset Graph MeasureTheory Module Real
+open Finset Graph Matrix MeasureTheory Module Real
 open scoped ENNReal RealInnerProductSpace
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
