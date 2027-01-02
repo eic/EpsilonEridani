@@ -9,10 +9,9 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
-import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
+import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.PositiveDefinite
 import EpsilonEridani.Relativity.Fermions.Dirac.VectorSpinInsertion
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.Analysis.Bochner.Fourier.Criterion
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -53,10 +52,13 @@ that differs from the identity in the limit when its parameter `q` is non-zero.
 * `GTMD.IsCutoffLimit`: the third hypothesis. The first is defined in
   `EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance`.
 
+The Fourier positivity prerequisite is
+`EpsilonEridani.lightFrontFourier_nonneg_of_isPositiveDefiniteSub`, defined in
+`EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.PositiveDefinite`. It gives nonnegativity
+of the light-front Fourier transform of a continuous positive-definite profile.
+
 ## Main results
 
-* `GTMD.lightFrontFourier_nonneg_of_isPositiveDefiniteSub`: the light-front Fourier transform of a
-  continuous positive-definite profile is non-negative.
 * `GTMD.isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile`: the forward correlator is positive
   definite on the translation group of the null plane.
 * `GTMD.IsCutoffLimit.posSemidef_lightFrontFourier`,
@@ -93,20 +95,6 @@ namespace EpsilonEridani.Particles.Parton.GTMD
 
 open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac LightFront Filter Topology TauCeti
 open scoped InnerProductSpace ComplexConjugate ComplexOrder Matrix FourierTransform Lorentz.Vector
-
-/-! ### Fourier transforms of positive-definite profiles -/
-
-/-- The light-front Fourier transform of a continuous positive-definite profile is non-negative. -/
-theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transverse → ℂ}
-    (hc : Continuous φ) (hφ : IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : Transverse) :
-    0 ≤ lightFrontFourier kPlus kT φ := by
-  -- `ℝ × Transverse` carries the sup norm; the Fourier theory lives on the `L²` product.
-  let V := WithLp 2 (ℝ × Transverse)
-  have hpd : IsPositiveDefiniteSub fun v : V => φ v.ofLp :=
-    hφ.comp_addMonoidHom (WithLp.linearEquiv 2 ℝ (ℝ × Transverse)).toAddMonoidHom
-  rw [lightFrontFourier_eq_fourier_withLp, WithLp.coe_addEquiv]
-  exact fourier_nonneg_of_isPositiveDefiniteSub
-    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ Transverse)) hpd _
 
 /-! ### Positive-definiteness at light-cone infinity -/
 
@@ -233,7 +221,7 @@ theorem tendsto_lightFrontFourier (a b : ι × Fin 4) (kPlus : ℝ) (kT : Transv
         (quarkLightFrontProfile W ρ ψ E[a.2,b.2] f L Λ (v a.1) (v b.1))) atTop
       (𝓝 (lightFrontFourier kPlus kT fun z => F z a b)) := by
   obtain ⟨g, hg, hbound⟩ := h.dominated
-  exact GTMD.tendsto_lightFrontFourier tendsto_const_nhds tendsto_const_nhds
+  exact EpsilonEridani.tendsto_lightFrontFourier tendsto_const_nhds tendsto_const_nhds
     (.of_forall fun Λ => (h.integrable Λ _ _ _).aestronglyMeasurable)
     (hbound.mono fun _ hΛ => hΛ a b) hg (ae_of_all _ (h.tendsto a b))
 
@@ -253,12 +241,13 @@ theorem posSemidef_lightFrontFourier [Finite ι] (hcov : IsNullPlaneCovariant W 
   simp only [Matrix.dot_mulVec_eq_sum_sum, mul_right_comm _ (F _ _ _)] at hpd
   have hc := hpd.continuous_of_continuousAt_zero (tendsto_finsetSum _ fun b _ =>
     tendsto_finsetSum _ fun a _ => (h.continuousAt_zero a b).const_mul _)
-  have hnonneg := lightFrontFourier_nonneg_of_isPositiveDefiniteSub hc hpd kPlus kT
+  have hnonneg := lightFrontFourier_nonneg_of_isPositiveDefiniteSub hc.continuousAt hpd kPlus kT
   rw [lightFrontFourier_finsetSum _ _ _ _ fun b _ => integrable_finsetSum _ fun a _ =>
     (h.integrable_limit a b).const_mul _] at hnonneg
-  simp only [lightFrontFourier_finsetSum _ _ _ _ fun a _ => (h.integrable_limit a _).const_mul _,
-    lightFrontFourier_const_mul] at hnonneg
-  simpa only [Matrix.dot_mulVec_eq_sum_sum, Matrix.of_apply,
+  simp only [lightFrontFourier_finsetSum _ _ _ _ fun a _ => (h.integrable_limit a _).const_mul _]
+    at hnonneg
+  simp only [← smul_eq_mul, lightFrontFourier_const_smul] at hnonneg
+  simpa only [Matrix.dot_mulVec_eq_sum_sum, Matrix.of_apply, smul_eq_mul,
     mul_right_comm _ (lightFrontFourier _ _ _)] using hnonneg
 
 /-- The correlator with any spin insertion `A` converges as the cutoff is removed. -/

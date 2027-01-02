@@ -10,7 +10,9 @@ public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
@@ -63,6 +65,9 @@ momentum in a frame where it has no transverse part.
 * `EpsilonEridani.LightFront.transverseForm`: the linear form `p ↦ q · p_T`.
 * `EpsilonEridani.LightFront.lightFrontEquiv`: the light-front components `(p⁺, p⁻, p_T)` as a
   linear equivalence `Lorentz.Vector 3 ≃ₗ[ℝ] ℝ × ℝ × EuclideanSpace ℝ (Fin 2)`.
+* `EpsilonEridani.LightFront.lightFrontTransverseEquiv`: the linear equivalence from the transverse
+  plane onto the common Minkowski orthogonal complement of `ofLightFront 0 1 0` and
+  `ofLightFront a b 0`, for `a ≠ 0`.
 * `EpsilonEridani.LightFront.transverseBoost v`: the light-front transverse boost with parameter
   `v`, as a linear equivalence.
 * `EpsilonEridani.LightFront.transverseIsometry R`: an isometry `R` of the transverse plane acting
@@ -677,6 +682,80 @@ lemma minkowskiProduct_ofLightFront_onShell_self {a : ℝ} (ha : a ≠ 0) (m : �
       ofLightFront a ((m + ‖kT‖ ^ 2) / (2 * a)) kT⟫ₘ = m := by
   rw [minkowskiProduct_ofLightFront_self, mul_div_cancel₀ _ (mul_ne_zero two_ne_zero ha)]
   ring
+
+/-- Embed Cartesian transverse coordinates as a four-vector with zero plus and minus components. -/
+@[no_expose]
+def lightFrontTransverseEmbedding : E² →ₗ[ℝ] Lorentz.Vector 3 :=
+  lightFrontEquiv.symm.toLinearMap ∘ₗ LinearMap.inr ℝ ℝ (ℝ × E²) ∘ₗ LinearMap.inr ℝ ℝ E²
+
+/-- The Cartesian transverse embedding sets both longitudinal components to zero. -/
+@[simp]
+theorem lightFrontTransverseEmbedding_apply (k : E²) :
+    lightFrontTransverseEmbedding k = ofLightFront 0 0 k := by
+  simp only [lightFrontTransverseEmbedding, LinearMap.comp_apply, LinearMap.inr_apply,
+    LinearEquiv.coe_toLinearMap, lightFrontEquiv_symm_apply]
+
+/-- The Cartesian transverse embedding has image precisely the four-vectors with vanishing
+plus and minus components. -/
+theorem mem_range_lightFrontTransverseEmbedding {v : Lorentz.Vector 3} :
+    v ∈ LinearMap.range lightFrontTransverseEmbedding ↔
+      v.plusComponent = 0 ∧ v.minusComponent = 0 := by
+  rw [LinearMap.mem_range]
+  constructor
+  · rintro ⟨k, rfl⟩
+    simp
+  · rintro ⟨hplus, hminus⟩
+    refine ⟨transversePart v, ?_⟩
+    rw [lightFrontTransverseEmbedding_apply]
+    simpa only [hplus, hminus] using ofLightFront_plusComponent_minusComponent_transversePart v
+
+/-- The Cartesian transverse image is the common Minkowski orthogonal complement of the
+nonzero null direction `ofLightFront 0 c 0` and a longitudinal momentum with nonzero
+plus component. -/
+theorem range_lightFrontTransverseEmbedding {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b : ℝ) :
+    LinearMap.range lightFrontTransverseEmbedding =
+      LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
+        (Submodule.span ℝ {ofLightFront 0 c 0, ofLightFront a b 0}) := by
+  ext v
+  rw [mem_range_lightFrontTransverseEmbedding, LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
+  simp only [ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
+    zero_mul, inner_zero_left, sub_zero, zero_add]
+  constructor
+  · rintro ⟨hplus, hminus⟩
+    simp [hplus, hminus]
+  · rintro ⟨hcp, h⟩
+    have hplus := (mul_eq_zero.mp hcp).resolve_left hc
+    refine ⟨hplus, (mul_eq_zero.mp ?_).resolve_left ha⟩
+    simpa only [hplus, mul_zero, add_zero] using h
+
+/-- The Cartesian transverse coordinates identify the transverse plane with the Minkowski
+orthogonal complement of `ofLightFront 0 c 0` for nonzero `c` and a longitudinal momentum with
+nonzero plus component. -/
+@[no_expose]
+noncomputable def lightFrontTransverseEquiv {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b : ℝ) :
+    E² ≃ₗ[ℝ] LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
+      (Submodule.span ℝ {ofLightFront 0 c 0, ofLightFront a b 0}) :=
+  (LinearEquiv.ofLeftInverse (g := transversePart) (f := lightFrontTransverseEmbedding)
+    (fun k => by rw [lightFrontTransverseEmbedding_apply, transversePart_ofLightFront])).trans
+    (LinearEquiv.ofEq _ _ (range_lightFrontTransverseEmbedding ha hc b))
+
+/-- Embedding a Cartesian transverse vector gives a four-vector with zero longitudinal
+components. -/
+@[simp]
+theorem lightFrontTransverseEquiv_apply {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b : ℝ) (k : E²) :
+    (lightFrontTransverseEquiv ha hc b k : Lorentz.Vector 3) = ofLightFront 0 0 k := by
+  -- The range and orthogonal-complement subtypes both coerce to the embedded vector.
+  change lightFrontTransverseEmbedding k = _
+  exact lightFrontTransverseEmbedding_apply k
+
+/-- Recover the Cartesian transverse coordinates by taking the transverse part. -/
+@[simp]
+theorem lightFrontTransverseEquiv_symm_apply {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b : ℝ)
+    (v : LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
+      (Submodule.span ℝ {ofLightFront 0 c 0, ofLightFront a b 0})) :
+    (lightFrontTransverseEquiv ha hc b).symm v = transversePart (v : Lorentz.Vector 3) := by
+  -- The inverse transports the subtype proof and then takes the transverse coordinates.
+  rfl
 
 /-! ### Transverse boosts -/
 

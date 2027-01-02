@@ -44,7 +44,7 @@ the completeness of the final states and the existence of a Lebesgue density are
 density of squared matrix elements the quark density is that of the physical scheme. The densities
 in other schemes, which need not be non-negative, are obtained from it by
 `EpsilonEridani.Particles.Parton.PDF.FactorizationScheme`. The fragmentation counterpart, with the
-matrix elements `⟨0| ψ |h X⟩`, is `EpsilonEridani.Particles.Fragmentation.Correlator`.
+matrix elements `⟨0| ψ |h X⟩`, is `EpsilonEridani.Particles.Fragmentation.Correlator.Basic`.
 
 ## Main definitions
 

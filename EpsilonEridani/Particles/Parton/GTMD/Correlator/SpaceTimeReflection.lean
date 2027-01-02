@@ -161,8 +161,8 @@ background (`W'`, `ψ'`) is the complex conjugate of the original one at `-z`. -
 theorem integrable_quarkLightFrontProfile_spaceTimeReflection
     (h : Integrable (quarkLightFrontProfile W ρ ψ (chiralConj A) f L Λ v u)) :
     Integrable (quarkLightFrontProfile W' ρ ψ' A f L.reverse Λ (v.mapAntilinear Θ hΘ)
-      (u.mapAntilinear Θ hΘ)) :=
-  h.of_eq_conj_neg
+      (u.mapAntilinear Θ hΘ)) := by
+  exact h.of_eq_conj_neg
     (quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u)
 
 /-- **Space-time reflection of the correlator.** Along the reversed link path, between the

@@ -9,9 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -32,10 +30,6 @@ The signed measure `μ.withDensityᵥ f` of a non-integrable `f` is `0`
 `exists_integrable_exp_mul_abs_of_subset_Icc` supplies the exponential moment hypothesis
 for polynomial bases on bounded real intervals with constant weight `1`.
 
-The reciprocal pushforward of an absolutely continuous, σ-finite real measure has a density
-given by the reciprocal change of variables, using TauCeti's `map_withDensity_abs_deriv_mul`.
-For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
-
 The pushforward of a density `d (y, a)` on `ℝ × α` under a fibrewise rescaling `(y, a) ↦ c a * y`
 is again given by a density, `map_mul_withDensity_prod`. This is the multiplicative convolution that
 relates a density in a momentum fraction to a density in a fraction of that fraction.
@@ -49,45 +43,6 @@ open MeasureTheory Set
 open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
-
-/-- The reciprocal pushforward of an absolutely continuous, σ-finite real measure has density
-given by evaluating the original density at the reciprocal and weighting by the inverse square. -/
-theorem map_inv_eq_withDensity {ν : Measure ℝ} [SigmaFinite ν] (hac : ν ≪ volume) :
-    ν.map (fun ω : ℝ => ω⁻¹) = volume.withDensity
-      (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
-  have himage : (fun z : ℝ => z⁻¹) '' ({0}ᶜ : Set ℝ) = {0}ᶜ := by
-    rw [inv_involutive.image_eq_preimage_symm]
-    ext z
-    simp
-  -- Push the proposed density back to the original measure, then invert again.
-  have hmap := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul
-    (f := ν.rnDeriv volume) (measurableSet_singleton (0 : ℝ)).compl
-    (fun z hz => (hasDerivAt_inv (by simpa using hz : z ≠ 0)).hasDerivWithinAt)
-    inv_injective.injOn
-  rw [himage, restrict_compl_singleton, Measure.withDensity_rnDeriv_eq _ _ hac] at hmap
-  simpa only [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
-    Measure.map_id, abs_neg, abs_inv, abs_sq] using
-    (congrArg (Measure.map (fun z : ℝ => z⁻¹)) hmap).symm
-
-/-- For an absolutely continuous, σ-finite measure concentrated on `[1, ∞)`, the reciprocal
-pushforward has the reciprocal change-of-variables density on `(0, 1]`. -/
-theorem map_inv_eq_withDensity_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]
-    (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
-    ν.map (fun ω : ℝ => ω⁻¹) = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
-      (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
-  have hmem : ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Ioc (0 : ℝ) 1 :=
-    (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
-      hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
-  rw [← restrict_withDensity measurableSet_Ioc, ← map_inv_eq_withDensity hac,
-    Measure.restrict_eq_self_of_ae_mem hmem]
-
-/-- Inversion sends an absolutely continuous σ-finite measure on `[1, ∞)` to a measure
-absolutely continuous with respect to Lebesgue measure on `(0, 1]`. -/
-theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]
-    (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
-    ν.map (fun ω : ℝ => ω⁻¹) ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
-  rw [map_inv_eq_withDensity_of_ae_one_le hac hν]
-  exact withDensity_absolutelyContinuous _ _
 
 /-- The pushforward of a measure with density `d` on `ℝ × α` under the fibrewise rescaling
 `(y, a) ↦ c a * y`, with `c a ≠ 0` almost everywhere, has the density

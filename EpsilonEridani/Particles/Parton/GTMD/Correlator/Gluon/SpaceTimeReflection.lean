@@ -88,8 +88,9 @@ theorem gluonLightFrontProfile_spaceTimeReflection (i j : Fin 2) (z : ℝ × Tra
 theorem integrable_gluonLightFrontProfile_spaceTimeReflection {i j : Fin 2}
     (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) :
     Integrable (gluonLightFrontProfile W' ρ F' L.reverse Λ (v.mapAntilinear Θ hΘ)
-      (u.mapAntilinear Θ hΘ) i j) :=
-  h.of_eq_conj_neg (gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u i j)
+      (u.mapAntilinear Θ hΘ) i j) := by
+  exact h.of_eq_conj_neg
+    (gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u i j)
 
 /-- Under space-time reflection, reversing both staples conjugates the regular gluon
 correlator at the same `x` and `kT`, with unchanged external four-momenta. -/

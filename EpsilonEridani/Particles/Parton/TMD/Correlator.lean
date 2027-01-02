@@ -89,7 +89,7 @@ with spin insertion `γ⁰ Γ`, normalization `1/(16π³)` and longitudinal part
 theorem trace_mul_regularQuarkDiracMatrix_eq_fourier (Γ : Module.End ℂ Dirac) (x : ℝ)
     (kT : GTMD.Transverse) :
     (2 : ℂ)⁻¹ * Matrix.trace (mat Γ * GTMD.regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT) =
-      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * GTMD.lightFrontFourier (x * plusComponent p) kT
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier (x * plusComponent p) kT
         (GTMD.quarkLightFrontProfile W ρ ψ (gamma (Sum.inl 0) * Γ) f L Λ v u) := by
   rw [GTMD.trace_mul_regularQuarkDiracMatrix, GTMD.regularQuarkCorrelator_forward]
 

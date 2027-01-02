@@ -576,7 +576,7 @@ theorem lightFrontFourier_limitProfile (q : Transverse) (p : Lorentz.Vector) (u 
     mul_assoc _ _ (prodGaussian _ _ : ℂ), ← h,
     lightFrontFourier_def, ← integral_const_mul, ← integral_mul_const]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
-  simp only [limitProfile, Matrix.of_apply, Circle.coe_exp]
+  simp only [limitProfile, Matrix.of_apply, Circle.coe_exp, smul_eq_mul]
   rw [← cexp_mul_cexp_mul_cexp_eq]
   ring
 

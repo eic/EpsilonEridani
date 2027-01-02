@@ -227,8 +227,8 @@ theorem gluonLightFrontProfile_swap (i j : Fin 2) (z : ℝ × Transverse) :
 /-- Exchanging the states and transverse indices preserves profile integrability. -/
 theorem integrable_gluonLightFrontProfile_swap {i j : Fin 2}
     (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) :
-    Integrable (gluonLightFrontProfile W ρ F L Λ u v j i) :=
-  h.of_eq_conj_neg (gluonLightFrontProfile_swap W ρ F L Λ v u i j)
+    Integrable (gluonLightFrontProfile W ρ F L Λ u v j i) := by
+  exact h.of_eq_conj_neg (gluonLightFrontProfile_swap W ρ F L Λ v u i j)
 
 /-- The regular finite-cutoff gluon correlator with the specified link topology, in the
 field-amplitude model of
@@ -273,7 +273,7 @@ theorem regularGluonCorrelator_ofMomenta (i j : Fin 2)
   rw [regularGluonCorrelator_def, regularGluonCorrelator_def, lightFrontFourier_ofMomenta p p' k hT,
     Kinematics.x_ofMomenta_eq_div]
 
-/-- If a second profile is the conjugate of the original profile at opposite separation,
+/-- If a second profile is the conjugate of the original at opposite separation,
 and the external momentum sums agree, the correlators are conjugate at the same `x` and `kT`. -/
 theorem regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg
     {i j : Fin 2} (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j))
@@ -288,7 +288,7 @@ theorem regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg
     regularGluonCorrelator W' ρ' F' L' Λ' v' u' i' j' h' x kT =
       conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) := by
   rw [regularGluonCorrelator_def, regularGluonCorrelator_def, hq, map_mul,
-    lightFrontFourier_eq_conj_of_eq_conj_neg hP]
+    lightFrontFourier_eq_conj_of_eq_conj_neg (Filter.Eventually.of_forall hP)]
   simp only [← Complex.ofReal_inv, Complex.conj_ofReal]
 
 /-- Hermiticity of the regular gluon correlator, for either topology and orientation. -/
@@ -323,7 +323,7 @@ theorem regularGluonCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) {i j :
       L Λ v u i j h x kT =
       regularGluonCorrelator W ρ F L Λ v u i j
         ((integrable_gluonLightFrontProfile_gaugeLink_smul_iff W ρ F L Λ v u Ω i j).mp h) x kT := by
-  simp only [regularGluonCorrelator_def, lightFrontFourier_def,
+  simp only [regularGluonCorrelator_def, lightFrontFourier_def, smul_eq_mul,
     gluonLightFrontProfile_gaugeLink_smul W ρ F L Λ v u Ω]
 
 variable {ι κ : Type*}

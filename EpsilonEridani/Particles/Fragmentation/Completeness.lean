@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Fragmentation.Collinear
+public import EpsilonEridani.Particles.Fragmentation.Collinear.Basic
 public import EpsilonEridani.Particles.Fragmentation.MomentumSumRule
 -- The Borel σ-algebra on `Lorentz.Vector` in `IsHadronComplete` is an instance of this module.
 public import Physlib.SpaceAndTime.SpaceTime.Basic
@@ -664,7 +664,7 @@ private theorem fractionMeasure_eq (Q2 : ℝ) (h : Fin 2) :
     (twoHadronCorrelator Q2 h).fractionMeasure (twoHadronMeasure h) recoil twoHadronAmplitude =
       (twoHadronMeasure h).withDensity fun z =>
         ((twoHadronCorrelator Q2 h).stateWeight twoHadronAmplitude z : ℝ≥0∞) := by
-  rw [FragCorrelator.fractionMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h)]
+  rw [FragCorrelator.fractionMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h).aemeasurable]
   simp only [fraction_recoil, Measure.map_id']
 
 private theorem stateNumberMeasure_eq (Q2 : ℝ) (h : Fin 2) :

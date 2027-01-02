@@ -5,14 +5,12 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
-import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -40,8 +38,10 @@ direction `ofLightFront 0 1 0`, the direction of `z⁻`. The transverse momentum
 transverse momentum of the parton in that frame; when the average hadron momentum has no
 transverse part it is the GTMD variable `GTMD.Kinematics.kT` of `GTMD.Kinematics.ofMomenta`
 (`GTMD.Kinematics.kT_ofMomenta`, `LightFront.relativeTransverse_of_transversePart_eq_zero`).
-The integral is a Bochner integral over `(z⁻, z_T) ∈ ℝ × Transverse`, and the integrability
-of the profile is an explicit argument of the correlator, as for `GPD.regularQuarkCorrelator`;
+The correlator uses `EpsilonEridani.lightFrontFourier` from
+`EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic`, a Bochner integral over
+`(z⁻, z_T) ∈ ℝ × Transverse`. The integrability of the profile is an explicit argument
+of the correlator, as for `GPD.regularQuarkCorrelator`;
 rescaling, exchanging the hadrons and gauge transformations preserve it
 (`GTMD.integrable_quarkLightFrontProfile_swap` and its siblings).
 
@@ -55,8 +55,6 @@ helicities gives the correlator as a matrix in the helicity indices,
 * `GTMD.quarkBilocalOfLinkPath`: the quark bilocal `GPD.quarkBilocalOfLink` with the gauge link
   along a link path.
 * `GTMD.quarkLightFrontProfile`: the bilocal at the light-front separation `(z⁻, z_T)`.
-* `GTMD.lightFrontFourier`: the Fourier transform on light-front separations shared by the
-  quark and gluon correlators.
 * `GTMD.regularQuarkCorrelator`: the unintegrated off-forward quark correlator.
 * `GTMD.regularQuarkCorrelatorMatrix`: the correlator as a matrix in the hadron helicities.
 
@@ -334,94 +332,6 @@ instance instIsAddHaarMeasureVolumeProdTransverse :
     (volume : Measure (ℝ × Transverse)).IsAddHaarMeasure :=
   Measure.prod.instIsAddHaarMeasure _ _
 
-/-- The light-front Fourier transform of a profile at parton plus momentum `kPlus` and
-transverse momentum `kT`, with phase `exp(i (k⁺ z⁻ - k_T · z_T))` and Lebesgue measure
-on the separations `(z⁻, z_T)`. -/
-def lightFrontFourier (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) : ℂ :=
-  ∫ z : ℝ × Transverse, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) * φ z
-
-theorem lightFrontFourier_def (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
-    lightFrontFourier kPlus kT φ =
-      ∫ z : ℝ × Transverse, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) * φ z := (rfl)
-
-open Filter Topology in
-/-- Light-front Fourier transforms converge when the momenta converge, the profiles converge
-almost everywhere, and the profiles are eventually measurable and integrably dominated. -/
-theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGenerated]
-    {kPlus : X → ℝ} {kT : X → Transverse} {k₀ : ℝ} {q₀ : Transverse}
-    {Φ : X → ℝ × Transverse → ℂ} {Φ₀ : ℝ × Transverse → ℂ}
-    {bound : ℝ × Transverse → ℝ}
-    (hkPlus : Tendsto kPlus l (𝓝 k₀)) (hkT : Tendsto kT l (𝓝 q₀))
-    (hΦ : ∀ᶠ y in l, AEStronglyMeasurable (Φ y))
-    (hBound : ∀ᶠ y in l, ∀ᵐ z, ‖Φ y z‖ ≤ bound z) (hb : Integrable bound)
-    (hLim : ∀ᵐ z, Tendsto (Φ · z) l (𝓝 (Φ₀ z))) :
-    Tendsto (fun y => lightFrontFourier (kPlus y) (kT y) (Φ y)) l
-      (𝓝 (lightFrontFourier k₀ q₀ Φ₀)) := by
-  let phase (p z : ℝ × Transverse) : ℂ :=
-    Complex.exp (↑(p.1 * z.1 - ⟪p.2, z.2⟫_ℝ) * Complex.I)
-  simp only [lightFrontFourier_def]
-  refine tendsto_integral_filter_of_dominated_convergence
-    (F := fun y z => phase (kPlus y, kT y) z * Φ y z)
-    (f := fun z => phase (k₀, q₀) z * Φ₀ z) bound ?_ ?_ hb ?_
-  · filter_upwards [hΦ] with y hy
-    have hc : Continuous (phase (kPlus y, kT y)) := by
-      dsimp [phase]
-      fun_prop
-    exact hc.aestronglyMeasurable.mul hy
-  · filter_upwards [hBound] with y hy
-    filter_upwards [hy] with z hz
-    simpa only [phase, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul] using hz
-  · filter_upwards [hLim] with z hz
-    have hc : Continuous (phase · z) := by
-      dsimp [phase]
-      fun_prop
-    exact (hc.continuousAt.tendsto.comp (hkPlus.prodMk_nhds hkT)).mul hz
-
-/-- Multiplying a profile by a constant multiplies its light-front Fourier transform. -/
-theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)
-    (c : ℂ) (φ : ℝ × Transverse → ℂ) :
-    lightFrontFourier kPlus kT (fun z => c * φ z) = c * lightFrontFourier kPlus kT φ := by
-  simp only [lightFrontFourier_def, mul_left_comm _ c, integral_const_mul]
-
-/-- The light-front Fourier transform distributes over finite sums of integrable profiles. -/
-theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
-    (s : Finset ι) (φ : ι → ℝ × Transverse → ℂ) (h : ∀ i ∈ s, Integrable (φ i)) :
-    lightFrontFourier kPlus kT (fun z => ∑ i ∈ s, φ i z) =
-      ∑ i ∈ s, lightFrontFourier kPlus kT (φ i) := by
-  let phase : ℝ × Transverse → ℂ := fun z =>
-    Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I)
-  have hc : Continuous phase := by fun_prop
-  have hi (i : ι) (his : i ∈ s) : Integrable (fun z => phase z * φ i z) :=
-    (h i his).bdd_mul (c := 1) hc.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun z => by
-        simp only [phase, Complex.norm_exp_ofReal_mul_I, le_refl])
-  simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
-
-/-- The light-front Fourier phase and separation measure are invariant under a simultaneous
-transverse isometry of momentum and separation. -/
-theorem lightFrontFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
-    (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
-    lightFrontFourier kPlus (R kT) φ =
-      lightFrontFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
-  rw [lightFrontFourier_def, lightFrontFourier_def, Measure.volume_eq_prod,
-    ← R.integral_comp_prodMap_id (volume : Measure ℝ)]
-  apply integral_congr_ae
-  filter_upwards [] with z
-  rcases z with ⟨a, b⟩
-  simp [LinearIsometryEquiv.inner_map_map]
-
-/-- Conjugating and reflecting a profile conjugates its light-front Fourier transform. -/
-theorem lightFrontFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}
-    (h : ∀ z, ψ z = conj (φ (-z))) (kPlus : ℝ) (kT : Transverse) :
-    lightFrontFourier kPlus kT ψ = conj (lightFrontFourier kPlus kT φ) := by
-  simp only [lightFrontFourier_def, h]
-  refine integral_mul_conj_neg fun z => ?_
-  simp only [map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I, Prod.fst_neg,
-    Prod.snd_neg, inner_neg_right]
-  congr 1
-  push_cast
-  ring
-
 /-- At zero average transverse hadron momentum, the GTMD variables give the light-front
 Fourier arguments, with `x = k⁺ / P⁺` and `kT` the transverse part of `k`. -/
 theorem lightFrontFourier_ofMomenta (p p' k : Lorentz.Vector)
@@ -445,8 +355,8 @@ theorem integrable_quarkLightFrontProfile_smul_spin
 /-- Taking the spin adjoint and exchanging the hadrons preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_swap
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
-    Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) :=
-  h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
+    Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) := by
+  exact h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
 
 /-- Exchanging the bra and ket preserves integrability of all spin projections. -/
 theorem integrable_quarkLightFrontProfile_swap_of_forall
@@ -521,7 +431,9 @@ theorem regularQuarkCorrelator_eq_sum_single
   simp only [regularQuarkCorrelator_def, hProfile]
   rw [lightFrontFourier_finsetSum kPlus kT Finset.univ (fun i z => ∑ j, φ i j z)
     (fun i _ => integrable_finsetSum _ fun j _ => hi i j)]
-  simp only [hFourier, φ, lightFrontFourier_const_mul, Finset.mul_sum]
+  simp only [hFourier]
+  simp only [φ, ← smul_eq_mul, lightFrontFourier_const_smul]
+  simp only [smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   ring
 
@@ -533,7 +445,8 @@ theorem regularQuarkCorrelator_eq_integral_minkowskiProduct {k : Lorentz.Vector}
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
         Complex.exp (↑⟪k, ofLightFront 0 z.1 z.2⟫ₘ * Complex.I) *
           quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
-  simp [regularQuarkCorrelator_def, lightFrontFourier_def, minkowskiProduct_ofLightFront_right, hk]
+  simp [regularQuarkCorrelator_def, lightFrontFourier_def, smul_eq_mul,
+    minkowskiProduct_ofLightFront_right, hk]
 
 /-- **The correlator at the GTMD kinematics of the momenta**: when the average hadron momentum
 has no transverse part, the correlator at the momentum fraction and transverse parton momentum of
@@ -553,13 +466,13 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
         (integrable_quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u h c) x kT =
       c * regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
   have hP : quarkLightFrontProfile W ρ ψ (c • A) f L Λ v u =
-      fun z => c * quarkLightFrontProfile W ρ ψ A f L Λ v u z :=
+      fun z => c • quarkLightFrontProfile W ρ ψ A f L Λ v u z :=
     funext (quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u c)
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hP, lightFrontFourier_const_mul,
-    mul_left_comm _ c]
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hP, lightFrontFourier_const_smul,
+    smul_eq_mul, mul_left_comm _ c]
 
 /-- **Conjugate correlator of a reflected profile.** If a second profile, between states whose
-momenta have the same sum `p + p'`, is at every separation `z` the complex conjugate of the profile
+momenta have the same sum `p + p'`, is at every separation the complex conjugate of the profile
 of `v`, `u` at `-z`, then its correlator is the complex conjugate of the correlator of `v`, `u`, at
 the same `x` and `k_T`. -/
 theorem regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
@@ -573,7 +486,7 @@ theorem regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
     regularQuarkCorrelator W' ρ' ψ' A' f' L' Λ' v' u' h' x kT =
       conj (regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT) := by
   rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hq, map_mul,
-    lightFrontFourier_eq_conj_of_eq_conj_neg hP]
+    lightFrontFourier_eq_conj_of_eq_conj_neg (Filter.Eventually.of_forall hP)]
   simp [map_ofNat (starRingEnd ℂ) 16]
 
 /-- **Hermiticity of the correlator**: exchanging the hadrons and their states and taking the
@@ -594,7 +507,7 @@ theorem regularQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : �
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f L Λ v u (integrable_quarkLightFrontProfile_gaugeLink_smul W ρ ψ A f L Λ v u h Ω) x kT =
       regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
-  simp [regularQuarkCorrelator_def, lightFrontFourier_def]
+  simp [regularQuarkCorrelator_def, lightFrontFourier_def, smul_eq_mul]
 
 /-- Acting by the same spin endomorphism `S` on both fields transforms the insertion of the
 correlator by congruence. -/
@@ -604,7 +517,8 @@ theorem regularQuarkCorrelator_endLift (S : Module.End ℂ Dirac)
     regularQuarkCorrelator W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
         (integrable_quarkLightFrontProfile_endLift W ρ ψ A f L Λ v u S hS) x kT =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u hS x kT := by
-  simp only [regularQuarkCorrelator_def, lightFrontFourier_def, quarkLightFrontProfile_endLift]
+  simp only [regularQuarkCorrelator_def, lightFrontFourier_def, smul_eq_mul,
+    quarkLightFrontProfile_endLift]
 
 /-! ### The helicity matrix -/
 

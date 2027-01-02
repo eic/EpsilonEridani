@@ -6,11 +6,13 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Fragmentation.Basic
-public import EpsilonEridani.Particles.Fragmentation.Correlator
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+public import EpsilonEridani.Particles.Fragmentation.Correlator.Basic
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Measure.WithDensity
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.Reciprocal
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.MapExtensions
 
 /-!
 # Collinear densities from fragmentation spectra
@@ -24,16 +26,26 @@ With the constants absorbed, the collinear quark prefactor is therefore `z`, as 
 when applied to the frequency density at `ω = 1 / z`.
 
 The pushforward to `z` already includes the Jacobian `1 / z²`. Thus the collinear density is
-`z ^ 3` times the Radon–Nikodym derivative of the fraction spectrum on `(0, 1]`.
-Absolute continuity and σ-finiteness of the frequency spectrum are analytic hypotheses.
-The Fourier formula `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation`
-uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
-Any density on `(0, 1]` of the `z ^ 3`-weighted final-state sums is almost everywhere the collinear
-density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
-The operator-level transverse reduction and renormalization are inputs to the quark application.
+`z ^ 3` times the Radon–Nikodym derivative of the fraction spectrum on `(0, 1]` converted with
+`ENNReal.toReal`, which sends infinity to zero. For a frequency spectrum with a Lebesgue
+decomposition, the result is the quark weight `z` times the spectral derivative at `1 / z` converted
+in the same way, Lebesgue-almost everywhere on `(0, 1]`, including when the spectrum has a
+singular component. The bilocal Fourier formula
+`FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` uses the same frequency
+density that enters `FragCorrelator.collinearDensity_ae_eq_mul`. It assumes light-cone translation,
+almost-everywhere measurable frequency and state weights, and a σ-finite absolutely continuous
+spectrum. Finite spectral mass gives absolute convergence.
+For finite spectra with integrable characteristic function, `Collinear.Fourier` gives the
+inversion formula. See `Collinear.TransverseReduction` for identification with the bare
+transverse integral under the light-cone phase and transverse inversion hypotheses, with
+almost-everywhere measurable frequency, integrable origin weights and an integrable zero slice.
 
-The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
-`z ^ 3`, whether or not it is absolutely continuous. If the fraction spectrum is σ-finite and
+With measurable frequency, future-causal recoil almost everywhere and square-integrable
+origin amplitude, `FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq` gives uniqueness
+of the integrable density of the `z ^ 3`-weighted state sum on `(0, 1]`.
+
+The number density `numberMeasure` weights the fraction spectrum by `ENNReal.ofReal (z ^ 3)`,
+which vanishes for nonpositive fractions. If the fraction spectrum is σ-finite and
 absolutely continuous on `(0, 1]`, the collinear density is the Lebesgue density of `numberMeasure`.
 The measure `stateNumberMeasure` is the same number density before the final states are grouped by
 fraction.
@@ -56,29 +68,36 @@ variable {Hadron Flavor X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
     (K : FragCorrelator Hadron Flavor) (μ : Measure X) (r : X → Lorentz.Vector)
     (A : FragCorrelator Hadron Flavor → ℝ → X → E)
 
-/-- The density of the fraction spectrum relative to Lebesgue measure on `(0, 1]`, including
-the Jacobian for the reciprocal of the light-cone frequency. -/
+/-- If the frequency spectrum has a Lebesgue decomposition, is absolutely continuous, and is
+concentrated on `[1, ∞)`, the fraction spectrum has a density relative to Lebesgue measure on
+`(0, 1]`. The formula includes the Jacobian for the reciprocal of the light-cone frequency. -/
 theorem fractionMeasure_eq_withDensity
     (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
-    [SigmaFinite (K.spectralMeasure μ r A)]
+    [(K.spectralMeasure μ r A).HaveLebesgueDecomposition volume]
     (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹) := by
   rw [K.fractionMeasure_def]
-  exact map_inv_eq_withDensity_of_ae_one_le hac hω
+  simpa only [inv_one] using hac.map_inv_eq_withDensity_of_ae_le zero_lt_one hω
 
 /-- An absolutely continuous frequency spectrum supported on `[1, ∞)` yields an absolutely
 continuous fraction spectrum on the physical interval. -/
 theorem fractionMeasure_absolutelyContinuous
     (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
-    [SigmaFinite (K.spectralMeasure μ r A)] (hac : K.spectralMeasure μ r A ≪ volume) :
+    (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [K.fractionMeasure_def]
-  exact map_inv_absolutelyContinuous_of_ae_one_le hac hω
+  have h := ((hac.map measurable_inv).trans
+    quasiMeasurePreserving_inv_volume.absolutelyContinuous).restrict (Ioc (0 : ℝ) 1)
+  have hmem := ae_mem_Ioc_map_inv_of_ae_le zero_lt_one hω
+  rw [inv_one] at hmem
+  rwa [Measure.restrict_eq_self_of_ae_mem hmem] at h
 
-/-- The fraction spectrum of a square-integrable amplitude is absolutely continuous on `(0, 1]` as
-soon as the `z ^ 3`-weighted final-state sums vanish on every Lebesgue-null set of fractions. In
-particular this holds when these sums have a density on `(0, 1]`. -/
+/-- For a square-integrable amplitude with measurable frequency and
+almost-everywhere future-causal recoil, the fraction spectrum is absolutely continuous on
+`(0, 1]` if the `z ^ 3`-weighted final-state sums vanish on every Lebesgue-null set of fractions.
+Future causality ensures positive fractions, so the weighted test detects every state of
+nonzero weight. -/
 theorem fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero
     (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
     (hA : MemLp (A K 0) 2 μ)
@@ -101,8 +120,9 @@ theorem fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero
   have hA0 : A K 0 x = 0 := by simpa [hz.ne'] using hx
   simp [stateWeight_def, hA0]
 
-/-- The fraction spectrum's Radon–Nikodym derivative weighted by `z ^ 3` on `(0, 1]` and
-extended by zero. The quark interpretation uses projected and normalized collinear input. -/
+/-- The fraction spectrum's Radon–Nikodym derivative converted with `ENNReal.toReal`, weighted
+by `z ^ 3` on `(0, 1]` and extended by zero. The quark interpretation uses projected and
+normalized collinear input. -/
 def collinearDensity (z : ℝ) : ℝ :=
   (Ioc (0 : ℝ) 1).indicator
     (fun y => y ^ 3 *
@@ -121,7 +141,8 @@ theorem collinearDensity_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
     K.collinearDensity μ r A = K.collinearDensity μ r A' := by
   simp only [collinearDensity_def, K.fractionMeasure_congr_stateWeight μ r h]
 
-/-- On the physical interval the fraction spectrum's density is weighted by `z ^ 3`. -/
+/-- On the physical interval the fraction spectrum's Radon–Nikodym derivative is converted
+with `ENNReal.toReal` before weighting by `z ^ 3`. -/
 @[simp]
 theorem collinearDensity_of_mem {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
     K.collinearDensity μ r A z =
@@ -157,27 +178,25 @@ theorem assumptions_collinearDensity {H F : Type}
   support h i z Q hz := (C h i Q).collinearDensity_of_notMem _ _ _ (by grind)
   nonneg h i z Q _ _ := (C h i Q).collinearDensity_nonneg _ _ _ z
 
-/-- In frequency coordinates the collinear density is the spectral density at
-`1 / z` multiplied by the collinear quark prefactor `z`. -/
+/-- If the frequency spectrum has a Lebesgue decomposition relative to Lebesgue measure,
+then almost everywhere on `(0, 1]` the collinear density is the spectral
+Radon–Nikodym derivative at `1 / z` converted with `ENNReal.toReal` and multiplied by the
+collinear quark prefactor `z`. The conversion sends infinity to zero. -/
 theorem collinearDensity_ae_eq_mul
-    (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
-    [SigmaFinite (K.spectralMeasure μ r A)]
-    (hac : K.spectralMeasure μ r A ≪ volume) :
+    [(K.spectralMeasure μ r A).HaveLebesgueDecomposition volume] :
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * ((K.spectralMeasure μ r A).rnDeriv volume z⁻¹).toReal := by
-  have h := Measure.rnDeriv_withDensity (volume.restrict (Ioc (0 : ℝ) 1))
-    (f := fun z => ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹)
-    (by fun_prop)
-  rw [← K.fractionMeasure_eq_withDensity μ r A hω hac] at h
+  have h := rnDeriv_map_inv_volume_restrict (ν := K.spectralMeasure μ r A)
+    (s := Ioc (0 : ℝ) 1) measurableSet_Ioc
+  rw [← K.fractionMeasure_def] at h
   filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with z hz hmem
   rw [K.collinearDensity_of_mem μ r A hmem, hz, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
   field_simp [hmem.1.ne']
 
 /-- The number density of the observed hadron as a measure in its momentum fraction: the fraction
-spectrum with the collinear quark weight `z ^ 3`. If the fraction spectrum is σ-finite and
-absolutely continuous on `(0, 1]`, its Lebesgue density there is `collinearDensity`
-(`numberMeasure_eq_withDensity_collinearDensity`). -/
+spectrum weighted by `ENNReal.ofReal (z ^ 3)`, which vanishes for nonpositive fractions.
+For a σ-finite absolutely continuous spectrum its density on `(0, 1]` is `collinearDensity`. -/
 def numberMeasure : Measure ℝ :=
   (K.fractionMeasure μ r A).withDensity fun z => ENNReal.ofReal (z ^ 3)
 
@@ -242,11 +261,10 @@ theorem numberMeasure_eq_map (hr : Measurable fun x => K.frequency (r x))
     (hA : AEMeasurable (K.stateWeight A) μ) :
     K.numberMeasure μ r A =
       (K.stateNumberMeasure μ r A).map fun x => K.fraction (r x) := by
-  have hf := K.measurable_fraction_comp hr
-  rw [numberMeasure_def, K.fractionMeasure_eq_map μ r A hr,
-    ← Measure.map_withDensity_comp hf.aemeasurable (by fun_prop), Function.comp_def,
-    ← withDensity_mul₀ hA.coe_nnreal_ennreal (hf.pow_const 3).ennreal_ofReal.aemeasurable,
-    stateNumberMeasure_def, Pi.mul_def]
+  rw [numberMeasure_def, stateNumberMeasure_def]
+  exact (Measure.map_withDensity_eq_withDensity (K.measurable_fraction_comp hr).aemeasurable
+    hA.coe_nnreal_ennreal (by fun_prop) (K.fractionMeasure_eq_map μ r A hr.aemeasurable).symm
+    (ae_of_all _ fun _ => rfl)).symm
 
 /-- Lower integration against the number density is a lower integral over the final states. -/
 theorem lintegral_numberMeasure (hr : Measurable fun x => K.frequency (r x))
@@ -385,7 +403,7 @@ theorem ae_eq_collinearDensity_of_setIntegral_eq {𝕜 : Type*} [RCLike 𝕜]
         ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ : ℝ) : 𝕜)) :
     f =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)] fun z => (K.collinearDensity μ r A z : 𝕜) := by
   have hw := K.aemeasurable_stateWeight μ A hA.aestronglyMeasurable
-  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r A hr hA
+  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r A hA
   have hac : K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) :=
     K.fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero μ r A hr hX hA
       fun t ht hvol => by
