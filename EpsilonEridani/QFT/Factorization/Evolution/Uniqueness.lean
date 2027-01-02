@@ -65,10 +65,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     have hsol : IsMomentSolutionOn (γ n) (fun s => αs (Real.exp s)) T (momentVector f n) :=
       isMomentSolutionOn_iff.2 fun s hs =>
         (hreg.hasDerivAt_momentVector hf hn (hTo.mem_nhds hs) (hγ n hn s hs)).hasDerivWithinAt
-    have hzero : IsMomentSolutionOn (γ n) (fun s => αs (Real.exp s)) T fun _ => 0 :=
-      isMomentSolutionOn_iff.2 fun s _ => by
-        simpa only [mulVec_zero, smul_zero] using hasDerivWithinAt_const s T (0 : ι → ℂ)
-    exact hsol.eqOn hzero hTc.ordConnected hα hτ₀ h0 hτ
+    exact hsol.eqOn (isMomentSolutionOn_zero _ _ _) hTc.ordConnected hα hτ₀ h0 hτ
   have hae := ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (μ := volume) (a := 0) (b := 1)
     (f := fun x => x * f i x (Real.exp τ))
     ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn i τ hτ)) fun n => by

@@ -53,7 +53,8 @@ here.
   condition, and `IsMomentSolution.eq_momentEvolution_mulVec` identifies every solution with
   the evolution operator applied to its value at a reference scale.
 - `IsMomentSolutionOn γ a T F` is the same system on a set `T` of log scales, with the derivative
-  taken within `T`; `IsMomentSolution` is its case `T = Set.univ`. On an interval on which the
+  taken within `T`; `IsMomentSolution` is its case `T = Set.univ`. Solutions are closed under sums
+  and multiples, and a right null vector of `γ` is a constant solution. On an interval on which the
   coupling is continuous, such as the scales above a Landau pole, existence, uniqueness and the
   closed form are `isMomentSolutionOn_momentFlow_mulVec`, `IsMomentSolutionOn.eqOn` and
   `IsMomentSolutionOn.eq_momentFlow_mulVec`, from which those at all log scales are derived.
@@ -204,6 +205,42 @@ theorem IsMomentSolutionOn.mono {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ}
     {T T' : Set ℝ} {F : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F) (h : T' ⊆ T) :
     IsMomentSolutionOn γ a T' F :=
   isMomentSolutionOn_iff.mpr fun τ hτ => (isMomentSolutionOn_iff.mp hF τ (h hτ)).mono h
+
+/-- The sum of two solutions is a solution. -/
+theorem IsMomentSolutionOn.add {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ}
+    {F G : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F) (hG : IsMomentSolutionOn γ a T G) :
+    IsMomentSolutionOn γ a T fun τ => F τ + G τ :=
+  isMomentSolutionOn_iff.mpr fun τ hτ => by
+    simpa only [Matrix.mulVec_add, smul_add] using
+      (isMomentSolutionOn_iff.mp hF τ hτ).fun_add (isMomentSolutionOn_iff.mp hG τ hτ)
+
+/-- A complex multiple of a solution is a solution. -/
+theorem IsMomentSolutionOn.smul {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ}
+    {F : ℝ → ι → ℂ} (hF : IsMomentSolutionOn γ a T F) (c : ℂ) :
+    IsMomentSolutionOn γ a T fun τ => c • F τ :=
+  isMomentSolutionOn_iff.mpr fun τ hτ => by
+    simpa only [Matrix.mulVec_smul, smul_comm c] using
+      (isMomentSolutionOn_iff.mp hF τ hτ).fun_const_smul c
+
+/-- A right null vector of the matrix is a constant solution, for any coupling. -/
+theorem isMomentSolutionOn_const_of_mulVec_eq_zero {ι : Type} [Fintype ι] {γ : Matrix ι ι ℂ}
+    {u : ι → ℂ} (hu : γ *ᵥ u = 0) (a : ℝ → ℝ) (T : Set ℝ) :
+    IsMomentSolutionOn γ a T fun _ => u :=
+  isMomentSolutionOn_iff.mpr fun τ _ => by
+    simpa only [hu, smul_zero] using hasDerivWithinAt_const τ T u
+
+/-- Zero is a solution. -/
+theorem isMomentSolutionOn_zero {ι : Type} [Fintype ι] (γ : Matrix ι ι ℂ) (a : ℝ → ℝ)
+    (T : Set ℝ) : IsMomentSolutionOn γ a T fun _ => 0 :=
+  isMomentSolutionOn_const_of_mulVec_eq_zero (Matrix.mulVec_zero γ) a T
+
+/-- A finite sum of solutions is a solution. -/
+theorem IsMomentSolutionOn.sum {ι : Type} {H : Type*} [Fintype ι] {γ : Matrix ι ι ℂ} {a : ℝ → ℝ}
+    {T : Set ℝ} {F : H → ℝ → ι → ℂ} {s : Finset H} (hF : ∀ h ∈ s, IsMomentSolutionOn γ a T (F h)) :
+    IsMomentSolutionOn γ a T fun τ => ∑ h ∈ s, F h τ :=
+  isMomentSolutionOn_iff.mpr fun τ hτ => by
+    simpa only [Matrix.mulVec_sum, Finset.smul_sum] using
+      HasDerivWithinAt.fun_sum fun h hh => isMomentSolutionOn_iff.mp (hF h hh) τ hτ
 
 /-- `F` solves the moment-space DGLAP system at the moment index `N`: at all log scales it solves
 the linear system with matrix `S.gamma N` and the coupling of `S`. If `S` is derived from splitting
@@ -752,14 +789,8 @@ theorem sum_eq_of_isMomentSolutionOn_of_mulVec_eq_zero [Fintype ι] {H : Type*} 
     {u : ι → ℂ} (hu : γ *ᵥ u = 0) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T)
     (h₀ : ∑ h, F h τ₀ = u) : ∑ h, F h τ = u := by
   -- The family sum and the constant `u` solve the same linear system, so they agree by uniqueness.
-  have hsum : IsMomentSolutionOn γ a T fun s => ∑ h, F h s :=
-    isMomentSolutionOn_iff.2 fun s hs => by
-      simpa only [Matrix.mulVec_sum, Finset.smul_sum] using
-        HasDerivWithinAt.fun_sum fun h (_ : h ∈ Finset.univ) => isMomentSolutionOn_iff.1 (hF h) s hs
-  have hconst : IsMomentSolutionOn γ a T fun _ => u :=
-    isMomentSolutionOn_iff.2 fun s _ => by
-      simpa only [hu, smul_zero] using hasDerivWithinAt_const s T u
-  exact hsum.eqOn hconst hT ha hτ₀ h₀ hτ
+  exact (IsMomentSolutionOn.sum fun h _ => hF h).eqOn
+    (isMomentSolutionOn_const_of_mulVec_eq_zero hu a T) hT ha hτ₀ h₀ hτ
 
 /-- **Sum-rule conservation for row sums.** If the anomalous-dimension matrix has vanishing row
 sums at `N` and each member of a finite family `F τ h` solves the moment-space system, then the
