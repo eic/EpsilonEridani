@@ -49,6 +49,9 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   invariants of the covariant methods are in `Kinematics.AccessMethods`.
 * `RadiativeEvent.electronMethod_eq_trueInvariants_of_photon_eq_zero` and its analogues: without
   a photon, every method returns the true invariants.
+* `RadiativeEvent.mixedMethod_eq_electronMethod_of_apply_photon_eq_zero`,
+  `RadiativeEvent.sigmaMethod_eq_electronMethod_of_apply_photon_eq_zero`: for `p·ℓ = 0` the mixed
+  method, and for `p·k ≠ 0` the Sigma method, return the electron-method invariants.
 * `RadiativeEvent.trueInvariants_Q2_eq_electronMethod_Q2_add`: for a real photon the true
   virtuality is the electron-method virtuality plus `2 (k - k')·ℓ`, whichever line radiates.
 * `RadiativeEvent.shiftXQ2_hadronicMethod_eq_zero`: the hadronic method recovers `x` and `Q²`
@@ -557,6 +560,42 @@ theorem mixedMethod_eq_trueInvariants_of_photon_eq_zero (h : e.photon = 0) :
   · rw [mixedMethod_y, hy, TrueInvariants.toReconstructedInvariants_y]
 
 end BornLimit
+
+/-! ### With `p·ℓ = 0`, the mixed and Sigma methods agree with the electron method -/
+
+section ApplyPhotonEqZero
+
+variable {e} (g : Bilin V)
+
+/-- For a photon with `p·ℓ = 0` the energy transfer to the hadrons is that of the lepton line,
+`p·(p_X - p) = p·(k - k')`. -/
+theorem apply_pX_sub_p_of_apply_photon_eq_zero (h : g e.p e.photon = 0) :
+    g e.p (e.pX - e.p) = g e.p (e.k - e.kPrime) := by
+  rw [pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub _ (e.k - e.kPrime), h, sub_zero]
+
+/-- For a photon with `p·ℓ = 0` the mixed method returns the electron-method invariants. -/
+theorem mixedMethod_eq_electronMethod_of_apply_photon_eq_zero (h : g e.p e.photon = 0) :
+    mixedMethod g e.k e.p e.kPrime e.pX = electronMethod g e.k e.p e.kPrime := by
+  have hν := apply_pX_sub_p_of_apply_photon_eq_zero g h
+  ext
+  · rw [mixedMethod_x, hν, electronMethod_x_eq_Q2_div_two_mul_apply]
+  · rw [mixedMethod_Q2]
+  · rw [mixedMethod_y, hadronicMethod_y, hν, electronMethod_y]
+
+/-- For a photon with `p·ℓ = 0` and `p·k ≠ 0` the Sigma method returns the electron-method
+invariants: the denominator `p·(p_X - p) + p·k'` of `y_Σ` is then `p·k`. -/
+theorem sigmaMethod_eq_electronMethod_of_apply_photon_eq_zero (h : g e.p e.photon = 0)
+    (hpk : g e.p e.k ≠ 0) :
+    sigmaMethod g e.k e.p e.kPrime e.pX = electronMethod g e.k e.p e.kPrime := by
+  have hy : (sigmaMethod g e.k e.p e.kPrime e.pX).y = (electronMethod g e.k e.p e.kPrime).y := by
+    rw [sigmaMethod_y, apply_pX_sub_p_of_apply_photon_eq_zero g h, ← map_add, sub_add_cancel,
+      electronMethod_y]
+  ext
+  · rw [sigmaMethod_x_eq_Q2_div, hy, sigmaMethod_Q2, electronMethod_x_eq_Q2_div g _ _ _ hpk]
+  · rw [sigmaMethod_Q2]
+  · exact hy
+
+end ApplyPhotonEqZero
 
 /-! ### The true invariants in terms of the measured lepton transfer -/
 
