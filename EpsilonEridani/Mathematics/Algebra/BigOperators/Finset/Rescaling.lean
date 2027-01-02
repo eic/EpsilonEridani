@@ -5,7 +5,6 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Set.Card
 import EpsilonEridani.Mathematics.Data.Set.Card
 import TauCeti.Algebra.BigOperators.Finset.Filter

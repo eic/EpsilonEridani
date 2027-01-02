@@ -21,6 +21,9 @@ edge prefix in `EpsilonEridani.Mathematics.Graph.OrderedEdges`.
 The proof uses TauCeti's `Matroid.exists_isMaxWeightBase`,
 `Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'`, `IsChain.sum_indicator_apply_le_iff`,
 and `Matroid.IsMaxWeightBase.eq_of_injOn` with the sum of the prefix indicators as weights.
+The prefixes together with the empty set form a complete flag. The weight characterization
+specializes [Proposition 1](https://doi.org/10.1016/j.jctb.2005.06.004) of *The Bergman complex
+of a matroid and phylogenetic trees*, using negated prefix weights for the minimization formulation.
 -/
 
 public section
