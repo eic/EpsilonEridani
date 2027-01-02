@@ -5,13 +5,12 @@ Authors: witeg4, Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Bounded
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.NormalForm
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.PlusFunctional
-public import TauCeti.Analysis.Semigroups.Identity
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.UniquenessExtensions
-import EpsilonEridani.Mathematics.Analysis.Semigroups.FiniteProduct
 import TauCeti.Analysis.Semigroups.Generation.BoundedPerturbation
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
@@ -31,13 +30,12 @@ to be the convolution `P ⊗ f`; for general `f` in the domain the generator is 
 action on Mellin transforms (`mem_graph_generator_kernelMatrixSemigroup_iff`).
 
 The plus distributions on the diagonal generate a contraction semigroup in each component
-(`plusSemigroup`). Every other term of `P ⊗ f` is a bounded operator, a convolution with a regular
-part or a multiple of the identity, and TauCeti's bounded perturbation theorem
-(`TauCeti.Semigroups.ContractionSemigroup.exists_generator_eq_vadd`) adds it to the generator and
-gives the growth bound.
-The Mellin transform turns the generator into multiplication by the matrix of kernel moments
-`P_ij.complexMoment N`, the matrix of anomalous dimensions, and the semigroup into multiplication by
-its exponential.
+(`piPlusSemigroup` of `Semigroup/PlusFunctional.lean`). Every other term of `P ⊗ f` is a bounded
+operator, a convolution with a regular part or a multiple of the identity, and TauCeti's bounded
+perturbation theorem (`TauCeti.Semigroups.ContractionSemigroup.exists_generator_eq_vadd`) adds it to
+the generator and gives the growth bound. The Mellin transform turns the generator into
+multiplication by the matrix of kernel moments `P_ij.complexMoment N`, the matrix of anomalous
+dimensions, and the semigroup into multiplication by its exponential.
 
 The construction and its proofs generalise those given by witeg4 for the `2 × 2` matrix of the
 leading-order singlet kernels, whose semigroup `singletSemigroup`
@@ -50,8 +48,6 @@ kernels, whose entry is the kernel for `i` to produce `j`, evolves fragmentation
 ## Main definitions
 
 * `IsEvolutionKernelMatrix P σ`: the conditions on the matrix `P` and the weight `σ`.
-* `piPlusSemigroup p hσ hp`: the contraction semigroup of the plus distributions
-  `p_i [1 / (1 - z)]₊`, one in each component.
 * `kernelMatrixSemigroup hP`: the semigroup whose generator is that of the plus distributions on the
   diagonal of `P` plus the bounded operator `kernelMatrixBoundedPart` of the remaining terms
   (`Evolution/Generator/Bounded.lean`). On densities that satisfy the joint plus-integrability
@@ -82,9 +78,8 @@ kernels, whose entry is the kernel for `i` to produce `j`, evolves fragmentation
   convolution with the kernels.
 * `IsEvolutionKernelMatrix.zero`, `kernelMatrixSemigroup_zero_apply`: the zero kernel matrix is
   admissible, and its evolution leaves every density fixed.
-* `piPlusSemigroup_eq_id_of_eq_zero`, `generator_kernelMatrixSemigroup_of_plusCoeff_eq_zero`: when
-  every diagonal plus coefficient vanishes, the plus semigroup is the identity and the generator is
-  the bounded part on the whole space.
+* `generator_kernelMatrixSemigroup_of_plusCoeff_eq_zero`: when every diagonal plus coefficient
+  vanishes, the generator is the bounded part on the whole space.
 
 ## References
 
@@ -118,7 +113,7 @@ structure IsEvolutionKernelMatrix (P : Matrix ι ι KernelForm) (σ : ℝ) : Pro
   /-- The plus coefficients on the diagonal are non-negative. -/
   diag_plusCoeff_nonneg : ∀ i, 0 ≤ (P i i).plusCoeff
   /-- There is no plus distribution off the diagonal. -/
-  plusCoeff_eq_zero_of_ne : ∀ i j, i ≠ j → (P i j).plusCoeff = 0
+  isDiag_plusCoeff : (P.map KernelForm.plusCoeff).IsDiag
   /-- The Mellin transforms of the regular parts converge at `σ`. -/
   mellinDisConvergent_regular : ∀ i j, MellinDisConvergent (P i j).regular σ
 
@@ -127,7 +122,7 @@ theorem IsEvolutionKernelMatrix.mono (hP : IsEvolutionKernelMatrix P σ) {σ' : 
     IsEvolutionKernelMatrix P σ' where
   one_le := hP.one_le.trans h
   diag_plusCoeff_nonneg := hP.diag_plusCoeff_nonneg
-  plusCoeff_eq_zero_of_ne := hP.plusCoeff_eq_zero_of_ne
+  isDiag_plusCoeff := hP.isDiag_plusCoeff
   mellinDisConvergent_regular i j :=
     (hP.mellinDisConvergent_regular i j).of_re_le_re (by simpa using h)
 
@@ -139,8 +134,8 @@ theorem IsEvolutionKernelMatrix.transpose (hP : IsEvolutionKernelMatrix P σ) :
   one_le := hP.one_le
   diag_plusCoeff_nonneg i := by
     simpa only [Matrix.transpose_apply] using hP.diag_plusCoeff_nonneg i
-  plusCoeff_eq_zero_of_ne i j h := by
-    simpa only [Matrix.transpose_apply] using hP.plusCoeff_eq_zero_of_ne j i h.symm
+  isDiag_plusCoeff := by
+    simpa only [Matrix.transpose_map] using hP.isDiag_plusCoeff.transpose
   mellinDisConvergent_regular i j := by
     simpa only [Matrix.transpose_apply] using hP.mellinDisConvergent_regular j i
 
@@ -150,7 +145,8 @@ theorem IsEvolutionKernelMatrix.zero (hσ : 1 ≤ σ) :
     IsEvolutionKernelMatrix (0 : Matrix ι ι KernelForm) σ where
   one_le := hσ
   diag_plusCoeff_nonneg i := by simp
-  plusCoeff_eq_zero_of_ne i j _ := by simp
+  isDiag_plusCoeff := by
+    simpa only [Matrix.map_zero _ KernelForm.zero_plusCoeff] using Matrix.isDiag_zero
   mellinDisConvergent_regular i j := by
     simpa only [Matrix.zero_apply, KernelForm.zero_regular, Pi.zero_def] using
       Convolution.mellinDisConvergent_zero (σ : ℂ)
@@ -158,32 +154,6 @@ theorem IsEvolutionKernelMatrix.zero (hσ : 1 ≤ σ) :
 /-! ### The semigroup -/
 
 variable [Fintype ι]
-
-/-- The evolution by plus distributions alone: in each component `i` the contraction semigroup
-`plusSemigroup` of `p_i [1 / (1 - z)]₊`, for non-negative coefficients `p_i`. For a matrix of
-splitting kernels, `p_i` is the plus coefficient of the diagonal kernel `P_ii`. -/
-def piPlusSemigroup (p : ι → ℝ) (hσ : 1 ≤ σ) (hp : ∀ i, 0 ≤ p i) :
-    ContractionSemigroup (ι → DensitySpace σ) :=
-  piContractionSemigroup fun i =>
-    plusSemigroup (ae_nonneg_plusWeight (hp i)) (integrableOn_plusWeight_mul_one_sub (p i)) hσ
-
-/-- The plus distributions evolve each component by itself. -/
-@[simp]
-theorem piPlusSemigroup_apply (p : ι → ℝ) (hσ : 1 ≤ σ) (hp : ∀ i, 0 ≤ p i) (τ : ℝ≥0)
-    (f : ι → DensitySpace σ) (i : ι) :
-    piPlusSemigroup p hσ hp τ f i =
-      plusSemigroup (ae_nonneg_plusWeight (hp i)) (integrableOn_plusWeight_mul_one_sub (p i)) hσ τ
-        (f i) := by
-  rw [piPlusSemigroup, piContractionSemigroup_apply]
-
-/-- **Without plus distributions the plus semigroup is the identity.** When every plus coefficient
-vanishes there is no plus distribution to evolve by, and every vector of densities stays fixed. -/
-theorem piPlusSemigroup_eq_id_of_eq_zero {p : ι → ℝ} (hσ : 1 ≤ σ) (hp : ∀ i, 0 ≤ p i)
-    (h0 : ∀ i, p i = 0) :
-    piPlusSemigroup p hσ hp = ContractionSemigroup.id (ι → DensitySpace σ) := by
-  ext τ f i : 3
-  refine DensitySpace.ext_mellinDisL fun N hN => ?_
-  simp [h0 i]
 
 /-- **The evolution semigroup of a matrix of splitting kernels.** The strongly continuous semigroup
 of the splitting kernels `P` on vectors of densities integrable against `x ^ (σ - 1)`. Its
@@ -261,8 +231,7 @@ theorem mem_graph_generator_kernelMatrixSemigroup_iff_plusSemigroup
     simp only [generator_kernelMatrixSemigroup, ← LinearPMap.exists_apply_eq_iff_mem_graph,
       LinearPMap.vadd_domain, LinearPMap.vadd_apply, eq_sub_iff_add_eq',
       ContinuousLinearMap.coe_coe]
-  rw [hgraph, piPlusSemigroup, piContractionSemigroup_toStronglyContinuousSemigroup,
-    mem_graph_generator_piStronglyContinuousSemigroup_iff]
+  rw [hgraph, mem_graph_generator_piPlusSemigroup_iff]
   simp only [Pi.sub_apply]
 
 /-- In a row of the matrix of kernel moments the plus distribution contributes on the diagonal
@@ -277,11 +246,12 @@ private theorem sum_complexMoment_mul (hP : IsEvolutionKernelMatrix P σ) (i : �
     refine intervalIntegral.integral_congr fun z _ => ?_
     push_cast
     ring
-  have hdiag : ∑ j, (P i j).plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) *
-      m j = (P i i).plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) * m i :=
-    Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hj => by
-      rw [hP.plusCoeff_eq_zero_of_ne i j hj.symm, Complex.ofReal_zero, zero_mul, zero_mul]
-  rw [hint, ← hdiag, ← Finset.sum_add_distrib]
+  have hdiag : ∑ j, ((P i j).plusCoeff : ℂ) * m j = (P i i).plusCoeff * m i := by
+    classical
+    have h := (hP.isDiag_plusCoeff.map Complex.ofReal_zero).diagonal_diag
+    simpa only [h, mulVec, dotProduct, Matrix.map_apply, diag_apply] using
+      mulVec_diagonal (((P.map KernelForm.plusCoeff).map Complex.ofReal).diag) m i
+  rw [hint, mul_right_comm, ← hdiag, Finset.sum_mul, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [KernelForm.complexMoment_def]
   ring
@@ -359,8 +329,9 @@ theorem mellinDisL_kernelMatrixSemigroup_of_mulVec_eq_smul (hP : IsEvolutionKern
     mellinDisL hN (kernelMatrixSemigroup hP τ f i) =
       Complex.exp (τ * κ) * mellinDisL hN (f i) := by
   classical
-  rw [mellinDisL_kernelMatrixSemigroup, exp_smul_mulVec_of_mulVec_eq_smul h, Pi.smul_apply,
-    smul_eq_mul, Complex.exp_eq_exp_ℂ]
+  have hexp := exp_mulVec_of_mulVec_eq_smul (A := (τ : ℂ) • P.map (·.complexMoment N))
+    (μ := τ * κ) (by rw [smul_mulVec, h, smul_smul])
+  rw [mellinDisL_kernelMatrixSemigroup, hexp, Pi.smul_apply, smul_eq_mul, Complex.exp_eq_exp_ℂ]
 
 /-- **The evolved densities are determined by the moment-space solution.** A vector `g` of densities
 is the evolution of `f` exactly when its Mellin transforms on the line `Re N = σ` are
@@ -420,8 +391,9 @@ theorem dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul
       Complex.exp (τ * κ) * (w ⬝ᵥ fun i => mellinDisL hN (f i)) := by
   classical
   -- `w` is an eigenvector of the transposed matrix, on which its exponential acts by a scalar.
-  have hexp := exp_smul_mulVec_of_mulVec_eq_smul ((mulVec_transpose _ w).trans hw) τ
-  rw [← transpose_smul, Matrix.exp_transpose, mulVec_transpose] at hexp
+  have hexp := exp_mulVec_of_mulVec_eq_smul (A := ((τ : ℂ) • P.map (·.complexMoment N))ᵀ)
+    (v := w) (μ := τ * κ) (by rw [mulVec_transpose, vecMul_smul, hw, smul_smul])
+  rw [Matrix.exp_transpose, mulVec_transpose] at hexp
   simp only [mellinDisL_kernelMatrixSemigroup]
   rw [dotProduct_mulVec, hexp, smul_dotProduct, smul_eq_mul, Complex.exp_eq_exp_ℂ]
 
@@ -440,7 +412,7 @@ private theorem plusCoeff_eq_zero_or_integrableOn_plusConvolveIntegrand_of_diag
   rcases eq_or_ne i j with rfl | hij
   · exact (hint i).imp_right fun h =>
       integrableOn_plusConvolveIntegrand_of_re_le_re h (by simp [hN])
-  · exact .inl (hP.plusCoeff_eq_zero_of_ne i j hij)
+  · exact .inl (hP.isDiag_plusCoeff hij)
 
 omit [DecidableEq ι] in
 /-- **The generator is convolution with the kernels.** If the Mellin transforms of the densities

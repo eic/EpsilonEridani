@@ -17,15 +17,21 @@ This file states the evolution equation `∂_τ f = (α_s / 2π) C ⊗ f` in the
 `τ = log Q²`, for the generator `dglapGenerator C` of a matrix of coefficient functionals
 (`Evolution/Generator/Basic.lean`), and derives the equations of the non-singlet combinations and of
 the moments of its solutions, in general and for the leading-order kernels `loKernelMatrix`
-(`Evolution/Generator/LeadingOrder.lean`).
+(`Evolution/Kernel/LeadingOrder.lean`).
 
 At an index where the Mellin transforms of the regular parts of the kernels and of the densities
 converge, and where the Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_t` of the entries with a plus part
 are absolutely integrable on the unit square, the Mellin transform intertwines the generator with
-multiplication by the matrix of kernel moments, and so turns the integro-differential DGLAP system
-into the linear ordinary differential equations of `Evolution/MomentSpace.lean`. That module
-indexes moments by the power of `z`, so its index is `N - 1` in the convention of `mellinDis` used
-here.
+multiplication by the matrix of kernel moments.
+
+This identity alone does not give the evolution of the moments, which are differentiated under the
+integral sign. That needs the *differentiation hypotheses* at the scale `τ`: the moment integrands
+are almost everywhere strongly measurable at every scale near `τ` and integrable at `τ`, and the
+moment integrand of the right-hand side is dominated by an integrable function of `x`, uniformly for
+the scales in a ball around `τ`. Under both sets of hypotheses the moments of a solution of the
+integro-differential DGLAP system at all scales solve the linear ordinary differential
+equations of `Evolution/MomentSpace.lean`. That module indexes moments by the power of `z`, so
+its index is `N - 1` in the convention of `mellinDis` used here.
 
 ## Main definitions
 
@@ -36,6 +42,9 @@ here.
   spacelike and the timelike evolution differ only in the kernel matrix `C`.
 
 ## Main results
+
+The results on moments, from `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis` on, assume the
+differentiation hypotheses above at every scale at which a moment is differentiated.
 
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector`: a non-singlet combination
   of a solution of a flavour-blind equation solves the scalar equation of the quark-quark entry.
@@ -51,28 +60,34 @@ here.
   side, almost everywhere in `x` and locally uniformly in the scale, the Mellin transform of a
   solution at a complex index is differentiable in the log scale, with derivative `αs / 2π` times
   the Mellin transform of the generator.
+  The moment integrand must also be measurable at nearby scales and integrable at the scale itself.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment` is the case of the integer
   moments.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairing`: the moments of a
   solution of the scalar equation of one kernel evolve by the complex moment of that kernel.
+  This needs the differentiation hypotheses and the convergence hypotheses of the Mellin identity.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing` is the
   same for the moments of a family of densities, a combination of which solves that equation.
   These statements hold at every log scale of which `T` is a neighbourhood.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector`: when the Mellin transform intertwines
   the generator with a matrix at a log scale of which `T` is a neighbourhood, the vector of moments
   of a solution has as its derivative there `αs / 2π` times that matrix applied to itself.
+  This needs the differentiation hypotheses at that scale.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   at all log scales (`T = Set.univ`) solve that system.
+  This needs the differentiation hypotheses at every scale.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_flavorBlindMatrix`: for the
   flavour-blind matrix of four kernels in normal form that intertwining holds with the
   flavour-blind matrix of their complex moments at `n + 1`, provided that the Mellin transforms of
   the four regular parts and of the densities converge at `n + 1` and the plus-part integrands are
-  absolutely integrable there. The `n`-th moments of a solution then solve the system with that
-  matrix.
+  absolutely integrable there. Under the differentiation hypotheses at every scale, the `n`-th
+  moments of a solution then solve the system with that matrix.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`: the `n`-th
   moments, `n ≥ 1`, of a solution of the generator equation of `loKernelMatrix` solve the
   leading-order moment-space system.
+  This needs, at every scale, the differentiation hypotheses, the convergence of the Mellin
+  transforms of the densities and the absolute integrability of the plus-part integrands.
 
 ## References
 
@@ -382,7 +397,8 @@ solve the scalar generator equation of a kernel `P` in normal form on a neighbou
 scale `τ`. At an index `n + 1` at which the regular part of `P` converges, and under the domination
 of `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment` and the absolute convergence of
 the plus part at the scale `τ`, the `n`-th moment of `f` has derivative `αs(e^τ) / 2π` times
-`P.complexMoment (n + 1)` times the moment itself. -/
+`P.complexMoment (n + 1)` times the moment itself. The measurability of the moment integrand near
+`τ` and its integrability at `τ` are assumed as in that theorem. -/
 theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairing
     {P : KernelForm} {αs : RunningCoupling} {T : Set ℝ} {f : Unit → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => P.pairing) αs T f) {n : ℕ}
@@ -556,9 +572,10 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_flavorBli
     IsMomentSolution S n (momentVector f n) := by
   refine hf.isMomentSolution_momentVector hα hint hbound fun τ => ?_
   rw [hS]
-  exact mellinDis_dglapGenerator_flavorBlindMatrix hqq hqg hgq hgg
+  exact funext fun s => mellinDis_dglapGenerator_flavorBlindMatrix s (fun _ => hqq) (fun _ => hqg)
+    (fun _ => hgq) (fun _ => hgg)
     (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ))
-    (fun s t => (hplus s t).imp_right fun h => h τ)
+    (fun t => (hplus s t).imp_right fun h => h τ)
 
 /-- **The moments of a solution of the leading-order evolution equation solve the leading-order
 moment-space system.** Let `f` solve the generator equation of `loKernelMatrix c` with running
@@ -592,9 +609,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelM
   have hN : 1 < ((n : ℂ) + 1).re := by
     simpa using hnReal
   rw [hS]
-  exact mellinDis_dglapGenerator_loKernelMatrix c hN
+  exact funext fun s => mellinDis_dglapGenerator_loKernelMatrix c s (by linarith) (fun _ => hN)
     (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ))
-    (fun s t => (hplus s t).imp_right fun h => h τ)
+    (fun t => (hplus s t).imp_right fun h => h τ)
 
 end Equation
 

@@ -5,8 +5,8 @@ Authors: witeg4, Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
-public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 
 /-!
 # The DGLAP generator and its moment-space form
@@ -28,10 +28,10 @@ The Mellin transform intertwines `A` with multiplication by the matrix of kernel
 
   `M[A f](N) = γ(N) M[f](N)`.
 
-This is the convolution theorem of `KernelForm.mellinDis_convolve_pairing` applied entry by
-entry. The Mellin transforms of the regular parts of the kernels and of the densities must converge
-at the index `N`, and entries carrying a plus part require absolute convergence of the Mellin
-integrand of `[1 / (1 - z)]₊ ⊗ f_t` over the unit square.
+This holds whenever each entry `C_st ⊗ f_t` has a convergent Mellin transform at `N` that is a
+multiple of that of `f_t`. For kernels in normal form, a regular part, a plus distribution and a
+delta term, the conditions on the kernels and the densities are in
+`Evolution/Generator/NormalForm.lean`.
 
 ## Main definitions
 
@@ -44,8 +44,6 @@ integrand of `[1 / (1 - z)]₊ ⊗ f_t` over the unit square.
   `dglapOperator`.
 * `mellinDis_dglapGenerator`, `mellinDisConvergent_dglapGenerator`: entrywise convolution
   theorems assemble into `M[C ⊗ f](N) = m *ᵥ M[f](N)`.
-  `mellinDis_dglapGenerator_map_pairing` and `mellinDisConvergent_dglapGenerator_map_pairing` are
-  the case of a matrix of kernels in normal form, with `m` the matrix of their complex moments.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
   `dglapGenerator_sub`: linearity in the matrix.
 
@@ -150,42 +148,6 @@ theorem mellinDis_dglapGenerator {C : Matrix ρ ι CoefficientFunctional} {f : �
   rw [funext (dglapGenerator_apply C f s)]
   simp only [mulVec, dotProduct, ← hmul]
   exact h
-
-/-- Let the Mellin transforms of the regular parts of the row `s` of a matrix `P` of kernels in
-normal form and of the densities converge at `N`, and for every entry `P_st` with a plus part let
-the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` be absolutely integrable on the unit square. Then the
-component `(P ⊗ f)_s` has a convergent Mellin transform at `N`. -/
-theorem mellinDisConvergent_dglapGenerator_map_pairing {P : Matrix ρ ι KernelForm}
-    {f : ι → ℝ → ℝ} {N : ℂ} (s : ρ)
-    (hreg : ∀ t, Convolution.MellinDisConvergent (P s t).regular N)
-    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
-    (hint : ∀ t, (P s t).plusCoeff = 0 ∨ IntegrableOn
-      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    Convolution.MellinDisConvergent (dglapGenerator (P.map KernelForm.pairing) f s) N :=
-  mellinDisConvergent_dglapGenerator s fun t => by
-    simpa only [Matrix.map_apply] using
-      (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t)
-
-/-- **The convolution theorem for a matrix of kernels in normal form.** Under the hypotheses of
-`mellinDisConvergent_dglapGenerator_map_pairing`, `M[(P ⊗ f)_s](N) = (γ(N) *ᵥ M[f](N))_s`, where
-`γ_st(N)` is the complex moment of `P_st`. -/
-theorem mellinDis_dglapGenerator_map_pairing {P : Matrix ρ ι KernelForm}
-    {f : ι → ℝ → ℝ} {N : ℂ} (s : ρ)
-    (hreg : ∀ t, Convolution.MellinDisConvergent (P s t).regular N)
-    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
-    (hint : ∀ t, (P s t).plusCoeff = 0 ∨ IntegrableOn
-      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    Convolution.mellinDis (dglapGenerator (P.map KernelForm.pairing) f s) N =
-      (P.map (·.complexMoment N) *ᵥ fun t => Convolution.mellinDis (f t) N) s :=
-  mellinDis_dglapGenerator s
-    (fun t => by
-      simpa only [Matrix.map_apply] using
-        (P s t).mellinDisConvergent_convolve_pairing (hreg t) (hf t) (hint t))
-    fun t => by
-      simpa only [Matrix.map_apply] using
-        (P s t).mellinDis_convolve_pairing (hreg t) (hf t) (hint t)
 
 end General
 

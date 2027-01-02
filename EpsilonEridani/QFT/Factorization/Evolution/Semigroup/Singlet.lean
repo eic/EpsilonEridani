@@ -23,8 +23,9 @@ The generator graph is characterised by multiplication by `gammaS` on the line `
 with the same moment identity at every index with `σ ≤ Re N`. When the number of quark flavours is
 the `n_f` of the colour factors, `(Fintype.card Flavor : ℂ) = c.nF`, this is the singlet block of
 the full-flavour moment generator described by
-`singletGluon_mellinDis_dglapGenerator_loKernelMatrix`; otherwise the quark-from-gluon entries
-differ.
+`singletGluon_mellinDis_dglapGenerator_loKernelMatrix`. In general the two blocks can differ in the
+quark-from-gluon entry, which is `2 n_f γ_qg(N)` in `gammaS` and `2 |Flavor| γ_qg(N)`, with the
+number `|Flavor|` of quark flavours, in the singlet block.
 The generator acts by convolution with the leading-order matrix of splitting kernels on the
 densities `f` to which `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup` applies at
 `isEvolutionKernelMatrix_loSingletKernelMatrix`: the Mellin transforms of both components converge
@@ -95,7 +96,7 @@ theorem isEvolutionKernelMatrix_loSingletKernelMatrix :
   one_le := hσ.le
   diag_plusCoeff_nonneg i := by
     fin_cases i <;> simp [hcF, hcA]
-  plusCoeff_eq_zero_of_ne i j hij := by
+  isDiag_plusCoeff i j hij := by
     fin_cases i <;> fin_cases j <;> simp_all
   mellinDisConvergent_regular := mellinDisConvergent_loSingletKernelMatrix_regular c (by simpa)
 

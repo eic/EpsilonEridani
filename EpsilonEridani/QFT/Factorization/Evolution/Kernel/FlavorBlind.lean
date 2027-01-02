@@ -17,10 +17,10 @@ arrange in the flavour-blind matrix `flavorBlindMatrix` of
 form pass through that arrangement, so that entrywise statements about the flavour-blind matrix
 of kernels can be reduced to the four channels: the regular parts, the plus coefficients and the
 delta coefficients of the entries are the flavour-blind matrices of the four regular parts, plus
-coefficients and delta coefficients, the Mellin transform of the regular part of an
-entry converges wherever those of the four kernels do, and the pairings of the entries with test
-functions depend only on the values of the test function on `(0, 1]`, are homogeneous, and are
-subtractive where the defining integrals converge.
+coefficients and delta coefficients, the Mellin transform of the regular part of an entry converges
+wherever those of the two kernels in its row do, and the pairings of the entries with test functions
+depend only on the values of the test function on `(0, 1]`, are homogeneous, and are subtractive
+where the defining integrals converge.
 
 ## Main results
 
@@ -28,8 +28,8 @@ subtractive where the defining integrals converge.
   regular parts, plus coefficients and delta coefficients of the entries of the flavour-blind
   matrix of four kernels are the flavour-blind matrix of those of the four kernels.
 * `mellinDisConvergent_flavorBlindMatrix_regular`: the Mellin transform of the regular part of an
-  entry of the flavour-blind matrix of four kernels converges at every index at which those of
-  the four kernels converge.
+  entry in the row `s` of the flavour-blind matrix of four kernels converges at every index at which
+  those of the two kernels in that row converge.
 * `dependsOn_flavorBlindMatrix_pairing`, `flavorBlindMatrix_pairing_apply_smul`,
   `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
   kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
@@ -44,19 +44,26 @@ open MeasureTheory Set Matrix Particles.Parton Particles.Parton.Species
 
 variable {Flavor : Type} [DecidableEq Flavor]
 
-/-- Every entry of the flavour-blind matrix of four kernels in normal form has a regular part with a
-convergent Mellin transform where those of the four kernels converge. -/
+/-- Every entry in the row `s` of the flavour-blind matrix of four kernels in normal form has a
+regular part with a convergent Mellin transform where those of the two kernels in that row
+converge: `Pqq` and `Pqg` for a quark or antiquark, `Pgq` and `Pgg` for the gluon. -/
 theorem mellinDisConvergent_flavorBlindMatrix_regular {Pqq Pqg Pgq Pgg : KernelForm} {N : ℂ}
-    (hqq : Convolution.MellinDisConvergent Pqq.regular N)
-    (hqg : Convolution.MellinDisConvergent Pqg.regular N)
-    (hgq : Convolution.MellinDisConvergent Pgq.regular N)
-    (hgg : Convolution.MellinDisConvergent Pgg.regular N) (s t : Species Flavor) :
-    Convolution.MellinDisConvergent (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).regular N :=
-  flavorBlindMatrix_induction
-    (p := fun P : KernelForm => Convolution.MellinDisConvergent P.regular N)
-    (by simpa only [KernelForm.zero_regular, Pi.zero_def] using
-      Convolution.mellinDisConvergent_zero N)
-    hqq hqg hgq hgg s t
+    (s : Species Flavor) (hqq : s ≠ gluon → Convolution.MellinDisConvergent Pqq.regular N)
+    (hqg : s ≠ gluon → Convolution.MellinDisConvergent Pqg.regular N)
+    (hgq : s = gluon → Convolution.MellinDisConvergent Pgq.regular N)
+    (hgg : s = gluon → Convolution.MellinDisConvergent Pgg.regular N) (t : Species Flavor) :
+    Convolution.MellinDisConvergent (flavorBlindMatrix Pqq Pqg Pgq Pgg s t).regular N := by
+  rcases eq_or_ne s gluon with rfl | hs
+  · cases t with
+    | quark i => simpa only [flavorBlindMatrix_gluon_quark] using hgq rfl
+    | antiquark i => simpa only [flavorBlindMatrix_gluon_antiquark] using hgq rfl
+    | gluon => simpa only [flavorBlindMatrix_gluon_gluon] using hgg rfl
+  · rw [flavorBlindMatrix_apply_of_ne_gluon _ _ _ _ Pqq Pqq hs t]
+    exact flavorBlindMatrix_induction
+      (p := fun P : KernelForm => Convolution.MellinDisConvergent P.regular N)
+      (by simpa only [KernelForm.zero_regular, Pi.zero_def] using
+        Convolution.mellinDisConvergent_zero N)
+      (hqq hs) (hqg hs) (hqq hs) (hqq hs) s t
 
 /-- The regular parts of the entries of the flavour-blind matrix of four kernels in normal form
 are the flavour-blind matrix of the four regular parts. -/

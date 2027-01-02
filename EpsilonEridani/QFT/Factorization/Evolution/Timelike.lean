@@ -31,8 +31,9 @@ it imposes it by defining `loTimelikeKernelMatrix` as that transpose, and
 parton species its flavour-blind channels are exchanged: a quark fragments through a gluon by
 `P_gq`, and the gluon fragments through each quark and antiquark by `P_qg`. The difference
 between the two directions lives entirely in the kernel. So the timelike equation is the
-direction-free generator equation `IsDGLAPGeneratorLogScaleEquation` of `Generator`, applied to
-the fragmentation functions of each hadron with the kernel matrix `loTimelikeKernelMatrix`.
+direction-free generator equation `IsDGLAPGeneratorLogScaleEquation` of
+`Evolution/Generator/Equation.lean`, applied to the fragmentation functions of each hadron with the
+kernel matrix `loTimelikeKernelMatrix`.
 
 The Mellin transform intertwines the leading-order timelike generator with the transpose of the
 leading-order anomalous-dimension matrix
@@ -178,9 +179,10 @@ theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix {f : Species Flavor → 
   have hN0 : 0 < N.re := by linarith
   rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix, gammaQQ_eq_complexMoment c hN0,
     gammaGQ_eq_complexMoment c hN, gammaQG_eq_complexMoment c hN0, gammaGG_eq_complexMoment c hN]
-  exact mellinDis_dglapGenerator_flavorBlindMatrix
-    (mellinDisConvergent_pqq_regular c hN0) (mellinDisConvergent_pgq_regular c hN)
-    (mellinDisConvergent_pqg_regular c hN0) (mellinDisConvergent_pgg_regular c hN) hf hint
+  exact funext fun s => mellinDis_dglapGenerator_flavorBlindMatrix s
+    (fun _ => mellinDisConvergent_pqq_regular c hN0) (fun _ => mellinDisConvergent_pgq_regular c hN)
+    (fun _ => mellinDisConvergent_pqg_regular c hN0) (fun _ => mellinDisConvergent_pgg_regular c hN)
+    hf (hint s)
 
 end KernelMatrix
 

@@ -8,9 +8,7 @@ module
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.FlavorBlind
-public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
-public import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -45,8 +43,11 @@ what makes the second momentum identity hold.
 
 * `pqq`, `pgq`, `pqg`, `pgg`: the four leading-order kernels, for given colour factors.
 * `pqgSinglet`: the singlet-normalised quark-in-gluon kernel `2 n_f P_qg`.
-* `loKernelMatrix c`: the leading-order kernel matrix on the parton species, with the per-flavour
-  kernels `P_qq`, `P_qg`, `P_gq` and `P_gg` in its four flavour-blind channels.
+* `loKernelFormMatrix c`: the leading-order kernels in normal form as a matrix on the parton
+  species, with the per-flavour kernels `P_qq`, `P_qg`, `P_gq` and `P_gg` in its four flavour-blind
+  channels.
+* `loKernelMatrix c`: the same matrix acting on test functions, entry by entry through
+  `KernelForm.pairing`.
 
 ## Main results
 
@@ -323,24 +324,50 @@ theorem locallyIntegrableOn_pgg_regular : LocallyIntegrableOn (pgg c).regular (S
 
 section Species
 
-open Particles.Parton Particles.Parton.Species
+open Matrix Particles.Parton Particles.Parton.Species
 
 variable {Flavor : Type} [DecidableEq Flavor]
 
-/-- The leading-order splitting-kernel matrix on the parton species: `P_qq` between a quark (or
-antiquark) and itself, the per-flavour `P_qg` from the gluon to each quark and antiquark, `P_gq`
-from each quark and antiquark to the gluon, `P_gg` from the gluon to itself, and zero between
-different quark species. The entry in row `s` and column `t` is the kernel for finding `s` inside
-`t`, acting on test functions by `KernelForm.pairing`. -/
+/-- The leading-order splitting kernels in normal form, as a matrix on the parton species: `P_qq`
+between a quark (or antiquark) and itself, the per-flavour `P_qg` from the gluon to each quark and
+antiquark, `P_gq` from each quark and antiquark to the gluon, `P_gg` from the gluon to itself, and
+zero between different quark species. The entry in row `s` and column `t` is the kernel for finding
+`s` inside `t`. -/
+noncomputable def loKernelFormMatrix : Matrix (Species Flavor) (Species Flavor) KernelForm :=
+  flavorBlindMatrix (pqq c) (pqg c) (pgq c) (pgg c)
+
+/-- Unfolding lemma for `loKernelFormMatrix`, whose body is not exposed. -/
+theorem loKernelFormMatrix_def :
+    loKernelFormMatrix (Flavor := Flavor) c = flavorBlindMatrix (pqq c) (pqg c) (pgq c) (pgg c) :=
+  (rfl)
+
+/-- The leading-order splitting-kernel matrix on the parton species, acting on test functions: its
+entries are those of `loKernelFormMatrix`, each acting by `KernelForm.pairing`. -/
 noncomputable def loKernelMatrix :
     Matrix (Species Flavor) (Species Flavor) CoefficientFunctional :=
-  flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing
+  (loKernelFormMatrix c).map KernelForm.pairing
 
-/-- Unfolding lemma for `loKernelMatrix`, whose body is not exposed. -/
+/-- Pairing the entries of the leading-order kernels in normal form gives the matrix
+`loKernelMatrix` of the leading-order evolution equation. -/
+@[simp]
+theorem map_pairing_loKernelFormMatrix :
+    (loKernelFormMatrix (Flavor := Flavor) c).map KernelForm.pairing = loKernelMatrix c :=
+  (rfl)
+
+/-- Pairing the entries of the transposed leading-order kernels in normal form gives the transpose
+of `loKernelMatrix`, the matrix of the leading-order timelike evolution equation. -/
+@[simp]
+theorem map_pairing_transpose_loKernelFormMatrix :
+    (loKernelFormMatrix (Flavor := Flavor) c)ᵀ.map KernelForm.pairing = (loKernelMatrix c)ᵀ := by
+  rw [Matrix.transpose_map, map_pairing_loKernelFormMatrix]
+
+/-- The leading-order kernel matrix in channel form: the flavour-blind matrix of the kernels `P_qq`,
+`P_qg`, `P_gq`, `P_gg`, each acting on test functions by `KernelForm.pairing`. -/
 theorem loKernelMatrix_def :
     loKernelMatrix (Flavor := Flavor) c =
-      flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing :=
-  (rfl)
+      flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing := by
+  rw [← map_pairing_loKernelFormMatrix, loKernelFormMatrix_def,
+    map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero]
 
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/

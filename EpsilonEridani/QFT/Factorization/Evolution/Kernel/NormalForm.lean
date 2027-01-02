@@ -753,10 +753,8 @@ theorem moment_zero (N : ℝ) : (0 : KernelForm).moment N = 0 := by
 /-- The complex Mellin moments of the zero kernel vanish. -/
 @[simp]
 theorem complexMoment_zero (N : ℂ) : (0 : KernelForm).complexMoment N = 0 := by
-  rw [complexMoment_eq_mellinDis_regular zero_plusCoeff zero_deltaCoeff]
-  exact Convolution.mellinDis_zero N
-
-/-! ### The weight of the plus part -/
+  rw [complexMoment_eq_mellinDis_regular zero_plusCoeff zero_deltaCoeff, zero_regular, Pi.zero_def,
+    Convolution.mellinDis_zero]
 
 /-! ### Uniqueness of the normal form -/
 

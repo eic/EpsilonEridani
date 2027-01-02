@@ -60,8 +60,7 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
 - `Matrix.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
   by `exp A` is the exponential of the operator of multiplication by `A`.
-- `Matrix.exp_smul_mulVec_of_mulVec_eq_smul`: if `A *ᵥ v = μ • v`, then
-  `exp (t • A) *ᵥ v = exp (t μ) • v`.
+- `Matrix.exp_mulVec_of_mulVec_eq_smul`: if `A *ᵥ v = μ • v`, then `exp A *ᵥ v = exp μ • v`.
 - `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
   from omitted columns commutes with the action of the matrix exponential.
 - `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
@@ -79,7 +78,8 @@ The entrywise computation of `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follo
 `Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` in
 `TauCeti.Analysis.Normed.Algebra.MatrixExponential`.
 The matrix-to-operator exponential identity uses TauCeti's `ContinuousLinearMap.toMatrix_exp`.
-The action on an eigenvector uses TauCeti's `ContinuousLinearMap.exp_apply_of_apply_eq_smul`.
+The action on an eigenvector, `Matrix.exp_mulVec_of_mulVec_eq_smul`, has the statement of the
+theorem of that name in the same TauCeti module, which cannot be imported next to Physlib.
 The principal-block restriction uses TauCeti's `ContinuousLinearMap.comp_exp_of_comp_eq`.
 -/
 
@@ -101,18 +101,6 @@ theorem exp_mulVecLin_toContinuousLinearMap [Fintype m] [DecidableEq m] [RCLike 
     Matrix.toMatrix'_mulVecLin] at h
   apply ContinuousLinearMap.coe_injective
   rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
-
-/-- **The exponential of `t • A` acts on an eigenvector of `A` by a scalar.** If `A *ᵥ v = μ • v`,
-then `exp (t • A) *ᵥ v = exp (t μ) • v`. The vector `v` may be zero. -/
-theorem exp_smul_mulVec_of_mulVec_eq_smul [Fintype m] [DecidableEq m] [RCLike 𝕂]
-    {A : Matrix m m 𝕂} {v : m → 𝕂} {μ : 𝕂} (h : A *ᵥ v = μ • v) (t : 𝕂) :
-    NormedSpace.exp (t • A) *ᵥ v = NormedSpace.exp (t * μ) • v := by
-  -- TauCeti's `Matrix.exp_mulVec_of_mulVec_eq_smul` cannot be imported: its module declares
-  -- `Matrix.det_exp`, as does Physlib. The operator version has no such clash.
-  have hexp := (t • A).mulVecLin.toContinuousLinearMap.exp_apply_of_apply_eq_smul (x := v)
-    (μ := t * μ) (by simp [h, mul_smul])
-  rw [exp_mulVecLin_toContinuousLinearMap] at hexp
-  simpa using hexp
 
 /-- If the selected rows of a matrix vanish outside the columns selected by an injection,
 the restricted action of its exponential agrees with the action of the principal block
@@ -171,6 +159,29 @@ end RCLike
 namespace Matrix
 
 variable [Fintype m] [DecidableEq m] [NormedRing 𝔸] [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
+
+/-- **The exponential of a matrix acts on an eigenvector by a scalar.** If `A *ᵥ v = μ • v`, then
+`exp A *ᵥ v = exp μ • v`. The vector `v` may be zero. -/
+theorem exp_mulVec_of_mulVec_eq_smul {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℚ 𝔸]
+    [CompleteSpace 𝔸] {A : Matrix m m 𝔸} {v : m → 𝔸} {μ : 𝔸} (h : A *ᵥ v = μ • v) :
+    NormedSpace.exp A *ᵥ v = NormedSpace.exp μ • v := by
+  -- TauCeti's theorem of this name cannot be imported: its module declares `Matrix.det_exp`, as
+  -- does Physlib.
+  have hpow (k : ℕ) : A ^ k *ᵥ v = μ ^ k • v := by
+    induction k with
+    | zero => rw [pow_zero, pow_zero, one_mulVec, one_smul]
+    | succ k ih => rw [pow_succ, ← mulVec_mulVec, h, mulVec_smul, ih, smul_smul, pow_succ']
+  have hs : HasSum (fun k : ℕ => (k.factorial⁻¹ : ℚ) • (A ^ k *ᵥ v)) (NormedSpace.exp A *ᵥ v) := by
+    -- As in `exp_apply_of_row_apply_eq_zero_of_ne`, the norm of this scope induces the product
+    -- topology of the statement.
+    open scoped Norms.Operator in
+    have hs := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) A).map
+      (mulVec.addMonoidHomLeft v) (continuous_id.matrix_mulVec continuous_const)
+    simp only [Function.comp_def, mulVec.addMonoidHomLeft, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+      smul_mulVec] at hs
+    exact hs
+  simp only [hpow, ← smul_assoc] at hs
+  exact hs.unique ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) μ).smul_const v)
 
 /-- **The exponential of an unmixed row.** If the off-diagonal entries of row `i` of `A` vanish,
 row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere. -/

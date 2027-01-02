@@ -25,6 +25,7 @@ as for the generator `dglapGenerator` of `Evolution/Generator/Basic.lean`.
 ## Main results
 
 * `kernelMatrixBoundedPart_apply`: its components.
+* `kernelMatrixBoundedPart_zero`: it vanishes for the zero matrix.
 * `mellinDisL_kernelMatrixBoundedPart`: it acts on the Mellin transforms at an index `N` with
   `σ ≤ Re N` by the matrix `M[r_ij](N) + d_ij`.
 
@@ -65,6 +66,15 @@ theorem kernelMatrixBoundedPart_apply {ρ : Type*} {Q : Matrix ρ ι KernelForm}
     kernelMatrixBoundedPart hreg f i =
       ∑ j, (mellinConvL (hreg i j) (f j) + (Q i j).deltaCoeff • f j) := by
   simp [kernelMatrixBoundedPart]
+
+/-- The bounded part of the zero kernel matrix is the zero operator. -/
+@[simp]
+theorem kernelMatrixBoundedPart_zero {ρ : Type*}
+    (h0 : ∀ i j, MellinDisConvergent ((0 : Matrix ρ ι KernelForm) i j).regular σ) :
+    kernelMatrixBoundedPart h0 = 0 := by
+  ext1 f
+  funext i
+  simp
 
 /-- **The Mellin multiplier of the bounded part.** At every index with `σ ≤ Re N` the bounded part
 acts on Mellin transforms by the matrix `M[r_ij](N) + d_ij` of the transforms of the regular parts
