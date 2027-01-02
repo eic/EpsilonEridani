@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.Lattice.Moments.Hypercubic.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.ExpandExtensions
-import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.RescaleExtensions
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.ExpandExtensions
 
 /-!
@@ -52,19 +51,25 @@ theorem mem_invariants_iff_aeval_signedPerm_eq {p : Harmonics d,n} :
     rw [harmonicRepresentation_apply_of_signedPerm h]
     exact hp π ε
 
+/-- In every degree, a harmonic polynomial is fixed precisely when it is a symmetric
+polynomial in the squares of the coordinates. -/
+theorem mem_invariants_iff_exists_symmetric_expand {p : Harmonics d,n} :
+    p ∈ (harmonicRepresentation d n).invariants ↔
+      ∃ q : MvPolynomial (Fin d) ℂ, q.IsSymmetric ∧ expand 2 q = p.val := by
+  rw [mem_invariants_iff_aeval_signedPerm_eq]
+  simpa only [signOf, Int.cast_ite, Int.cast_one, Int.cast_neg] using
+    (forall_aeval_signedPerm_eq_iff_exists_expand (p := p.val)
+      (mem_nonZeroDivisors_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0)))
+
 /-- A monomial with nonzero coefficient in a fixed harmonic polynomial has even
 exponent on each axis. -/
 theorem even_of_mem_invariants_of_coeff_ne_zero {p : Harmonics d,n}
     (hp : p ∈ (harmonicRepresentation d n).invariants) {m : Fin d →₀ ℕ}
     (hm : p.val.coeff m ≠ 0) (i : Fin d) : Even (m i) := by
-  apply even_of_rescale_eq_of_coeff_ne_zero (i := i) _ hm
-  rw [rescale_eq_aeval]
-  have hflip := mem_invariants_iff_aeval_signedPerm_eq.mp hp (Equiv.refl _)
-    (fun j => if j = i then false else true)
-  convert hflip using 2
-  congr 1
-  funext j
-  by_cases hj : j = i <;> simp [signOf, hj]
+  obtain ⟨q, _, hq⟩ := mem_invariants_iff_exists_symmetric_expand.mp hp
+  by_contra h
+  rw [← hq] at hm
+  exact hm (coeff_expand_of_not_dvd q (mt even_iff_two_dvd.mpr h))
 
 /-- A harmonic polynomial of degree `2 * n` is fixed precisely when it is a
 symmetric homogeneous polynomial of degree `n` in the squares of the coordinates. -/
@@ -72,12 +77,7 @@ theorem mem_invariants_iff_exists_expand {p : Harmonics d,(2 * n)} :
     p ∈ (harmonicRepresentation d (2 * n)).invariants ↔
       ∃ q : MvPolynomial (Fin d) ℂ,
         q.IsSymmetric ∧ q.IsHomogeneous n ∧ expand 2 q = p.val := by
-  have hfixed : p ∈ (harmonicRepresentation d (2 * n)).invariants ↔
-      ∃ q : MvPolynomial (Fin d) ℂ, q.IsSymmetric ∧ expand 2 q = p.val := by
-    rw [mem_invariants_iff_aeval_signedPerm_eq]
-    simpa only [signOf, Int.cast_ite, Int.cast_one, Int.cast_neg] using
-      (forall_aeval_signedPerm_eq_iff_exists_expand (p := p.val))
-  rw [hfixed]
+  rw [mem_invariants_iff_exists_symmetric_expand]
   constructor
   · rintro ⟨q, hsym, hq⟩
     have hhom := (mem_harmonicSubmodule_iff.mp p.property).1

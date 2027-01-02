@@ -216,7 +216,7 @@ variable {σ R : Type*} [Fintype σ] [CommSemiring R]
 /-- The Laplacian of `r^(2(k+1))` in `n` variables is
 `2 (k+1) (n + 2 k) r^(2k)`. This specializes TauCeti's
 `MvPolynomial.laplacian_normSq_pow_mul` to the constant harmonic polynomial `1`. -/
-theorem laplacian_normSq_pow (k : ℕ) :
+@[simp] theorem laplacian_normSq_pow (k : ℕ) :
     laplacian (normSq σ R ^ (k + 1)) =
       (2 * (k + 1) * (Fintype.card σ + 2 * k)) • normSq σ R ^ k := by
   simpa using laplacian_normSq_pow_mul (isHomogeneous_one (σ := σ) (R := R))

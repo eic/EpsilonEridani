@@ -23,10 +23,10 @@ namespace EpsilonEridani
 
 open MvPolynomial
 
-/-- Over a domain in which two is nonzero, a polynomial is fixed by all signed coordinate
+/-- When two is a non-zero-divisor, a polynomial is fixed by all signed coordinate
 permutations exactly when it is a symmetric polynomial in the squares of the variables. -/
 theorem forall_aeval_signedPerm_eq_iff_exists_expand {σ R : Type*} [CommRing R]
-    [NoZeroDivisors R] [NeZero (2 : R)] {p : MvPolynomial σ R} :
+    (h2 : (2 : R) ∈ nonZeroDivisors R) {p : MvPolynomial σ R} :
     (∀ (π : Equiv.Perm σ) (ε : σ → Bool),
       aeval (fun i => C (if ε (π i) then 1 else -1) * X (π i)) p = p) ↔
       ∃ q : MvPolynomial σ R, q.IsSymmetric ∧ expand 2 q = p := by
@@ -34,13 +34,15 @@ theorem forall_aeval_signedPerm_eq_iff_exists_expand {σ R : Type*} [CommRing R]
   constructor
   · intro hp
     have hflip (i : σ) : rescale (fun j => if j = i then -1 else 1) p = p := by
-      rw [rescale_eq_aeval]
-      convert hp (Equiv.refl σ) (fun j => if j = i then false else true) using 2
-      congr 1
-      funext j
-      by_cases hj : j = i <;> simp [hj]
+      let ε (j : σ) : Bool := if j = i then false else true
+      have hε : (fun j => C (if ε j then (1 : R) else -1) * X j) =
+          fun j => C (if j = i then -1 else 1) * X j := by
+        funext j
+        by_cases hj : j = i <;> simp [ε, hj]
+      rw [rescale_eq_aeval, ← hε]
+      exact hp (Equiv.refl σ) ε
     have hdiv (m : σ →₀ ℕ) (hm : m ∈ p.support) (i : σ) : 2 ∣ m i :=
-      even_iff_two_dvd.mp (even_of_rescale_eq_of_coeff_ne_zero (hflip i) (mem_support_iff.mp hm))
+      (even_of_rescale_eq_of_coeff_ne_zero h2 (hflip i) (mem_support_iff.mp hm)).two_dvd
     obtain ⟨q, hq⟩ := (AlgHom.mem_range _).mp (mem_range_expand_of_forall_dvd hdiv)
     refine ⟨q, fun π => ?_, hq⟩
     apply expand_injective (by decide : 0 < 2)
@@ -50,13 +52,11 @@ theorem forall_aeval_signedPerm_eq_iff_exists_expand {σ R : Type*} [CommRing R]
     rw [aeval_expand]
     have hsubst :
         (fun i => C (if ε (π i) then (1 : R) else -1) * X (π i)) ^ 2 =
-          fun i => X (π i) ^ 2 := by
+          (fun i => X (π i)) ^ 2 := by
       funext i
       cases hε : ε (π i) <;> simp [hε]
-    have hrename : aeval (fun i => (X (π i) : MvPolynomial σ R) ^ 2) =
-        (expand 2).comp (rename π) := by
-      ext i
-      simp
-    rw [hsubst, hrename, AlgHom.comp_apply, hsym π]
+    rw [hsubst, ← aeval_expand]
+    change aeval (X ∘ (π : σ → σ)) (expand 2 q) = expand 2 q
+    rw [← rename_eq_aeval, rename_expand, hsym π]
 
 end EpsilonEridani

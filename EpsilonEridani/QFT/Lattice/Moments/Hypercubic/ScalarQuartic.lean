@@ -28,8 +28,7 @@ through which the spin-four and spin-zero operators can mix under hypercubic sym
 * TauCeti's `span_psumPart_eq_symmetricHomogeneousSubmodule` gives the spanning result for
   the symmetric quadratic in the coordinate squares.
 * The generator's coefficient ratio follows from TauCeti's `MvPolynomial.laplacian_X_pow_mul`
-  and `MvPolynomial.laplacian_normSq_pow_mul` in `MvPolynomial.Harmonic`. The latter extends
-  the radial formulas `MvPolynomial.laplacian_normSq` and `MvPolynomial.laplacian_normSq_mul`.
+  and `MvPolynomial.laplacian_normSq_pow_mul` in `MvPolynomial.Harmonic`.
 -/
 
 public section
@@ -67,7 +66,7 @@ private theorem laplacian_psum_four :
 
 private theorem laplacian_normSq_sq :
     laplacian (normSq (Fin d) ℂ ^ 2) = (4 * ((d : ℂ) + 2)) • normSq (Fin d) ℂ := by
-  simpa [← Nat.cast_smul_eq_nsmul ℂ] using laplacian_normSq_pow (σ := Fin d) (R := ℂ) 1
+  simp [← Nat.cast_smul_eq_nsmul ℂ]
 
 /-- The traceless quartic `(d + 2) ∑ᵢ Xᵢ⁴ - 3 (∑ᵢ Xᵢ²)²`. -/
 def scalarHarmonicQuartic (d : ℕ) : Harmonics d,4 :=

@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.Data.Finsupp.DivMod
+import TauCeti.Data.Finsupp.Pointwise
 
 /-!
 # Exponents and homogeneity under expansion
 
 A polynomial whose monomial exponents are all multiples of `k` comes from substituting
-`X i ^ k` for each variable. The exponent quotients come from TauCeti’s
+`X i ^ k` for each variable. This criterion is adapted from TauCeti’s
+`MvPolynomial.mem_range_expand_of_forall_pderiv_eq_zero` in `TauCeti.Algebra.MvPolynomial.PDeriv`
+by taking exponent divisibility as a hypothesis. The exponent quotients come from
 `Finsupp.exists_pointwise_smul_eq_of_forall_dvd`. For positive `k`, homogeneity descends
 through this substitution.
 -/
@@ -34,9 +37,8 @@ theorem mem_range_expand_of_forall_dvd {k : ℕ} {p : MvPolynomial σ R}
   refine sum_mem fun m hm => ?_
   obtain ⟨a, ha⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd
     (s := fun _ => k) (h m hm)
-  have he : k • a = m := Finsupp.ext fun i => by
-    simpa using congrArg (fun d : σ →₀ ℕ => d i) ha
-  exact (AlgHom.mem_range _).mpr ⟨monomial a (p.coeff m), by rw [expand_monomial, he]⟩
+  rw [Finsupp.const_pointwise_smul] at ha
+  exact (AlgHom.mem_range _).mpr ⟨monomial a (p.coeff m), by rw [expand_monomial, ha]⟩
 
 /-- If expansion by a nonzero factor `k` gives a homogeneous polynomial of degree `k * n`,
 then the original polynomial is homogeneous of degree `n`. -/

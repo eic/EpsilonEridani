@@ -15,6 +15,8 @@ import TauCeti.Combinatorics.Enumerative.Partition.Small
 Over a `ℚ`-algebra the second power sum and the square of the first power sum span the symmetric
 homogeneous quadratics. This reduces calculations on these quadratics to power sums, for which
 variable expansion and the Laplacian have explicit formulas.
+
+The Laplacian formula uses TauCeti’s `MvPolynomial.laplacian_X_pow_mul`.
 -/
 
 public section
@@ -59,8 +61,8 @@ theorem span_pair_psum_eq_symmetricHomogeneousSubmodule_two [CommRing R] [Algebr
       simp [psumPart, hparts, pow_two]
 
 /-- The Laplacian of the `k`-th power sum is `k (k - 1)` times the `(k - 2)`-nd power sum,
-by applying TauCeti’s `MvPolynomial.laplacian_X_pow_mul` to each summand. -/
-theorem laplacian_psum [CommSemiring R] (k : ℕ) :
+with zero coefficient for `k < 2`. -/
+@[simp] theorem laplacian_psum [CommSemiring R] (k : ℕ) :
     laplacian (psum σ R k) = (k * (k - 1)) • psum σ R (k - 2) := by
   simp only [psum]
   rw [map_sum, Finset.smul_sum]
