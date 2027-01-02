@@ -359,13 +359,20 @@ theorem dual_cycleMatroid_isBase_iff {B : Set β} :
     (cycleMatroid G)✶.IsBase B ↔ G.IsSpanningForest (E(G) \ B) ∧ B ⊆ E(G) := by
   rw [Matroid.dual_isBase_iff', cycleMatroid_ground, cycleMatroid_isBase_iff]
 
-/-- The complements of two spanning forests have the same cardinality. -/
+/-- The complements of two spanning forests have the same extended cardinality. -/
+theorem _root_.EpsilonEridani.encard_sdiff_eq_of_isSpanningForest {T : Set β}
+    (hF : G.IsSpanningForest F) (hT : G.IsSpanningForest T) :
+    (E(G) \ F).encard = (E(G) \ T).encard := by
+  simpa only [cycleMatroid_ground] using
+    (cycleMatroid_isBase_iff.mpr hF).compl_isBase_dual.encard_eq_encard_of_isBase
+      (cycleMatroid_isBase_iff.mpr hT).compl_isBase_dual
+
+/-- The complements of two spanning forests have the same natural cardinality. -/
 theorem _root_.EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest {T : Set β}
     (hF : G.IsSpanningForest F) (hT : G.IsSpanningForest T) :
     (E(G) \ F).ncard = (E(G) \ T).ncard := by
-  simpa only [cycleMatroid_ground] using
-    (cycleMatroid_isBase_iff.mpr hF).compl_isBase_dual.ncard_eq_ncard_of_isBase
-      (cycleMatroid_isBase_iff.mpr hT).compl_isBase_dual
+  simpa only [Set.ncard_def] using
+    congrArg ENat.toNat (EpsilonEridani.encard_sdiff_eq_of_isSpanningForest hF hT)
 
 /-- Every multigraph has a spanning forest. -/
 theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by

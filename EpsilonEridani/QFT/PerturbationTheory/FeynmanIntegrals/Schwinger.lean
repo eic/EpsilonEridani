@@ -90,7 +90,7 @@ the Feynman integral in dimension `d` is the integral of
 for divergent integrals. The parameters are extended by zero to the labels that are not edges, on
 which `U` and `F` do not depend (`vars_symanzikU_subset_edgeSet`,
 `vars_symanzikF_subset_edgeSet`). -/
-theorem euclideanLIntegral_eq_lintegral_symanzik [Finite V(G)] (hG : G.Connected)
+theorem euclideanLIntegral_eq_lintegral_symanzik (hG : G.Connected)
     (o : G.Orientation) (a : L → V(G)) {p : L → M} (hp : ∑ l, p l = 0) (m ν : β → ℝ)
     (hν : ∀ e : E(G), 0 < ν e) :
     euclideanLIntegral o a p m ν =
@@ -114,7 +114,7 @@ theorem euclideanLIntegral_eq_lintegral_symanzik [Finite V(G)] (hG : G.Connected
 
 /-- **Convergence in Schwinger parameters.** The momentum-space integral is finite if and only if
 the integral over the Schwinger parameters is. -/
-theorem euclideanLIntegral_ne_top_iff_lintegral_symanzik_ne_top [Finite V(G)] (hG : G.Connected)
+theorem euclideanLIntegral_ne_top_iff_lintegral_symanzik_ne_top (hG : G.Connected)
     (o : G.Orientation) (a : L → V(G)) {p : L → M} (hp : ∑ l, p l = 0) (m ν : β → ℝ)
     (hν : ∀ e : E(G), 0 < ν e) :
     euclideanLIntegral o a p m ν ≠ ∞ ↔

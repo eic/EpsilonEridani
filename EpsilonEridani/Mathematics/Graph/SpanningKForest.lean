@@ -154,6 +154,27 @@ theorem isSpanningKForest_iff_componentCount_restrict_eq_of_connected (hG : G.Co
   refine and_congr_right fun hk => and_congr_right fun _ => and_congr_right fun _ => ?_
   omega
 
+/-- The extended cardinality of the complement of a spanning `k`-forest is the
+extended cardinality of the complement of any spanning forest plus `k - 1`. -/
+theorem _root_.EpsilonEridani.encard_sdiff_eq_add_of_isSpanningKForest {T : Set β}
+    (hF : G.IsSpanningKForest k F) (hT : G.IsSpanningForest T) :
+    (E(G) \ F).encard = (E(G) \ T).encard + ((k - 1 : ℕ) : ℕ∞) := by
+  obtain ⟨S, hS, hFS, hcard⟩ := hF.exists_isSpanningForest
+  have h := Set.encard_sdiff_add_encard_of_subset
+    (sdiff_subset_sdiff_right hFS : E(G) \ S ⊆ E(G) \ F)
+  rw [sdiff_sdiff_sdiff_cancel_left hS.subset_edgeSet, hcard,
+    EpsilonEridani.encard_sdiff_eq_of_isSpanningForest hS hT, add_comm] at h
+  exact h.symm
+
+/-- If a spanning forest omits finitely many edges, the complement of a spanning
+`k`-forest has `k - 1` more edges than that forest's complement. -/
+theorem _root_.EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest {T : Set β}
+    (hF : G.IsSpanningKForest k F) (hT : G.IsSpanningForest T) (hfin : (E(G) \ T).Finite) :
+    (E(G) \ F).ncard = (E(G) \ T).ncard + (k - 1) := by
+  rw [Set.ncard_def, EpsilonEridani.encard_sdiff_eq_add_of_isSpanningKForest hF hT,
+    ENat.toNat_add hfin.encard_lt_top.ne (ENat.natCast_ne_top _),
+    ENat.toNat_natCast, ← Set.ncard_def]
+
 variable [Finite V(G)]
 
 /-- For `0 < k`, a spanning `k`-forest of a finite-vertex graph is obtained by deleting exactly
@@ -195,10 +216,9 @@ theorem IsSpanningKForest.ncard_add_componentCount
 /-- The complement of a spanning `k`-forest contains the loop number plus `k - 1` edges. -/
 theorem IsSpanningKForest.ncard_sdiff_eq_loopNumber_add [Finite E(G)]
     (h : G.IsSpanningKForest k F) : (E(G) \ F).ncard = G.loopNumber + (k - 1) := by
-  have hF := h.ncard_add_componentCount
-  have hL := G.loopNumber_add_ncard_vertexSet
-  have hdiff := ncard_sdiff_add_ncard_of_subset h.subset_edgeSet
-  omega
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    EpsilonEridani.ncard_sdiff_eq_add_of_isSpanningKForest h hT (Set.toFinite _)
 
 /-- The possible positive spanning-forest indices range from `1` through the index of the
 edgeless spanning restriction, namely `|V(G)| - c(G) + 1`. -/

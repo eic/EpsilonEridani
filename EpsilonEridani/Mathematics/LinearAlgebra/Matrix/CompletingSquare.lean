@@ -40,8 +40,8 @@ vector variables, where `C` parametrises the variables that are integrated out.
   does not change when combinations of these rows are added.
 * `Matrix.IsSymm.sum_dotProduct_mulVec_sub_smul`: for vectors that sum to zero, twice a
   symmetric form is given by its values on differences.
-* `Matrix.two_smul_sum_smul_sub_sum_inv_smul`: twice the completed square of a family of vectors
-  that are, up to the rows of `C`, combinations of vectors that sum to zero.
+* `Matrix.IsSymm.two_smul_sum_smul_eq_neg_sum_dotProduct_mulVec_sub_smul`: the row
+  difference formula for a symmetric form that annihilates the rows of `C`.
 -/
 
 public section
@@ -107,11 +107,24 @@ theorem sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul (hW : W.IsSymm)
     rw [rowSpanSchurCompl_eq_sub, transpose_mul, hW.eq, Matrix.mul_assoc _ C W]
   simp only [h, Matrix.sub_apply, sub_smul, sum_sub_distrib, sum_sum_transpose_mul_mul_smul_apply]
 
+/-- For diagonal weights, the original form is a weighted sum of the diagonal pairings,
+and the correction pairs the weighted row sums of `C`. -/
+theorem sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_diagonal_smul [DecidableEq κ]
+    (x : κ → R) (B : M →ₗ[R] M →ₗ[R] N) (q : κ → M) :
+    ∑ e, x e • B (q e) (q e) -
+        ∑ i, ∑ j, (C * diagonal x * Cᵀ)⁻¹ i j •
+          B (∑ e, (C i e * x e) • q e) (∑ e, (C j e * x e) • q e) =
+      ∑ e, ∑ f, rowSpanSchurCompl C (diagonal x) e f • B (q e) (q f) := by
+  have hdiag (e : κ) : ∑ f, diagonal x e f • B (q e) (q f) = x e • B (q e) (q e) := by
+    simp only [diagonal_apply, ite_smul, zero_smul, sum_ite_eq, mem_univ, ite_true]
+  simpa only [hdiag, mul_diagonal] using
+    C.sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul (isSymm_diagonal x) B q
+
 end SchurCompl
 
 section Form
 
-variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable [CommRing R] [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
   (B : M →ₗ[R] M →ₗ[R] N)
 
 /-- A form whose matrix `K` annihilates the rows of `C` on both sides does not change when
@@ -157,22 +170,20 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
     h₁, h₂]
   abel
 
-/-- **The completed square on vectors that sum to zero.** Let the vectors `q e` be combinations of
-vectors `p l` that sum to zero, up to combinations of the rows of `C`. Twice the form `W` with the
-square completed along the rows of `C` is then minus the sum over `l` and `l'` of the values of the
-Schur complement at the differences `D l' - D l` of the rows of the coefficient matrix `D`, paired
-with `B (p l) (p l')`. -/
-theorem two_smul_sum_smul_sub_sum_inv_smul [DecidableEq ι] {C : Matrix ι κ R} {W : Matrix κ κ R}
-    (hW : W.IsSymm) (hC : IsUnit (C * W * Cᵀ).det) (D : Matrix ν κ R) {p : ν → M}
-    (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
+/-- For vectors assembled from conserved external vectors and rows of `C`, minus twice the
+sum of bilinear pairings weighted by the symmetric matrix `K` equals the pairing sum on
+differences of the external coefficient rows, provided `K` annihilates the rows of `C`. -/
+theorem IsSymm.two_smul_sum_smul_eq_neg_sum_dotProduct_mulVec_sub_smul {C : Matrix ι κ R}
+    {K : Matrix κ κ R} (hK : K.IsSymm) (hKC : K * Cᵀ = 0)
+    (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
     (hq : ∀ e, q e = ∑ l, D l e • p l + ∑ i, C i e • ℓ i) :
-    2 • (∑ e, ∑ f, W e f • B (q e) (q f) - ∑ i, ∑ j, (C * W * Cᵀ)⁻¹ i j •
-        B (∑ e, (C * W) i e • q e) (∑ e, (C * W) j e • q e)) =
-      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanSchurCompl C W *ᵥ (D l' - D l)) • B (p l) (p l') := by
-  rw [sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul C hW,
-    (hW.rowSpanSchurCompl C).sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
-  simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B
-    (rowSpanSchurCompl_mul_transpose hC) (mul_rowSpanSchurCompl hC)]
+    2 • (∑ e, ∑ f, K e f • B (q e) (q f)) =
+      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) • B (p l) (p l') := by
+  have hCK : C * K = 0 := by
+    simpa only [transpose_mul, transpose_transpose, hK.eq, transpose_zero] using
+      congrArg Matrix.transpose hKC
+  rw [hK.sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
+  simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B hKC hCK]
 
 end Form
 

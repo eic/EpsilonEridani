@@ -5,11 +5,10 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix
+public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix.Basic
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.WeightedGram
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 
-import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.Order.Hom.PowersetCard
 
@@ -37,78 +36,14 @@ open Finset Graph Matrix MvPolynomial Set
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
-variable {α β R : Type*} [CommRing R] {G : Graph α β} [Fintype E(G)]
+variable {R : Type*} [CommRing R]
 
-variable {ι : Type*}
-
-/-- The weighted Gram matrix of an integral cycle matrix, with one weight per edge. -/
-noncomputable def loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) : Matrix ι ι R :=
-  letI := Classical.decEq E(G)
-  let A := C.map (Int.castRingHom R)
-  A * Matrix.diagonal x * Aᵀ
-
-/-- The loop matrix factors through the diagonal matrix of edge weights. -/
-theorem loopMatrix_def [DecidableEq E(G)] (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
-    loopMatrix C x = C.map (Int.castRingHom R) * Matrix.diagonal x *
-      (C.map (Int.castRingHom R))ᵀ := by
-  unfold loopMatrix
-  rw [Subsingleton.elim (Classical.decEq E(G)) ‹DecidableEq E(G)›]
-
-/-- Each loop-matrix entry is the sum of the products of the two cycle coefficients
-weighted by the corresponding edge parameters. -/
-@[simp]
-theorem loopMatrix_apply (C : Matrix ι E(G) ℤ) (x : E(G) → R) (i j : ι) :
-    loopMatrix C x i j = ∑ e, (C i e : R) * x e * (C j e : R) := by
-  classical
-  rw [loopMatrix_def, Matrix.mul_apply]
-  simp [Matrix.mul_diagonal]
-
-/-- The loop matrix is symmetric over any commutative coefficient ring. -/
-theorem isSymm_loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
-    (loopMatrix C x).IsSymm := by
-  apply Matrix.IsSymm.ext
-  intro i j
-  simp only [loopMatrix_apply]
-  exact sum_congr rfl fun e _ => by ac_rfl
-
-/-- Left multiplication of the cycle matrix transforms the loop matrix by congruence. -/
-theorem loopMatrix_mul {κ : Type*} [Fintype ι] (U : Matrix κ ι ℤ)
-    (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
-    loopMatrix (U * C) x = U.map (Int.castRingHom R) * loopMatrix C x *
-      (U.map (Int.castRingHom R))ᵀ := by
-  classical
-  simp only [loopMatrix_def, Matrix.map_mul, transpose_mul, Matrix.mul_assoc]
-
-/-- A unimodular change of the integral cycle basis preserves the loop determinant. -/
-theorem det_loopMatrix_mul_of_isUnit [Fintype ι] [DecidableEq ι] (U : Matrix ι ι ℤ)
-    (C : Matrix ι E(G) ℤ) (x : E(G) → R) (hU : IsUnit U.det) :
-    (loopMatrix (U * C) x).det = (loopMatrix C x).det := by
-  have hcast : (U.map (Int.castRingHom R)).det = (U.det : R) :=
-    ((Int.castRingHom R).map_det U).symm
-  simp only [loopMatrix_mul, det_mul, det_transpose, hcast]
-  rcases Int.isUnit_iff.mp hU with h | h <;> simp [h]
-
-/-- At positive edge weights, the loop matrix of linearly independent cycles is positive
-definite. -/
-theorem posDef_loopMatrix {C : Matrix ι E(G) ℤ}
-    (hC : LinearIndependent ℝ (C.map (Int.castRingHom ℝ)).row) {x : E(G) → ℝ}
-    (hx : ∀ e, 0 < x e) : (loopMatrix C x).PosDef := by
-  classical
-  have := hC.finite
-  have := Fintype.ofFinite ι
-  rw [loopMatrix_def, ← conjTranspose_eq_transpose_of_trivial]
-  exact (PosDef.diagonal hx).mul_mul_conjTranspose_same (vecMul_injective_iff.mpr hC)
+variable {α β : Type*} {G : Graph α β} [Fintype E(G)]
 
 variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
 
-/-- At positive edge weights, the loop matrix of the fundamental cycles of a spanning forest is
-positive definite. -/
-theorem posDef_loopMatrix_fundamentalCycleMatrix {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
-    (loopMatrix (fundamentalCycleMatrix o hT) x).PosDef :=
-  posDef_loopMatrix (linearIndependent_row_map_fundamentalCycleMatrix o hT) hx
-
 open Classical in
-private theorem loopMatrix_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
+private theorem weightedGram_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
     (r : ι ≃ (E(G) \ T : Set β)) (f : ι ↪ E(G)) (x : E(G) → R) :
     (((fundamentalCycleMatrix o hT).map (Int.castRingHom R) * Matrix.diagonal x).submatrix
       r f).det * (((fundamentalCycleMatrix o hT).map (Int.castRingHom R))ᵀ.submatrix f r).det =
@@ -176,9 +111,9 @@ private theorem sum_spanningForest_complement
 /-- **Dual matrix-tree theorem.** The determinant of the loop matrix of the fundamental cycle
 basis of any spanning forest and orientation is the first Symanzik polynomial evaluated at the
 edge weights. -/
-theorem det_loopMatrix_eq_eval_symanzikU
+theorem det_weightedGram_eq_eval_symanzikU
     [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] (x : β → R) :
-    (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)).det =
+    (weightedGram (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)).det =
       MvPolynomial.eval x (symanzikU R G) := by
   classical
   let : LinearOrder E(G) := (Fintype.equivFin E(G)).linearOrder
@@ -187,7 +122,7 @@ theorem det_loopMatrix_eq_eval_symanzikU
   have hk (F : Set β) (hF : G.IsSpanningForest F) : (E(G) \ F).ncard = k := by
     simpa only [k, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] using
       ncard_sdiff_eq_of_isSpanningForest hF hT
-  rw [← det_submatrix_equiv_self r, loopMatrix_def, det_submatrix_mul_eq_sum,
+  rw [← det_submatrix_equiv_self r, weightedGram_def, det_submatrix_mul_eq_sum,
     ← sum_spanningForest_complement k hk x]
   refine sum_congr rfl fun A _ => ?_
   let f := (powersetCard.ofFinEmbEquiv.symm A).toEmbedding
@@ -199,7 +134,7 @@ theorem det_loopMatrix_eq_eval_symanzikU
     then ∏ i, x (f i).val else 0
   · have hcoe : (f : Fin k → E(G)) = powersetCard.ofFinEmbEquiv.symm A := by
       simp only [f, RelEmbedding.coe_toEmbedding]
-    rw [← hcoe, loopMatrix_minor_term o hT r f (x ∘ Subtype.val)]
+    rw [← hcoe, weightedGram_minor_term o hT r f (x ∘ Subtype.val)]
     simp only [Function.comp_apply]
   rw [hf]
   split_ifs

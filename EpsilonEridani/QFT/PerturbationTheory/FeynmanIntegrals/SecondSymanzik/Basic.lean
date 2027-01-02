@@ -229,6 +229,14 @@ theorem symanzikF_def (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G
     symanzikF G Q a p m = symanzikF₀ G Q a p + symanzikU ℝ G * ∑ᶠ e ∈ E(G), C (m e ^ 2) * X e :=
   (rfl)
 
+/-- The second Symanzik polynomial depends only on the masses assigned to graph edges. -/
+theorem symanzikF_congr_mass (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    {m m' : β → ℝ} (hm : Set.EqOn m m' E(G)) :
+    symanzikF G Q a p m = symanzikF G Q a p m' := by
+  rw [symanzikF_def, symanzikF_def]
+  congr 2
+  exact finsum_mem_congr rfl fun e he => by rw [hm he]
+
 /-- At zero masses the second Symanzik polynomial is its momentum part. -/
 @[simp] theorem symanzikF_zero_mass (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
     symanzikF G Q a p 0 = symanzikF₀ G Q a p := by
@@ -272,41 +280,70 @@ theorem eval_symanzikF [Fintype E(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
   rw [symanzikF_def, ← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype]
   simp
 
-variable [Finite E(G)]
-
 /-- The momentum part of the second Symanzik polynomial involves only the variables of the edges of
 the graph. -/
 theorem vars_symanzikF₀_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
     ↑(vars (symanzikF₀ G Q a p)) ⊆ E(G) := by
-  rw [← mem_supported, symanzikF₀_eq_sum_prod]
-  refine sum_mem fun F _ => mul_mem (Subalgebra.algebraMap_mem _ _) (prod_mem fun e he => ?_)
-  exact X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he).1
+  rw [← mem_supported, symanzikF₀_def]
+  refine finsum_mem_induction (· ∈ supported ℝ E(G)) (zero_mem _) (fun _ _ => add_mem)
+    fun F _ => mul_mem (Subalgebra.algebraMap_mem _ _) ?_
+  exact finprod_mem_induction (· ∈ supported ℝ E(G)) (one_mem _) (fun _ _ => mul_mem)
+    fun _ he => X_mem_supported.mpr he.1
 
 /-- The second Symanzik polynomial involves only the variables of the edges of the graph. -/
 theorem vars_symanzikF_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (m : β → ℝ) : ↑(vars (symanzikF G Q a p m)) ⊆ E(G) := by
-  rw [← mem_supported, symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
+  rw [← mem_supported, symanzikF_def]
   refine add_mem (mem_supported.mpr (vars_symanzikF₀_subset_edgeSet Q a p))
-    (mul_mem (mem_supported.mpr vars_symanzikU_subset_edgeSet) (sum_mem fun e he => ?_))
-  exact mul_mem (Subalgebra.algebraMap_mem _ _)
-    (X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he))
+    (mul_mem (mem_supported.mpr vars_symanzikU_subset_edgeSet) ?_)
+  exact finsum_mem_induction (· ∈ supported ℝ E(G)) (zero_mem _) (fun _ _ => add_mem)
+    fun _ he => mul_mem (Subalgebra.algebraMap_mem _ _) (X_mem_supported.mpr he)
+
+/-- Evaluation of the second Symanzik polynomial depends only on the graph's edge weights. -/
+theorem eval_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (m : β → ℝ) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
+    eval x (symanzikF G Q a p m) = eval x' (symanzikF G Q a p m) :=
+  (symanzikF G Q a p m).eval_congr_vars fun _ hi => hx (vars_symanzikF_subset_edgeSet Q a p m hi)
+
+variable [Finite E(G)]
+
+/-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
+more than the size of the complement of any spanning forest. -/
+theorem symanzikF₀_isHomogeneous_of_isSpanningForest {T : Set β} (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
+    (symanzikF₀ G Q a p).IsHomogeneous ((E(G) \ T).ncard + 1) := by
+  rw [symanzikF₀_eq_sum_prod]
+  refine IsHomogeneous.sum _ _ _ fun F hF => ?_
+  have hforest : G.IsSpanningKForest 2 F := by simpa using hF
+  have hcard : (E(G) \ F).ncard = (E(G) \ T).ncard + 1 :=
+    ncard_sdiff_eq_add_of_isSpanningKForest hforest hT (Set.toFinite _)
+  exact hcard ▸ (isHomogeneous_prod_X_sdiff F).C_mul _
+
+/-- The second Symanzik polynomial is homogeneous of degree one more than the size of the
+complement of any spanning forest. -/
+theorem symanzikF_isHomogeneous_of_isSpanningForest {T : Set β} (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) (m : β → ℝ) :
+    (symanzikF G Q a p m).IsHomogeneous ((E(G) \ T).ncard + 1) := by
+  rw [symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
+  exact (symanzikF₀_isHomogeneous_of_isSpanningForest hT Q a p).add
+    ((symanzikU_isHomogeneous_of_isSpanningForest hT).mul
+      (IsHomogeneous.sum _ _ _ fun e _ => isHomogeneous_C_mul_X _ _))
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the cycle rank. -/
 theorem symanzikF₀_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
     (p : L → M) : (symanzikF₀ G Q a p).IsHomogeneous (G.loopNumber + 1) := by
-  rw [symanzikF₀_eq_sum_prod]
-  refine IsHomogeneous.sum _ _ _ fun F hF => ?_
-  have hforest : G.IsSpanningKForest 2 F := by simpa using hF
-  exact hforest.ncard_sdiff_eq_loopNumber_add ▸ (isHomogeneous_prod_X_sdiff F).C_mul _
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    symanzikF₀_isHomogeneous_of_isSpanningForest hT Q a p
 
 /-- The second Symanzik polynomial is homogeneous of degree one more than the cycle rank. -/
 theorem symanzikF_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
     (p : L → M) (m : β → ℝ) :
     (symanzikF G Q a p m).IsHomogeneous (G.loopNumber + 1) := by
-  rw [symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
-  exact (symanzikF₀_isHomogeneous Q a p).add
-    (symanzikU_isHomogeneous.mul (IsHomogeneous.sum _ _ _ fun e _ => isHomogeneous_C_mul_X _ _))
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    symanzikF_isHomogeneous_of_isSpanningForest hT Q a p m
 
 /-- A nonnegative quadratic form gives nonnegative coefficients in the momentum polynomial. -/
 theorem coeff_symanzikF₀_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)

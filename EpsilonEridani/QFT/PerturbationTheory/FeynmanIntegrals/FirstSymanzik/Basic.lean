@@ -10,6 +10,8 @@ public import EpsilonEridani.Mathematics.Matroid.BasisGeneratingPolynomial
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.EvalExtensions
+import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -211,13 +213,21 @@ theorem mem_support_symanzikU_iff [Nontrivial R] [Finite E(G)] {n : β →₀ �
   rw [mem_support_iff, coeff_symanzikU]
   simp only [h, ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true]
 
-/-- **Homogeneity.** The first Symanzik polynomial is homogeneous of degree the loop number. -/
-theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
-    (symanzikU R G).IsHomogeneous (loopNumber G) := by
+/-- The first Symanzik polynomial is homogeneous of degree the size of the complement
+of any spanning forest. -/
+theorem symanzikU_isHomogeneous_of_isSpanningForest [Finite E(G)] {T : Set β}
+    (hT : G.IsSpanningForest T) : (symanzikU R G).IsHomogeneous (E(G) \ T).ncard := by
   rw [symanzikU_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   rw [Finite.mem_toFinset, mem_ofPred_eq] at hF
-  exact hF.ncard_sdiff_eq_loopNumber ▸ isHomogeneous_prod_X_sdiff F
+  exact ncard_sdiff_eq_of_isSpanningForest hF hT ▸ isHomogeneous_prod_X_sdiff F
+
+/-- **Homogeneity.** The first Symanzik polynomial is homogeneous of degree the loop number. -/
+theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
+    (symanzikU R G).IsHomogeneous (loopNumber G) := by
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    (symanzikU_isHomogeneous_of_isSpanningForest (R := R) hT)
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by
@@ -308,14 +318,19 @@ theorem notMem_vars_symanzikU_of_isBridge [Finite E(G)] (he : G.IsBridge e) :
   exact hen rfl
 
 /-- The first Symanzik polynomial involves only the variables of the edges of the graph. -/
-theorem vars_symanzikU_subset_edgeSet [Finite E(G)] : ↑(vars (symanzikU R G)) ⊆ E(G) := by
-  intro e he
-  rw [Finset.mem_coe, mem_vars_iff_mem_support] at he
-  obtain ⟨n, hn, hen⟩ := he
-  obtain ⟨F, -, hn⟩ := exists_isSpanningForest_of_mem_support_symanzikU hn
-  rw [Finsupp.mem_support_iff, hn] at hen
-  by_contra heE
-  exact hen (indicator_of_notMem (fun h : e ∈ E(G) \ F => heE h.1) _)
+theorem vars_symanzikU_subset_edgeSet : ↑(vars (symanzikU R G)) ⊆ E(G) := by
+  rw [← mem_supported, symanzikU_def]
+  refine finsum_mem_induction (· ∈ supported R E(G)) (zero_mem _) (fun _ _ => add_mem)
+    fun F _ => ?_
+  refine finprod_mem_induction (· ∈ supported R E(G)) (one_mem _) (fun _ _ => mul_mem)
+    fun e he => ?_
+  rw [supported_eq_adjoin_X]
+  exact Algebra.subset_adjoin ⟨e, he.1, rfl⟩
+
+/-- Evaluation of the first Symanzik polynomial depends only on the edge weights. -/
+theorem eval_symanzikU_congr {x x' : β → R}
+    (hx : Set.EqOn x x' E(G)) : eval x (symanzikU R G) = eval x' (symanzikU R G) :=
+  (symanzikU R G).eval_congr_vars fun _ hi => hx (vars_symanzikU_subset_edgeSet hi)
 
 /-- **Deleting an edge.** Multiplying the first Symanzik polynomial of `G` with an edge `e`
 deleted by `X e` gives the sum, over the spanning forests `F` of `G \ e`, of the monomial of the

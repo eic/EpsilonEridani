@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix
+public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix.Basic
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
@@ -128,15 +128,34 @@ structure IsPhysicalLandauSolution (o : G.Orientation) (Q : QuadraticForm ℝ M)
 variable {o : G.Orientation} {Q : QuadraticForm ℝ M} {m : E(G) → ℝ} {a : L → V(G)} {p : L → M}
   {x : E(G) → ℝ} {q : E(G) → M}
 
+/-- The all-zero multiplier vector cannot solve the momentum-form equations. -/
+@[simp]
+theorem not_isLandauSolution_zero : ¬ IsLandauSolution o Q m a p 0 q :=
+  fun h => h.ne_zero rfl
+
+/-- The all-zero multiplier vector cannot solve the physical momentum-form equations. -/
+@[simp]
+theorem not_isPhysicalLandauSolution_zero : ¬ IsPhysicalLandauSolution o Q m a p 0 q :=
+  fun h => not_isLandauSolution_zero h.toIsLandauSolution
+
 /-- **The Landau equations with one loop equation for each independent loop.** The loop equations
 hold for every cycle as soon as they hold for the fundamental cycles of a spanning forest. -/
 theorem isLandauSolution_iff_fundamentalCycleMatrix {T : Set β} (hT : G.IsSpanningForest T) :
     IsLandauSolution o Q m a p x q ↔ q ∈ momentumRoutings ℝ o a p ∧ x ≠ 0 ∧
       (∀ e, x e * (Q (q e) - m e ^ 2) = 0) ∧
-        ∀ i, ∑ e, fundamentalCycleMatrix o hT i e • x e • q e = 0 := by
+        ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 := by
+  simp only [← smul_smul, Int.cast_smul_eq_zsmul]
   rw [← forall_mem_cycleSpace_sum_smul_eq_zero_iff o hT ℝ fun e => x e • q e]
   exact ⟨fun ⟨hr, hne, hon, hloop⟩ => ⟨hr, hne, hon, hloop⟩,
     fun ⟨hr, hne, hon, hloop⟩ => ⟨hr, hne, hon, hloop⟩⟩
+
+/-- A momentum-form Landau solution has zero multiplier-weighted momentum around each
+fundamental cycle of any spanning forest. -/
+theorem IsLandauSolution.sum_smul_fundamentalCycleMatrix_eq_zero
+    (h : IsLandauSolution o Q m a p x q) {T : Set β} (hT : G.IsSpanningForest T)
+    (i : (E(G) \ T : Set β)) :
+    ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 :=
+  ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp h).2.2.2 i
 
 /-- Every line that survives in the reduced graph is on its mass shell. -/
 theorem IsLandauSolution.apply_eq_sq (h : IsLandauSolution o Q m a p x q) {e : E(G)}
@@ -154,11 +173,26 @@ theorem IsLandauSolution.smul (h : IsLandauSolution o Q m a p x q) {t : ℝ} (ht
     simp only [Pi.smul_apply, smul_assoc, smul_comm _ t, ← smul_sum, h.sum_smul_eq_zero c hc,
       smul_zero]
 
+/-- Common nonzero rescaling preserves the momentum-form equations in both directions. -/
+@[simp]
+theorem isLandauSolution_smul_iff {t : ℝ} (ht : t ≠ 0) :
+    IsLandauSolution o Q m a p (t • x) q ↔ IsLandauSolution o Q m a p x q :=
+  ⟨fun h => by simpa only [smul_smul, inv_mul_cancel₀ ht, one_smul] using h.smul (inv_ne_zero ht),
+    fun h => h.smul ht⟩
+
 /-- The multipliers of a physical solution can be rescaled by a common positive factor. -/
 theorem IsPhysicalLandauSolution.smul (h : IsPhysicalLandauSolution o Q m a p x q) {t : ℝ}
     (ht : 0 < t) : IsPhysicalLandauSolution o Q m a p (t • x) q where
   toIsLandauSolution := h.toIsLandauSolution.smul ht.ne'
   nonneg := smul_nonneg ht.le h.nonneg
+
+/-- Common positive rescaling preserves physical solutions in both directions. -/
+@[simp]
+theorem isPhysicalLandauSolution_smul_iff {t : ℝ} (ht : 0 < t) :
+    IsPhysicalLandauSolution o Q m a p (t • x) q ↔ IsPhysicalLandauSolution o Q m a p x q :=
+  ⟨fun h => by
+    simpa only [smul_smul, inv_mul_cancel₀ ht.ne', one_smul] using h.smul (inv_pos.mpr ht),
+    fun h => h.smul ht⟩
 
 /-- Reversing the orientation of the lines selected by `r` corresponds to negating their momenta.
 The multipliers do not change. -/
