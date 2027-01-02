@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.Mathematics.Logic.Function.DependsOn
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 
 # Collinear PDF Object Model
@@ -36,13 +37,25 @@ abbrev Pdf (Flavor : Type) : Type := Flavor → ℝ → ℝ → ℝ
 def mellinMoment (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) : ℝ :=
   ∫ x in Set.Icc (0 : ℝ) 1, x ^ n * f i x Q2
 
-/-- A Mellin moment is the interval integral of its integrand from `0` to `1`: the closed
-interval of the definition and the half-open one of the interval integral differ by the null set
-`{0}`. -/
+/-- The Mellin moment is the set integral over `(0, 1]` since the endpoint `0` is null. -/
+lemma mellinMoment_eq_setIntegral_Ioc (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment f n i Q2 = ∫ x in Set.Ioc (0 : ℝ) 1, x ^ n * f i x Q2 := by
+  rw [mellinMoment, MeasureTheory.integral_Icc_eq_integral_Ioc]
+
+/-- A Mellin moment is the interval integral of its integrand from `0` to `1`. -/
 lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
     mellinMoment f n i Q2 = ∫ x in (0 : ℝ)..1, x ^ n * f i x Q2 := by
-  rw [mellinMoment, intervalIntegral.integral_of_le zero_le_one,
-    MeasureTheory.integral_Icc_eq_integral_Ioc]
+  rw [mellinMoment_eq_setIntegral_Ioc, intervalIntegral.integral_of_le zero_le_one]
+
+/-- The moment integral of a PDF cut off to `(0, 1]` agrees with its Mellin moment
+when the upper endpoint is at least one. -/
+lemma intervalIntegral_pow_mul_indicator_eq_mellinMoment {a : ℝ} (ha : 1 ≤ a)
+    (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    (∫ x in (0 : ℝ)..a, x ^ n * (Set.Ioc (0 : ℝ) 1).indicator (f i · Q2) x) =
+      mellinMoment f n i Q2 := by
+  simp_rw [← Set.indicator_mul_right _ (fun x : ℝ => x ^ n)]
+  rw [intervalIntegral_indicator_of_subset_Ioc measurableSet_Ioc.nullMeasurableSet
+    (Set.Ioc_subset_Ioc_right ha), mellinMoment_eq_setIntegral_Ioc]
 
 /-- The difference of two moments of the same order, of two densities at two flavours, is the
 interval integral of the difference of the moment integrands, when both are integrable on the unit

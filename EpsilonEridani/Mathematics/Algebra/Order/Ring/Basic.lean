@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Basic
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Order.Interval.Set.Defs
 
 /-!
@@ -19,9 +19,9 @@ public section
 
 namespace EpsilonEridani
 
-/-- A cubic with positive leading coefficient and three ordered roots has successive
-signs negative, positive, negative, and positive on the four open regions. The four cases
-generalize the proof of `NuclearPdf.exists_shadowing_antishadowing_emcDepletion_fermiRise`. -/
+/-- For `0 < k` and `a < b < c`, the ordered product `k * (x - a) * (x - b) * (x - c)`
+has signs negative, positive, negative, and positive on the four intervals separated by the
+roots. -/
 theorem mul_sub_mul_sub_mul_sub_signs {α : Type*} [Ring α] [PartialOrder α]
     [IsStrictOrderedRing α] {k a b c : α} (hk : 0 < k) (hab : a < b) (hbc : b < c) :
     let f := fun x => k * (x - a) * (x - b) * (x - c)

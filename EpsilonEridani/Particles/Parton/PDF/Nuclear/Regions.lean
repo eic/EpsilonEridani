@@ -334,8 +334,9 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
   · rw [one_lt_modificationRatio_regionPdf_iff ⟨by linarith [hx.1], hx.2⟩]
     simpa only [regionCubic, one_mul] using hf x hx.1
   · have hcont : Continuous regionCubic := by unfold regionCubic; fun_prop
-    have hlim := tendsto_div_mul_sub_pow_nhdsLT_atTop (c := (1 : ℝ)) (n := 1)
-      (hcont.continuousAt.mono_left (nhdsWithin_le_nhds (a := (1 : ℝ)) (s := Iio 1)))
+    have hnum := hcont.continuousAt.tendsto.mono_left
+      (nhdsWithin_le_nhds (a := (1 : ℝ)) (s := Iio 1))
+    have hlim := hnum.div_mul_sub_pow_nhdsLT_atTop (c := (1 : ℝ)) (n := 1)
       (by norm_num [regionCubic]) zero_lt_one one_ne_zero
     refine (tendsto_atTop_add_const_left _ 1 hlim).congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx

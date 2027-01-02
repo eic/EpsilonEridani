@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.MomentumSumRule
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Regions
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 import EpsilonEridani.Particles.Parton.PDF.Model
 
 /-!
@@ -163,10 +162,9 @@ private lemma emcModel_integral_moment (nuc : Nucleus) (t : ℝ) (k : ℕ)
     (s : Species LightFlavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..nuc.massNumber, x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) =
       mellinMoment (weight (emcWeight nuc) (emcShape t)) k s Q2 := by
-  rw [emcModel_momentIntegrand,
-    intervalIntegral_indicator_of_subset_Ioc measurableSet_Ioc.nullMeasurableSet
-      (Ioc_subset_Ioc_right nuc.one_le_cast_massNumber),
-    mellinMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one]
+  simpa only [emcModel_apply, weight_apply] using
+    intervalIntegral_pow_mul_indicator_eq_mellinMoment nuc.one_le_cast_massNumber
+      (weight (emcWeight nuc) (emcShape t)) k s Q2
 
 private def emcModel_sumRuleAssumptions (nuc : Nucleus) (t : ℝ) :
     SumRuleAssumptions (weight (emcWeight nuc) (emcShape t)) := by

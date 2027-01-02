@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.DenselyOrdered
-import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Limits of division and multiplication in ordered fields
@@ -15,6 +14,8 @@ import TauCeti.Topology.Algebra.Order.Field
 A positive constant divided by a variable tending to zero from the right tends to positive
 infinity. In regulated integrals this lets an upper endpoint expressed as a positive fixed
 cutoff divided by the regulator tend to infinity as the regulator tends to zero.
+For the reciprocal power criterion at a left endpoint, see
+`TauCeti.tendsto_inv_pow_sub_nhdsLT_iff`.
 
 A neighbourhood of a point `x` contains the start `x, x r, …, x r ^ N` of a geometric progression
 of any given length, for some ratio `0 < r < 1` (`exists_mem_Ioo_forall_mul_pow_mem`).
@@ -22,22 +23,12 @@ of any given length, for some ratio `0 < r < 1` (`exists_mem_Ioo_forall_mul_pow_
 
 public section
 
-namespace EpsilonEridani
-
 open Filter
 open scoped Topology
 
-/-- Dividing a positive constant by a variable tending to zero from the right gives a limit of
-positive infinity. -/
-theorem tendsto_const_div_nhdsGT_zero_atTop {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
-    Tendsto (fun x : 𝕜 => c / x) (𝓝[>] 0) atTop := by
-  simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hc
-
 /-- A quotient tends to positive infinity when the numerator tends to a positive limit
-and the denominator tends to zero from above. This generalizes the endpoint argument of
-`NuclearPdf.exists_shadowing_antishadowing_emcDepletion_fermiRise`. -/
-theorem tendsto_div_atTop_of_pos_limit {α 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+and the denominator tends to zero from above. -/
+theorem Filter.Tendsto.div_nhdsGT_zero_atTop_of_pos {α 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter α}
     {p d : α → 𝕜} {L : 𝕜} (hp : Tendsto p l (𝓝 L)) (hL : 0 < L)
     (hd : Tendsto d l (𝓝[>] 0)) :
@@ -45,19 +36,33 @@ theorem tendsto_div_atTop_of_pos_limit {α 𝕜 : Type*} [Semifield 𝕜] [Linea
   simpa only [div_eq_mul_inv, Pi.inv_apply] using
     hp.pos_mul_atTop hL hd.inv_tendsto_nhdsGT_zero
 
-/-- A quotient with positive numerator limit and denominator `c * (a - x)^n`, with
-`c > 0` and `n ≠ 0`, tends to positive infinity as `x` approaches `a` from below.
-This uses `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff` and generalizes the power-law endpoint
-argument of `NuclearPdf.exists_shadowing_antishadowing_emcDepletion_fermiRise`. -/
-theorem tendsto_div_mul_sub_pow_nhdsLT_atTop
+private theorem tendsto_mul_sub_pow_nhdsLT_nhdsGT_zero
+    {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
+    [OrderTopology 𝕜] {a c : 𝕜} {n : ℕ} (hc : 0 < c) (hn : n ≠ 0) :
+    Tendsto (fun x => c * (a - x) ^ n) (𝓝[<] a) (𝓝[>] 0) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · have hcont : Continuous fun x => c * (a - x) ^ n := by fun_prop
+    exact (hcont.tendsto' a 0 (by rw [sub_self, zero_pow hn, mul_zero])).mono_left
+      nhdsWithin_le_nhds
+  · exact mem_of_superset self_mem_nhdsWithin fun x hx => mul_pos hc (pow_pos (sub_pos.2 hx) n)
+
+/-- At the left endpoint `a`, a quotient with positive numerator limit and denominator
+`c * (a - x)^n`, where `c > 0` and `n ≠ 0`, tends to positive infinity. -/
+theorem Filter.Tendsto.div_mul_sub_pow_nhdsLT_atTop
     {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
     [OrderTopology 𝕜] {p : 𝕜 → 𝕜} {a L c : 𝕜} {n : ℕ}
     (hp : Tendsto p (𝓝[<] a) (𝓝 L)) (hL : 0 < L) (hc : 0 < c) (hn : n ≠ 0) :
-    Tendsto (fun x => p x / (c * (a - x) ^ n)) (𝓝[<] a) atTop := by
-  have hinv := (TauCeti.tendsto_inv_pow_sub_nhdsLT_iff (a := a) (k := n)).2 hn
-  simp only [div_mul_eq_div_div]
-  simpa only [div_eq_mul_inv] using
-    (hp.div_const c).pos_mul_atTop (div_pos hL hc) hinv
+    Tendsto (fun x => p x / (c * (a - x) ^ n)) (𝓝[<] a) atTop :=
+  hp.div_nhdsGT_zero_atTop_of_pos hL (tendsto_mul_sub_pow_nhdsLT_nhdsGT_zero hc hn)
+
+namespace EpsilonEridani
+
+/-- Dividing a positive constant by a variable tending to zero from the right gives a limit of
+positive infinity. -/
+theorem tendsto_const_div_nhdsGT_zero_atTop {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
+    Tendsto (fun x : 𝕜 => c / x) (𝓝[>] 0) atTop :=
+  tendsto_const_nhds.div_nhdsGT_zero_atTop_of_pos hc tendsto_id
 
 /-- Every neighbourhood `s` of `x` contains the points `x * r ^ n` with `n ≤ N`, for some ratio `r`
 strictly between zero and one. -/
