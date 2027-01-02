@@ -649,10 +649,9 @@ hadronic input with the parity-odd structure functions negated. -/
 theorem neutralCurrent_neg_chargeConj :
     neutralCurrent K M x Q2 y (-q) η ℓ.chargeConj H h =
       neutralCurrent K M x Q2 y q η ℓ H.parityConj (!h) := by
-  have hc : ℓ.chargeConj.helicityCoupling h = -ℓ.helicityCoupling (!h) := by
-    simpa using ℓ.helicityCoupling_chargeConj_not (!h)
   rw [neutralCurrent_not, NeutralCurrentStructureFunctions.parityConj_parityConj,
-    neutralCurrent_def, neutralCurrent_def, VectorAxialCouplings.helicityCoupling_parityConj, hc]
+    neutralCurrent_def, neutralCurrent_def, VectorAxialCouplings.helicityCoupling_parityConj,
+    VectorAxialCouplings.helicityCoupling_chargeConj]
   congr 1 <;> ring
 
 end

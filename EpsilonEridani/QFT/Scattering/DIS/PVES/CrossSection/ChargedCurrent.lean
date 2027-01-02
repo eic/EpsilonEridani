@@ -447,6 +447,14 @@ theorem chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj :
 ### The closed forms at leading order
 -/
 
+/-- The angular weight at the helicity label `!h` minus the one at `h` is `-λ Y₋`, with
+`λ = helicitySign h`: the coefficient of `x F₃` in the inclusive bracket at the sign `λ`. -/
+lemma partonAngularWeight_not_sub_self (M x Q2 y : ℝ) (h : Bool) :
+    partonAngularWeight M x Q2 y (!h) - partonAngularWeight M x Q2 y h =
+      -helicitySign h * Yminus y := by
+  rw [← partonAngularWeight_true_sub_false M x Q2]
+  cases h <;> simp
+
 /-- **The leading-order `W⁻` cross section.** For any vertex `ℓ` and helicity, massless leptons,
 target mass `M`, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is
 `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w u_i + w' dbar_j)`, with weights
@@ -473,20 +481,9 @@ theorem chargedCurrentMinusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrim
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
   -- The sum and the difference of the two weights are the coefficients of `F₂` and `x F₃`.
-  have hadd : partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h) +
-      partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h =
-        Yplus (K.yInel g) - 2 * M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g := by
-    rw [← partonAngularWeight_true_add_false]
-    cases h
-    · rfl
-    · exact add_comm _ _
-  have hsub : partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h) -
-      partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h =
-        -helicitySign h * Yminus (K.yInel g) := by
-    rw [← partonAngularWeight_true_sub_false M (K.xBj g) (K.Q2 g)]
-    cases h <;> simp
-  rw [hterm, hadd, hsub, crossSectionBracket_of_isCallanGross
-    ((Tensors.Longitudinal.isCallanGross_iff _ _ _).2 (by field_simp))]
+  rw [hterm, partonAngularWeight_not_add_self, partonAngularWeight_not_sub_self,
+    crossSectionBracket_of_isCallanGross
+      ((Tensors.Longitudinal.isCallanGross_iff _ _ _).2 (by field_simp))]
   field_simp
   ring
 

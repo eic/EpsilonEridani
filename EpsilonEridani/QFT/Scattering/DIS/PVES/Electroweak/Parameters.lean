@@ -203,15 +203,19 @@ theorem chargeConj_gR : c.chargeConj.gR = -c.gL := by
 theorem chargeConj_chargeConj : c.chargeConj.chargeConj = c := by
   ext <;> simp
 
+/-- The charge-conjugate vertex couples a fermion of helicity `λ` with the opposite of the coupling
+of the original vertex at helicity `-λ`: `-g_V - λ g_A = -(g_V + λ g_A)`. -/
+@[simp]
+theorem helicityCoupling_chargeConj (h : Bool) :
+    c.chargeConj.helicityCoupling h = -c.helicityCoupling (!h) := by
+  rw [helicityCoupling_def, helicityCoupling_def, chargeConj_gV, chargeConj_gA, helicitySign_not]
+  ring
+
 /-- The charge-conjugate vertex at the opposite helicity has the opposite helicity coupling:
 `-g_V - (-λ) g_A = -(g_V - λ g_A)`. -/
-@[simp]
 theorem helicityCoupling_chargeConj_not (h : Bool) :
     c.chargeConj.helicityCoupling (!h) = -c.helicityCoupling h := by
-  cases h <;>
-  · simp only [helicityCoupling_def, chargeConj_gV, chargeConj_gA, Bool.not_false, Bool.not_true,
-      helicitySign_false, helicitySign_true]
-    ring
+  rw [helicityCoupling_chargeConj, Bool.not_not]
 
 /-- The parity-conjugate coupling pair `(g_V, -g_A)`: the vertex `γ^μ (g_V - g_A γ⁵)` reflected
 by parity, which preserves the vector current and reverses the sign of the axial current. -/
@@ -409,8 +413,9 @@ lemma electricCharge_sq_eq_gSU2_sq_mul_sin2ThetaW (P : Parameters)
 def rhoParameter (P : Parameters) : ℝ :=
   P.mW ^ 2 / (P.mZ ^ 2 * cos2ThetaW P)
 
-/-- The mass-ratio contract in terms of `cos2ThetaW`. -/
-private lemma mW_sq_eq_mZ_sq_mul_cos2ThetaW {P : Parameters} (h : weakMassRatioConsistency P) :
+/-- The tree-level mass relation `m_W^2 = m_Z^2 cos^2(theta_W)`: the mass-ratio contract in terms
+of `cos2ThetaW`. -/
+lemma mW_sq_eq_mZ_sq_mul_cos2ThetaW {P : Parameters} (h : weakMassRatioConsistency P) :
     P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := by
   rw [weakMassRatioConsistency] at h
   rw [cos2ThetaW, h]
