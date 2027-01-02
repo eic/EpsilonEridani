@@ -57,12 +57,18 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
 
 * `EpsilonEridani.integral_gegenbauerThreeHalvesUnitIntervalMeasure`: integrals against the
   measure are weighted interval integrals over `[0, 1]`.
+* `EpsilonEridani.integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff`: integrability for the
+  measure is integrability of the product with the weight on `[0, 1]`.
 * `EpsilonEridani.setIntegral_Icc_six_mul_mul_one_sub_smul`: a set integral over `[0, 1]` against
   `6 u (1 - u)` is six times the integral against the measure.
 * `EpsilonEridani.integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure`,
   `EpsilonEridani.integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff`:
   dividing by `u (1 - u)` turns integrals and integrability for the measure into those for Lebesgue
   measure on `[0, 1]`.
+* `EpsilonEridani.integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure`: the same
+  for the `Lᵖ` class of `(u (1 - u))⁻¹ • f`, integrated against any real-valued function;
+  `EpsilonEridani.integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure` is its form
+  with products, for real-valued `f`.
 * `EpsilonEridani.smul_gegenbauerThreeHalvesUnitIntervalMeasure_eq_betaMeasure`: six times the
   measure is Mathlib's beta distribution `ProbabilityTheory.betaMeasure 2 2`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalMeasure_univ`: the total mass is `1 / 6`.
@@ -192,6 +198,33 @@ theorem integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure {
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
   rw [smul_inv_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne']
 
+/-- The integral of `q` times the `Lᵖ` class of `(u (1 - u))⁻¹ • f` for
+`gegenbauerThreeHalvesUnitIntervalMeasure` is the integral of `q • f` for Lebesgue measure on
+`[0, 1]`: the weight cancels the denominator. -/
+theorem integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure {p : ENNReal}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    (hf : MemLp (fun u => (u * (1 - u))⁻¹ • f u) p gegenbauerThreeHalvesUnitIntervalMeasure)
+    (q : ℝ → ℝ) :
+    ∫ u, q u • hf.toLp _ u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+      ∫ u in Set.Icc (0 : ℝ) 1, q u • f u := by
+  rw [← integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
+  refine integral_congr_ae ?_
+  filter_upwards [hf.coeFn_toLp] with u hu
+  rw [hu, smul_smul, smul_smul, mul_comm (q u)]
+
+/-- For a real-valued function `f`, the integral of the product of `q` and the `Lᵖ` class of
+`(u (1 - u))⁻¹ • f` for `gegenbauerThreeHalvesUnitIntervalMeasure` is the integral of `q * f` for
+Lebesgue measure on `[0, 1]`. With `q(u) = C_n^{(3/2)}(2u - 1)` this gives the Gegenbauer moments of
+the class. -/
+theorem integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure {p : ENNReal}
+    {f : ℝ → ℝ}
+    (hf : MemLp (fun u => (u * (1 - u))⁻¹ • f u) p gegenbauerThreeHalvesUnitIntervalMeasure)
+    (q : ℝ → ℝ) :
+    ∫ u, q u * hf.toLp _ u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+      ∫ u in Set.Icc (0 : ℝ) 1, q u * f u := by
+  simp_rw [← smul_eq_mul (q _)]
+  exact integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure hf q
+
 /-- A function divided by the weight `u (1 - u)` is integrable for
 `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when the function is integrable for Lebesgue
 measure on `[0, 1]`. -/
@@ -206,6 +239,19 @@ theorem integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure
   refine integrableOn_congr_fun (fun u hu => ?_) measurableSet_Ioo
   have h : 0 < u * (1 - u) := mul_pos hu.1 (sub_pos.2 hu.2)
   rw [ENNReal.toReal_ofReal h.le, smul_inv_smul₀ h.ne']
+
+/-- A function is integrable for `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when its
+product with the weight `u (1 - u)` is integrable for Lebesgue measure on `[0, 1]`. -/
+theorem integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} :
+    Integrable f gegenbauerThreeHalvesUnitIntervalMeasure ↔
+      IntegrableOn (fun u => (u * (1 - u)) • f u) (Set.Icc 0 1) := by
+  rw [← integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff]
+  refine integrable_congr ?_
+  rw [Filter.EventuallyEq, ae_gegenbauerThreeHalvesUnitIntervalMeasure,
+    restrict_Ioc_eq_restrict_Icc]
+  filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
+  rw [inv_smul_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne']
 
 /-- Six times `gegenbauerThreeHalvesUnitIntervalMeasure`, the measure `6 u (1 - u) du`, is the
 beta distribution with shape parameters `2` and `2`. -/

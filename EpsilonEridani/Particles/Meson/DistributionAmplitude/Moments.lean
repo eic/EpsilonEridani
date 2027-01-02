@@ -253,7 +253,8 @@ theorem inverseMoment_eq_of_eqOn
         ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1)) :
     φ.inverseMoment Q2 = 3 * ∑ k ∈ Finset.range N, (-1) ^ k * φ.gegenbauerCoeff k Q2 := by
   have hcoeff : ∀ k ∈ Finset.range N, φ.gegenbauerCoeff k Q2 = b k := fun k hk => by
-    simp [φ.gegenbauerCoeff_eq_of_eqOn h k, Finset.mem_range.1 hk]
+    rw [φ.gegenbauerCoeff_eq_of_ae_eq (ae_restrict_of_forall_mem measurableSet_Icc h) k,
+      ite_eq_left hk]
   rw [Finset.sum_congr rfl fun k hk => by rw [hcoeff k hk], inverseMoment_def,
     integral_Icc_eq_integral_Ioc, setIntegral_congr_fun measurableSet_Ioc (eqOn_div_of_eqOn h),
     ← intervalIntegral.integral_of_le zero_le_one]
