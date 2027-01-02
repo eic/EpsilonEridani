@@ -481,8 +481,9 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a 
         rw [mul_pow, sq (exp _), ← exp_add]
         ring_nf
 
-/-- For orders `|ν| ≤ 1` and coefficients `c ≤ a²`, the bound `c K_ν(a b)² ≤ 1 / b²` holds
-at any real scale `b` and is uniform in `a`. -/
+/-- For orders `|ν| ≤ 1` and coefficients `c ≤ a²`, the bound
+`c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2` is uniform in `a`. At zero scale both sides vanish,
+using the extension of `besselK` at zero and Lean's division by zero convention. -/
 theorem mul_besselK_sq_le_one_div_sq {a b c ν : ℝ} (hc : c ≤ a ^ 2) (hν : |ν| ≤ 1) :
     c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2 := by
   have hunit (x : ℝ) : x ^ 2 * besselK ν x ^ 2 ≤ 1 := by

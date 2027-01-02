@@ -25,9 +25,9 @@ is the convolution integrand of the constant `1` on `t` with `g` cut off to `S`
   `ν t < ∞`.
 * `MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc`: `(u, v) ↦ g (u - v)` is integrable on
   `[a, b] × [c, d]` when `g` is integrable on `[a - d, b - c]`.
-* `MeasureTheory.integral_prod_bilin_comp_sub`: the integral of a bilinear convolution kernel
-  on `μ.prod ν` is the bilinear pairing of the integrals when the first input is integrable
-  against `ν` and the second against the right-invariant measure `μ`.
+* `MeasureTheory.integral_prod_bilin_comp_sub`: on s-finite measures `μ` and `ν`, with `μ`
+  right invariant, the integral of `(u, v) ↦ L (f v) (g (u - v))` on `μ.prod ν` is the pairing
+  of the integrals of `f` against `ν` and `g` against `μ`, when both inputs are integrable.
 -/
 
 public section
@@ -70,9 +70,9 @@ theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc {E : Type*} [Nor
     measurableSet_Icc.nullMeasurableSet measurableSet_Icc.nullMeasurableSet
     measure_Icc_lt_top.ne (Icc_sub_Icc_subset a b c d)
 
-/-- If `f` is integrable against `ν` and `g` against the right-invariant measure `μ`, then
-integrating the bilinear convolution kernel against `μ.prod ν` gives the pairing of the two
-integrals. -/
+/-- For s-finite measures `μ` and `ν` with `μ` right invariant, integrating the bilinear kernel
+`(u, v) ↦ L (f v) (g (u - v))` against `μ.prod ν` gives the pairing of the two integrals,
+provided `f` is integrable against `ν` and `g` against `μ`. -/
 theorem MeasureTheory.integral_prod_bilin_comp_sub {G E E' F 𝕜 : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedSpace 𝕜 E'] [CompleteSpace E']

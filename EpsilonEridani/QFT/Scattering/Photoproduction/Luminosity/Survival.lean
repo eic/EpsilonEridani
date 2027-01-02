@@ -10,7 +10,7 @@ public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.MassRapid
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Survival
 
 /-!
-# Two-photon luminosity with optical-limit survival
+# Two-photon luminosity with optical-limit and black-disk survival
 
 The optical-limit hadronic survival probability gives strictly positive luminosity for charged
 sources at positive coupling, energies, Lorentz factors and radial cuts, and a nonnegative

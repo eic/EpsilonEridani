@@ -19,6 +19,8 @@ controls the separation correction in the small-mass luminosity limit.
 
 ## Main statements
 
+* `abs_mul_twoPhotonLuminosity_le_of_integrable` bounds the energy-weighted luminosity
+  for an integrable separation weight at positive radial cuts.
 * `abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` bounds the energy-weighted deficit.
 * `integrableOn_twoPhotonLuminosity_integrand_of_integrable` gives integrability for an
   integrable separation weight at positive radial cuts.
@@ -166,7 +168,7 @@ private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
       (by simpa only [Real.norm_eq_abs] using hbound)
   constructor
   · have hk : k₁ * k₂ ≠ 0 := mul_ne_zero hk₁ hk₂
-    simpa only [H, U, IntegrableOn, inv_mul_cancel_left₀ hk] using hH.const_mul (k₁ * k₂)⁻¹
+    exact (integrable_const_mul_iff (IsUnit.mk0 _ hk) _).1 hH
   rw [twoPhotonLuminosity_def, ← integral_const_mul]
   calc
     |∫ b in U, H b| ≤ ∫ b in U, C / 2 * displacementRadialTailSum R₁ R₂ g b := by
@@ -195,15 +197,21 @@ theorem integrableOn_twoPhotonLuminosity_integrand_of_integrable {g : Space 2 �
   · simp [photonFluxImpact_def]
   exact (integrableOn_and_abs_mul_twoPhotonLuminosity_le hk₁ hk₂ hR₁ hR₂ hg).1
 
-private theorem integrableOn_twoPhotonLuminosity_integrand_one
-    (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂)
-    (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) :
-    IntegrableOn (fun b : Space 2 × Space 2 ↦
-      s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ *
-        (1 : Space 2 → ℝ) (b.1 - b.2))
-      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}) :=
-  integrableOn_twoPhotonLuminosity_integrand hs ht hR₁ hR₂ hk₁ hk₂ (C := 1)
-    aestronglyMeasurable_const (.of_forall fun _ ↦ by simp)
+/-- At positive radial cuts, the magnitude of the energy-weighted luminosity for an integrable
+separation weight is bounded uniformly in both energies by the integral of the absolute weight
+times the mean of the inverse squared radial cuts and a charge- and coupling-dependent factor. -/
+theorem abs_mul_twoPhotonLuminosity_le_of_integrable {g : Space 2 → ℝ}
+    (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
+    |k₁ * k₂ * twoPhotonLuminosity s t α R₁ R₂ g k₁ k₂| ≤
+      (s.charge ^ 2 * |α| / π ^ 2) * (t.charge ^ 2 * |α| / π ^ 2) *
+        ((∫ b, |g b|) * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2) := by
+  rcases eq_or_ne k₁ 0 with rfl | hk₁
+  · simp only [zero_mul, abs_zero]
+    positivity
+  rcases eq_or_ne k₂ 0 with rfl | hk₂
+  · simp only [mul_zero, zero_mul, abs_zero]
+    positivity
+  exact (integrableOn_and_abs_mul_twoPhotonLuminosity_le hk₁ hk₂ hR₁ hR₂ hg).2
 
 /-- A separation weight with integrable deficit gives an integrable luminosity integrand at
 positive photon energies, radial cuts and Lorentz factors, for arbitrary coupling. -/
@@ -213,8 +221,9 @@ theorem integrableOn_twoPhotonLuminosity_integrand_of_integrable_one_sub {P : Sp
     IntegrableOn (fun b : Space 2 × Space 2 ↦
       s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * P (b.1 - b.2))
       ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}) := by
-  have hone := integrableOn_twoPhotonLuminosity_integrand_one (s := s) (t := t) (α := α)
-    hs ht hR₁ hR₂ hk₁ hk₂
+  have hone := integrableOn_twoPhotonLuminosity_integrand (s := s) (t := t) (α := α)
+    (P := 1) hs ht hR₁ hR₂ hk₁ hk₂ (C := 1)
+    aestronglyMeasurable_const (.of_forall fun _ ↦ by simp)
   have hdeficit := integrableOn_twoPhotonLuminosity_integrand_of_integrable
     (s := s) (t := t) (α := α) (k₁ := k₁) (k₂ := k₂) hR₁ hR₂ hP
   convert hone.sub hdeficit using 1
@@ -235,8 +244,8 @@ theorem abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le {P : Space 2 → ℝ}
   have hweighted := integrableOn_twoPhotonLuminosity_integrand_of_integrable_one_sub
     (s := s) (t := t) (α := α) hs ht hR₁ hR₂ hk₁ hk₂ hP
   rw [photonFlux_mul_sub_twoPhotonLuminosity hs ht hR₁ hR₂ hk₁ hk₂ hweighted]
-  have hbound := (integrableOn_and_abs_mul_twoPhotonLuminosity_le
-    (s := s) (t := t) (α := α) hk₁.ne' hk₂.ne' hR₁ hR₂ hP).2
+  have hbound := abs_mul_twoPhotonLuminosity_le_of_integrable
+    (s := s) (t := t) (α := α) (k₁ := k₁) (k₂ := k₂) hR₁ hR₂ hP
   have hC : (s.charge ^ 2 * |α| / π ^ 2) * (t.charge ^ 2 * |α| / π ^ 2) =
       (s.charge ^ 2 * α / π ^ 2) * (t.charge ^ 2 * α / π ^ 2) := by
     calc

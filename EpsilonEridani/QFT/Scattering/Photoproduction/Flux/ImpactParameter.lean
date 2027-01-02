@@ -188,9 +188,9 @@ theorem measurable_photonFluxImpact :
   have := measurable_besselK 1
   fun_prop
 
-/-- At any real coupling `α`, the magnitude of the energy-weighted impact-parameter flux is
-bounded uniformly in the photon energy by the inverse-square spectrum with coefficient
-`Z² |α| / π²`. -/
+/-- At any real coupling `α` and nonzero separation, the magnitude of the energy-weighted
+impact-parameter flux is bounded uniformly in energy by the inverse square of the separation
+times `Z² |α| / π²`. Both sides vanish at zero separation under Lean's conventions. -/
 theorem abs_mul_photonFluxImpact_le_div_sq :
     |k * s.photonFluxImpact α bSep k| ≤ s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 := by
   have harg : k * bSep / s.gamma = (k / s.gamma) * bSep := by ring
