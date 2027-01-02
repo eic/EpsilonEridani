@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
 public import EpsilonEridani.Mathematics.Order.MinPair
 public import EpsilonEridani.QFT.Jets.Algorithm.Distance
 public import EpsilonEridani.QFT.Jets.Observable.Recombination
-import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 
 /-!
 # The clustering specification of a sequential-recombination jet algorithm
@@ -235,12 +234,8 @@ theorem exists_clusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V)
   push Not at hp
   obtain ⟨c, d, r, hcd, hcb, hcc⟩ := hp
   -- some pair calls for a merge, so a pair of smallest pair distance does
-  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := (a ::ₘ rest).offDiagFinset.exists_min_image
-    (fun x => m.pairDist x.1 x.2) ⟨(c, d), Multiset.mem_offDiagFinset.2 ⟨r, hcd⟩⟩
-  have hmem : ∀ (e f : V) (r'' : Multiset V), e ::ₘ f ::ₘ r'' = a ::ₘ rest →
-      m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he =>
-    hmin (e, f) (Multiset.mem_offDiagFinset.2 ⟨r'', he⟩)
-  obtain ⟨r', hx⟩ := Multiset.mem_offDiagFinset.1 hx
+  have hcard : 2 ≤ (a ::ₘ rest).card := by simp [← hcd]
+  obtain ⟨a', b', r', hx, hmem⟩ := exists_min_pair m.pairDist hcard
   have hle : m.pairDist a' b' ≤ m.pairDist c d := hmem c d r hcd
   rw [← hx]
   refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmem e f r'' (he.trans hx))
@@ -460,19 +455,13 @@ theorem isMinPairMergeUnique_def {P : Multiset V} :
         R.merge c d ::ₘ r' = R.merge a b ::ₘ r :=
   Iff.rfl
 
-/-- Uniqueness of the minimizing unordered pair gives uniqueness of the recombined state. -/
-theorem _root_.EpsilonEridani.IsMinPairUnique.isMinPairMergeUnique {P : Multiset V}
-    (h : IsMinPairUnique m.pairDist P) :
-    IsMinPairMergeUnique m R yCut P :=
-  isMinPairMergeUnique_def.2 fun a b r hr _ hmin c d r' hr' heq =>
-    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
-      ((isMinPairUnique_def.1 h a b r hr hmin c d r' hr' heq.le).symm)
-
 /-- With at most two pseudojets, any minimizing pair is the same unordered pair, so its
 recombination is unique. -/
 theorem isMinPairMergeUnique_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2) :
     IsMinPairMergeUnique m R yCut P :=
-  (isMinPairUnique_of_card_le_two (d := m.pairDist) hP).isMinPairMergeUnique
+  isMinPairMergeUnique_def.2 fun _ _ _ hr _ _ _ _ _ hr' _ =>
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (sym2_eq_of_cons_cons_eq_of_card_le_two hP hr' hr)
 
 /-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
 theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :

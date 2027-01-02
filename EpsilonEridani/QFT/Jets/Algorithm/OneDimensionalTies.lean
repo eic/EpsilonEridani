@@ -93,8 +93,7 @@ private theorem not_ae_isPairTieFree_comp (hs : ∀ v, g (F.spatialPart v) (F.sp
   have hc (i : Fin 3) : Continuous fun x => f x i := (continuous_apply i).comp hf
   have hg (i : Fin 3) :
       Continuous fun x => g (F.spatialPart (f x 0)) (F.spatialPart (f x i)) := by
-    simp only [spatialPart_def]
-    exact (g.continuous_orthogonalProjectionCompl_pairing F.n
+    exact (F.continuous_apply_spatialPart_of_continuous_bilin
       (IsModuleTopology.continuous_bilinear_of_finite_left g)).comp' ((hc 0).prodMk (hc i))
   obtain ⟨x, ⟨hx₁, hx₂, hx⟩, hfree⟩ := (Measure.dense_of_ae h).inter_open_nonempty _
     ((isOpen_lt (hg 1) continuous_const).inter

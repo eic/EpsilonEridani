@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
+public import EpsilonEridani.Mathematics.Topology.Algebra.BilinearForm.OrthogonalProjection
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -400,13 +400,18 @@ theorem continuous_energy_of_continuous_bilin [TopologicalSpace V]
   rw [funext F.energy_apply]
   exact (hg.comp (continuous_id.prodMk continuous_const)).div_const _
 
+/-- A continuous bilinear form gives a jointly continuous pairing of the spatial parts. -/
+theorem continuous_apply_spatialPart_of_continuous_bilin [TopologicalSpace V]
+    (hg : Continuous (fun p : V × V => g p.1 p.2)) :
+    Continuous (fun p : V × V => g (F.spatialPart p.1) (F.spatialPart p.2)) := by
+  simpa only [spatialPart_def] using g.continuous_orthogonalProjectionCompl_pairing F.n hg
+
 /-- The spatial norm for a continuous bilinear form is continuous. -/
 theorem continuous_spatialNorm_of_continuous_bilin [TopologicalSpace V]
     (hg : Continuous (fun p : V × V => g p.1 p.2)) : Continuous F.spatialNorm := by
   rw [funext F.spatialNorm_def]
-  simp_rw [spatialPart_def]
   exact Real.continuous_sqrt.comp
-    ((g.continuous_orthogonalProjectionCompl_pairing F.n hg).comp
+    ((F.continuous_apply_spatialPart_of_continuous_bilin hg).comp
       (continuous_id.prodMk continuous_id)).neg
 
 /-- On a finite-dimensional momentum space with its canonical topology, the spatial norm is
@@ -588,8 +593,8 @@ theorem continuousAt_cosAngle_of_continuous_bilin [TopologicalSpace V]
   have hn := F.continuous_spatialNorm_of_continuous_bilin hg
   have hden : Continuous fun x : V × V => F.spatialNorm x.1 * F.spatialNorm x.2 :=
     (hn.comp continuous_fst).mul (hn.comp continuous_snd)
-  simp_rw [cosAngle_def, spatialPart_def]
-  exact (g.continuous_orthogonalProjectionCompl_pairing F.n hg).neg.continuousAt.div
+  simp_rw [cosAngle_def]
+  exact (F.continuous_apply_spatialPart_of_continuous_bilin hg).neg.continuousAt.div
     hden.continuousAt (mul_ne_zero ha hb)
 
 /-- On a finite-dimensional momentum space with its canonical topology, `cos θ_ab` is continuous

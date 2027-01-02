@@ -550,7 +550,8 @@ theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)
   have hc := F.neg_one_le_cosAngle hg hs a b
   exact div_le_div_of_nonneg_right (by nlinarith) hQ2
 
-/-- The Durham distance is bounded by the first momentum's energy squared times `4 / Q²`. -/
+/-- For a symmetric form nonpositive on spatial parts and `0 ≤ Q2`, the Durham distance
+is bounded by the first momentum's energy squared times `4 / Q²`. -/
 theorem durhamDist_le_four_mul_energy_sq_div_left (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) :
     F.durhamDist Q2 a b ≤ 4 * F.energy a ^ 2 / Q2 :=

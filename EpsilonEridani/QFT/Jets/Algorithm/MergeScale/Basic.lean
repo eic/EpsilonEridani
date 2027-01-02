@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 public import EpsilonEridani.QFT.Jets.Algorithm.Clustering
 import Mathlib.Data.List.TakeWhile
 
@@ -302,7 +303,8 @@ theorem eq_nil_iff_forall_le_pairDist (hb : ∀ v, yCut ≤ (m.beamDist v : With
   | merge => simp at hl
   | beam a _ _ hstep _ => exact hstep.le_pairDist_of_beam (hb a) le_rfl hr
 
--- The beam-step argument follows `ClusterHistory.take_scales_eq_of_isMinPairMergeUnique`.
+/-- A history whose first step completes a jet records no scale if the cut is at most that
+jet's beam distance. -/
 private theorem eq_nil_of_initial_beam {a : V} {r J : Multiset V}
     (hstep : ClusterStep m R yCut ⟨a ::ₘ r, J⟩ ⟨r, a ::ₘ J⟩)
     (h : ClusterHistory m R yCut ⟨r, a ::ₘ J⟩ l t)
@@ -335,6 +337,41 @@ theorem exists_first_merge_of_jets_eq_of_ne_nil (h : ClusterHistory m R yCut s l
     (fun a r J hs _ htail => ?_)
   have hcard := Multiset.card_le_card htail.reflTransGen.jets_le_of_clusterStep
   simp [hj, hs] at hcard
+
+/-- The first merge of a history recording at least one scale and preserving the completed-jet
+multiset lifts to two entries and a remainder in the original multiset of pseudojets. -/
+theorem exists_first_merge_map_of_jets_eq_of_ne_nil
+    {A : Type*} {P : Multiset A} {f : A → V} (h : ClusterHistory m R yCut s l t)
+    (hj : t.jets = s.jets)
+    (hP : P.map f = s.pseudojets) (hl : l ≠ []) :
+    ∃ (a b : A) (r : Multiset A) (tail : List ℝ), a ::ₘ b ::ₘ r = P ∧
+      (∀ c d r', c ::ₘ d ::ₘ r' = s.pseudojets → m.pairDist (f a) (f b) ≤ m.pairDist c d) ∧
+      ClusterStep m R yCut s ⟨R.merge (f a) (f b) ::ₘ r.map f, s.jets⟩ ∧
+      l = m.pairDist (f a) (f b) :: tail ∧
+      ClusterHistory m R yCut ⟨R.merge (f a) (f b) ::ₘ r.map f, s.jets⟩ tail t := by
+  obtain ⟨c, d, rest, tail, hr, hmin, hstep, hl, htail⟩ :=
+    h.exists_first_merge_of_jets_eq_of_ne_nil hj hl
+  obtain ⟨a, b, r, hr', rfl, rfl, rfl⟩ :=
+    Multiset.exists_cons_cons_eq_of_cons_cons_eq_map (hr.trans hP.symm)
+  exact ⟨a, b, r, tail, hr', hmin, hstep, hl, htail⟩
+
+/-- The first scale of a history with unchanged completed jets is the finite minimum of pair
+distances indexed by the off-diagonal pairs of any multiset mapping to its initial pseudojets. -/
+theorem exists_getElem_zero_eq_inf'_offDiagFinset_of_map_eq {A : Type*} [DecidableEq A]
+    {P : Multiset A} {f : A → V}
+    (h : ClusterHistory m R yCut s l t)
+    (hj : t.jets = s.jets)
+    (hP : P.map f = s.pseudojets) (hi : 0 < l.length) :
+    ∃ hne : P.offDiagFinset.Nonempty,
+      l[0] = P.offDiagFinset.inf' hne (fun p => m.pairDist (f p.1) (f p.2)) := by
+  obtain ⟨a, b, r, tail, hr, hmin, _, rfl, _⟩ :=
+    h.exists_first_merge_map_of_jets_eq_of_ne_nil hj hP (by rintro rfl; simp at hi)
+  have hab : (a, b) ∈ P.offDiagFinset := Multiset.mem_offDiagFinset.2 ⟨r, hr⟩
+  have hne : P.offDiagFinset.Nonempty := ⟨(a, b), hab⟩
+  refine ⟨hne, le_antisymm ((Finset.le_inf'_iff hne _).2 ?_) (Finset.inf'_le _ hab)⟩
+  rintro ⟨c, d⟩ hcd
+  obtain ⟨r', hr'⟩ := Multiset.mem_offDiagFinset.1 hcd
+  exact hmin (f c) (f d) (r'.map f) (by rw [← Multiset.map_cons, ← Multiset.map_cons, hr', hP])
 
 /-- When beam distances are at least the cut in reachable states above `k` pseudojets, the
 prefix through recorded merge `n` keeps the completed jets fixed if `n + k < s.pseudojets.card`.

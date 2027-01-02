@@ -33,9 +33,9 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g)
 @[fun_prop]
 theorem measurable_cosAngle : Measurable fun x : V × V => F.cosAngle x.1 x.2 := by
   have := TauCeti.ModuleTopology.secondCountableTopology (Module.finBasis ℝ V)
-  have hg := g.continuous_orthogonalProjectionCompl_pairing F.n
+  have hg := F.continuous_apply_spatialPart_of_continuous_bilin
     (IsModuleTopology.continuous_bilinear_of_finite_left g)
-  simp_rw [cosAngle_def, spatialPart_def]
+  simp_rw [cosAngle_def]
   exact hg.measurable.neg.div
     ((F.continuous_spatialNorm.measurable.comp measurable_fst).mul
       (F.continuous_spatialNorm.measurable.comp measurable_snd))
