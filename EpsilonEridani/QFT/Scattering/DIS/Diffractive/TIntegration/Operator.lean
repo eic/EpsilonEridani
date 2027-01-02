@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration.Basic
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
-import EpsilonEridani.QFT.Scattering.DIS.Inference.Identifiability
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -157,8 +156,11 @@ modulo the kernel is one-dimensional by `finrank_quotient_ker_tIntegrateCLM`. -/
 theorem not_finiteDimensional_ker_tIntegrateCLM (h : tLo < tHi) :
     ¬ FiniteDimensional ℝ (tIntegrateCLM tLo tHi).ker := by
   intro hker
-  have hfinite := Inference.Identifiability.finiteDimensional_of_finiteDimensional_ker
-    (tIntegrateCLM tLo tHi).toLinearMap hker
+  have hquotient : Module.Finite ℝ
+      (Lp ℝ 2 (volume.restrict (Icc tLo tHi)) ⧸ (tIntegrateCLM tLo tHi).ker) :=
+    Module.finite_of_finrank_pos (by
+      simpa only [finrank_quotient_ker_tIntegrateCLM h] using Nat.one_pos)
+  have hfinite := Module.Finite.of_submodule_quotient (tIntegrateCLM tLo tHi).ker
   rw [← restrict_Ioo_eq_restrict_Icc] at hfinite
   exact L2.not_finiteDimensional_restrict_of_isOpen volume isOpen_Ioo (nonempty_Ioo.2 h) hfinite
 
