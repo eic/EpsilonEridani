@@ -18,9 +18,10 @@ at true invariants that in general differ from `r`. The observed cross section a
 an integral of the Born cross section over the set of those true invariants, the *tail support*
 of the method at `r`. This module defines that set, shows that the hadronic method's support lies
 at the measured `(x, Q²)`, and shows that the electron method's support contains the collinear
-initial-state tail and reaches the elastic line. It also shows that the supports of the electron,
-mixed and Sigma methods shrink to `r` as the bound on the photon energy goes to zero, with explicit
-bounds on their widths that are linear in the bound for small bounds.
+initial-state tail and reaches the elastic line. It also shows that, for a target of positive mass,
+the supports of the electron, mixed and Sigma methods shrink to `r` as the bound on the photon
+energy goes to zero, with explicit bounds on their widths that are linear in the bound for small
+bounds.
 
 The width bounds need the signature of the Minkowski product, which a general bilinear form `g`
 does not have. They take it as the hypothesis that `g` is negative semidefinite on the vectors
@@ -39,11 +40,14 @@ mass at least that of the target, `W² = p_X² ≥ p²`. In the target rest fram
 target mass times the photon energy, so `ω / M` is a bound on the photon energy. With signature
 `(+,-,-,-)`, a target of positive mass and a null `ℓ`, `0 ≤ p·ℓ` says that the photon is
 future-directed, and `0 < p·k'`, `0 < p·p_X` say the same for the scattered lepton and the hadrons.
+For a massless target, `p² = 0`, the bound `p·ℓ ≤ ω` does not bound the photon energy, since a
+photon along `p` has `p·ℓ = 0`, and the electron-method support does not shrink to `r`
+(`Kinematics.TailSupport.MasslessTarget`).
 
 ## Main definitions
 
 * `tailEvents g k p ω`: the physical radiative events with beams `k`, `p` and the bound
-  `p·ℓ ≤ ω`, which bounds the photon energy by `ω / M`.
+  `p·ℓ ≤ ω`, which for a target of mass `M > 0` bounds the photon energy by `ω / M`.
 * `tailSupport g l m k p ω r`: the true invariants, for emission from the line `l`, of the events
   of `tailEvents g k p ω` that the method `m` reconstructs as `r`.
 
@@ -135,10 +139,10 @@ open RadiativeEvent Filter Topology
 /-! ### The events of a radiative tail -/
 
 /-- The physical radiative events with incoming lepton `k`, target `p` and the bound `ω` on
-`p·ℓ`, the target mass times the photon energy in the target rest frame: the scattered lepton
-is on the lepton mass shell, `k'² = k²`, with `0 < p·k'`; the photon is real, `ℓ² = 0`, with
-`0 ≤ p·ℓ ≤ ω`; and the hadronic final state has `0 < p·p_X` and an invariant mass at least that
-of the target, `p² ≤ p_X²`. -/
+`p·ℓ`, which for a target of positive mass is that mass times the photon energy in the target rest
+frame: the scattered lepton is on the lepton mass shell, `k'² = k²`, with `0 < p·k'`; the photon is
+real, `ℓ² = 0`, with `0 ≤ p·ℓ ≤ ω`; and the hadronic final state has `0 < p·p_X` and an invariant
+mass at least that of the target, `p² ≤ p_X²`. -/
 def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
   {e | e.k = k ∧ e.p = p ∧ g e.kPrime e.kPrime = g k k ∧ 0 < g p e.kPrime ∧
     g e.photon e.photon = 0 ∧ 0 ≤ g p e.photon ∧ g p e.photon ≤ ω ∧
