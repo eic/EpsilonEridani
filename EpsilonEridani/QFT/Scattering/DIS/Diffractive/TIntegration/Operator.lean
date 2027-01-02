@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration.Basic
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
+import EpsilonEridani.QFT.Scattering.DIS.Inference.Identifiability
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -20,7 +21,7 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 At fixed `β`, `Q²` and `ξ`, the four-fold diffractive structure function is a profile in `t`.
 The functional `tIntegrateCLM` specializes TauCeti's `Set.setIntegralLp` to the real Hilbert
 space of square-integrable profiles over `[tLo, tHi]`. It is the inner product against the
-constant one (`tIntegrateCLM_def`) and has operator norm `√(max (tHi - tLo) 0)`.
+constant one (`tIntegrateCLM_eq_innerSL`) and has operator norm `√(max (tHi - tLo) 0)`.
 This includes the zero-width and empty ranges.
 
 For a range of positive length the functional is surjective, has rank one and has a closed
@@ -61,7 +62,7 @@ theorem tIntegrateCLM_apply (f : Lp ℝ 2 (volume.restrict (Icc tLo tHi))) :
   rw [tIntegrateCLM, Set.setIntegralLp_apply, setIntegral_univ, tIntegrate_def]
 
 /-- The integration functional is the inner product against the constant-one profile. -/
-theorem tIntegrateCLM_def (tLo tHi : ℝ) :
+theorem tIntegrateCLM_eq_innerSL (tLo tHi : ℝ) :
     tIntegrateCLM tLo tHi = innerSL ℝ (Lp.const 2 (volume.restrict (Icc tLo tHi)) (1 : ℝ)) := by
   ext f
   rw [tIntegrateCLM_apply, tIntegrate_def, innerSL_apply_apply, L2.inner_const_one]
@@ -82,7 +83,7 @@ theorem mem_ker_tIntegrateCLM_iff {f : Lp ℝ 2 (volume.restrict (Icc tLo tHi))}
 @[simp]
 theorem norm_tIntegrateCLM (tLo tHi : ℝ) :
     ‖tIntegrateCLM tLo tHi‖ = Real.sqrt (max (tHi - tLo) 0) := by
-  rw [tIntegrateCLM_def, innerSL_apply_norm,
+  rw [tIntegrateCLM_eq_innerSL, innerSL_apply_norm,
     Lp.norm_const' 2 _ (1 : ℝ) (by norm_num) (by norm_num)]
   norm_num [measureReal_restrict_apply_univ, Real.volume_real_Icc, Real.sqrt_eq_rpow]
 
@@ -154,9 +155,8 @@ modulo the kernel is one-dimensional by `finrank_quotient_ker_tIntegrateCLM`. -/
 theorem not_finiteDimensional_ker_tIntegrateCLM (h : tLo < tHi) :
     ¬ FiniteDimensional ℝ (tIntegrateCLM tLo tHi).ker := by
   intro hker
-  have : Module.Finite ℝ (_ ⧸ (tIntegrateCLM tLo tHi).ker) :=
-    Submodule.CoFG.ker (tIntegrateCLM tLo tHi).toLinearMap
-  have hfinite := Module.Finite.of_submodule_quotient (tIntegrateCLM tLo tHi).ker
+  have hfinite := Inference.Identifiability.finiteDimensional_of_finiteDimensional_ker
+    (tIntegrateCLM tLo tHi).toLinearMap hker
   rw [← restrict_Ioo_eq_restrict_Icc] at hfinite
   exact L2.not_finiteDimensional_restrict_of_isOpen volume isOpen_Ioo (nonempty_Ioo.2 h) hfinite
 
