@@ -50,6 +50,8 @@ of the harmonic homogeneous polynomials of degree `l` in three variables.
   evaluates them, and `MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq` evaluates them
   at the image of a point under a ring hom.
 
+* `EpsilonEridani.laplacian_normSq_pow`: for `k ≥ 1`,
+  `Δ r^(2k) = 2 k (n + 2 (k - 1)) r^(2(k - 1))`. For `k = 0`, `Δ 1 = 0`.
 * `EpsilonEridani.X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne`: powers of an isotropic
   linear form in two distinct variables are harmonic.
 
@@ -209,6 +211,21 @@ end MvPolynomial
 namespace EpsilonEridani
 
 open MvPolynomial
+
+variable {σ R : Type*} [Fintype σ] [CommSemiring R]
+
+/-- For `k ≥ 1`, the Laplacian of `r^(2k)` in `n` variables is
+`2 k (n + 2 (k - 1)) r^(2(k - 1))`. For `k = 0`, the Laplacian of `1` is zero.
+This specializes TauCeti's
+`MvPolynomial.laplacian_normSq_pow_mul` to the constant harmonic polynomial `1`. -/
+@[simp] theorem laplacian_normSq_pow (k : ℕ) :
+    laplacian (normSq σ R ^ k) =
+      (2 * k * (Fintype.card σ + 2 * (k - 1))) • normSq σ R ^ (k - 1) := by
+  cases k with
+  | zero => simpa using laplacian_C (σ := σ) (1 : R)
+  | succ k =>
+    simpa using laplacian_normSq_pow_mul (isHomogeneous_one (σ := σ) (R := R))
+      (by simpa using laplacian_C (1 : R)) k
 
 /-- If `a ^ 2 = -1`, every power of the linear form `X i + C a * X j` in distinct variables is
 harmonic and homogeneous of the corresponding degree. -/
