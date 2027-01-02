@@ -146,8 +146,7 @@ exact collinear splitting of a momentum `k` of nonzero spatial norm, with `0 < z
 distance `0`, so for a scheme collinear exact on a set containing `k` the splitting does not
 change the jets if every zero-distance pair recombines to the unsplit event and every beam
 distance and the cut are positive. -/
-theorem Frame.jets_genKtMeasure_smul_cons_one_sub_smul_cons
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p ρ : ℝ) {S : Set V}
+theorem Frame.jets_genKtMeasure_smul_cons_one_sub_smul_cons (hg : g.IsSymm) (p ρ : ℝ) {S : Set V}
     (hR : R.IsCollinearExactOn S) {k : V} (hkS : k ∈ S) (hk : F.spatialNorm k ≠ 0) {z : ℝ}
     (hz : z ∈ Set.Ioo (0 : ℝ) 1) {s : Multiset V}
     (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • k ::ₘ (1 - z) • k ::ₘ s →
@@ -170,8 +169,7 @@ theorem Frame.jets_genKtMeasure_smul_cons_one_sub_smul_cons
 set containing a momentum `k` of nonzero spatial norm, the exact collinear splitting of `k` into
 `z • k`, `(1 - z) • k` with `0 < z < 1` preserves the jet multiplicity if every zero-distance
 pair recombines to the unsplit event and every beam distance and the cut are positive. -/
-theorem Frame.jetMultiplicity_genKtMeasure_smul_cons_one_sub_smul_cons
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+theorem Frame.jetMultiplicity_genKtMeasure_smul_cons_one_sub_smul_cons (hg : g.IsSymm)
     (p ρ : ℝ) {S : Set V} (hR : R.IsCollinearExactOn S) {k : V} (hkS : k ∈ S)
     (hk : F.spatialNorm k ≠ 0) {z : ℝ} (hz : z ∈ Set.Ioo (0 : ℝ) 1) {s : Multiset V}
     (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • k ::ₘ (1 - z) • k ::ₘ s →

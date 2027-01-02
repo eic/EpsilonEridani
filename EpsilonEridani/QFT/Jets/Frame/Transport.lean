@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.IsometryExtensions
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Transport
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
@@ -34,7 +35,8 @@ functional unchanged exactly when it fixes the frame's reference vector.
 * `Frame.energy_map`, `Frame.spatialPart_map`, `Frame.spatialNorm_map`, `Frame.cosAngle_map`
   and `Frame.angle_map` establish covariance, with corresponding `*_map_apply` lemmas
   for isometric equivalences.
-* `Frame.restrict` restricts a frame to a subspace containing its reference vector;
+* `Frame.restrict` restricts a frame to a subspace containing its reference vector, and
+  `Frame.map_restrictIsometry_restrict` transports it back along the inclusion;
   `Frame.energy_restrict`, `Frame.coe_spatialPart_restrict`, `Frame.spatialNorm_restrict`,
   `Frame.cosAngle_restrict` and `Frame.angle_restrict` compare it with the frame.
 * `Frame.transportObservable_energy_sum` identifies the transported total-energy observable.
@@ -175,14 +177,6 @@ theorem energy_map_eq_iff (F : Frame g) (e : g →bᵢ g) (hg : g.SeparatingRigh
 
 /-! ### Restriction to a subspace -/
 
-/-- The inclusion of a subspace, as an isometry from the restricted form. -/
-private def inclusion (g : Bilin V) (S : Submodule ℝ V) : g.restrict S →bᵢ g where
-  __ := S.subtype
-  map_app' _ _ := by simp [LinearMap.BilinForm.restrict_apply]
-
-private theorem inclusion_apply (S : Submodule ℝ V) (p : S) : inclusion g S p = p :=
-  (rfl)
-
 section Restrict
 
 variable (F : Frame g) (S : Submodule ℝ V) (hn : F.n ∈ S)
@@ -196,37 +190,38 @@ def restrict : Frame (g.restrict S) where
 theorem coe_n_restrict : ((F.restrict S hn).n : V) = F.n :=
   (rfl)
 
-/-- The inclusion transports the restricted frame back to the frame. -/
-private theorem map_inclusion_restrict : (F.restrict S hn).map (inclusion g S) = F := by
+/-- The inclusion of the subspace transports the restricted frame back to the frame. -/
+@[simp]
+theorem map_restrictIsometry_restrict : (F.restrict S hn).map (g.restrictIsometry S) = F := by
   ext
-  simp [inclusion_apply]
+  simp
 
 @[simp]
 theorem energy_restrict (p : S) : (F.restrict S hn).energy p = F.energy p := by
-  simpa only [map_inclusion_restrict, inclusion_apply] using
-    ((F.restrict S hn).energy_map (inclusion g S) p).symm
+  simpa only [map_restrictIsometry_restrict, LinearMap.BilinForm.restrictIsometry_apply] using
+    ((F.restrict S hn).energy_map (g.restrictIsometry S) p).symm
 
 /-- Spatial parts relative to a restricted frame are those relative to the frame. -/
 @[simp]
 theorem coe_spatialPart_restrict (p : S) :
     ((F.restrict S hn).spatialPart p : V) = F.spatialPart p := by
-  simpa only [map_inclusion_restrict, inclusion_apply] using
-    ((F.restrict S hn).spatialPart_map (inclusion g S) p).symm
+  simpa only [map_restrictIsometry_restrict, LinearMap.BilinForm.restrictIsometry_apply] using
+    ((F.restrict S hn).spatialPart_map (g.restrictIsometry S) p).symm
 
 @[simp]
 theorem spatialNorm_restrict (p : S) : (F.restrict S hn).spatialNorm p = F.spatialNorm p := by
-  simpa only [map_inclusion_restrict, inclusion_apply] using
-    ((F.restrict S hn).spatialNorm_map (inclusion g S) p).symm
+  simpa only [map_restrictIsometry_restrict, LinearMap.BilinForm.restrictIsometry_apply] using
+    ((F.restrict S hn).spatialNorm_map (g.restrictIsometry S) p).symm
 
 @[simp]
 theorem cosAngle_restrict (a b : S) : (F.restrict S hn).cosAngle a b = F.cosAngle a b := by
-  simpa only [map_inclusion_restrict, inclusion_apply] using
-    ((F.restrict S hn).cosAngle_map (inclusion g S) a b).symm
+  simpa only [map_restrictIsometry_restrict, LinearMap.BilinForm.restrictIsometry_apply] using
+    ((F.restrict S hn).cosAngle_map (g.restrictIsometry S) a b).symm
 
 @[simp]
 theorem angle_restrict (a b : S) : (F.restrict S hn).angle a b = F.angle a b := by
-  simpa only [map_inclusion_restrict, inclusion_apply] using
-    ((F.restrict S hn).angle_map (inclusion g S) a b).symm
+  simpa only [map_restrictIsometry_restrict, LinearMap.BilinForm.restrictIsometry_apply] using
+    ((F.restrict S hn).angle_map (g.restrictIsometry S) a b).symm
 
 end Restrict
 

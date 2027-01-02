@@ -227,14 +227,9 @@ spatial momenta. -/
 theorem cParameterWeight_nonneg {S : Submodule ℝ V} (hg : (g.restrict S).IsSymm)
     (hs : ∀ v ∈ S, g v v ≤ 0) {a b : V} (ha : F.spatialPart a ∈ S) (hb : F.spatialPart b ∈ S) :
     0 ≤ F.cParameterWeight a b := by
-  have h := (-g.restrict S).apply_sq_le_of_symm (fun v => by simpa using hs v v.property)
-    (LinearMap.BilinForm.isSymm_iff.1 hg.neg) ⟨_, ha⟩ ⟨_, hb⟩
-  simp only [LinearMap.neg_apply, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-    ← F.spatialNorm_sq (hs _ ha), ← F.spatialNorm_sq (hs _ hb), ← mul_pow] at h
-  refine mul_nonneg (mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b))
-    (sub_nonneg.2 ?_)
-  rw [cosAngle_def, div_pow]
-  exact div_le_one_of_le₀ h (sq_nonneg _)
+  rw [cParameterWeight_def]
+  exact mul_nonneg (mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b))
+    (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (F.abs_cosAngle_le_one_of_mem hg hs ha hb)))
 
 variable (F)
 

@@ -59,7 +59,8 @@ orthogonal axes attain `C = 1` (`Frame.Witness.cParameter_restFrameFour_orthogon
   symmetric, nonpositive and of rank at most `d` on spatial momenta.
 * `Frame.cParameter_le_of_finrank_le`, `Frame.cParameter_le_one`: for a form symmetric and
   nonpositive on spatial momenta, `C ≤ (3 / 2) (1 - 1 / d)` on a momentum space of dimension at most
-  `d + 1`, and `C ≤ 1` in dimension at most four.
+  `d + 1`, and `C ≤ 1` in dimension at most four, where `C ∈ [0, 1]` by
+  `Frame.cParameter_mem_Icc`.
 
 ## References
 
@@ -267,6 +268,15 @@ theorem cParameter_le_one [Module.Finite ℝ V]
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (hV : finrank ℝ V ≤ 4)
     (s : Multiset V) : F.cParameter s ≤ 1 :=
   (cParameter_le_of_finrank_le hg hs (d := 3) hV s).trans_eq (by norm_num)
+
+/-- **The range of the `C` parameter**, `0 ≤ C ≤ 1`, in at most three spatial dimensions, for a form
+symmetric and nonpositive on spatial momenta, as a Minkowski form is. -/
+theorem cParameter_mem_Icc [Module.Finite ℝ V]
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (hV : finrank ℝ V ≤ 4)
+    (s : Multiset V) : F.cParameter s ∈ Set.Icc 0 1 :=
+  ⟨cParameter_nonneg (F.isSymm_restrict_span_image_spatialPart hg _)
+    fun _ => F.apply_self_nonpos_of_mem_span_image_spatialPart hs, cParameter_le_one hg hs hV s⟩
 
 end Frame
 

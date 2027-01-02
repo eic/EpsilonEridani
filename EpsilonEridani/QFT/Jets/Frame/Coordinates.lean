@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PosSemidefExtensions
 import TauCeti.Data.Matrix.DotProduct
 
@@ -43,6 +44,8 @@ zero.
 * `Frame.IsSpatialCoordinates.isSymm_restrict_range_spatialPart`,
   `Frame.IsSpatialCoordinates.apply_spatialPart_self_nonpos`: a form with a system of spatial
   coordinates is symmetric and nonpositive on spatial momenta.
+* `Frame.IsSpatialCoordinates.mulVecLin_comp`: a matrix `Q` with `Qᵀ * Q = 1`, such as a change of
+  orthonormal axes, takes spatial coordinates to spatial coordinates.
 * `Frame.exists_isSpatialCoordinates_of_rank_range_le`, `Frame.exists_isSpatialCoordinates`: for a
   form symmetric and nonpositive on spatial momenta, a system of `d` spatial coordinates exists,
   with `d` any finite bound on the rank of the form on spatial momenta, and in particular, on a
@@ -57,6 +60,7 @@ namespace Jets
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 open Module (finrank)
+open scoped Matrix
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
@@ -120,6 +124,15 @@ theorem spatialNorm_mul_spatialNorm_mul_cosAngle (hx : F.IsSpatialCoordinates x)
     F.spatialNorm a * F.spatialNorm b * F.cosAngle a b = x a ⬝ᵥ x b := by
   rw [mul_comm, F.cosAngle_mul_spatialNorm_mul_spatialNorm hx.isSymm_restrict_range_spatialPart
     hx.apply_spatialPart_self_nonpos, hx.neg_apply_spatialPart]
+
+/-- **Change of axes**: a matrix `Q` with orthonormal columns, such as an orthogonal matrix, takes
+spatial coordinates to spatial coordinates. -/
+theorem mulVecLin_comp {κ : Type*} [Fintype κ] [DecidableEq ι] (hx : F.IsSpatialCoordinates x)
+    {Q : Matrix κ ι ℝ} (hQ : Qᵀ * Q = 1) : F.IsSpatialCoordinates (Q.mulVecLin ∘ₗ x) := by
+  refine isSpatialCoordinates_iff.2 fun a b => ?_
+  rw [hx.neg_apply_spatialPart, LinearMap.comp_apply, LinearMap.comp_apply, Matrix.mulVecLin_apply,
+    Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
+    Matrix.vecMul_vecMul, hQ, Matrix.vecMul_one]
 
 end IsSpatialCoordinates
 

@@ -254,8 +254,7 @@ energy and spatial norm. Add at most `N` particles of momentum `t • u` and at 
 `t • v`. For all sufficiently small `t > 0` the inclusive generalised-`k_T` algorithm with any
 exponent finds two jets in the `E` scheme, each a hard particle with its soft companions. The
 pseudojets may carry labels: they lie in `W`, with momenta given by an additive map `f`. -/
-theorem Frame.eventually_jets_comap_genKtMeasure_add
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p : ℝ)
+theorem Frame.eventually_jets_comap_genKtMeasure_add (hg : g.IsSymm) (p : ℝ)
     (hE : ∀ x ∈ ({a, b, u, v} : Set V), F.energy x ≠ 0)
     (hN : ∀ x ∈ ({a, b, u, v} : Set V), F.spatialNorm x ≠ 0)
     (hau : F.angle a u < ρ) (hbv : F.angle b v < ρ)
@@ -279,10 +278,10 @@ theorem Frame.eventually_jets_comap_genKtMeasure_add
       (F.eventually_energy_ne_zero_of_mem_bundleMomenta hEb hEv),
     eventually_nhdsGT_zero_mul_left hN₀
       (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNa hNa hNu hNu
-        (hself hNa) hau (by rwa [F.angle_comm hg]) (hself hNu)),
+        (hself hNa) hau (by rwa [F.angle_comm (hg.restrict _)]) (hself hNu)),
     eventually_nhdsGT_zero_mul_left hN₀
       (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNb hNb hNv hNv
-        (hself hNb) hbv (by rwa [F.angle_comm hg]) (hself hNv)),
+        (hself hNb) hbv (by rwa [F.angle_comm (hg.restrict _)]) (hself hNv)),
     eventually_nhdsGT_zero_mul_left hN₀
       (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Ioi hNa hNb hNu hNv
         hsep.1.1 hsep.1.2 hsep.2.1 hsep.2.2)]
@@ -314,8 +313,7 @@ theorem Frame.eventually_jets_comap_genKtMeasure_add
 `Frame.eventually_jets_comap_genKtMeasure_add` without labels: with `m` soft momenta `t • u` near
 `a` and `n` soft momenta `t • v` near `b`, the jets for all sufficiently small `t > 0` are
 `a + m • t • u` and `b + n • t • v`, which tend to `a` and `b`. -/
-theorem Frame.eventually_jets_genKtMeasure_add
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (p : ℝ)
+theorem Frame.eventually_jets_genKtMeasure_add (hg : g.IsSymm) (p : ℝ)
     (hE : ∀ x ∈ ({a, b, u, v} : Set V), F.energy x ≠ 0)
     (hN : ∀ x ∈ ({a, b, u, v} : Set V), F.spatialNorm x ≠ 0)
     (hau : F.angle a u < ρ) (hbv : F.angle b v < ρ)

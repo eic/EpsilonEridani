@@ -11,9 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
-import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.Symmetric
 
 /-!
 # Reference frames: energy, spatial part and opening angle
@@ -95,12 +93,16 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   spatial momenta, `-g` is positive semidefinite on them.
 * `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one`, `Frame.cos_angle`: for a `g`
   symmetric and nonpositive on spatial momenta, the Cauchy–Schwarz inequality for spatial parts, the
-  bound `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle.
+  bound `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle. For momenta whose
+  spatial parts lie in a subspace, `Frame.abs_apply_spatialPart_le_of_mem` and
+  `Frame.abs_cosAngle_le_one_of_mem` need the hypotheses only on that subspace.
+* `Frame.span_image_spatialPart_le_range`, `Frame.isSymm_restrict_span_image_spatialPart`,
+  `Frame.apply_self_nonpos_of_mem_span_image_spatialPart`: the spatial parts of a set of momenta
+  span a space of spatial momenta, to which symmetry and nonpositivity of `g` on spatial momenta
+  pass.
 * `Frame.exists_smul_spatialPart_eq_of_abs_cosAngle_eq_one`: for a `g` symmetric and negative
   definite on a space containing the spatial parts of `a` and `b`, these are proportional when
   `|cos θ_ab| = 1`.
-* `Frame.spatialNorm_add_le`, `Frame.spatialNorm_sum_le`: for a `g` nonpositive on spatial momenta,
-  symmetric or not, the spatial norm satisfies the triangle inequality.
 * `Frame.spatialNorm_mul_spatialNorm_of_finrank_eq_one`: in one spatial dimension the
   Cauchy–Schwarz inequality is an equality, `|a_s| |b_s| = |g a_s b_s|`, if `g` is nonpositive on
   the spatial part of `a`.
@@ -329,6 +331,29 @@ theorem isPosSemidef_neg_restrict_range_spatialPart
   obtain ⟨v, hv⟩ := LinearMap.mem_range.mp x.property
   simpa [LinearMap.BilinForm.restrict_apply, ← hv] using hs v
 
+/-- The spatial parts of a set of momenta span a subspace of the space of spatial momenta. -/
+theorem span_image_spatialPart_le_range (t : Set V) :
+    Submodule.span ℝ (F.spatialPart '' t) ≤ LinearMap.range F.spatialPart :=
+  Submodule.span_le.2 (Set.image_subset_range _ _)
+
+/-- A form symmetric on spatial momenta is symmetric on the span of the spatial parts of any set of
+momenta. -/
+theorem isSymm_restrict_span_image_spatialPart
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm) (t : Set V) :
+    (g.restrict (Submodule.span ℝ (F.spatialPart '' t))).IsSymm := by
+  refine ⟨fun x y => ?_⟩
+  simpa [LinearMap.BilinForm.restrict_apply] using
+    hg.eq ⟨x, F.span_image_spatialPart_le_range t x.property⟩
+      ⟨y, F.span_image_spatialPart_le_range t y.property⟩
+
+/-- A form nonpositive on spatial momenta is nonpositive on the span of the spatial parts of any set
+of momenta. -/
+theorem apply_self_nonpos_of_mem_span_image_spatialPart
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {t : Set V} {v : V}
+    (hv : v ∈ Submodule.span ℝ (F.spatialPart '' t)) : g v v ≤ 0 := by
+  obtain ⟨w, rfl⟩ := LinearMap.mem_range.1 (F.span_image_spatialPart_le_range t hv)
+  exact hs w
+
 /-! ### The spatial norm and the opening angle -/
 
 /-- The magnitude `|p_s| = √(-g p_s p_s)` of the spatial part of a momentum. -/
@@ -546,17 +571,24 @@ theorem one_sub_cosAngle_of_massless (hg : g.IsSymm) {a b : V} (ha : g a a = 0)
     F.spatialNorm_eq_abs_energy_of_massless hg hb, ← abs_mul, abs_of_pos hE, sub_div,
     div_self hE.ne', sub_sub_cancel]
 
+/-- The **Cauchy–Schwarz inequality** for spatial parts, `|g a_s b_s| ≤ |a_s| |b_s|`, for two
+momenta whose spatial parts lie in a subspace `S` on which the form is symmetric and
+nonpositive. -/
+theorem abs_apply_spatialPart_le_of_mem {S : Submodule ℝ V} (hg : (g.restrict S).IsSymm)
+    (hs : ∀ v ∈ S, g v v ≤ 0) {a b : V} (ha : F.spatialPart a ∈ S) (hb : F.spatialPart b ∈ S) :
+    |g (F.spatialPart a) (F.spatialPart b)| ≤ F.spatialNorm a * F.spatialNorm b := by
+  have h := (-g.restrict S).apply_sq_le_of_symm (fun v => by simpa using hs v v.property)
+    (LinearMap.BilinForm.isSymm_iff.1 hg.neg) ⟨_, ha⟩ ⟨_, hb⟩
+  rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs _ ha))]
+  exact Real.abs_le_sqrt (by simpa [LinearMap.BilinForm.restrict_apply] using h)
+
 /-- The **Cauchy–Schwarz inequality** for spatial parts, `|g a_s b_s| ≤ |a_s| |b_s|`, for a `g`
 that is symmetric and nonpositive on spatial momenta, as a Minkowski form is. -/
 theorem abs_apply_spatialPart_le (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
-    |g (F.spatialPart a) (F.spatialPart b)| ≤ F.spatialNorm a * F.spatialNorm b := by
-  have hB := LinearMap.BilinForm.isPosSemidef_iff.1
-    (F.isPosSemidef_neg_restrict_range_spatialPart hg hs)
-  have h := LinearMap.BilinForm.apply_sq_le_of_symm _ hB.nonneg hB.isSymm
-    (F.spatialPart.rangeRestrict a) (F.spatialPart.rangeRestrict b)
-  rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a))]
-  exact Real.abs_le_sqrt (by simpa [LinearMap.BilinForm.restrict_apply] using h)
+    |g (F.spatialPart a) (F.spatialPart b)| ≤ F.spatialNorm a * F.spatialNorm b :=
+  F.abs_apply_spatialPart_le_of_mem hg (by rintro _ ⟨v, rfl⟩; exact hs v)
+    (LinearMap.mem_range_self _ a) (LinearMap.mem_range_self _ b)
 
 /-- For a `g` symmetric and nonpositive on spatial momenta, multiplying the opening-angle cosine
 by the product of the spatial norms recovers the negated spatial pairing, including at zero norm. -/
@@ -571,54 +603,53 @@ theorem cosAngle_mul_spatialNorm_mul_spatialNorm
     simp [h, hab]
   rw [cosAngle_def, div_mul_cancel₀ _ h]
 
-/-- The spatial momentum magnitude satisfies the triangle inequality for a form nonpositive on
-spatial momenta. The form need not be symmetric, since the norm depends only on its diagonal. -/
-theorem spatialNorm_add_le (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
+/-- The spatial momentum magnitude satisfies the triangle inequality for a symmetric form
+that is nonpositive on spatial momenta. -/
+theorem spatialNorm_add_le (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
     F.spatialNorm (a + b) ≤ F.spatialNorm a + F.spatialNorm b := by
-  -- The Cauchy–Schwarz inequality for the symmetric part of `-g` on spatial parts.
-  let B : Bilin V := -(g + g.flip).compl₁₂ F.spatialPart F.spatialPart
-  have hB (v w : V) : B v w = -(g (F.spatialPart v) (F.spatialPart w) +
-      g (F.spatialPart w) (F.spatialPart v)) := by simp [B]
-  have hab := B.apply_sq_le_of_symm (fun v => by linarith [hB v v, hs v])
-    (LinearMap.BilinForm.isSymm_iff.1
-      ((LinearMap.BilinForm.isSymm_add_flip g).compl₁₂ F.spatialPart).neg) a b
   have ha := F.spatialNorm_sq (hs a)
   have hb := F.spatialNorm_sq (hs b)
-  have h : B a b ≤ 2 * (F.spatialNorm a * F.spatialNorm b) := by
-    refine le_of_sq_le_sq (hab.trans_eq ?_)
-      (mul_nonneg zero_le_two (mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b)))
-    rw [mul_pow, mul_pow, ha, hb, hB, hB]
-    ring
+  have hab := (abs_le.1 (F.abs_apply_spatialPart_le (hg.restrict _) hs a b)).1
   rw [spatialNorm_def, Real.sqrt_le_left (add_nonneg (F.spatialNorm_nonneg a)
     (F.spatialNorm_nonneg b))]
-  simp only [map_add, LinearMap.add_apply]
-  linarith [hB a b]
+  simp only [map_add, LinearMap.add_apply, hg.eq (F.spatialPart b) (F.spatialPart a)]
+  nlinarith
 
-/-- For a `g` nonpositive on spatial momenta, the spatial norm of a multiset sum is at most the sum
-of the spatial norms. -/
-theorem spatialNorm_sum_le (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (s : Multiset V) :
+/-- For a symmetric `g` nonpositive on spatial momenta, the spatial norm of a multiset sum
+is at most the sum of the spatial norms. -/
+theorem spatialNorm_sum_le (hg : g.IsSymm)
+    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (s : Multiset V) :
     F.spatialNorm s.sum ≤ (s.map F.spatialNorm).sum :=
-  Multiset.le_sum_of_subadditive F.spatialNorm (by simp) (F.spatialNorm_add_le hs) s
+  Multiset.le_sum_of_subadditive F.spatialNorm (by simp) (F.spatialNorm_add_le hg hs) s
 
-/-- For a `g` nonpositive on spatial momenta, a sum with nonzero spatial norm has a summand with
-nonzero spatial norm. -/
-theorem exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero
+/-- For a symmetric `g` nonpositive on spatial momenta, a sum with nonzero spatial norm
+has a summand with nonzero spatial norm. -/
+theorem exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg : g.IsSymm)
     (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) {s : Multiset V}
     (h : F.spatialNorm s.sum ≠ 0) : ∃ p ∈ s, F.spatialNorm p ≠ 0 := by
   by_contra! hz
   have hsum : (s.map F.spatialNorm).sum = 0 :=
     Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 hz)
-  have hle := F.spatialNorm_sum_le hs s
+  have hle := F.spatialNorm_sum_le hg hs s
   rw [hsum] at hle
   exact h (hle.antisymm (F.spatialNorm_nonneg _))
+
+/-- For two momenta whose spatial parts lie in a subspace `S` on which the form is symmetric and
+nonpositive, `cos θ_ab` lies in `[-1, 1]`. -/
+theorem abs_cosAngle_le_one_of_mem {S : Submodule ℝ V} (hg : (g.restrict S).IsSymm)
+    (hs : ∀ v ∈ S, g v v ≤ 0) {a b : V} (ha : F.spatialPart a ∈ S) (hb : F.spatialPart b ∈ S) :
+    |F.cosAngle a b| ≤ 1 := by
+  have hn := mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b)
+  rw [cosAngle_def, abs_div, abs_neg, abs_of_nonneg hn]
+  exact div_le_one_of_le₀ (F.abs_apply_spatialPart_le_of_mem hg hs ha hb) hn
 
 /-- For a `g` that is symmetric and nonpositive on spatial momenta, `cos θ_ab` lies in
 `[-1, 1]`. -/
 theorem abs_cosAngle_le_one (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : |F.cosAngle a b| ≤ 1 := by
-  have hn := mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b)
-  rw [cosAngle_def, abs_div, abs_neg, abs_of_nonneg hn]
-  exact div_le_one_of_le₀ (F.abs_apply_spatialPart_le hg hs a b) hn
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : |F.cosAngle a b| ≤ 1 :=
+  F.abs_cosAngle_le_one_of_mem hg (by rintro _ ⟨v, rfl⟩; exact hs v)
+    (LinearMap.mem_range_self _ a) (LinearMap.mem_range_self _ b)
 
 theorem cosAngle_le_one (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : F.cosAngle a b ≤ 1 :=
@@ -770,19 +801,19 @@ theorem continuousAt_angle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module
     ContinuousAt (fun x : V × V => F.angle x.1 x.2) (a, b) :=
   Real.continuous_arccos.continuousAt.comp (F.continuousAt_cosAngle ha hb)
 
-/-- The momenta of a circle of directions: two spatial directions, orthogonal in either order, span
-momenta `x φ` of energy and spatial norm `1` such that `x φ` and `x ψ` are at the angle `φ - ψ`,
-folded into `[0, π]`. -/
-theorem exists_forall_angle_eq_arccos_cos_sub {e₁ e₂ : V}
+/-- The momenta of a circle of directions: two orthogonal spatial directions span momenta `x φ` of
+energy and spatial norm `1` such that `x φ` and `x ψ` are at the angle `φ - ψ`, folded into
+`[0, π]`. -/
+theorem exists_forall_angle_eq_arccos_cos_sub (hg : g.IsSymm) {e₁ e₂ : V}
     (h₁ : F.spatialNorm e₁ ≠ 0) (h₂ : F.spatialNorm e₂ ≠ 0)
-    (h₁₂ : g (F.spatialPart e₁) (F.spatialPart e₂) = 0)
-    (h₂₁ : g (F.spatialPart e₂) (F.spatialPart e₁) = 0) :
+    (h₁₂ : g (F.spatialPart e₁) (F.spatialPart e₂) = 0) :
     ∃ x : ℝ → V, (∀ φ, F.energy (x φ) = 1) ∧ (∀ φ, F.spatialNorm (x φ) = 1) ∧
       ∀ φ ψ, F.angle (x φ) (x ψ) = Real.arccos (Real.cos (φ - ψ)) := by
   have hsq {e : V} (he : F.spatialNorm e ≠ 0) :
       g (F.spatialPart e) (F.spatialPart e) = -F.spatialNorm e ^ 2 := by
     rw [F.spatialNorm_sq ((F.spatialNorm_pos_iff e).1 ((F.spatialNorm_nonneg e).lt_of_ne' he)).le,
       neg_neg]
+  have h₂₁ : g (F.spatialPart e₂) (F.spatialPart e₁) = 0 := by rw [hg.eq, h₁₂]
   choose x hxE hx using fun φ : ℝ => F.exists_energy_eq_spatialPart_eq 1
     ((Real.cos φ / F.spatialNorm e₁) • e₁ + (Real.sin φ / F.spatialNorm e₂) • e₂)
   have hpair (φ ψ : ℝ) : -g (F.spatialPart (x φ)) (F.spatialPart (x ψ)) = Real.cos (φ - ψ) := by

@@ -118,8 +118,7 @@ private local instance : SigmaCompactSpace (LinearMap.ker F.energy) :=
   TauCeti.ModuleTopology.sigmaCompactSpace (Module.finBasis ℝ (LinearMap.ker F.energy))
 
 /-- The generalised-`k_T` measure of any exponent and nonzero radius is angle-determining. -/
-theorem isAngleDetermining_genKtMeasure
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+theorem isAngleDetermining_genKtMeasure (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (p : ℝ) {R : ℝ} (hR : R ≠ 0) :
     F.IsAngleDetermining (F.genKtMeasure hg p R) := by
   have hbeam : Measurable (F.genKtBeamDist p) := by
@@ -139,13 +138,12 @@ theorem isAngleDetermining_genKtMeasure
     rw [genKtMeasure_pairDist, genKtDist_def, genKtDist_def, hEa, hEb,
       div_left_inj₀ (pow_ne_zero 2 hR), mul_right_inj' hw.ne',
       pow_left_inj₀ (F.angle_nonneg _ _) (F.angle_nonneg _ _) two_ne_zero] at h
-    rw [← F.cos_angle hg hs, h, F.cos_angle hg hs]
+    rw [← F.cos_angle (hg.restrict _) hs, h, F.cos_angle (hg.restrict _) hs]
   · simp only [genKtMeasure_beamDist, genKtBeamDist_def, h]
 
 /-- The Durham measure of positive hard scale and any constant beam distance is
 angle-determining. -/
-theorem isAngleDetermining_durhamMeasure
-    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+theorem isAngleDetermining_durhamMeasure (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 < Q2) (b : ℝ) :
     F.IsAngleDetermining (F.durhamMeasure hg hs Q2 hQ2.le b) := by
   have hE : Measurable fun a => F.energy a ^ 2 := F.continuous_energy.measurable.pow_const 2

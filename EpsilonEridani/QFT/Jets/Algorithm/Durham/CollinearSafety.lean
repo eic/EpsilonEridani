@@ -27,8 +27,7 @@ namespace EpsilonEridani.QFT.Jets.Frame
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 open Filter Relation
 
-variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g)
-  (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
+variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g) (hg : g.IsSymm)
   (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (Q2 : ℝ) (hQ2 : 0 ≤ Q2)
 
 /-- An exact collinear splitting in an event with at most `k` particles leaves the Durham
