@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.BoundaryValue
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
@@ -138,6 +139,10 @@ theorem ofReal_mem_cutPlane {x : ℝ} : (x : ℂ) ∈ cutPlane sL sR ↔ x ∈ I
 theorem upperHalfPlaneSet_subset_cutPlane : upperHalfPlaneSet ⊆ cutPlane sL sR :=
   fun _ hs ↦ Or.inl (ne_of_gt hs)
 
+/-- The plane with both cuts is contained in the plane with the right-hand cut only. -/
+theorem cutPlane_subset_rightCutPlane (sL sR : ℝ) : cutPlane sL sR ⊆ rightCutPlane sR :=
+  fun _ hs ↦ mem_rightCutPlane.mpr ((mem_cutPlane.mp hs).imp_right And.right)
+
 theorem isOpen_cutPlane (sL sR : ℝ) : IsOpen (cutPlane sL sR) :=
   TauCeti.isOpen_setOf_im_ne_zero_or_re_mem isOpen_Ioo
 
@@ -187,10 +192,8 @@ theorem tendsto_of_continuousOn_cutPlane (hF : ContinuousOn F (cutPlane sL sR))
   (hF.continuousAt ((isOpen_cutPlane sL sR).mem_nhds hs)).tendsto.mono_left nhdsWithin_le_nhds
 
 /-- On the cut plane `sR - s` avoids the cut of the principal logarithm. -/
-theorem ofReal_sub_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (sR - s : ℂ) ∈ slitPlane := by
-  rcases hs with hs | hs
-  · exact Or.inr (by simpa using hs)
-  · exact Or.inl (by simpa using hs.2)
+theorem ofReal_sub_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (sR - s : ℂ) ∈ slitPlane :=
+  ofReal_sub_mem_slitPlane_iff.mpr (cutPlane_subset_rightCutPlane sL sR hs)
 
 /-- On the cut plane `s - sL` avoids the cut of the principal logarithm. -/
 theorem sub_ofReal_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (s - sL : ℂ) ∈ slitPlane := by
@@ -340,11 +343,9 @@ theorem apply_conj (hF : IsCutPlaneContinuation sL sR F A) (h : sL < sR)
 theorem tendsto_discontinuity (hF : IsCutPlaneContinuation sL sR F A) (h : sL < sR)
     (hreal : ∀ x ∈ Ioo sL sR, (F x).im = 0) {x : ℝ} (hx : sR < x) :
     Tendsto (fun z ↦ F z - F (conj z)) (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (2 * I * (A x).im)) := by
-  have hlim := (hF.tendsto x hx).sub ((continuous_conj.tendsto _).comp (hF.tendsto x hx))
-  rw [sub_conj, ofReal_mul, ofReal_ofNat, mul_right_comm] at hlim
-  refine hlim.congr' ?_
+  refine tendsto_sub_apply_conj (hF.tendsto x hx) ?_
   filter_upwards [self_mem_nhdsWithin] with z hz
-  rw [hF.apply_conj h hreal (upperHalfPlaneSet_subset_cutPlane hz), Function.comp_apply]
+  exact hF.apply_conj h hreal (upperHalfPlaneSet_subset_cutPlane hz)
 
 end IsCutPlaneContinuation
 
@@ -598,27 +599,26 @@ theorem isCutPlaneContinuation_twoCutPowerAmplitude {α : ℂ} (h : sR < sL → 
 is bounded by `(1 + |η|) (2 |s|) ^ α`. -/
 theorem norm_twoCutPowerAmplitude_le {α : ℝ} (hα : 0 ≤ α) (η : ℂ) (hL : |sL| ≤ ‖s‖)
     (hR : |sR| ≤ ‖s‖) : ‖twoCutPowerAmplitude sL sR α η s‖ ≤ (1 + ‖η‖) * (2 * ‖s‖) ^ α := by
-  rw [← Real.norm_eq_abs, ← norm_real] at hL hR
-  have hpow : ∀ u : ℂ, ‖u‖ ≤ 2 * ‖s‖ → ‖u ^ (α : ℂ)‖ ≤ (2 * ‖s‖) ^ α := fun u hu ↦ by
-    rw [norm_cpow_real]
-    exact Real.rpow_le_rpow (norm_nonneg u) hu hα
-  have h₁ := hpow (sR - s) ((norm_sub_le _ _).trans (by linarith))
-  have h₂ := hpow (s - sL) ((norm_sub_le _ _).trans (by linarith))
+  have h₂ : ‖(s - sL : ℂ) ^ (α : ℂ)‖ ≤ (2 * ‖s‖) ^ α := by
+    rw [norm_cpow_real, norm_sub_rev, ← norm_cpow_real]
+    exact norm_ofReal_sub_cpow_le hα hL
   rw [twoCutPowerAmplitude_def, add_mul, one_mul]
-  refine (norm_add_le _ _).trans (add_le_add h₁ ?_)
+  refine (norm_add_le _ _).trans (add_le_add (norm_ofReal_sub_cpow_le hα hR) ?_)
   rw [norm_mul]
   gcongr
 
-/-- For real `α` and `η` the absorptive part of the two-cut power amplitude on the right-hand cut is
-`-sin(πα) (x - sR) ^ α`. Only the branch point `sR` contributes. -/
+/-- For real `α` and `η`, and a real point `x` with `sR ≤ x` and `sL ≤ x`, the imaginary part of
+`(x - sR) ^ α e^{-iπα} + η (x - sL) ^ α` is `-sin(πα) (x - sR) ^ α`. This is an algebraic identity:
+the second term is real, so only the branch point `sR` contributes. Where the two-cut power
+amplitude has this expression as its boundary value from the upper half-plane
+(`isCutPlaneContinuation_twoCutPowerAmplitude`), the identity gives its absorptive part. For `α < 0`
+the identity still holds at the branch points `x = sR` and `x = sL`, but the boundary value need not
+exist there. -/
 theorem im_sub_cpow_mul_exp_add_mul_sub_cpow {α η x : ℝ} (hR : sR ≤ x) (hL : sL ≤ x) :
     ((x - sR : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α)) + η * (x - sL : ℂ) ^ (α : ℂ)).im =
       -Real.sin (Real.pi * α) * (x - sR) ^ α := by
-  have hexp : (-(Real.pi * I * α) : ℂ) = ((-(Real.pi * α) : ℝ) : ℂ) * I := by push_cast; ring
-  rw [← ofReal_sub, ← ofReal_sub, ← ofReal_cpow (sub_nonneg.mpr hR),
-    ← ofReal_cpow (sub_nonneg.mpr hL), ← ofReal_mul, hexp, add_im, ofReal_im, add_zero,
-    im_ofReal_mul, exp_ofReal_mul_I_im, Real.sin_neg]
-  ring
+  rw [add_im, im_sub_cpow_mul_exp hR, ← ofReal_sub x sL, ← ofReal_cpow (sub_nonneg.mpr hL),
+    ← ofReal_mul, ofReal_im, add_zero]
 
 /-- **Fixed-`t` analyticity of the two-cut power amplitude.** With the branch points of the elastic
 amplitude it is analytic at every `t ≤ 0`, for an exponent `α t` that may depend on `t` as a Regge
