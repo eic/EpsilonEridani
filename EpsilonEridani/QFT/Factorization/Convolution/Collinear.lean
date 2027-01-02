@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Properties
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 /-!

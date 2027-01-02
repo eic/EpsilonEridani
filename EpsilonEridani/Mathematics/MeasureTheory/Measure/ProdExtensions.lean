@@ -6,8 +6,6 @@ Authors: The EpsilonEridani contributors, witeg4
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -24,13 +22,6 @@ For changes of variable in the first coordinate, this file also provides:
   shared second-coordinate measures are s-finite, a jointly almost everywhere measurable
   map changing the first coordinate pulls back product null sets to null sets if it is
   quasi-measure-preserving on almost every fiber.
-* `AEMeasurable.quasiMeasurePreserving_div_prod`: for an s-finite measure `μ`, division of the real
-  coordinate by a `μ`-almost everywhere measurable and nonzero factor is such a change
-  of variable.
-* `Filter.EventuallyEq.ae_ae_eq_comp_div_prod` and
-  `Filter.EventuallyEq.ae_ae_eq_inv_mul_comp_div_prod`: under the same hypotheses,
-  dividing the real coordinate preserves product-almost everywhere equality, including
-  when both sides are weighted by the inverse factor.
 -/
 
 public section
@@ -75,36 +66,3 @@ theorem AEMeasurable.quasiMeasurePreserving_prodMk_snd_of_left {β γ : Type*}
   apply (Measure.ae_ae_comm₀ hmeas).2
   filter_upwards [hsections, hfiber] with a ha hfa
   exact hfa.ae ha
-
-/-- For an s-finite measure `μ`, dividing the real coordinate by an almost everywhere measurable
-and nonzero factor depending on the second coordinate pulls back null sets of `volume.prod μ`
-to null sets. -/
-theorem AEMeasurable.quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ}
-    (hc : AEMeasurable c μ)
-    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
-    QuasiMeasurePreserving (fun p : ℝ × α => (p.1 / c p.2, p.2)) (volume.prod μ)
-      (volume.prod μ) := by
-  refine (measurable_fst.aemeasurable.div (hc.comp_quasiMeasurePreserving
-    Measure.quasiMeasurePreserving_snd)).quasiMeasurePreserving_prodMk_snd_of_left
-      (f := fun p : ℝ × α => p.1 / c p.2) ?_
-  filter_upwards [hc0] with a ha
-  simpa only [div_eq_inv_mul, smul_eq_mul] using
-    Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero ha)
-
-/-- If `μ` is s-finite and `c` is `μ`-almost everywhere measurable and nonzero, functions equal
-almost everywhere for `volume.prod μ` agree after division of the real coordinate by `c a`, for
-Lebesgue-almost every real coordinate and `μ`-almost every `a`. -/
-theorem Filter.EventuallyEq.ae_ae_eq_comp_div_prod [SFinite μ] {β : Type*} {c : α → ℝ}
-    {f g : ℝ × α → β} (h : f =ᵐ[volume.prod μ] g) (hc : AEMeasurable c μ)
-    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
-    ∀ᵐ x : ℝ, (fun a => f (x / c a, a)) =ᵐ[μ] fun a => g (x / c a, a) :=
-  Measure.ae_ae_of_ae_prod ((hc.quasiMeasurePreserving_div_prod hc0).ae_eq_comp h)
-
-/-- Under the hypotheses of `ae_ae_eq_comp_div_prod`, the section equality also holds
-after weighting both functions by the inverse of the divisor. -/
-theorem Filter.EventuallyEq.ae_ae_eq_inv_mul_comp_div_prod [SFinite μ] {c : α → ℝ}
-    {f g : ℝ × α → ℝ} (h : f =ᵐ[volume.prod μ] g) (hc : AEMeasurable c μ)
-    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
-    ∀ᵐ x : ℝ, (fun a => (c a)⁻¹ * f (x / c a, a)) =ᵐ[μ] fun a => (c a)⁻¹ * g (x / c a, a) := by
-  filter_upwards [h.ae_ae_eq_comp_div_prod hc hc0] with x hx
-  exact hx.mono fun a ha => congrArg ((c a)⁻¹ * ·) ha

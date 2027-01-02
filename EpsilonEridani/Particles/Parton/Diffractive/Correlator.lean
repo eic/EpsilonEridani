@@ -9,7 +9,7 @@ public import EpsilonEridani.Particles.Parton.Diffractive.Basic
 public import EpsilonEridani.Particles.Parton.PDF.FinalStateSum
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.TargetLike
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 

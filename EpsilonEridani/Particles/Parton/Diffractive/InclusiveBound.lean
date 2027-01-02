@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Decomposition.LebesgueExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Measure.WithDensity
 
