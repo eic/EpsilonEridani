@@ -428,6 +428,23 @@ def transverseLinkAtInfinity (q zT : Transverse) : Circle := Circle.exp (-⟪q, 
 theorem transverseLinkAtInfinity_def (q zT : Transverse) :
     transverseLinkAtInfinity q zT = Circle.exp (-⟪q, zT⟫_ℝ) := (rfl)
 
+/-- Adding transverse displacements multiplies their limiting links. -/
+theorem transverseLinkAtInfinity_add (q zT wT : Transverse) :
+    transverseLinkAtInfinity q (zT + wT) =
+      transverseLinkAtInfinity q zT * transverseLinkAtInfinity q wT := by
+  simp only [transverseLinkAtInfinity_def, inner_add_right, neg_add, Circle.exp_add]
+
+/-- The limiting link at zero transverse displacement is trivial. -/
+@[simp]
+theorem transverseLinkAtInfinity_zero (q : Transverse) : transverseLinkAtInfinity q 0 = 1 := by
+  simp [transverseLinkAtInfinity_def]
+
+/-- The limiting link for zero transverse potential is trivial. -/
+@[simp]
+theorem transverseLinkAtInfinity_zero_left (zT : Transverse) :
+    transverseLinkAtInfinity 0 zT = 1 := by
+  simp [transverseLinkAtInfinity_def]
+
 /-- As the cutoff of the legs is removed, the link along the future-pointing staple from `a` to `b`
 tends to the phase `exp(-i q · (b_T - a_T))`, for every position of the spectator. -/
 theorem tendsto_pathLink_cutoffPath_stapleFuture_gaugeLink (q : Transverse) (a b : Lorentz.Vector)

@@ -112,12 +112,10 @@ theorem trace_mul_regularQuarkSpinMatrix (A : Module.End ℂ Dirac) (x : ℝ)
     (kT : Transverse) :
     (2 : ℂ)⁻¹ * Matrix.trace (mat A * regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT) =
       regularQuarkCorrelator W ρ ψ A f L Λ v u (h A) x kT := by
-  have hProfile (B : Module.End ℂ Dirac) :=
-    funext (quarkLightFrontProfile_eq_ofLink W ρ ψ B f L Λ v u)
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, regularQuarkSpinMatrix_apply,
-    regularQuarkCorrelator_def, hProfile]
+    regularQuarkCorrelator_def, quarkLightFrontProfile_eq_ofLink]
   rw [quarkCorrelatorFourier_profileOfLink_eq_sum_single ρ ψ A f _ _ _ _ _
-    (fun i j _ => by simpa only [hProfile] using h E[i,j])]
+    (fun i j _ => by simpa only [quarkLightFrontProfile_eq_ofLink] using h E[i,j])]
   simp_rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   refine Finset.sum_congr rfl fun j _ => ?_

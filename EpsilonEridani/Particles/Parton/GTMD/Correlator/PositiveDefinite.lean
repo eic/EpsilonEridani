@@ -237,17 +237,16 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
       atTop (𝓝 ((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
         ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
           lightFrontFourier (x * plusComponent p) kT fun z => F z (α, i) (β, j))) := by
-  have hProfile (Λ : ℝ) (B : Module.End ℂ Dirac) :=
-    funext (quarkLightFrontProfile_eq_ofLink W ρ ψ B f L Λ (v α) (v β))
-  simp only [regularQuarkCorrelator_forward, hProfile]
+  simp only [regularQuarkCorrelator_forward, quarkLightFrontProfile_eq_ofLink, Finset.mul_sum,
+    mul_left_comm ((16 * (Real.pi : ℂ) ^ 3)⁻¹)]
   refine tendsto_quarkCorrelatorFourier_profileOfLink ρ ψ A f
     (fun Λ a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b)) (v α).val (v β).val
-    (x * plusComponent p) kT
-    (.of_forall fun Λ i j _ => hProfile Λ E[i,j] ▸ h.integrable Λ α β E[i,j]) ?_
-  intro i j _
-  simpa only [hProfile, quarkCorrelatorFourier_def] using
-    (h.tendsto_lightFrontFourier (α, i) (β, j) (x * plusComponent p) kT).const_mul
-      ((16 * (Real.pi : ℂ) ^ 3)⁻¹)
+    (fun _ => x * plusComponent p) (fun _ => kT) (.of_forall fun Λ i j _ => ?_) ?_
+  · simpa only [quarkLightFrontProfile_eq_ofLink] using h.integrable Λ α β E[i,j]
+  · intro i j _
+    simpa only [quarkLightFrontProfile_eq_ofLink, quarkCorrelatorFourier_def] using
+      (h.tendsto_lightFrontFourier (α, i) (β, j) (x * plusComponent p) kT).const_mul
+        ((16 * (Real.pi : ℂ) ^ 3)⁻¹)
 
 /-- **The forward quark spin matrix at light-cone infinity is positive semidefinite.** Let the link
 and the quark field be covariant under the null-plane translations (`IsNullPlaneCovariant`), and let

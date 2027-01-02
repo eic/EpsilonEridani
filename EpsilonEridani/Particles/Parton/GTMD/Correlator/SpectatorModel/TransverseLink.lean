@@ -146,9 +146,10 @@ theorem correlatorTransverseStaple_gaugeLink_smul (q : Transverse) (p : Lorentz.
         (targetState p α).val (targetState p β).val) =
       correlatorTransverseStaple q p u A Λ α β x kT := by
   rw [correlatorTransverseStaple_def, transverseStapleProfile_def]
-  apply congrArg (quarkCorrelatorFourier (x * plusComponent p) kT)
-  funext z
-  simp [TMD.LinkPath.staplePathAtCutoff_def]
+  simpa only [TMD.LinkPath.pathLink_staplePathAtCutoff_smul] using
+    quarkCorrelatorFourier_profileOfLink_mul_mul_inv phaseMul (quarkField p u) A () Ω
+      (fun a b => (gaugeLink q).pathLink (minusCutoffStaple Λ a b))
+      (targetState p α).val (targetState p β).val (x * plusComponent p) kT
 
 /-- The common-minus-cutoff correlator converges to the same complex limit as the
 equal-leg-length correlator in `tendsto_correlator`. -/
@@ -159,10 +160,11 @@ theorem tendsto_correlatorTransverseStaple (q : Transverse) (p : Lorentz.Vector)
         ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
           (momentumDensity q p x kT * ⟪u (α, i), u (β, j)⟫_ℂ))) := by
   simp only [correlatorTransverseStaple_def, transverseStapleProfile_def,
-    ← lightFrontFourier_limitProfile q p u x kT]
+    ← lightFrontFourier_limitProfile q p u x kT, Finset.mul_sum,
+    mul_left_comm ((16 * (Real.pi : ℂ) ^ 3)⁻¹)]
   refine tendsto_quarkCorrelatorFourier_profileOfLink phaseMul (quarkField p u) A ()
     (fun Λ a b => (gaugeLink q).pathLink (minusCutoffStaple Λ a b))
-    (targetState p α).val (targetState p β).val (x * plusComponent p) kT ?_ ?_
+    (targetState p α).val (targetState p β).val (fun _ => x * plusComponent p) (fun _ => kT) ?_ ?_
   · refine .of_forall fun Λ i j _ => ?_
     simpa only [transverseStapleProfile_def] using
       integrable_transverseStapleProfile_single q p u Λ α β i j
@@ -181,9 +183,10 @@ theorem tendsto_re_correlatorTransverseStaple_diagonal (q : Transverse) (p : Lor
   exact tendsto_re_of_tendsto_diagonal_limit q p u α i x kT
     (tendsto_correlatorTransverseStaple q p u (chiralBasis.end (i, i)) α α x kT)
 
-/-- The forward quark correlator with the rung at common minus coordinate `Λ` omitted. This adapts
-`GTMD.regularQuarkCorrelator_forward` and `GTMD.quarkLightFrontProfile` by using the product of
-the two leg links, with the same Fourier normalization, field points and target states. -/
+/-- The forward quark correlator with the rung at common minus coordinate `Λ` omitted,
+evaluated in the model's light-cone-gauge representative. It uses the two leg links with the
+same Fourier normalization, field points and target states as the full correlator. Under a gauge
+change, deleting the rung leaves uncancelled gauge factors at the two far endpoints. -/
 def correlatorWithoutTransverseLink (q : Transverse)
     (p : Lorentz.Vector) (u : ι × Fin 4 → E)
     (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) : ℂ :=
@@ -228,9 +231,7 @@ theorem correlatorWithoutTransverseLink_eq_correlator_zero (q : Transverse)
       minusComponent_ofLightFront, div_one,
       hAxial.stapleLegs_mul_eq_one (Λ - minusComponent a)
         (Λ - minusComponent b) a b, mul_one]
-  have hProfile := funext (quarkLightFrontProfile_eq_ofLink (gaugeLink 0) phaseMul
-    (quarkField p u) A () TMD.LinkPath.stapleFuture Λ (targetState p α) (targetState p β))
-  rw [hProfile]
+  rw [quarkLightFrontProfile_eq_ofLink]
   simp only [hLink]
 
 private theorem exists_tendsto_re_correlatorTransverseStaple_lt
@@ -256,8 +257,9 @@ private theorem exists_tendsto_re_correlatorTransverseStaple_lt
   exact ⟨full, omitted, hFull, hTransverse, hOmitted', hlt⟩
 
 /-- The diagonal common-minus-cutoff correlator has strictly smaller real part than the
-correlator with the transverse link omitted at every sufficiently large cutoff when the shift
-increases the squared transverse distance and the diagonal spectator amplitude is nonzero. -/
+correlator with the transverse link omitted in the model's light-cone-gauge representative.
+This holds at every sufficiently large cutoff when the shift increases the squared transverse
+distance and the diagonal spectator amplitude is nonzero. -/
 theorem eventually_re_correlatorTransverseStaple_lt_re_correlatorWithoutTransverseLink
     (q : Transverse) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
     (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) (kT : Transverse)

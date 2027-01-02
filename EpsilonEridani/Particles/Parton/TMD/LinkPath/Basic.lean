@@ -164,7 +164,7 @@ def cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) : List V :=
   | straight => [x, y]
 
 /-- The endpoint reached by moving from `x` along `n` to cutoff coordinate `Λ`
-of the linear form `f`, provided `f n ≠ 0`. -/
+of the linear form `f`, provided `f n ≠ 0`. If `f n = 0`, the endpoint is `x`. -/
 def cutoffEndpoint (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x : V) : V :=
   x + ((Λ - f x) / f n) • n
 
@@ -191,7 +191,8 @@ theorem eq_cutoffEndpoint_iff {f : Module.Dual ℝ V} {n : V} (hn : f n ≠ 0) (
     rw [cutoffEndpoint_def, ← (eq_div_iff hn).mpr ht', ht, add_sub_cancel]
 
 /-- A staple whose legs end at the same coordinate `Λ` of the cutoff form `f` when `f n ≠ 0`.
-The two far endpoints are computed separately from the field points. -/
+The two far endpoints are computed separately from the field points. If `f n = 0`,
+the corners are `[x, x, y, y]`. -/
 def staplePathAtCutoff (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x y : V) : List V :=
   staplePath (((Λ - f x) / f n) • n) (cutoffEndpoint f n Λ y - cutoffEndpoint f n Λ x) x y
 
@@ -205,6 +206,28 @@ theorem staplePathAtCutoff_eq_list (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x
     staplePathAtCutoff f n Λ x y = [x, cutoffEndpoint f n Λ x, cutoffEndpoint f n Λ y, y] := by
   simp [staplePathAtCutoff_def, staplePath_def, cutoffEndpoint_def]
 
+/-- Reversing the common-cutoff staple exchanges its field points. -/
+@[simp]
+theorem listReverse_staplePathAtCutoff (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x y : V) :
+    (staplePathAtCutoff f n Λ x y).reverse = staplePathAtCutoff f n Λ y x := by
+  simp [staplePathAtCutoff_eq_list]
+
+/-- Exchanging the field points inverts the common-cutoff staple link. -/
+theorem pathLink_staplePathAtCutoff_swap_eq_inv {G : Type*} [Group G]
+    (W : GaugeLink V G) (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x y : V) :
+    W.pathLink (staplePathAtCutoff f n Λ y x) =
+      (W.pathLink (staplePathAtCutoff f n Λ x y))⁻¹ := by
+  rw [← listReverse_staplePathAtCutoff, GaugeLink.pathLink_reverse]
+
+/-- Gauge transformations act on a common-cutoff staple link at its field endpoints. -/
+@[simp]
+theorem pathLink_staplePathAtCutoff_smul {G : Type*} [Group G]
+    (Ω : V → G) (W : GaugeLink V G) (f : Module.Dual ℝ V) (n : V) (Λ : ℝ) (x y : V) :
+    (Ω • W).pathLink (staplePathAtCutoff f n Λ x y) =
+      Ω x * W.pathLink (staplePathAtCutoff f n Λ x y) * (Ω y)⁻¹ := by
+  rw [staplePathAtCutoff_eq_list, GaugeLink.pathLink_smul]
+  rfl
+
 /-- In axial gauge the common-cutoff staple reduces to the link between the two computed far
 endpoints. -/
 theorem pathLink_staplePathAtCutoff_of_isAxialGauge {G : Type*} [Group G]
@@ -212,15 +235,13 @@ theorem pathLink_staplePathAtCutoff_of_isAxialGauge {G : Type*} [Group G]
     (f : Module.Dual ℝ V) (Λ : ℝ) (x y : V) :
     W.pathLink (staplePathAtCutoff f n Λ x y) =
       W (cutoffEndpoint f n Λ x) (cutoffEndpoint f n Λ y) := by
-  let w := cutoffEndpoint f n Λ y - cutoffEndpoint f n Λ x
-  have hy : x + ((f y - f x) / f n) • n + w = y := by
-    dsimp [w, cutoffEndpoint]
-    rw [sub_div, sub_div, sub_div, sub_smul, sub_smul, sub_smul]
-    abel
-  have h := GaugeLink.pathLink_staplePath_eq_transverseLink_of_isAxialGauge hW
-    ((Λ - f x) / f n) ((f y - f x) / f n) x w
-  rw [hy, GaugeLink.transverseLink_def] at h
-  simpa [staplePathAtCutoff_def, w, ← cutoffEndpoint_def] using h
+  rw [staplePathAtCutoff_eq_list]
+  have hLeg := GaugeLink.isAxialGauge_iff.mp hW
+  have hx : W x (cutoffEndpoint f n Λ x) = 1 := by
+    rw [cutoffEndpoint_def, hLeg]
+  have hy : W (cutoffEndpoint f n Λ y) y = 1 := by
+    rw [GaugeLink.apply_swap_eq_inv W y, cutoffEndpoint_def, hLeg, inv_one]
+  simp only [GaugeLink.pathLink_cons_cons, GaugeLink.pathLink_singleton, hx, hy, mul_one, one_mul]
 
 @[simp]
 theorem cutoffPath_stapleFuture (n : V) (Λ : ℝ) (x y : V) :

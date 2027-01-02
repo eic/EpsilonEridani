@@ -6,7 +6,9 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Segment integrals for separable gauge potentials
