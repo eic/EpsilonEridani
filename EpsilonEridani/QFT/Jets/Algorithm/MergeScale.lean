@@ -55,6 +55,11 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
 * `ClusterHistory.eq_nil_of_le_pairDist`: from a state at which every pair distance is at least the
   cut, a history performs no merge, and `exists_clusterHistory_nil_isTerminal_of_le_pairDist`: from
   such a state some history with no merge reaches a terminal state.
+* `jetMultiplicity_le_iff_of_isMinPairMergeUnique`: at a cut at most every beam distance, whether a
+  clustering has at most `k` jets does not depend on the history if minimizing pairs recombine
+  identically in all reachable states with more than `k + 1` pseudojets.
+* `jetMultiplicity_eq_card_iff`: at a cut at most every beam distance, a clustering has as many jets
+  as particles exactly when every pair distance is at least the cut.
 * `ClusterHistory.take_scales_eq_of_isMinPairMergeUnique`: at an exclusive cut, the prefix through
   the merge to `k` pseudojets is determined if minimizing pairs recombine identically in all
   reachable states with more than `k + 1` pseudojets.
@@ -268,6 +273,18 @@ theorem eq_nil_of_le_pairDist (h : ClusterHistory m R yCut s l t)
   rw [← h.takeWhile_eq_nil_of_le_pairDist hs,
     List.takeWhile_eq_self_iff.2 fun y hy => by simpa using h.lt_of_mem hy]
 
+/-- At a cut at most every beam distance, a terminal history performs no merge exactly when every
+pair distance of the pseudojets it starts from is at least the cut. -/
+theorem eq_nil_iff_forall_le_pairDist (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
+    (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal) :
+    l = [] ↔ ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = s.pseudojets →
+      yCut ≤ (m.pairDist c d : WithTop ℝ) := by
+  refine ⟨fun hl c d r hr => ?_, h.eq_nil_of_le_pairDist⟩
+  cases h with
+  | refl => simp [ClusterState.isTerminal_def.1 ht] at hr
+  | merge => simp at hl
+  | beam a _ _ hstep _ => exact hstep.le_pairDist_of_beam (hb a) le_rfl hr
+
 /-- At a cut at most every beam distance, two terminal histories from the same state
 agree on the first `s.pseudojets.card - k` merge scales if minimizing pairs recombine identically
 at each reachable state with more than `k + 1` pseudojets. This includes the scale of the merge
@@ -365,6 +382,46 @@ theorem exists_clusterHistory_of_reflTransGen {s t : ClusterState V}
     | merge a b rest jets hpair hbeam hcut => exact ⟨_, .merge a b rest jets hpair hbeam hcut hl⟩
     | beam a rest jets hbeam hpair =>
       exact ⟨l, .beam a rest jets (.beam a rest jets hbeam hpair) hl⟩
+
+/-- Some history from `ClusterState.init s` ends with the jets `jets m R yCut s`, and it merges
+`s.card` minus the jet multiplicity times. -/
+theorem exists_clusterHistory_init_jets (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) (s : Multiset V) :
+    ∃ l, ClusterHistory m R yCut (.init s) l ⟨0, jets m R yCut s⟩ ∧
+      l.length + jetMultiplicity m R yCut s = s.card := by
+  obtain ⟨l, hl⟩ :=
+    exists_clusterHistory_of_reflTransGen (reflTransGen_clusterStep_init_jets m R yCut s)
+  rw [jetMultiplicity_def]
+  exact ⟨l, hl, hl.length_add_card_jets (ClusterState.isTerminal_def.2 rfl)⟩
+
+/-- At a cut at most every beam distance, if minimizing pairs recombine identically at each
+reachable state with more than `k + 1` pseudojets, the clustering of `s` has at most `k` jets
+exactly when any given terminal state reached from `ClusterState.init s` has at most `k` jets. -/
+theorem jetMultiplicity_le_iff_of_isMinPairMergeUnique {s : Multiset V} {t : ClusterState V}
+    {k : ℕ} (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
+    (huniq : ∀ u, ReflTransGen (ClusterStep m R yCut) (.init s) u → k + 1 < u.pseudojets.card →
+      IsMinPairMergeUnique m R yCut u.pseudojets)
+    (h : ReflTransGen (ClusterStep m R yCut) (.init s) t) (ht : t.IsTerminal) :
+    jetMultiplicity m R yCut s ≤ k ↔ t.jets.card ≤ k := by
+  obtain ⟨l, hl⟩ := exists_clusterHistory_of_reflTransGen h
+  obtain ⟨l', hl', hcard'⟩ := exists_clusterHistory_init_jets m R yCut s
+  have hcard := hl.length_add_card_jets ht
+  have htake := congrArg List.length (hl.take_scales_eq_of_isMinPairMergeUnique k hb huniq ht hl'
+    (ClusterState.isTerminal_def.2 rfl))
+  simp only [List.length_take, ClusterState.init_pseudojets] at htake
+  omega
+
+/-- At a cut at most every beam distance, a clustering of `s` has as many jets as `s` has particles
+exactly when every pair distance of `s` is at least the cut. -/
+theorem jetMultiplicity_eq_card_iff {s : Multiset V}
+    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ)) :
+    jetMultiplicity m R yCut s = s.card ↔ ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = s →
+      yCut ≤ (m.pairDist c d : WithTop ℝ) := by
+  obtain ⟨l, hl, hcard⟩ := exists_clusterHistory_init_jets m R yCut s
+  have hnil := hl.eq_nil_iff_forall_le_pairDist hb (ClusterState.isTerminal_def.2 rfl)
+  rw [ClusterState.init_pseudojets] at hnil
+  rw [← hnil, ← List.length_eq_zero_iff]
+  omega
 
 /-- From a state at which every pair distance of the pseudojets is at least the cut, a history with
 no merge reaches a terminal state. -/
