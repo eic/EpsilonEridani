@@ -59,8 +59,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ) = 0 := by
   -- The moments `n ≥ 1` solve a linear system with zero initial value, so they all vanish.
   have hmom (n : ℕ) (hn : 1 ≤ n) : momentVector f n τ = 0 := by
-    have h0 : momentVector f n τ₀ = 0 := funext fun j => momentVector_apply_eq_zero_iff.2 <| by
-      rw [integral_Icc_eq_integral_Ioc]
+    have h0 : momentVector f n τ₀ = 0 := funext fun j => Complex.ofReal_eq_zero.2 <| by
+      rw [PDF.mellinMoment, integral_Icc_eq_integral_Ioc]
       exact integral_eq_zero_of_ae ((h₀ j).mono fun x hx => mul_eq_zero_of_right _ hx)
     simpa using sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (H := Unit) hTo hTc
       (hα.div_const (2 * Real.pi)) (F := fun _ => momentVector f n)
@@ -69,8 +69,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
   have hae := ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (μ := volume) (a := 0) (b := 1)
     (f := fun x => x * f i x (Real.exp τ))
     ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn i τ hτ)) fun n => by
-      simpa only [pow_succ, mul_assoc] using
-        momentVector_apply_eq_zero_iff.1 (congrFun (hmom (n + 1) (Nat.le_add_left 1 n)) i)
+      simpa only [PDF.mellinMoment, pow_succ, mul_assoc] using
+        Complex.ofReal_eq_zero.1 (congrFun (hmom (n + 1) (Nat.le_add_left 1 n)) i)
   rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc] at hae
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioc] with x hx hx01
   exact (mul_eq_zero.1 hx).resolve_left hx01.1.ne'

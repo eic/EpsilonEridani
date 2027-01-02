@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Algebra.Order.Group.Pointwise.Interval
 
 /-!
 # Integrals over a tail interval `[x, b]`
@@ -40,14 +41,16 @@ open MeasureTheory Set Filter Topology ENNReal
 
 namespace EpsilonEridani
 
+/-- The map `z ↦ x / z - c` carries `[a, b]` onto `[x / b - c, x / a - c]`, for `0 < x, a, b`. -/
+private theorem image_div_sub_const_Icc {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
+    (fun z => x / z - c) '' Icc a b = Icc (x / b - c) (x / a - c) := by
+  have h := image_affine_Icc hx (-c) b⁻¹ a⁻¹
+  rw [← image_inv_Icc_of_pos ha hb, image_image] at h
+  simpa only [← div_eq_mul_inv, ← sub_eq_add_neg] using h
+
 /-- The inversion `y ↦ x / y` maps `[x,1]` onto itself, for `0 < x`. -/
 private theorem image_div_Icc {x : ℝ} (hx : 0 < x) : (fun u => x / u) '' Icc x 1 = Icc x 1 := by
-  refine Subset.antisymm ?_ fun v hv => ?_
-  · rintro _ ⟨u, hu, rfl⟩
-    exact ⟨(le_div_iff₀ (hx.trans_le hu.1)).mpr (by nlinarith [hu.2]),
-      (div_le_one (hx.trans_le hu.1)).mpr hu.1⟩
-  · refine ⟨x / v, ⟨(le_div_iff₀ (hx.trans_le hv.1)).mpr (by nlinarith [hv.2]),
-      (div_le_one (hx.trans_le hv.1)).mpr hv.1⟩, div_div_cancel₀ hx.ne'⟩
+  simpa [hx.ne'] using image_div_sub_const_Icc hx hx one_pos 0
 
 private theorem hasDerivWithinAt_div_Icc {x : ℝ} (hx : 0 < x) :
     ∀ u ∈ Icc x 1, HasDerivWithinAt (fun u => x / u) (-x / u ^ 2) (Icc x 1) u := fun u hu => by
@@ -93,15 +96,8 @@ private theorem antitoneOn_div_sub_Icc {x b : ℝ} (hx : 0 < x) :
 /-- The map `z ↦ x / z - x` carries `[x, x / (x + ζ)]` onto `[ζ, 1 - x]`, for `0 < x`, `0 ≤ ζ`. -/
 theorem image_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     (fun z => x / z - x) '' Icc x (x / (x + ζ)) = Icc ζ (1 - x) := by
-  have hxζ : 0 < x + ζ := by linarith
-  rcases le_or_gt ζ (1 - x) with h | h
-  · have hcont : ContinuousOn (fun z => x / z - x) (Icc x (x / (x + ζ))) := (continuousOn_const.div
-      continuousOn_id fun z (hz : z ∈ Icc _ _) => (hx.trans_le hz.1).ne').sub continuousOn_const
-    rw [hcont.image_Icc_of_antitoneOn ((le_div_iff₀ hxζ).2 (by nlinarith))
-      (antitoneOn_div_sub_Icc hx)]
-    simp [div_div_cancel₀ hx.ne', hx.ne']
-  · rw [Icc_eq_empty (not_le.2 h), Icc_eq_empty (not_le.2 ((div_lt_iff₀ hxζ).2 (by nlinarith))),
-      image_empty]
+  simpa [div_div_cancel₀ hx.ne', hx.ne'] using
+    image_div_sub_const_Icc hx hx (div_pos hx (by linarith : 0 < x + ζ)) x
 
 private theorem hasDerivWithinAt_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) : ∀ z ∈ Icc x
     (x / (x + ζ)), HasDerivWithinAt (fun z => x / z - x) (-x / z ^ 2) (Icc x (x / (x + ζ))) z :=
