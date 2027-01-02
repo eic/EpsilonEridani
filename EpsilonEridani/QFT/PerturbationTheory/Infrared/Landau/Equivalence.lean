@@ -141,12 +141,10 @@ theorem isParametricLandauSolution_iff_existsUnique_isPhysicalLandauSolution
     IsParametricLandauSolution Q (Function.extend Subtype.val m 0) a p
         (Function.extend Subtype.val y 0) ↔
       ∃! q, IsPhysicalLandauSolution o Q m a p y q := by
-  have hrestrict (w : E(G) → ℝ) :
-      Function.extend Subtype.val w 0 ∘ (Subtype.val : E(G) → β) = w :=
-    funext fun e => Subtype.val_injective.extend_apply w 0 e
   have hequiv := isParametricLandauSolution_iff_existsUnique_isLandauSolution
     (Q := Q) (m := Function.extend Subtype.val m 0) (a := a) o hG hp hU
-  rw [hrestrict m, hrestrict y] at hequiv
+  rw [Function.extend_comp Subtype.val_injective m, Function.extend_comp Subtype.val_injective y]
+    at hequiv
   rw [hequiv]
   have hphysical (q : E(G) → M) :
       IsLandauSolution o Q m a p y q ↔ IsPhysicalLandauSolution o Q m a p y q :=
