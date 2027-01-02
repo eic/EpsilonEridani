@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.Matrix
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.RealEmission
@@ -23,10 +24,11 @@ densities `f = (f_t)` indexed by the parton species through a matrix `P = (P_st)
 The leading-order kernels are distributions, not functions: `P_qq` and `P_gg` carry a plus
 distribution `[1 / (1 - z)]₊` and a `δ(1 - z)` term. So the entries of `P` are coefficient
 functionals (`EpsilonEridani.QFT.Factorization.CoefficientFunctional`), each acting on a density
-by the collinear convolution `CoefficientFunctional.convolve`. For integrable kernels this is the
-`dglapOperator` of `EpsilonEridani.QFT.Factorization.Evolution.Basic`
-(`dglapGenerator_ofRegular_eq_dglapOperator`); for the leading-order kernels it is the operator
-that the function-valued `dglapOperator` cannot express.
+by the collinear convolution `CoefficientFunctional.convolve`, and `A f` is the convolution
+`convolveKernelMatrix P f` of `EpsilonEridani.QFT.Factorization.Convolution.Matrix`. For integrable
+kernels this is the `dglapOperator` of `EpsilonEridani.QFT.Factorization.Evolution.Basic`
+(`convolveKernelMatrix_ofRegular_eq_dglapOperator`); for the leading-order kernels it is the
+operator that the function-valued `dglapOperator` cannot express.
 
 The Mellin transform intertwines `A` with multiplication by the matrix of kernel moments:
 
@@ -49,8 +51,6 @@ in `CoefficientFunctional`.
 
 ## Main definitions
 
-* `dglapGenerator C f`: the action `(C ⊗ f)_s = ∑_t C_st ⊗ f_t` of a matrix of coefficient
-  functionals on a vector of densities.
 * `loKernelMatrix c`: the leading-order kernel matrix on the parton species, with the per-flavour
   kernels `P_qq`, `P_qg`, `P_gq` and `P_gg` in its four flavour-blind channels.
 * `dglapGeneratorRhsLogScale C αs f i x τ`: the right-hand side
@@ -61,16 +61,14 @@ in `CoefficientFunctional`.
 
 ## Main results
 
-* `dglapGenerator_ofRegular_eq_dglapOperator`: for integrable kernels the generator is
+* `convolveKernelMatrix_ofRegular_eq_dglapOperator`: for integrable kernels the generator is
   `dglapOperator`.
-* `mellinDis_dglapGenerator`, `mellinDisConvergent_dglapGenerator`: entrywise convolution
-  theorems assemble into `M[C ⊗ f](N) = m *ᵥ M[f](N)`.
-* `mellinDis_dglapGenerator_flavorBlindMatrix`: the flavour-blind matrix of four kernels in
+* `mellinDis_convolveKernelMatrix_flavorBlindMatrix`: the flavour-blind matrix of four kernels in
   normal form acts in moment space by the flavour-blind matrix of their complex moments.
-  `mellinDisConvergent_dglapGenerator_flavorBlindMatrix` gives convergence.
-  `dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector`
+  `mellinDisConvergent_convolveKernelMatrix_flavorBlindMatrix` gives convergence.
+  `dotProduct_mellinDis_convolveKernelMatrix_flavorBlindMatrix_of_mem_nonSingletSector`
   gives non-singlet intertwining using only the two channels in the quark and antiquark rows.
-* `dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector`: at every `x`, a
+* `dotProduct_convolveKernelMatrix_flavorBlindMatrix_of_mem_nonSingletSector`: at every `x`, a
   non-singlet combination of a flavour-blind generator involves the quark-quark channel alone.
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector`: a non-singlet combination
   of a solution of a flavour-blind equation solves the scalar equation of the quark-quark entry.
@@ -78,30 +76,31 @@ in `CoefficientFunctional`.
   a quark-quark kernel in normal form, in which only the convergence of its integrals is required.
   `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq` is the case of
   `P_qq`, in which only the integral of the plus distribution has to converge.
-* `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
-  `dglapGenerator_sub`: linearity in the matrix.
-* `mellinDis_dglapGenerator_loKernelMatrix`: at a complex index with `1 < Re N`,
+* `mellinDis_convolveKernelMatrix_loKernelMatrix`: at a complex index with `1 < Re N`,
   `M[A f](N) = γ(N) M[f](N)` for the leading-order anomalous-dimension matrix.
-  `mellinDisConvergent_dglapGenerator_loKernelMatrix` gives convergence.
-* `singletGluon_mellinDis_dglapGenerator_loKernelMatrix`: when `n_f` is the number of quark
+  `mellinDisConvergent_convolveKernelMatrix_loKernelMatrix` gives convergence.
+* `singletGluon_mellinDis_convolveKernelMatrix_loKernelMatrix`: when `n_f` is the number of quark
   flavours, the singlet sector evolves by `γ^S(N)`.
-* `dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector`: each non-singlet
-  combination evolves by `γ_qq(N)` on `0 < Re N`.
+* `dotProduct_mellinDis_convolveKernelMatrix_loKernelMatrix_of_mem_nonSingletSector`: each
+  non-singlet combination evolves by `γ_qq(N)` on `0 < Re N`.
 * `dependsOn_flavorBlindMatrix_pairing`, `flavorBlindMatrix_pairing_apply_smul`,
   `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
   kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
   subtractive where the defining integrals converge.
-* `dglapGenerator_flavorBlindMatrix_quark`, `dglapGenerator_flavorBlindMatrix_antiquark`,
-  `dglapGenerator_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind matrix.
-  `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
-  `dglapGenerator_loKernelMatrix_gluon`: the rows of the leading-order generator, as convolutions
-  with the four kernels.
-* `dglapGenerator_const_mul`, `dglapGenerator_eq_zero_of_forall_mem_Icc`: homogeneity in the
-  densities, and vanishing at `x > 0` on densities that vanish on `[x, 1]`; also at leading order.
+* `convolveKernelMatrix_flavorBlindMatrix_quark`,
+  `convolveKernelMatrix_flavorBlindMatrix_antiquark`,
+  `convolveKernelMatrix_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind
+  matrix.
+  `convolveKernelMatrix_loKernelMatrix_quark`, `convolveKernelMatrix_loKernelMatrix_antiquark`,
+  `convolveKernelMatrix_loKernelMatrix_gluon`: the rows of the leading-order generator, as
+  convolutions with the four kernels.
+* `convolveKernelMatrix_loKernelMatrix_const_mul`,
+  `convolveKernelMatrix_loKernelMatrix_eq_zero_of_forall_mem_Icc`: homogeneity of the leading-order
+  generator in the densities, and its vanishing at `x > 0` on densities that vanish on `[x, 1]`.
 * `convolve_flavorBlindMatrix_pairing_dotProduct`, `commutesWithIntegral_flavorBlindMatrix_pairing`:
   the convolution with such an entry commutes with linear combinations and convergent integrals of
   densities; `commutesWithIntegral_loKernelMatrix` is the leading order, and
-  `integral_dglapGenerator` the exchange for the generator of any such matrix.
+  `integral_convolveKernelMatrix` the exchange for the generator of any such matrix.
 * `one_sub_mul_convolve_flavorBlindMatrix_pairing_sub`, `one_sub_mul_convolve_loKernelMatrix_sub`:
   the momentum balance of an entry of such a matrix, and of a leading-order kernel.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
@@ -156,148 +155,17 @@ namespace Evolution
 open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
 open EpsilonEridani.QFT.Factorization.Convolution
 
-/-! ### The generator of a matrix of coefficient functionals -/
-
-section General
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The action of a matrix `C = (C_st)` of coefficient functionals on a vector `f = (f_t)` of
-densities: `(C ⊗ f)_s (x) = ∑_t (C_st ⊗ f_t) (x)`, with each entry acting by the collinear
-convolution `CoefficientFunctional.convolve`. For the matrix of splitting kernels this is the
-right-hand side of the DGLAP system, without the coupling. -/
-noncomputable def dglapGenerator (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : ι)
-    (x : ℝ) : ℝ :=
-  ∑ t, CoefficientFunctional.convolve (C s t) (f t) x
-
-/-- Unfolding lemma for `dglapGenerator`, whose body is not exposed. -/
-theorem dglapGenerator_apply (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) (s : ι)
-    (x : ℝ) : dglapGenerator C f s x = ∑ t, CoefficientFunctional.convolve (C s t) (f t) x :=
-  (rfl)
-
-/-- The zero matrix generates the zero vector. -/
-@[simp]
-theorem dglapGenerator_zero (f : ι → ℝ → ℝ) : dglapGenerator (0 : Matrix ι ι _) f = 0 := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.zero_apply, CoefficientFunctional.convolve_zero,
-    Finset.sum_const_zero, Pi.zero_apply]
-
-/-- The generator is additive in the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_add (C D : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (C + D) f = dglapGenerator C f + dglapGenerator D f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.add_apply, CoefficientFunctional.convolve_add,
-    Finset.sum_add_distrib, Pi.add_apply]
-
-/-- The generator is homogeneous in the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_smul (a : ℝ) (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (a • C) f = a • dglapGenerator C f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.smul_apply, CoefficientFunctional.convolve_smul,
-    ← Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
-
-/-- The generator commutes with negation of the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_neg (C : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (-C) f = -dglapGenerator C f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.neg_apply, CoefficientFunctional.convolve_neg,
-    Finset.sum_neg_distrib, Pi.neg_apply]
-
-/-- The generator is subtractive in the matrix of coefficient functionals. -/
-@[simp]
-theorem dglapGenerator_sub (C D : Matrix ι ι CoefficientFunctional) (f : ι → ℝ → ℝ) :
-    dglapGenerator (C - D) f = dglapGenerator C f - dglapGenerator D f := by
-  funext s x
-  simp only [dglapGenerator_apply, Matrix.sub_apply, CoefficientFunctional.convolve_sub,
-    Finset.sum_sub_distrib, Pi.sub_apply]
-
-/-- The generator is homogeneous in the densities, when the entries of the matrix are homogeneous in
-the test function. -/
-theorem dglapGenerator_const_mul {C : Matrix ι ι CoefficientFunctional} {s : ι} {a : ℝ}
-    (hC : ∀ t φ, C s t (a • φ) = a * C s t φ) (f : ι → ℝ → ℝ) (x : ℝ) :
-    dglapGenerator C (fun t y => a * f t y) s x = a * dglapGenerator C f s x := by
-  simp only [dglapGenerator_apply, Finset.mul_sum,
-    CoefficientFunctional.convolve_const_mul_right (hC _)]
-
-section Integral
-
-variable {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} {C : Matrix ι ι CoefficientFunctional}
-  {g : κ → ι → ℝ → ℝ} {i : ι} {x : ℝ} (h : ∀ j, CoefficientFunctional.CommutesWithIntegral (C i j) ν
-    fun a => Convolution.mellinTestFunction (g a j) x)
-
-include h
-
-/-- The component `i` of the generator of a family `gₐ` of density vectors is integrable in `a`,
-when the entries of its row commute with the integral of the test functions. -/
-theorem integrable_dglapGenerator : Integrable (fun a => dglapGenerator C (g a) i x) ν := by
-  simp only [dglapGenerator_apply]
-  exact integrable_finsetSum _ fun j _ => (h j).integrable_convolve
-
-/-- The generator commutes with the integral of a family of density vectors, when the entries of its
-row commute with the integral of the test functions. -/
-theorem integral_dglapGenerator : ∫ a, dglapGenerator C (g a) i x ∂ν =
-    dglapGenerator C (fun j y => ∫ a, g a j y ∂ν) i x := by
-  simp only [dglapGenerator_apply]
-  rw [integral_finsetSum _ fun j _ => (h j).integrable_convolve]
-  exact Finset.sum_congr rfl fun j _ => (h j).convolve_integral_right.symm
-
-end Integral
-
-/-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of its
-row depend only on the test function on `(0, 1]` and send the zero test function to zero. -/
-theorem dglapGenerator_eq_zero_of_forall_mem_Icc {C : Matrix ι ι CoefficientFunctional} {s : ι}
-    (hC : ∀ t, DependsOn (C s t) (Ioc 0 1)) (hC0 : ∀ t, C s t 0 = 0) {f : ι → ℝ → ℝ} {x : ℝ}
-    (hx : 0 < x) (hf : ∀ t, ∀ y ∈ Icc x 1, f t y = 0) : dglapGenerator C f s x = 0 := by
-  rw [dglapGenerator_apply]
-  refine Finset.sum_eq_zero fun t _ => ?_
-  rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (g := fun _ => 0) (hC t) hx (hf t),
-    CoefficientFunctional.convolve_def]
-  refine (congrArg (C s t) (funext fun z => ?_)).trans (hC0 t)
-  simp [Convolution.mellinTestFunction_eq_ite]
-
-/-- If every entry `C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N`, so does
-the component `(C ⊗ f)_s`. -/
-theorem mellinDisConvergent_dglapGenerator {C : Matrix ι ι CoefficientFunctional}
-    {f : ι → ℝ → ℝ} {N : ℂ} (s : ι)
-    (hconv : ∀ t,
-      Convolution.MellinDisConvergent (CoefficientFunctional.convolve (C s t) (f t)) N) :
-    Convolution.MellinDisConvergent (dglapGenerator C f s) N := by
-  rw [funext (dglapGenerator_apply C f s)]
-  exact Convolution.mellinDisConvergent_finsetSum Finset.univ fun t _ => hconv t
-
-/-- **The moment transform intertwines the generator with a moment matrix.** If every entry
-`C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N` equal to `m_st M[f_t](N)`,
-then `M[(C ⊗ f)_s](N) = (m *ᵥ M[f](N))_s`. -/
-theorem mellinDis_dglapGenerator {C : Matrix ι ι CoefficientFunctional} {f : ι → ℝ → ℝ} {N : ℂ}
-    {m : Matrix ι ι ℂ} (s : ι)
-    (hconv : ∀ t,
-      Convolution.MellinDisConvergent (CoefficientFunctional.convolve (C s t) (f t)) N)
-    (hmul : ∀ t, Convolution.mellinDis (CoefficientFunctional.convolve (C s t) (f t)) N =
-      m s t * Convolution.mellinDis (f t) N) :
-    Convolution.mellinDis (dglapGenerator C f s) N =
-      (m *ᵥ fun t => Convolution.mellinDis (f t) N) s := by
-  have h := Convolution.mellinDis_finsetSum Finset.univ
-    (fun t => CoefficientFunctional.convolve (C s t) (f t)) N fun t _ => hconv t
-  rw [funext (dglapGenerator_apply C f s)]
-  simp only [mulVec, dotProduct, ← hmul]
-  exact h
-
-end General
-
 /-- **Integrable kernels.** For a matrix of integrable splitting functions `P_st` at the scale
 `Q2`, acting through `CoefficientFunctional.ofRegular`, the generator is the DGLAP operator
 `dglapOperator P f` of `EpsilonEridani.QFT.Factorization.Evolution.Basic` at every positive
 momentum fraction. -/
-theorem dglapGenerator_ofRegular_eq_dglapOperator {Flavor : Type} [Fintype Flavor]
+theorem convolveKernelMatrix_ofRegular_eq_dglapOperator {Flavor : Type} [Fintype Flavor]
     (P : SplittingKernel Flavor) (f : Particles.Parton.PDF.Pdf Flavor) (Q2 : ℝ) (s : Flavor)
     {x : ℝ} (hx : 0 < x) :
-    dglapGenerator (Matrix.of fun s t => CoefficientFunctional.ofRegular fun y => P s t y Q2)
+    convolveKernelMatrix (Matrix.of fun s t => CoefficientFunctional.ofRegular fun y => P s t y Q2)
         (fun t z => f t z Q2) s x =
       dglapOperator P f s x Q2 := by
-  rw [dglapGenerator_apply, dglapOperator]
+  rw [convolveKernelMatrix_apply, dglapOperator]
   refine Finset.sum_congr rfl fun t _ => ?_
   rw [Matrix.of_apply]
   exact ((Convolution.isCollinearKernel_collinearKernel _).convolveAt_eq_convolve_ofRegular _
@@ -545,18 +413,18 @@ theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {�
       fun h => .inl (flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne c h)
 
 /-- The leading-order generator is homogeneous in the densities. -/
-theorem dglapGenerator_loKernelMatrix_const_mul [Fintype Flavor] (a : ℝ)
+theorem convolveKernelMatrix_loKernelMatrix_const_mul [Fintype Flavor] (a : ℝ)
     (g : Species Flavor → ℝ → ℝ) (i : Species Flavor) (x : ℝ) :
-    dglapGenerator (loKernelMatrix c) (fun j y => a * g j y) i x =
-      a * dglapGenerator (loKernelMatrix c) g i x :=
-  dglapGenerator_const_mul (fun j => loKernelMatrix_apply_smul c i j a) g x
+    convolveKernelMatrix (loKernelMatrix c) (fun j y => a * g j y) i x =
+      a * convolveKernelMatrix (loKernelMatrix c) g i x :=
+  convolveKernelMatrix_const_mul (fun j => loKernelMatrix_apply_smul c i j a) g x
 
 /-- At `0 < x` the leading-order generator vanishes on densities that vanish on `[x, 1]`; at `x = 1`
 this needs only that the densities vanish there. -/
-theorem dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc [Fintype Flavor]
+theorem convolveKernelMatrix_loKernelMatrix_eq_zero_of_forall_mem_Icc [Fintype Flavor]
     {g : Species Flavor → ℝ → ℝ} {x : ℝ} (hx : 0 < x) (hg : ∀ j, ∀ y ∈ Icc x 1, g j y = 0)
-    (i : Species Flavor) : dglapGenerator (loKernelMatrix c) g i x = 0 :=
-  dglapGenerator_eq_zero_of_forall_mem_Icc (dependsOn_loKernelMatrix c i)
+    (i : Species Flavor) : convolveKernelMatrix (loKernelMatrix c) g i x = 0 :=
+  convolveKernelMatrix_eq_zero_of_forall_mem_Icc (dependsOn_loKernelMatrix c i)
     (fun j => CoefficientFunctional.apply_zero_of_smul fun a _ => loKernelMatrix_apply_smul c i j a)
     hx hg
 
@@ -567,62 +435,64 @@ variable [Fintype Flavor] (Cqq Cqg Cgq Cgg : CoefficientFunctional)
 /-- The quark row of the generator of a flavour-blind matrix: a quark is found in the same quark
 through the first functional and in the gluon through the second. -/
 @[simp]
-theorem dglapGenerator_flavorBlindMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor) (x : ℝ) :
-    dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (quark q) x =
+theorem convolveKernelMatrix_flavorBlindMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
+    (x : ℝ) :
+    convolveKernelMatrix (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (quark q) x =
       CoefficientFunctional.convolve Cqq (f (quark q)) x +
         CoefficientFunctional.convolve Cqg (f gluon) x := by
-  rw [dglapGenerator_apply, Species.sum_univ, Finset.sum_eq_single q] <;>
+  rw [convolveKernelMatrix_apply, Species.sum_univ, Finset.sum_eq_single q] <;>
     simp +contextual [eq_comm]
 
 /-- The antiquark row of the generator of a flavour-blind matrix, with the same functionals as the
 quark row. -/
 @[simp]
-theorem dglapGenerator_flavorBlindMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
+theorem convolveKernelMatrix_flavorBlindMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
     (x : ℝ) :
-    dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (antiquark q) x =
+    convolveKernelMatrix (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (antiquark q) x =
       CoefficientFunctional.convolve Cqq (f (antiquark q)) x +
         CoefficientFunctional.convolve Cqg (f gluon) x := by
-  rw [dglapGenerator_apply, Species.sum_univ, Finset.sum_eq_zero fun p _ => by simp, zero_add,
+  rw [convolveKernelMatrix_apply, Species.sum_univ, Finset.sum_eq_zero fun p _ => by simp, zero_add,
     Finset.sum_eq_single q] <;>
     simp +contextual [eq_comm]
 
 /-- The gluon row of the generator of a flavour-blind matrix: a gluon is found in every quark and
 antiquark through the third functional and in the gluon through the fourth. -/
 @[simp]
-theorem dglapGenerator_flavorBlindMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
-    dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f gluon x =
+theorem convolveKernelMatrix_flavorBlindMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
+    convolveKernelMatrix (flavorBlindMatrix Cqq Cqg Cgq Cgg) f gluon x =
       ∑ q, CoefficientFunctional.convolve Cgq (f (quark q)) x +
         ∑ q, CoefficientFunctional.convolve Cgq (f (antiquark q)) x +
         CoefficientFunctional.convolve Cgg (f gluon) x := by
-  simp [dglapGenerator_apply, Species.sum_univ]
+  simp [convolveKernelMatrix_apply, Species.sum_univ]
 
 /-- The quark row of the leading-order generator: a quark is found in the same quark through
 `P_qq` and in the gluon through `P_qg`. -/
 @[simp]
-theorem dglapGenerator_loKernelMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor) (x : ℝ) :
-    dglapGenerator (loKernelMatrix c) f (quark q) x =
+theorem convolveKernelMatrix_loKernelMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
+    (x : ℝ) :
+    convolveKernelMatrix (loKernelMatrix c) f (quark q) x =
       CoefficientFunctional.convolve (pqq c).pairing (f (quark q)) x +
         CoefficientFunctional.convolve (pqg c).pairing (f gluon) x := by
-  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_quark]
+  rw [loKernelMatrix_def, convolveKernelMatrix_flavorBlindMatrix_quark]
 
 /-- The antiquark row of the leading-order generator, with the same kernels as the quark row. -/
 @[simp]
-theorem dglapGenerator_loKernelMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
+theorem convolveKernelMatrix_loKernelMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
     (x : ℝ) :
-    dglapGenerator (loKernelMatrix c) f (antiquark q) x =
+    convolveKernelMatrix (loKernelMatrix c) f (antiquark q) x =
       CoefficientFunctional.convolve (pqq c).pairing (f (antiquark q)) x +
         CoefficientFunctional.convolve (pqg c).pairing (f gluon) x := by
-  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_antiquark]
+  rw [loKernelMatrix_def, convolveKernelMatrix_flavorBlindMatrix_antiquark]
 
 /-- The gluon row of the leading-order generator: a gluon is found in every quark and antiquark
 through `P_gq` and in the gluon through `P_gg`. -/
 @[simp]
-theorem dglapGenerator_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
-    dglapGenerator (loKernelMatrix c) f gluon x =
+theorem convolveKernelMatrix_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
+    convolveKernelMatrix (loKernelMatrix c) f gluon x =
       ∑ q, CoefficientFunctional.convolve (pgq c).pairing (f (quark q)) x +
         ∑ q, CoefficientFunctional.convolve (pgq c).pairing (f (antiquark q)) x +
         CoefficientFunctional.convolve (pgg c).pairing (f gluon) x := by
-  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_gluon]
+  rw [loKernelMatrix_def, convolveKernelMatrix_flavorBlindMatrix_gluon]
 
 end Rows
 
@@ -692,15 +562,15 @@ variable [Fintype Flavor]
 For a non-singlet `w` and any four coefficient functionals, the combination `w ⬝ᵥ (A f)(x)` of the
 generator is the same combination of the convolutions `qq ⊗ f_s`: the gluon density drops out
 before any integral is evaluated, so no convergence is needed. -/
-theorem dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector
+theorem dotProduct_convolveKernelMatrix_flavorBlindMatrix_of_mem_nonSingletSector
     (qq qg gq gg : CoefficientFunctional) {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
     (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
-    (w ⬝ᵥ fun s => dglapGenerator (flavorBlindMatrix qq qg gq gg) f s x) =
+    (w ⬝ᵥ fun s => convolveKernelMatrix (flavorBlindMatrix qq qg gq gg) f s x) =
       w ⬝ᵥ fun s => CoefficientFunctional.convolve qq (f s) x := by
   obtain ⟨hs, hg⟩ := mem_nonSingletSector.1 hw
   -- Each quark and antiquark row is the diagonal term plus the common gluon term `qg ⊗ f_g`.
   have hrow (s : Species Flavor) :
-      w s * dglapGenerator (flavorBlindMatrix qq qg gq gg) f s x =
+      w s * convolveKernelMatrix (flavorBlindMatrix qq qg gq gg) f s x =
         w s * CoefficientFunctional.convolve qq (f s) x +
           singletVector s * w s * CoefficientFunctional.convolve qg (f gluon) x := by
     cases s <;> simp [hg, mul_add]
@@ -711,7 +581,7 @@ theorem dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector
 transforms of the densities converge at `N` and, for every entry with a plus part, the Mellin
 integrand of `[1 / (1 - z)]₊ ⊗ f_t` converges absolutely at `N`, then every component of the
 generator of their flavour-blind matrix has a convergent Mellin transform at `N`. -/
-theorem mellinDisConvergent_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm}
+theorem mellinDisConvergent_convolveKernelMatrix_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm}
     {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hqq : Convolution.MellinDisConvergent Pqq.regular N)
     (hqg : Convolution.MellinDisConvergent Pqg.regular N)
@@ -724,14 +594,15 @@ theorem mellinDisConvergent_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : 
         (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
         (Ioc 0 1 ×ˢ Ioc 0 1)) (s : Species Flavor) :
     Convolution.MellinDisConvergent
-      (dglapGenerator (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s) N :=
-  mellinDisConvergent_dglapGenerator s
+      (convolveKernelMatrix
+        (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s) N :=
+  mellinDisConvergent_convolveKernelMatrix s
     fun t => mellinDisConvergent_convolve_flavorBlindMatrix hqq hqg hgq hgg hf s t (hint s t)
 
 /-- The Mellin transform of a flavour-blind generator acts by the matrix of complex kernel
 moments. The regular parts and density transforms must converge at `N`, and the Mellin integrand
 of `[1 / (1 - z)]₊ ⊗ f_t` must converge absolutely for every entry with a plus part. -/
-theorem mellinDis_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm}
+theorem mellinDis_convolveKernelMatrix_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm}
     {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hqq : Convolution.MellinDisConvergent Pqq.regular N)
     (hqg : Convolution.MellinDisConvergent Pqg.regular N)
@@ -744,19 +615,20 @@ theorem mellinDis_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm
         (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
         (Ioc 0 1 ×ˢ Ioc 0 1)) :
     (fun s => Convolution.mellinDis
-        (dglapGenerator (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s)
+        (convolveKernelMatrix
+          (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s)
         N) =
       flavorBlindMatrix (Pqq.complexMoment N) (Pqg.complexMoment N)
         (Pgq.complexMoment N) (Pgg.complexMoment N) *ᵥ
         fun t => Convolution.mellinDis (f t) N :=
-  funext fun s => mellinDis_dglapGenerator s
+  funext fun s => mellinDis_convolveKernelMatrix s
     (fun t => mellinDisConvergent_convolve_flavorBlindMatrix hqq hqg hgq hgg hf s t (hint s t))
     (fun t => mellinDis_convolve_flavorBlindMatrix hqq hqg hgq hgg hf s t (hint s t))
 
 /-- The generator on a quark or antiquark row is intertwined by the complex kernel moments
 when the regular parts of the two channels in that row converge and the plus-part integrability
 condition holds on that row. -/
-private theorem mellinDis_dglapGenerator_flavorBlindMatrix_apply_of_ne_gluon
+private theorem mellinDis_convolveKernelMatrix_flavorBlindMatrix_apply_of_ne_gluon
     {Pqq Pqg Pgq Pgg : KernelForm} {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hqq : Convolution.MellinDisConvergent Pqq.regular N)
     (hqg : Convolution.MellinDisConvergent Pqg.regular N)
@@ -766,14 +638,15 @@ private theorem mellinDis_dglapGenerator_flavorBlindMatrix_apply_of_ne_gluon
         (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
         (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.mellinDis
-        (dglapGenerator (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s) N =
+        (convolveKernelMatrix
+          (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s) N =
       (flavorBlindMatrix (Pqq.complexMoment N) (Pqg.complexMoment N)
         (Pgq.complexMoment N) (Pgg.complexMoment N) *ᵥ
         fun t => Convolution.mellinDis (f t) N) s := by
   have hint' (t : Species Flavor) := hint t
   simp only [flavorBlindMatrix_apply_of_ne_gluon _ _ Pgq.plusCoeff Pgg.plusCoeff
     Pqq.plusCoeff Pqq.plusCoeff hs] at hint'
-  apply mellinDis_dglapGenerator s
+  apply mellinDis_convolveKernelMatrix s
   · intro t
     rw [flavorBlindMatrix_apply_of_ne_gluon _ _ _ _ Pqq.pairing Pqq.pairing hs t]
     exact mellinDisConvergent_convolve_flavorBlindMatrix hqq hqg hqq hqq hf s t (hint' t)
@@ -787,7 +660,7 @@ corresponding density moments multiplied by the complex moment of `Pqq`. The reg
 `Pqq` and `Pqg` and the density transforms must converge at `N`. The Mellin integrand of
 `[1 / (1 - z)]₊ ⊗ f_t` must converge absolutely for entries with a plus part in the quark and
 antiquark rows. -/
-theorem dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector
+theorem dotProduct_mellinDis_convolveKernelMatrix_flavorBlindMatrix_of_mem_nonSingletSector
     {Pqq Pqg Pgq Pgg : KernelForm} {w : Species Flavor → ℂ} (hw : w ∈ nonSingletSector)
     {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hqq : Convolution.MellinDisConvergent Pqq.regular N)
@@ -799,7 +672,8 @@ theorem dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletS
         (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
         (Ioc 0 1 ×ˢ Ioc 0 1)) :
     (w ⬝ᵥ fun s => Convolution.mellinDis
-        (dglapGenerator (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s)
+        (convolveKernelMatrix
+          (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s)
         N) =
       Pqq.complexMoment N * (w ⬝ᵥ fun t => Convolution.mellinDis (f t) N) := by
   let m : Matrix (Species Flavor) (Species Flavor) ℂ :=
@@ -814,23 +688,24 @@ theorem dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletS
       · subst s
         simp [(mem_nonSingletSector.1 hw).2]
       · exact congrArg (w s * ·)
-          (mellinDis_dglapGenerator_flavorBlindMatrix_apply_of_ne_gluon hqq hqg hf hs (hint s hs))
+          (mellinDis_convolveKernelMatrix_flavorBlindMatrix_apply_of_ne_gluon hqq hqg hf hs
+            (hint s hs))
     _ = _ := dotProduct_flavorBlindMatrix_mulVec_of_mem_nonSingletSector _ _ _ _ hw _
 
 /-- At an index `N` with `1 < Re N`, at which the transforms of the densities converge and the
 Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_t` converge absolutely for entries with a plus part,
 every component of the leading-order generator `A f` has a convergent Mellin transform. -/
-theorem mellinDisConvergent_dglapGenerator_loKernelMatrix {f : Species Flavor → ℝ → ℝ} {N : ℂ}
+theorem mellinDisConvergent_convolveKernelMatrix_loKernelMatrix {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hN : 1 < N.re) (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
     (hint : ∀ s t,
       flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff (pgg c).plusCoeff
         s t = 0 ∨ IntegrableOn
           (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
           (Ioc 0 1 ×ˢ Ioc 0 1)) (s : Species Flavor) :
-    Convolution.MellinDisConvergent (dglapGenerator (loKernelMatrix c) f s) N := by
+    Convolution.MellinDisConvergent (convolveKernelMatrix (loKernelMatrix c) f s) N := by
   have hN0 : 0 < N.re := by linarith
   rw [loKernelMatrix_def]
-  exact mellinDisConvergent_dglapGenerator_flavorBlindMatrix
+  exact mellinDisConvergent_convolveKernelMatrix_flavorBlindMatrix
     (mellinDisConvergent_pqq_regular c hN0) (mellinDisConvergent_pqg_regular c hN0)
     (mellinDisConvergent_pgq_regular c hN) (mellinDisConvergent_pgg_regular c hN) hf hint s
 
@@ -838,27 +713,27 @@ theorem mellinDisConvergent_dglapGenerator_loKernelMatrix {f : Species Flavor �
 matrix at every index with `1 < Re N` where the density transforms converge and, for each entry
 with a nonzero plus coefficient, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` is absolutely
 integrable on the unit square. -/
-theorem mellinDis_dglapGenerator_loKernelMatrix {f : Species Flavor → ℝ → ℝ} {N : ℂ}
+theorem mellinDis_convolveKernelMatrix_loKernelMatrix {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hN : 1 < N.re) (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
     (hint : ∀ s t,
       flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff (pgg c).plusCoeff
         s t = 0 ∨ IntegrableOn
           (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
           (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    (fun s => Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) N) =
+    (fun s => Convolution.mellinDis (convolveKernelMatrix (loKernelMatrix c) f s) N) =
       flavorBlindMatrix (gammaQQ c N) (gammaQG c N) (gammaGQ c N) (gammaGG c N) *ᵥ
         fun t => Convolution.mellinDis (f t) N := by
   have hN0 : 0 < N.re := by linarith
   rw [loKernelMatrix_def, gammaQQ_eq_complexMoment c hN0, gammaQG_eq_complexMoment c hN0,
     gammaGQ_eq_complexMoment c hN, gammaGG_eq_complexMoment c hN]
-  exact mellinDis_dglapGenerator_flavorBlindMatrix
+  exact mellinDis_convolveKernelMatrix_flavorBlindMatrix
     (mellinDisConvergent_pqq_regular c hN0) (mellinDisConvergent_pqg_regular c hN0)
     (mellinDisConvergent_pgq_regular c hN) (mellinDisConvergent_pgg_regular c hN) hf hint
 
 /-- When `n_f` matches the number of quark flavours, the quark singlet and gluon moments of
 `A f` are the action of `γ^S(N)` on those of `f`, for `1 < Re N` under the density convergence
-and plus-part integrability hypotheses of `mellinDis_dglapGenerator_loKernelMatrix`. -/
-theorem singletGluon_mellinDis_dglapGenerator_loKernelMatrix
+and plus-part integrability hypotheses of `mellinDis_convolveKernelMatrix_loKernelMatrix`. -/
+theorem singletGluon_mellinDis_convolveKernelMatrix_loKernelMatrix
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) {f : Species Flavor → ℝ → ℝ} {N : ℂ} (hN : 1 < N.re)
     (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
     (hint : ∀ s t,
@@ -866,16 +741,16 @@ theorem singletGluon_mellinDis_dglapGenerator_loKernelMatrix
         s t = 0 ∨ IntegrableOn
           (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
           (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    singletGluon (fun s => Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) N) =
+    singletGluon (fun s => Convolution.mellinDis (convolveKernelMatrix (loKernelMatrix c) f s) N) =
       gammaS c N *ᵥ singletGluon fun t => Convolution.mellinDis (f t) N := by
-  rw [mellinDis_dglapGenerator_loKernelMatrix c hN hf hint,
+  rw [mellinDis_convolveKernelMatrix_loKernelMatrix c hN hf hint,
     singletGluon_flavorBlindMatrix_mulVec_eq_gammaS_mulVec c hnf]
 
 /-- For `0 < Re N`, non-singlet combinations of the leading-order generator moments are the
 corresponding combinations of the density moments times `γ_qq(N)`. The density transforms must
 converge, and the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` must be absolutely integrable for
 entries with a nonzero plus coefficient in the quark and antiquark rows. -/
-theorem dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector
+theorem dotProduct_mellinDis_convolveKernelMatrix_loKernelMatrix_of_mem_nonSingletSector
     {w : Species Flavor → ℂ} (hw : w ∈ nonSingletSector) {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hN : 0 < N.re) (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
     (hint : ∀ s, s ≠ gluon → ∀ t,
@@ -883,10 +758,10 @@ theorem dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSect
         s t = 0 ∨ IntegrableOn
           (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
           (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    (w ⬝ᵥ fun s => Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) N) =
+    (w ⬝ᵥ fun s => Convolution.mellinDis (convolveKernelMatrix (loKernelMatrix c) f s) N) =
       gammaQQ c N * (w ⬝ᵥ fun t => Convolution.mellinDis (f t) N) := by
   rw [loKernelMatrix_def, gammaQQ_eq_complexMoment c hN]
-  exact dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector hw
+  exact dotProduct_mellinDis_convolveKernelMatrix_flavorBlindMatrix_of_mem_nonSingletSector hw
     (mellinDisConvergent_pqq_regular c hN) (mellinDisConvergent_pqg_regular c hN) hf hint
 
 end LeadingOrder
@@ -905,13 +780,14 @@ a matrix `C` of coefficient functionals, acting on a family `f i x Q²`:
 The prefactor follows `dglapRhsLogScale`. -/
 noncomputable def dglapGeneratorRhsLogScale (C : Matrix ι ι CoefficientFunctional)
     (αs : RunningCoupling) (f : ι → ℝ → ℝ → ℝ) (i : ι) (x τ : ℝ) : ℝ :=
-  αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator C (fun j w => f j w (Real.exp τ)) i x
+  αs (Real.exp τ) / (2 * Real.pi) * convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i x
 
 /-- Unfolding lemma for `dglapGeneratorRhsLogScale`, whose body is not exposed. -/
 theorem dglapGeneratorRhsLogScale_def (C : Matrix ι ι CoefficientFunctional)
     (αs : RunningCoupling) (f : ι → ℝ → ℝ → ℝ) (i : ι) (x τ : ℝ) :
     dglapGeneratorRhsLogScale C αs f i x τ =
-      αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator C (fun j w => f j w (Real.exp τ)) i x :=
+      αs (Real.exp τ) / (2 * Real.pi) *
+        convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i x :=
   (rfl)
 
 /-- The DGLAP evolution equation on a set `T` of log scales `τ = log Q²` for the generator of a
@@ -1000,7 +876,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.sub {C : Matrix ι ι CoefficientFuncti
     IsDGLAPGeneratorLogScaleEquation C αs T (f - g) := by
   intro i x hx τ hτ
   convert (hf.hasDerivWithinAt i hx hτ).sub (hg.hasDerivWithinAt i hx hτ) using 1
-  simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
+  simp only [dglapGeneratorRhsLogScale_def, convolveKernelMatrix_apply,
     CoefficientFunctional.convolve_def, Pi.sub_apply, Convolution.mellinTestFunction_sub]
   rw [← mul_sub, ← Finset.sum_sub_distrib]
   exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j x hx τ hτ)
@@ -1045,10 +921,10 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector {Fla
   intro _ x hx τ hτ
   have h := HasDerivWithinAt.fun_sum fun s (_ : s ∈ Finset.univ) =>
     (hf.hasDerivWithinAt s hx hτ).const_mul (w s)
-  have hgen := dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector qq qg gq gg hw
-    (fun s y => f s y (Real.exp τ)) x
+  have hgen := dotProduct_convolveKernelMatrix_flavorBlindMatrix_of_mem_nonSingletSector
+    qq qg gq gg hw (fun s y => f s y (Real.exp τ)) x
   refine h.congr_deriv (Eq.symm ?_)
-  rw [dglapGeneratorRhsLogScale_def, dglapGenerator_apply, Finset.univ_unique,
+  rw [dglapGeneratorRhsLogScale_def, convolveKernelMatrix_apply, Finset.univ_unique,
     Finset.sum_singleton, Matrix.of_apply, hqq x hx τ hτ, ← hgen, dotProduct, Finset.mul_sum]
   exact Finset.sum_congr rfl fun s _ => by rw [dglapGeneratorRhsLogScale_def]; ring
 
@@ -1125,7 +1001,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis
       x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
     HasDerivAt (fun s => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
-        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) N) τ := by
+        (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) N) τ := by
   -- The equation holds on the part of the ball around `τ` that lies in the interior of `T`.
   have hU : Metric.ball τ ε ∩ interior T ∈ nhds τ :=
     Filter.inter_mem (Metric.ball_mem_nhds τ hε) (interior_mem_nhds.2 hT)
@@ -1166,7 +1042,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment
       |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
     HasDerivAt (fun s => ((PDF.mellinMoment f n i (Real.exp s) : ℝ) : ℂ))
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
-        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) τ := by
+        (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) τ := by
   have hre : ((n : ℂ) + 1).re - 1 = n := by simp
   have key := hf.hasDerivAt_mellinDis (N := (n : ℂ) + 1) hT
     (hmeas.mono fun s h => (Complex.continuous_ofReal.comp_aestronglyMeasurable h).congr
@@ -1200,11 +1076,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairi
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * P.complexMoment ((n : ℂ) + 1) *
         ((PDF.mellinMoment f n () (Real.exp τ) : ℝ) : ℂ)) τ := by
   have h := hf.hasDerivAt_ofReal_mellinMoment hT hmeas hint hε hb hbound
-  have hgen : dglapGenerator (Matrix.of fun _ _ : Unit => P.pairing)
+  have hgen : convolveKernelMatrix (Matrix.of fun _ _ : Unit => P.pairing)
       (fun j w => f j w (Real.exp τ)) () =
         CoefficientFunctional.convolve P.pairing fun w => f () w (Real.exp τ) := by
     funext x
-    simp [dglapGenerator_apply]
+    simp [convolveKernelMatrix_apply]
   rwa [hgen, P.mellinDis_convolve_pairing hP
     (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr hint) hplus,
     Convolution.mellinDis_eq_mellinMoment, ← mul_assoc] at h
@@ -1278,7 +1154,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
     (hC : (fun i => Convolution.mellinDis
-        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
+        (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
       γ *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
     HasDerivAt (momentVector f n)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) τ := by
@@ -1321,7 +1197,8 @@ theorem IsMomentRegular.hasDerivAt_momentVector {C : Matrix ι ι CoefficientFun
     {αs : RunningCoupling} {T : Set ℝ} {f : ι → ℝ → ℝ → ℝ} (hreg : IsMomentRegular C αs T f)
     (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ} (hn : 1 ≤ n)
     {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : T ∈ nhds τ)
-    (hγ : (fun i => mellinDis (dglapGenerator C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
+    (hγ : (fun i =>
+        mellinDis (convolveKernelMatrix C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
       γ *ᵥ fun j => mellinDis (fun y => f j y (Real.exp τ)) ((n : ℂ) + 1)) :
     HasDerivAt (momentVector f n)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) τ := by
@@ -1358,7 +1235,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
     (hC : ∀ τ, (fun i => Convolution.mellinDis
-        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
+        (convolveKernelMatrix C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
       S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
     IsMomentSolution S n (momentVector f n) := by
   intro i τ
@@ -1404,7 +1281,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_flavorBli
     IsMomentSolution S n (momentVector f n) := by
   refine hf.isMomentSolution_momentVector hα hint hbound fun τ => ?_
   rw [hS]
-  exact mellinDis_dglapGenerator_flavorBlindMatrix hqq hqg hgq hgg
+  exact mellinDis_convolveKernelMatrix_flavorBlindMatrix hqq hqg hgq hgg
     (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ))
     (fun s t => (hplus s t).imp_right fun h => h τ)
 
@@ -1440,7 +1317,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelM
   have hN : 1 < ((n : ℂ) + 1).re := by
     simpa using hnReal
   rw [hS]
-  exact mellinDis_dglapGenerator_loKernelMatrix c hN
+  exact mellinDis_convolveKernelMatrix_loKernelMatrix c hN
     (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ))
     (fun s t => (hplus s t).imp_right fun h => h τ)
 

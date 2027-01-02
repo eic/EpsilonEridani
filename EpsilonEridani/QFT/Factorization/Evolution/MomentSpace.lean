@@ -672,8 +672,9 @@ reaches the conclusion of `isMomentSolution_momentVector` without this structure
 counterpart of `derivMoment` from integrability and domination hypotheses, but still takes the
 counterpart of `mellinFactorization`, the Mellin intertwining of the generator, as its hypothesis
 `hC`. For a flavour-blind matrix of kernels in normal form, and so for the leading-order spacelike
-kernels, that hypothesis is discharged by `mellinDis_dglapGenerator_flavorBlindMatrix`, and for
-the leading-order timelike kernels by `mellinDis_dglapGenerator_loTimelikeKernelMatrix`. -/
+kernels, that hypothesis is discharged by `mellinDis_convolveKernelMatrix_flavorBlindMatrix`,
+and for the leading-order timelike kernels by
+`mellinDis_convolveKernelMatrix_loTimelikeKernelMatrix`. -/
 structure MomentReductionAssumptions [Fintype Flavor]
     (P : SplittingKernel Flavor) (αs : RunningCoupling)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)

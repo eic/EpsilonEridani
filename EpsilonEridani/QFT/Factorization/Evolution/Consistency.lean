@@ -118,7 +118,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinDis_of_vecM
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
     (hC : ∀ i, w i ≠ 0 →
-      Convolution.mellinDis (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N =
+      Convolution.mellinDis (convolveKernelMatrix C (fun j x => f j x (Real.exp τ)) i) N =
         (γ *ᵥ fun j => Convolution.mellinDis (fun x => f j x (Real.exp τ)) N) i) :
     HasDerivAt (fun s => w ⬝ᵥ fun i => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * μ *
@@ -159,7 +159,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_mellinDis_eq_of_vecMul_eq_ze
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
     (hC : ∀ i, w i ≠ 0 → ∀ τ ∈ T,
-      Convolution.mellinDis (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N =
+      Convolution.mellinDis (convolveKernelMatrix C (fun j x => f j x (Real.exp τ)) i) N =
         (γ *ᵥ fun j => Convolution.mellinDis (fun x => f j x (Real.exp τ)) N) i)
     {τ₁ τ₂ : ℝ} (hτ₁ : τ₁ ∈ T) (hτ₂ : τ₂ ∈ T) :
     (w ⬝ᵥ fun i => Convolution.mellinDis (fun x => f i x (Real.exp τ₁)) N) =
@@ -221,7 +221,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_of_loKernelMatr
       have hre : (2 : ℂ).re - 1 = 1 := by norm_num
       rw [hre, Real.rpow_one]
       simpa only [abs_mul, abs_of_pos hx0.1] using hx s hs)
-    (fun i _ τ hτ => congrFun (mellinDis_dglapGenerator_loKernelMatrix c (by norm_num)
+    (fun i _ τ hτ => congrFun (mellinDis_convolveKernelMatrix_loKernelMatrix c (by norm_num)
       (fun t => hint' t τ hτ) fun s t => (hplus s t).imp_right fun h => h τ hτ) i)
     hT₁ hT₂
   rw [← h2] at key
@@ -278,7 +278,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_pqq
       obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound τ hτ
       exact ⟨ε, hε, bound, hb,
         by simpa only [Complex.one_re, sub_self, Real.rpow_zero, one_mul] using hbd⟩)
-    (fun _ _ τ hτ => mellinDis_dglapGenerator _
+    (fun _ _ τ hτ => mellinDis_convolveKernelMatrix _
       (fun _ => (pqq c).mellinDisConvergent_convolve_pairing hreg (hint' τ hτ)
         (Or.inr (hplusN τ hτ)))
       fun _ => by

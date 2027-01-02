@@ -130,8 +130,8 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Speci
     (hf : ∀ j ≠ i, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
     (hplus : x < 1 → IntervalIntegrable
       (fun z => (1 - z)⁻¹ * (mellinTestFunction (f i) x z - f i x)) volume 0 1) :
-    splittingMomentum c f i x = (1 - x) * dglapGenerator (loKernelMatrix c) f i x -
-        dglapGenerator (loKernelMatrix c) (fun j y => (1 - y) * f j y) i x := by
+    splittingMomentum c f i x = (1 - x) * convolveKernelMatrix (loKernelMatrix c) f i x -
+        convolveKernelMatrix (loKernelMatrix c) (fun j y => (1 - y) * f j y) i x := by
   have hint (j k : Species Flavor) :=
     intervalIntegrable_loSpacelikeSplittingFunction_mul_mellinTestFunction_sub_mul c i j k hx.1
       (intervalIntegrable_mellinTestFunction_of_forall_ne hx.2 hf hplus j)
@@ -151,7 +151,8 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Speci
       simp [mellinTestFunction_of_lt _ hz.2],
       intervalIntegral.integral_finsetSum fun j _ => hint j k]
   rw [splittingMomentum_apply, Finset.sum_congr rfl fun k _ => hunit k, Finset.sum_comm,
-    dglapGenerator_apply, dglapGenerator_apply, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    convolveKernelMatrix_apply, convolveKernelMatrix_apply, Finset.mul_sum,
+    ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [one_sub_mul_convolve_loKernelMatrix_sub c i j hx
       (intervalIntegrable_mellinTestFunction_of_forall_ne hx.2 hf hplus j)

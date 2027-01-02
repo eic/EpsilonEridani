@@ -52,7 +52,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T) (hreg : IsMomentRegular C αs T f)
     {γ : ℕ → Matrix ι ι ℂ}
     (hγ : ∀ n : ℕ, 1 ≤ n → ∀ τ ∈ T,
-      (fun i => mellinDis (dglapGenerator C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
+      (fun i =>
+          mellinDis (convolveKernelMatrix C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
         γ n *ᵥ fun j => mellinDis (fun y => f j y (Real.exp τ)) ((n : ℂ) + 1))
     {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T)
     (h₀ : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc 0 1), f i x (Real.exp τ₀) = 0) (i : ι) :
@@ -94,7 +95,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMat
     simp only [Complex.add_re, Complex.natCast_re, Complex.one_re, Complex.re_ofNat]
     constructor <;> linarith
   exact hf.ae_eq_zero_of_ae_eq_zero hTo hTc hα hreg (fun n hn s hs =>
-    mellinDis_dglapGenerator_loKernelMatrix c (hre hn).1
+    mellinDis_convolveKernelMatrix_loKernelMatrix c (hre hn).1
       (fun j => mellinDisConvergent_natCast_add_one_iff.2 (hreg.integrableOn_pow_mul hn j hs))
       fun _ j => Or.inr (CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re
         (hplus j s hs) (hre hn).2)) hτ₀ hτ h₀ i

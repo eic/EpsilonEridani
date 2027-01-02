@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Theorems.Framework.Collinear
+import EpsilonEridani.QFT.Factorization.Convolution.Matrix
 
 /-!
 # The coefficient functionals determine the parton densities
@@ -119,16 +120,20 @@ theorem leadingOrderInjective_iff {C₀ : A → Flavor → CoefficientFunctional
 Born weights is injective on flavour vectors. -/
 theorem leadingOrderInjective_deltaAtOne_iff (w : Matrix A Flavor ℝ) :
     LeadingOrderInjective (fun a i => deltaAtOne (w a i)) ↔ Function.Injective w.mulVec := by
+  have hsum (v : Flavor → ℝ → ℝ) (a : A) {x : ℝ} (hx : x ≤ 1) :
+      ∑ i, convolve (deltaAtOne (w a i)) (v i) x = w.mulVec (fun i => v i x) a := by
+    simpa only [convolveKernelMatrix_apply, Matrix.map_apply] using
+      convolveKernelMatrix_map_deltaAtOne w v a hx
   constructor
   · intro h u u' huu'
     funext i
     refine h (fun i _ => u i) (fun i _ => u' i) (fun a x hx => ?_) i
       (right_mem_Ioc.mpr zero_lt_one)
-    rw [sum_convolve_deltaAtOne w _ a hx.2, sum_convolve_deltaAtOne w _ a hx.2]
+    rw [hsum _ a hx.2, hsum _ a hx.2]
     exact congrFun huu' a
   · intro hw v v' hv i x hx
     have hvx : w.mulVec (fun j => v j x) = w.mulVec (fun j => v' j x) := funext fun a => by
-      rw [← sum_convolve_deltaAtOne w v a hx.2, ← sum_convolve_deltaAtOne w v' a hx.2]
+      rw [← hsum v a hx.2, ← hsum v' a hx.2]
       exact hv a x hx
     exact congrFun (hw hvx) i
 
