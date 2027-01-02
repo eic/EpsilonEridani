@@ -48,26 +48,6 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
   {P n : Lorentz.Vector} {maxSqMass : ℝ} {μ : Measure Ω}
   {p : Ω → Lorentz.Vector} {a : Ω → E} {T : TargetSelection P maxSqMass μ p}
 
-/-- On `0 < x ≤ 1`, the inclusive quark spectrum is the sum of the diffractive contribution
-at `x = ξ β` and the spectrum of the final states outside the target selection. Assume `n` is
-future-directed causal and `P · n > 0`. The diffractive kinematic map must be almost everywhere
-measurable for the amplitude-weighted measure on the selected states, and the missing-fraction
-map for the full weighted measure. -/
-theorem map_restrict_diffractiveSpectrum_add_restrict_map_restrict_compl
-    (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
-      ((finalStateMeasure μ a).restrict T.states))
-    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a)) :
-    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) +
-      (((finalStateMeasure μ a).restrict T.statesᶜ).map
-        fun ω => lightConeFractionLost P n (p ω)).restrict (Ioc 0 1) =
-      (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
-  have hadd := congrArg
-    (fun m : Measure Ω => (m.map fun ω => lightConeFractionLost P n (p ω)).restrict (Ioc 0 1))
-    (Measure.restrict_add_restrict_compl (μ := finalStateMeasure μ a) T.measurableSet_states)
-  simpa only [map_restrict_diffractiveSpectrum hn hP hv hx.restrict, partonSpectrum_def,
-    AEMeasurable.map_add₀ hx.restrict hx.restrict, Measure.restrict_add] using hadd
-
 /-- The physical-region diffractive spectrum pushed forward to `x = ξ β` is dominated by
 the inclusive quark spectrum restricted to `(0, 1]`. The diffractive kinematic map must be
 almost everywhere measurable for the amplitude-weighted measure on the selected states, and

@@ -84,6 +84,8 @@ and the states with `x < 0` belong to the antiquark distribution.
   densities that is non-negative there, such as the canonical one `diffractiveDensity`.
 * `integrable_inv_mul_diffractiveDensity_iff`: the Jacobian-weighted density at fixed `x` is
   integrable in `(ξ, t)` exactly when the marginal is finite.
+* `map_restrict_diffractiveSpectrum_add_restrict_map_restrict_compl` shows that the selected and
+  unselected spectra sum to the inclusive spectrum on `(0, 1]`.
 * `sum_map_restrict_diffractiveSpectrum`: reduction to the inclusive spectrum as measures.
 * `ae_integrable_and_hasSum_integral_inv_mul_of_ae_eq_diffractiveDensity`: the weighted
   sections are all integrable and their integrals sum to the inclusive density for
@@ -539,6 +541,26 @@ theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < �
     exact diffractiveVariables_mem_diffractiveRegion_iff hn hP hω
   rw [map_restrict_diffractiveSpectrum_eq_map_restrict_preimage hv,
     Measure.restrict_map_of_aemeasurable hx measurableSet_Ioc, Measure.restrict_congr_set hregion]
+
+/-- On `0 < x ≤ 1`, the inclusive quark spectrum is the sum of the diffractive contribution
+at `x = ξ β` and the spectrum of the final states outside the target selection. Assume `n` is
+future-directed causal and `P · n > 0`. The diffractive kinematic map must be almost everywhere
+measurable for the amplitude-weighted measure on the selected states, and the missing-fraction
+map for the full weighted measure. -/
+theorem map_restrict_diffractiveSpectrum_add_restrict_map_restrict_compl
+    (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      ((finalStateMeasure μ a).restrict T.states))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a)) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) +
+      (((finalStateMeasure μ a).restrict T.statesᶜ).map
+        fun ω => lightConeFractionLost P n (p ω)).restrict (Ioc 0 1) =
+      (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
+  have hadd := congrArg
+    (fun m : Measure Ω => (m.map fun ω => lightConeFractionLost P n (p ω)).restrict (Ioc 0 1))
+    (Measure.restrict_add_restrict_compl (μ := finalStateMeasure μ a) T.measurableSet_states)
+  simpa only [map_restrict_diffractiveSpectrum hn hP hv hx.restrict, partonSpectrum_def,
+    AEMeasurable.map_add₀ hx.restrict hx.restrict, Measure.restrict_add] using hadd
 
 /-- The density of the pushforward to `x = ξ β` of the measure with real density `D` given by
 `diffractiveDensity`. The extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ` over `(ξ, t)`
