@@ -52,7 +52,7 @@ instance fst.instSigmaFiniteMapSwap {β : Type*} [MeasurableSpace β]
 /-- Absolute continuity with respect to a product measure passes to the second marginal. -/
 theorem AbsolutelyContinuous.snd_of_prod {β : Type*} [MeasurableSpace β]
     {ρ : Measure (α × β)} {μ : Measure α} {ν : Measure β} (h : ρ ≪ μ.prod ν) :
-    ρ.snd ≪ ν :=
-  (quasiMeasurePreserving_snd.mono_left h).absolutelyContinuous
+    ρ.snd ≪ ν := by
+  simpa only [Measure.snd] using (quasiMeasurePreserving_snd.mono_left h).absolutelyContinuous
 
 end MeasureTheory.Measure

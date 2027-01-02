@@ -134,10 +134,8 @@ theorem conditionalBetaDensity_of_notMem {q : ℝ × ℝ} {β : ℝ}
 @[fun_prop]
 theorem measurable_uncurry_conditionalBetaDensity :
     Measurable (Function.uncurry (conditionalBetaDensity n a T)) := by
-  simpa only [Function.uncurry_def, conditionalBetaDensity_apply, Pi.div_def, Function.comp_def,
-    Prod.swap] using
-    ((measurable_diffractiveDensity n a T).comp measurable_swap).div
-      ((measurable_targetSurvivalDensity n a T).comp measurable_fst)
+  simp only [Function.uncurry_def, conditionalBetaDensity_apply]
+  fun_prop
 
 /-- The conditional density is measurable in the parton fraction for fixed `(ξ, t)`. -/
 @[fun_prop]
@@ -163,6 +161,10 @@ local notation "Z" => fun q : ℝ × ℝ =>
 
 private theorem measurable_swapped_weight : Measurable W :=
   ((measurable_diffractiveDensity n a T).comp measurable_swap).real_toNNReal
+
+private theorem lintegral_swapped_weight_eq (q : ℝ × ℝ) :
+    (∫⁻ β : ℝ, (W (q, β) : ℝ≥0∞)) = Z q := by
+  simp only [Prod.swap_prod_mk, ENNReal.ofNNReal_toNNReal]
 
 /-- The extended β-slice mass vanishes outside the physical region for `(ξ, t)`. -/
 @[simp]
@@ -219,8 +221,7 @@ which occurs on slices of zero or infinite mass. -/
 theorem conditionalBetaKernel_apply_eq_zero_iff (q : ℝ × ℝ) :
     conditionalBetaKernel n a T q = 0 ↔ targetSurvivalDensity n a T q = 0 := by
   rw [conditionalBetaKernel, normalizedSliceKernel_apply, Measure.weighted_eq_zero_iff,
-    targetSurvivalDensity_eq_toReal, ENNReal.toReal_eq_zero_iff]
-  simp only [Prod.swap_prod_mk, ENNReal.ofNNReal_toNNReal]
+    lintegral_swapped_weight_eq, targetSurvivalDensity_eq_toReal, ENNReal.toReal_eq_zero_iff]
 
 /-- The conditional kernel has the real quotient density against Lebesgue measure. -/
 theorem conditionalBetaKernel_apply (q : ℝ × ℝ) :
@@ -247,8 +248,8 @@ is positive. -/
 theorem isProbabilityMeasure_conditionalBetaKernel_iff (q : ℝ × ℝ) :
     IsProbabilityMeasure (conditionalBetaKernel n a T q) ↔ 0 < targetSurvivalDensity n a T q := by
   rw [conditionalBetaKernel, normalizedSliceKernel_apply, Measure.isProbabilityMeasure_weighted_iff,
-    targetSurvivalDensity_eq_toReal, ENNReal.toReal_pos_iff, lt_top_iff_ne_top]
-  simp only [Prod.swap_prod_mk, ENNReal.ofNNReal_toNNReal]
+    lintegral_swapped_weight_eq, targetSurvivalDensity_eq_toReal, ENNReal.toReal_pos_iff,
+    lt_top_iff_ne_top]
 
 /-- The real conditional density integrates to one exactly at positive target-survival density. -/
 @[simp]
@@ -336,15 +337,17 @@ theorem compProd_conditionalBetaKernel_eq_map_swap [SigmaFinite ρ] (hac : ρ �
       Integrable (fun β => diffractiveDensity n a T (β, q))) :
     (ρ).snd ⊗ₘ conditionalBetaKernel n a T = (ρ).map Prod.swap := by
   have hfin : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), (∫⁻ β : ℝ, (W (q, β) : ℝ≥0∞)) ≠ ∞ := by
-    simpa only [Prod.swap_prod_mk, ENNReal.ofNNReal_toNNReal] using
+    simpa only [lintegral_swapped_weight_eq] using
       hSlice.mono fun q =>
         (lintegral_ofReal_diffractiveDensity_slice_ne_top_iff_integrable n a T q).2
   have : SigmaFinite ((volume : Measure (ℝ × ℝ)).withDensity
       (fun q => ∫⁻ β : ℝ, (W (q, β) : ℝ≥0∞))) :=
     SigmaFinite.withDensity_of_ne_top hfin
   rw [snd_restrict_diffractiveSpectrum n a T hac, map_swap_restrict_diffractiveSpectrum n a T hac]
-  simpa only [conditionalBetaKernel, Prod.swap_prod_mk, ENNReal.ofNNReal_toNNReal] using
+  have hrec :=
     compProd_normalizedSliceKernel_eq_withDensity_prod (measurable_swapped_weight n a T) hfin
+  simp only [lintegral_swapped_weight_eq] at hrec
+  simpa only [conditionalBetaKernel, ENNReal.ofNNReal_toNNReal] using hrec
 
 /-- The quotient kernel disintegrates the swapped restricted spectrum when its
 β-slices are almost everywhere integrable. -/
@@ -362,7 +365,7 @@ theorem ae_isProbabilityMeasure_conditionalBetaKernel_iff [SigmaFinite ρ] (hac 
       ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), Integrable (fun β => diffractiveDensity n a T (β, q)) := by
   rw [snd_restrict_diffractiveSpectrum n a T hac]
   unfold conditionalBetaKernel
-  simpa only [Prod.swap_prod_mk, ENNReal.ofNNReal_toNNReal] using
+  simpa only [lintegral_swapped_weight_eq] using
     (ae_isProbabilityMeasure_normalizedSliceKernel_iff (m := volume)
       (ν := volume) (measurable_swapped_weight n a T)).trans
       (Filter.eventually_congr (.of_forall
@@ -376,7 +379,8 @@ theorem sigmaFiniteCondKernel_ae_eq_withDensity_conditionalBetaDensity
     ∀ᵐ q ∂(ρ).snd, ((ρ).map Prod.swap).sigmaFiniteCondKernel q =
       volume.withDensity fun β => ENNReal.ofReal (conditionalBetaDensity n a T q β) := by
   have : SigmaFinite ρ :=
-    SigmaFinite.of_map ρ measurable_snd.aemeasurable (inferInstance : SigmaFinite (ρ).snd)
+    SigmaFinite.of_map ρ measurable_snd.aemeasurable
+      (by simpa only [Measure.snd] using (inferInstance : SigmaFinite (ρ).snd))
   have hrec := (isCondKernel_conditionalBetaKernel n a T hac
     (ae_integrable_diffractiveDensity_slice n a T)).disintegrate
   have heq := Measure.eq_sigmaFiniteCondKernel_of_measure_eq_compProd
@@ -421,7 +425,8 @@ theorem ae_nonneg_and_integral_div_integral_eq_one_ofFinalStates_physical
         ∫ b, distributions.val f b μ2 q.1 q.2
       (0 ≤ᵐ[volume] quotient) ∧ (∫ β, quotient β) = 1 := by
   have : SigmaFinite ρᶠ :=
-    SigmaFinite.of_map ρᶠ measurable_snd.aemeasurable (inferInstance : SigmaFinite (ρᶠ).snd)
+    SigmaFinite.of_map ρᶠ measurable_snd.aemeasurable
+      (by simpa only [Measure.snd] using (inferInstance : SigmaFinite (ρᶠ).snd))
   have hprob := (ae_isProbabilityMeasure_conditionalBetaKernel_iff n (A f μ2) T hac).2
     (ae_integrable_diffractiveDensity_slice n (A f μ2) T)
   dsimp only

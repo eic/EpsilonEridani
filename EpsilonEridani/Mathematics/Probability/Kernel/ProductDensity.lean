@@ -63,15 +63,17 @@ theorem normalizedSliceKernel_apply_toNNReal [SFinite ν] {g : α × β → ℝ}
     normalizedSliceKernel (fun p => (g p).toNNReal) ν hg.real_toNNReal x =
       ν.withDensity (fun y => ENNReal.ofReal (g (x, y) / ∫ z, g (x, z) ∂ν)) := by
   let mass := ∫⁻ y, ENNReal.ofReal (g (x, y)) ∂ν
+  have hmass : (∫⁻ y, ((g (x, y)).toNNReal : ℝ≥0∞) ∂ν) = mass := by
+    simp only [mass, ENNReal.ofNNReal_toNNReal]
   have hint : ∫ y, g (x, y) ∂ν = mass.toReal :=
     integral_eq_lintegral_of_nonneg_ae hg₀
       (hg.comp measurable_prodMk_left).aestronglyMeasurable
   rw [hint, normalizedSliceKernel_apply]
   by_cases hz : mass = 0
-  · rw [Measure.weighted_eq_zero_of_lintegral_eq_zero hz]
+  · rw [Measure.weighted_eq_zero_of_lintegral_eq_zero (hmass.trans hz)]
     simp [hz]
-  · rw [withDensity_ofReal_div_eq_inv_smul hz, Measure.weighted_def]
-    simp only [mass, ENNReal.ofNNReal_toNNReal]
+  · rw [withDensity_ofReal_div_eq_inv_smul hz, Measure.weighted_def, hmass]
+    simp only [ENNReal.ofNNReal_toNNReal]
 
 /-- Multiplying the normalized density by the slice mass recovers the joint density
 almost everywhere when slice mass is finite almost everywhere. -/
