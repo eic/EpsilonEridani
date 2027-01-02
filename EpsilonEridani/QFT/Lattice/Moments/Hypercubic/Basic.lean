@@ -189,8 +189,7 @@ private theorem fourthDerivatives_mem_harmonics {d n : ℕ} {p : MvPolynomial (F
   obtain ⟨hdeg, hΔ⟩ := mem_harmonicSubmodule_iff.mp hp
   rw [fourthDerivatives_apply]
   refine mem_harmonicSubmodule_iff.mpr ⟨IsHomogeneous.sum _ _ _ (fun i _ => ?_), ?_⟩
-  · simpa [Function.iterate_succ_apply', Nat.sub_sub] using
-      (((hdeg.pderiv (i := i)).pderiv (i := i)).pderiv (i := i)).pderiv (i := i)
+  · exact hdeg.iterate_pderiv i 4
   · simp [Function.iterate_succ_apply', map_sum, laplacian_pderiv, hΔ]
 
 private def fourthDerivativeRestriction (d n : ℕ) : (Harmonics d,n) →ₗ[ℂ] (Harmonics d,(n - 4)) :=

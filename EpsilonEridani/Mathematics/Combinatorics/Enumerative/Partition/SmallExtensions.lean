@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 
 TauCeti's `Nat.Partition.sort_parts_two` identifies the two possible lists of parts.
 The corresponding partitions are distinct and form the full finite set of partitions of two.
+This enumeration reduces a sum over partitions of two to the terms for `(2)` and `(1, 1)`.
 -/
 
 public section
@@ -39,6 +40,6 @@ theorem univ_two : (Finset.univ : Finset (Partition 2)) =
     apply Nat.Partition.ext
     rw [TauCeti.Nat.Partition.ones_parts, ← Multiset.coe_replicate,
       ← Multiset.sort_eq ξ.parts (· ≥ ·), h]
-    rfl
+    simp only [List.replicate_succ, List.replicate_zero]
 
 end Nat.Partition

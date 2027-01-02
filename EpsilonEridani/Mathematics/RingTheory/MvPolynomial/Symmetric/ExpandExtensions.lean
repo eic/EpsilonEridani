@@ -17,7 +17,6 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 When two is a non-zero-divisor, a polynomial fixed by the signed coordinate permutations
 comes from substituting the squares of the variables into a symmetric polynomial.
 TauCeti’s `MvPolynomial.IsSymmetric.expand` preserves symmetry under this substitution.
-On a power sum, expansion by any factor multiplies its degree by that factor.
 -/
 
 public section
@@ -25,13 +24,6 @@ public section
 namespace EpsilonEridani
 
 open MvPolynomial
-
-variable {σ R : Type*}
-
-/-- Substituting `X i ^ p` for each variable multiplies the index of a power sum by `p`. -/
-@[simp↓] theorem expand_psum [Fintype σ] [CommSemiring R] (p k : ℕ) :
-    expand p (psum σ R k) = psum σ R (p * k) := by
-  simp only [psum, map_sum, map_pow, expand_X, pow_mul]
 
 /-- When two is a non-zero-divisor, a polynomial is fixed by all signed coordinate
 permutations exactly when it is a symmetric polynomial in the squares of the variables. -/
@@ -50,7 +42,7 @@ theorem forall_aeval_signedPerm_eq_iff_exists_expand {σ R : Type*} [CommRing R]
         funext j
         by_cases hj : j = i <;> simp [ε, hj]
       rw [rescale_eq_aeval, ← hε]
-      exact hp (Equiv.refl σ) ε
+      simpa only [Equiv.refl_apply] using! hp (Equiv.refl σ) ε
     have hdiv (m : σ →₀ ℕ) (hm : m ∈ p.support) (i : σ) : 2 ∣ m i :=
       (even_of_rescale_eq_of_coeff_ne_zero h2 (hflip i) (mem_support_iff.mp hm)).two_dvd
     obtain ⟨q, hq⟩ := (AlgHom.mem_range _).mp (mem_range_expand_iff.mpr hdiv)
@@ -66,6 +58,6 @@ theorem forall_aeval_signedPerm_eq_iff_exists_expand {σ R : Type*} [CommRing R]
       funext i
       cases hε : ε (π i) <;> simp [hε]
     rw [hsubst, ← aeval_expand]
-    exact (AlgHom.congr_fun (rename_eq_aeval (π : σ → σ)).symm _).trans ((hsym.expand 2) π)
+    simpa only [rename_eq_aeval, Function.comp_def] using (hsym.expand 2) π
 
 end EpsilonEridani

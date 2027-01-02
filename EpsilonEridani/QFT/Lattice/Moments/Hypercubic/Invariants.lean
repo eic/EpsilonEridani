@@ -15,9 +15,13 @@ import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.ExpandExtens
 /-!
 # Fixed harmonic polynomials on the hypercubic lattice
 
-Coordinate sign flips force all exponents of a fixed polynomial to be even. In even degree
-the fixed polynomials are precisely the harmonic polynomials that are symmetric in the squares
-of the coordinates. This reduces scalar branching to symmetric polynomial calculations.
+Coordinate sign flips force all exponents of a fixed polynomial to be even. In every degree,
+the fixed harmonic polynomials are precisely those symmetric in the squares of the coordinates.
+In degree `2 * n`, the polynomial in the squares is homogeneous of degree `n`. This reduces
+scalar branching to symmetric polynomial calculations.
+
+The fixed-point criterion uses PhyslibAlpha's
+`CondensedMatter.Crystal.pointStabilizerEquivSignedPerm`.
 -/
 
 public section

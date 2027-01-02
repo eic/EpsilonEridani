@@ -7,9 +7,9 @@ module
 
 public import EpsilonEridani.QFT.Lattice.Moments.Hypercubic.Invariants
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.HarmonicExtensions
-import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.ExpandExtensions
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.PowerSum.Expand
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.PowerSum.Harmonic
-import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.PowerSumExtensions
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.PowerSum.MonomialExtensions
 import PhyslibAlpha.Mathematics.RepresentationTheory.Invariants
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 
@@ -33,6 +33,8 @@ through which the spin-four and spin-zero operators can mix under hypercubic sym
   for the symmetric quadratic in the coordinate squares.
 * The generator's coefficient ratio follows from TauCeti's `MvPolynomial.laplacian_X_pow_mul`
   and `MvPolynomial.laplacian_normSq_pow_mul` in `MvPolynomial.Harmonic`.
+* PhyslibAlpha's `Representation.invariants_eq_span_singleton` identifies the fixed subspace
+  from the invariant generator and the scalar-multiple calculation.
 -/
 
 public section

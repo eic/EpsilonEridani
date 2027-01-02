@@ -10,7 +10,9 @@ public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
 /-!
 # Recovering homogeneity from polynomial expansion
 
-For positive `k`, homogeneity descends through the substitution `X i ↦ X i ^ k`.
+For positive `k`, undoing the substitution `X i ↦ X i ^ k` on a homogeneous polynomial of
+degree `k * n` recovers a homogeneous polynomial of degree `n`. In particular, undoing the
+substitution by squares reduces a homogeneous quartic to a homogeneous quadratic.
 -/
 
 public section
