@@ -189,6 +189,37 @@ theorem operator_relativisticKinetic (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 
     operator m Dt D relativisticKinetic =
       (1 / (8 * (m.val : ℂ) ^ 3)) • Matrix.scalar _ ((∑ j, D j ^ 2) ^ 2) := (rfl)
 
+/-- The spatial kinetic square is the quark relativistic kinetic operator times twice the mass. -/
+@[simp↓]
+theorem operator_kinetic_sq (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) :
+    (operator m Dt D kinetic) ^ 2 = (2 * (m.val : ℂ)) •
+      operator m Dt D relativisticKinetic := by
+  simp only [operator_kinetic, operator_relativisticKinetic, smul_pow, smul_smul]
+  rw [← map_pow]
+  congr 1
+  have hm : (m.val : ℂ) ≠ 0 := by exact_mod_cast m.property.ne'
+  field_simp
+  ring
+
+/-- The temporal kinetic operator is self-adjoint when the time derivative is skew-adjoint. -/
+theorem isSelfAdjoint_operator_timeDeriv [StarRing A] [StarModule ℂ A]
+    (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) (hDt : star Dt = -Dt) :
+    IsSelfAdjoint (operator m Dt D timeDeriv) := by
+  rw [operator_timeDeriv, Matrix.scalar_apply]
+  refine (Matrix.isHermitian_diagonal_iff.mpr fun _ => ?_).isSelfAdjoint
+  exact isSelfAdjoint_smul_of_mem_skewAdjoint Complex.I_mem_skewAdjoint
+    (skewAdjoint.mem_iff.mpr hDt)
+
+/-- The spatial kinetic operator is self-adjoint when each spatial derivative is skew-adjoint. -/
+theorem isSelfAdjoint_operator_kinetic [StarRing A] [StarModule ℂ A]
+    (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) (hD : ∀ j, star (D j) = -D j) :
+    IsSelfAdjoint (operator m Dt D kinetic) := by
+  rw [operator_kinetic, Matrix.scalar_apply]
+  apply IsSelfAdjoint.smul
+  · simp [IsSelfAdjoint]
+  · refine (Matrix.isHermitian_diagonal_iff.mpr fun _ => ?_).isSelfAdjoint
+    simp only [isSelfAdjoint_iff, star_sum, star_pow, hD, neg_sq]
+
 @[simp]
 theorem operator_magnetic (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) :
     operator m Dt D magnetic =

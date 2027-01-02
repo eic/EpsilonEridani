@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.Mathematics.Topology.Algebra.Support
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Distribution.Distribution
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
@@ -103,6 +103,9 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_dotProduct`: the convolution with a kernel in normal form is linear
   in the density where its integrals converge. At `x = 1` it is multiplication by a constant
   (`KernelForm.convolve_pairing_one`), and linear with no convergence.
+* `KernelForm.one_sub_mul_convolve_pairing_sub`: the momentum balance of a kernel in normal form.
+* `KernelForm.commutesWithIntegral_pairing`: the convolution with a kernel in normal form commutes
+  with the integral of a family of densities where its integrals converge jointly.
 * `KernelForm.convolve_pairing_const_one`: for `0 < x < 1`,
   `(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
@@ -372,6 +375,37 @@ theorem convolve_pairing_one (P : KernelForm) (f : ℝ → ℝ) :
   · simp [Convolution.mellinTestFunction_of_lt _ h]
   · simp
 
+/-- A kernel in normal form commutes with the integral of a family `gₐ` of densities at `x ≤ 1`,
+when `gₐ x` is integrable in `a` and, for `x < 1`, the regular part times the test functions is
+integrable in `(a, z)`, as is the integrand of `[1 / (1 - z)]₊` unless there is no plus part. -/
+theorem commutesWithIntegral_pairing {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
+    (P : KernelForm) {g : κ → ℝ → ℝ} {x : ℝ} (hx : x ≤ 1) (h1 : Integrable (fun a => g a x) ν)
+    (hreg : x < 1 → Integrable (fun p : κ × ℝ =>
+      P.regular p.2 * Convolution.mellinTestFunction (g p.1) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))))
+    (hplus : x < 1 → P.plusCoeff = 0 ∨ Integrable (fun p : κ × ℝ =>
+      (1 - p.2)⁻¹ * (Convolution.mellinTestFunction (g p.1) x p.2 - g p.1 x))
+      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    CoefficientFunctional.CommutesWithIntegral P.pairing ν
+      fun a => Convolution.mellinTestFunction (g a) x := by
+  rcases hx.eq_or_lt with rfl | hx1
+  · have key (a : κ) := P.convolve_pairing_one (g a)
+    simp only [CoefficientFunctional.convolve_def] at key
+    refine ⟨by simpa only [key] using h1.mul_const _, ?_⟩
+    simp only [key, integral_mul_const, ← Convolution.mellinTestFunction_integral]
+    simpa only [CoefficientFunctional.convolve_def] using P.convolve_pairing_one _
+  replace hreg := hreg hx1
+  replace hplus := hplus hx1
+  simp only [← Convolution.mellinTestFunction_one _ hx] at hplus h1
+  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc] at hreg
+  rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
+  refine ((CoefficientFunctional.commutesWithIntegral_ofRegular hreg).add ?_).add
+    (CoefficientFunctional.commutesWithIntegral_deltaAtOne _ h1)
+  rcases hplus with h0 | h
+  · simpa only [h0, zero_smul] using CoefficientFunctional.commutesWithIntegral_zero
+  · rw [funext plusOneMinus_def]
+    exact (CoefficientFunctional.commutesWithIntegral_plusFunctional h1 h).smul _
+
 /-- **The convolution with a kernel in normal form is linear in the density**, at `x ≤ 1`: it
 commutes with the combination `w ⬝ᵥ f` of a family of densities, provided that at `x < 1`, for
 every density with a non-zero weight, the regular part is integrable against the test function and
@@ -610,17 +644,55 @@ theorem pairing_eq_plusFunctional_add (P : KernelForm) {φ : ℝ → ℝ}
   ring
 
 /-- On a test function vanishing at `z = 1` the delta term drops out and the plus prescription
-subtracts nothing: if `r φ` and `φ / (1 - z)` are integrable on `[0, 1]`, then
+subtracts nothing: if `r φ` is integrable on `[0, 1]`, as is `φ / (1 - z)` unless `p = 0`, then
 `⟨P, φ⟩ = ∫₀¹ (r z + p / (1 - z)) φ z dz`. -/
 theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → ℝ} (h1 : φ 1 = 0)
     (hrφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
-    (hφ₁ : IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
+    (hφ₁ : P.plusCoeff = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
     P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
   simp only [pairing_def, plusOneMinus_def, plusFunctional_def, smul_eq_mul, h1, sub_zero,
     mul_zero, add_zero]
+  rcases hφ₁ with h0 | hφ₁
+  · simp [h0]
   rw [← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
   congr 1 with z
+  ring
+
+/-- **The momentum balance of a kernel in normal form**: at `0 < x ≤ 1`, the difference
+`(1 - x) (P ⊗ f)(x) - (P ⊗ (1 - y) f)(x)` is the integral of `r z + p / (1 - z)` against the test
+function of `(y - x) f y`, which vanishes at `z = 1`. Here the test function of `f` and its product
+with `r` are integrable and, if `x < 1` and `p ≠ 0`, the integral of `[1 / (1 - z)]₊` in the
+convolution with `f` converges. -/
+theorem one_sub_mul_convolve_pairing_sub (P : KernelForm) {f : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1)
+    (hf : IntervalIntegrable (Convolution.mellinTestFunction f x) volume 0 1)
+    (hreg : IntervalIntegrable (fun z => P.regular z * Convolution.mellinTestFunction f x z)
+      volume 0 1)
+    (hplus : x < 1 → P.plusCoeff = 0 ∨ IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1) :
+    (1 - x) * CoefficientFunctional.convolve P.pairing f x -
+        CoefficientFunctional.convolve P.pairing (fun y => (1 - y) * f y) x =
+      ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) *
+        Convolution.mellinTestFunction (fun y => (y - x) * f y) x z := by
+  have hψ₁ := Convolution.intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul hx.1 hf
+  have hcont : Continuous fun z => x / max x z - x :=
+    (continuous_const.div (by fun_prop) fun z => (lt_max_of_lt_left hx.1).ne').sub continuous_const
+  have hψ : IntervalIntegrable (fun z => P.regular z *
+      Convolution.mellinTestFunction (fun y => (y - x) * f y) x z) volume 0 1 := by
+    refine (hreg.mul_continuousOn hcont.continuousOn).congr fun z _ => ?_
+    rw [Convolution.mellinTestFunction_sub_mul]
+    rcases le_or_gt x z with hxz | hzx
+    · rw [max_eq_right hxz]; ring
+    · simp only [Convolution.mellinTestFunction_of_lt f hzx, mul_zero, zero_mul]
+  have h := P.convolve_pairing_dotProduct ![1 - x, -1] ![f, fun y => (y - x) * f y] hx.2
+    (Fin.forall_fin_two.2 ⟨fun _ _ => hreg, fun _ _ => hψ⟩)
+    (Fin.forall_fin_two.2 ⟨fun _ => hplus, fun _ _ => .inr (by simpa using hψ₁)⟩)
+  simp only [dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  rw [show (fun y => (1 - y) * f y) = fun y => (1 - x) * f y + -1 * ((y - x) * f y) from
+    funext fun y => by ring, h, ← P.pairing_eq_integral_of_apply_one_eq_zero
+      (by rw [Convolution.mellinTestFunction_one _ hx.2, sub_self, zero_mul]) hψ (.inr hψ₁),
+    CoefficientFunctional.convolve_def _ fun y => (y - x) * f y]
   ring
 
 /-! ### Kernels on the open interval and the reflection `z ↦ 1 - z` -/
@@ -647,7 +719,7 @@ theorem pairing_eq_integral_of_tsupport_subset (P : KernelForm)
     ((continuousOn_const.sub continuousOn_id).inv₀ fun z (hz : z ∈ Ioo 0 1) =>
       sub_ne_zero.2 hz.2.ne').locallyIntegrableOn measurableSet_Ioo
   exact P.pairing_eq_integral_of_apply_one_eq_zero
-    (image_eq_zero_of_notMem_tsupport fun h => lt_irrefl _ (hφs h).2) (hint hP) (hint hinv)
+    (image_eq_zero_of_notMem_tsupport fun h => lt_irrefl _ (hφs h).2) (hint hP) (.inr (hint hinv))
 
 /-- **The reflection `z ↦ 1 - z` of a kernel on the open interval.** Let the functions
 `r_P(z) + p_P / (1 - z)` and `r_Q(z) + p_Q / (1 - z)` that two kernels are on `(0, 1)` be

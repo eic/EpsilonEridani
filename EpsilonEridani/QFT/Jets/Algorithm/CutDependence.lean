@@ -129,13 +129,11 @@ theorem jetMultiplicity_le_jetMultiplicity_of_le (hb : ∀ v, yCut ≤ (m.beamDi
     (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) (.init s) u →
       IsPairTieFree m yCut u.pseudojets) :
     jetMultiplicity m R yCut' s ≤ jetMultiplicity m R yCut s := by
-  obtain ⟨l, hl⟩ := exists_clusterHistory_of_reflTransGen
-    (reflTransGen_clusterStep_init_jets m R yCut' s)
-  have hterm : ClusterState.IsTerminal ⟨0, jets m R yCut' s⟩ := ClusterState.isTerminal_def.2 rfl
-  have hcard : l.length + (jets m R yCut' s).card = s.card := hl.length_add_card_jets hterm
+  obtain ⟨l, hl, hcard⟩ := exists_clusterHistory_init_jets m R yCut' s
   have hpre :=
     (List.takeWhile_prefix (l := l) fun y : ℝ => decide ((y : WithTop ℝ) < yCut)).length_le
-  rw [jetMultiplicity_eq_card_sub_length_takeWhile hb hle hsep hl hterm, jetMultiplicity_def]
+  rw [jetMultiplicity_eq_card_sub_length_takeWhile hb hle hsep hl
+    (ClusterState.isTerminal_def.2 rfl)]
   omega
 
 /-- The jet multiplicity of an exclusive clustering is a non-increasing function of the cut on the

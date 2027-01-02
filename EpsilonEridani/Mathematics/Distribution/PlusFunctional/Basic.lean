@@ -54,6 +54,8 @@ object.
   `C¹` on `[0, 1]`.
 * `EpsilonEridani.intervalIntegrable_of_plusOneMinus_integrand`: conversely, a test function whose
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
+  `EpsilonEridani.integrable_of_integrable_plusOneMinus_integrand` is the same statement for a
+  family of test functions, jointly in the parameter and `z`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
   `⟨[K]₊, φ⟩` depends only on the a.e. class of `K` on `(0, 1]`, and on the a.e. class of `φ`
   there together with the value `φ 1`. `EpsilonEridani.dependsOn_plusFunctional`,
@@ -241,6 +243,27 @@ theorem intervalIntegrable_of_plusOneMinus_integrand {φ : ℝ → ℝ}
       (ae_restrict_of_ae <| (Measure.ae_ne volume (1 : ℝ)).mono fun z hz =>
         sub_ne_zero.2 (Ne.symm hz))
   exact (hsub.add (intervalIntegrable_const (c := φ 1))).congr fun z _ => sub_add_cancel _ _
+
+/-- A family of test functions whose subtracted integrand against `1 / (1 - z)` is integrable in
+`(a, z)`, and whose values at `z = 1` are integrable in `a`, is itself integrable in `(a, z)`. -/
+theorem integrable_of_integrable_plusOneMinus_integrand {κ : Type*} [MeasurableSpace κ]
+    {ν : Measure κ} {φ : κ → ℝ → ℝ} (h1 : Integrable (fun a => φ a 1) ν)
+    (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (φ p.1 p.2 - φ p.1 1))
+      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    Integrable (fun p : κ × ℝ => φ p.1 p.2) (ν.prod (volume.restrict (Ioc 0 1))) := by
+  have hmem : ∀ᵐ p ∂ν.prod (volume.restrict (Ioc (0 : ℝ) 1)), p.2 ∈ Ioc (0 : ℝ) 1 ∧ p.2 ≠ 1 :=
+    Measure.quasiMeasurePreserving_snd.ae ((ae_restrict_mem measurableSet_Ioc).and
+      (ae_restrict_of_ae (Measure.ae_ne volume 1)))
+  have hsub : Integrable (fun p : κ × ℝ => φ p.1 p.2 - φ p.1 1)
+      (ν.prod (volume.restrict (Ioc 0 1))) := by
+    refine (h.bdd_mul (c := 1) (f := fun p => 1 - p.2) (by fun_prop) ?_).congr ?_
+    · filter_upwards [hmem] with p hp
+      rw [Real.norm_of_nonneg (sub_nonneg.2 hp.1.2)]
+      linarith [hp.1.1]
+    · filter_upwards [hmem] with p hp
+      exact mul_inv_cancel_left₀ (sub_ne_zero.2 hp.2.symm) _
+  exact (hsub.add (h1.comp_fst (volume.restrict (Ioc 0 1)))).congr
+    (.of_forall fun p => sub_add_cancel _ _)
 
 /-- A plus functional depends only on the almost-everywhere class of its kernel on `(0, 1]`. -/
 theorem plusFunctional_congr_ae_left {K K' : ℝ → ℝ} (φ : ℝ → E)

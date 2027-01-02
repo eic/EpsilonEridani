@@ -8,8 +8,11 @@ module
 public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Physlib.Relativity.PauliMatrices.SelfAdjoint
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
 /-!
@@ -36,6 +39,7 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
   by its determinant.
 * `PauliMatrix.sum_pauliMatrix_inr_mul_self`: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`.
 * `PauliMatrix.vectorMatrix_add`, `PauliMatrix.vectorMatrix_smul`: `a · σ` is real-linear in `a`.
+* `PauliMatrix.sum_smul_pauliMatrix_eq`: `∑ μ, w μ σ^μ = w⁰ + 𝐰 · σ` for a real four-tuple `w`.
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
 * `EpsilonEridani.vectorMatrix_mul_vectorMatrix_mul_self`: the product of `b · σ` with
   `a · σ` on both sides is a linear combination of the two Pauli vectors.
@@ -45,6 +49,9 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
   `PauliMatrix.trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix`: the matrix `(1 + a · σ) / 2`
   has trace one, and its trace against `σᵢ` is `aᵢ`.
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
+* `PauliMatrix.det_smul_one_add_vectorMatrix`: `det (c + a · σ) = c² - a · a`.
+* `PauliMatrix.charpoly_smul_one_add_vectorMatrix_of_sq_eq`: the characteristic polynomial of
+  `c + a · σ` is `(X - (c + r)) (X - (c - r))` for `r² = a · a`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
   self-adjoint operator.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_vectorMatrix`: the operator `a · σ` on `ℂ²` is
@@ -108,6 +115,13 @@ theorem vectorMatrix_smul (c : ℝ) (a : Fin 3 → ℝ) :
     vectorMatrix (c • a) = (c : ℂ) • vectorMatrix a := by
   simp only [vectorMatrix, Finset.smul_sum, smul_smul, Pi.smul_apply, smul_eq_mul,
     Complex.ofReal_mul]
+
+/-- A real combination of the four Pauli matrices is a scalar plus a Pauli vector:
+`∑ μ, w μ σ^μ = w⁰ + 𝐰 · σ`. -/
+theorem sum_smul_pauliMatrix_eq (w : Fin 1 ⊕ Fin 3 → ℝ) :
+    ∑ μ, w μ • pauliMatrix μ =
+      (w (Sum.inl 0) : ℂ) • 1 + vectorMatrix fun i => w (Sum.inr i) := by
+  simp [Fintype.sum_sum_type, vectorMatrix, pauliMatrix_inl_zero_eq_one]
 
 /-- The Pauli vector of the standard basis vector `eᵢ` is the Pauli matrix `σᵢ`. -/
 @[simp]
@@ -174,6 +188,29 @@ theorem trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ)
 theorem det_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a).det = -((a ⬝ᵥ a : ℝ) : ℂ) := by
   apply Complex.ext <;>
     simp [det_fin_two, vectorMatrix, Fin.sum_univ_three, pauliMatrix, dotProduct] <;> ring
+
+/-- The determinant of a scalar plus a Pauli vector is `det (c + a · σ) = c² - a · a`. -/
+@[simp]
+theorem det_smul_one_add_vectorMatrix (c : ℂ) (a : Fin 3 → ℝ) :
+    (c • 1 + vectorMatrix a).det = c ^ 2 - ((a ⬝ᵥ a : ℝ) : ℂ) := by
+  have h := TauCeti.Matrix.det_smul_sub_smul_one_fin_two (vectorMatrix a) 1 (-c)
+  rw [one_smul, neg_smul, sub_neg_eq_add, add_comm, trace_vectorMatrix, det_vectorMatrix] at h
+  rw [h]
+  ring
+
+open Polynomial in
+/-- The eigenvalues of `c + a · σ` are `c + r` and `c - r`, where `r² = a · a`: its characteristic
+polynomial is `(X - (c + r)) (X - (c - r))`. -/
+theorem charpoly_smul_one_add_vectorMatrix_of_sq_eq (c : ℂ) {r : ℂ} {a : Fin 3 → ℝ}
+    (hr : r ^ 2 = ((a ⬝ᵥ a : ℝ) : ℂ)) :
+    (c • 1 + vectorMatrix a).charpoly = (X - C (c + r)) * (X - C (c - r)) := by
+  have ht : (c • 1 + vectorMatrix a).trace = 2 * c := by
+    simp [mul_comm]
+  have hdiscr : (2 * r) ^ 2 = (c • 1 + vectorMatrix a).discr := by
+    rw [discr_fin_two, ht, det_smul_one_add_vectorMatrix, ← hr]
+    ring
+  rw [charpoly_eq_X_sub_C_mul_X_sub_C_of_sq_eq_discr hdiscr, ht, ← mul_add, ← mul_sub,
+    mul_div_cancel_left₀ _ two_ne_zero, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- Each Pauli matrix acts on `ℂ²` as a self-adjoint operator. -/
 theorem isSelfAdjoint_toEuclideanLin_pauliMatrix (μ : Fin 1 ⊕ Fin 3) :
