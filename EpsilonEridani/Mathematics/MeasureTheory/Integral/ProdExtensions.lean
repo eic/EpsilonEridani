@@ -8,12 +8,15 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Integrals over the product of a finite type and a measure space
+# Product integration extensions
 
 For the counting measure on a finite type `ι` and a measure `ν`, a function on `ι × α` is
 integrable for the product measure exactly when each of its sections is integrable for `ν`, and its
 integral is then the sum over `ι` of the integrals of the sections. The product measure thus
 packages a finite sum of integrals as one integral.
+
+For product densities, normalization by each slice's mass preserves measurability.
+Almost-everywhere equal real slices give almost-everywhere equal quotients.
 
 ## Main results
 
@@ -56,3 +59,30 @@ theorem integral_count_prod [Fintype ι] [NormedSpace ℝ E]
   simp only [(measurableEmbedding_prodMk_left _).integral_map]
 
 end MeasureTheory
+
+namespace EpsilonEridani
+
+open MeasureTheory
+open scoped ENNReal
+
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+  {m : Measure α} {ν : Measure β}
+
+/-- Replacing real slices almost everywhere preserves their quotients by the slice integral
+almost everywhere in both coordinates. -/
+theorem ae_ae_div_integral_congr {g h : α × β → ℝ}
+    (heq : ∀ᵐ y ∂ν, (fun x => g (x, y)) =ᵐ[m] (fun x => h (x, y))) :
+    ∀ᵐ y ∂ν, (fun x => g (x, y) / ∫ z, g (z, y) ∂m) =ᵐ[m]
+      fun x => h (x, y) / ∫ z, h (z, y) ∂m := by
+  filter_upwards [heq] with y hy
+  filter_upwards [hy] with x hx
+  rw [integral_congr_ae hy, hx]
+
+/-- A jointly measurable product density remains measurable after dividing by the mass of
+each slice in the second coordinate against an s-finite reference measure. -/
+theorem _root_.Measurable.div_lintegral_slice [SFinite ν] {f : α × β → ℝ≥0∞}
+    (hf : Measurable f) :
+    Measurable (fun p : α × β => f p / ∫⁻ y, f (p.1, y) ∂ν) :=
+  hf.div (hf.lintegral_prod_right'.comp measurable_fst)
+
+end EpsilonEridani

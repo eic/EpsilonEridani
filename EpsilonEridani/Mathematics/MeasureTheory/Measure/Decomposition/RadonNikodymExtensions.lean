@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Extensions of the Radon-Nikodym theorem
@@ -19,8 +18,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
   everywhere measurable non-negative density of the restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
 * Without these hypotheses, the measure defined by the density is dominated by `ν.restrict s`
-  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn_le`). For measurable `s` of finite
-  `ν`-mass, the real density is integrable (`EpsilonEridani.integrable_realDensityOn`).
+  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn_le`). On sets of finite `ν`-mass
+  that are null-measurable for `μ`, the real density is integrable
+  (`EpsilonEridani.integrable_realDensityOn`).
 -/
 
 public section
@@ -84,8 +84,8 @@ theorem realDensityOn_ae_eq_indicator {ν : Measure α} {s : Set α} (hs : Measu
       ENNReal.toReal_ofReal (hx0 hxs)]
   · rw [realDensityOn_of_notMem _ _ hxs, indicator_of_notMem hxs]
 
-/-- The real density of the absolutely continuous part of a restricted measure defines
-a measure dominated by the restriction. -/
+/-- Weighting the reference measure by the nonnegative real density gives a measure
+dominated by the restriction. -/
 theorem withDensity_ofReal_realDensityOn_le (ν μ : Measure α) (s : Set α) :
     (μ.withDensity fun x => ENNReal.ofReal (Measure.realDensityOn ν μ s x)) ≤ ν.restrict s := by
   refine (withDensity_mono (Filter.Eventually.of_forall fun x => ?_)).trans
@@ -102,14 +102,14 @@ namespace EpsilonEridani
 open MeasureTheory
 open scoped ENNReal
 
-/-- The real density on a measurable set of finite mass is integrable against the reference
+/-- The real density on a null-measurable set of finite mass is integrable against the reference
 measure, even when the restricted measure has a singular part. -/
 theorem integrable_realDensityOn {α : Type*} [MeasurableSpace α] {ν μ : Measure α}
-    {s : Set α} (hs : MeasurableSet s) (h : ν s ≠ ∞) :
+    {s : Set α} (hs : NullMeasurableSet s μ) (h : ν s ≠ ∞) :
     Integrable (ν.realDensityOn μ s) μ := by
   have hfin : ν.restrict s univ ≠ ∞ := by simpa using h
   have hint := integrableOn_univ.mp (Measure.integrableOn_toReal_rnDeriv (ν := μ) hfin)
   rw [Measure.realDensityOn_def]
-  exact hint.indicator hs
+  exact hint.indicator₀ hs
 
 end EpsilonEridani

@@ -11,13 +11,11 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Measures with a density
@@ -49,9 +47,8 @@ relates a density in a momentum fraction to a density in a fraction of that frac
 Swapping a weighted product swaps the reference measures and the density's arguments
 (`map_swap_withDensity_prod`). Integrating the joint density over the first coordinate gives
 the second marginal density (`snd_withDensity_prod` and, with almost everywhere integrable
-slices, `snd_withDensity_prod_ofReal`). Dividing a joint density by the mass of each slice
-preserves measurability (`measurable_div_lintegral_slice`). Dividing a real density by a
-nonzero total mass scales its measure by the inverse mass (`withDensity_ofReal_div_eq_inv_smul`).
+slices, `snd_withDensity_prod_ofReal`). Dividing a real density by a nonzero total mass scales
+its measure by the inverse mass (`withDensity_ofReal_div_eq_inv_smul`).
 -/
 
 public section
@@ -158,21 +155,14 @@ theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEM
   exact SigmaFinite.withDensity_of_ne_top
     ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
 
-/-- After swapping, the first marginal is σ-finite if the original second marginal is. -/
-instance {β : Type*} [MeasurableSpace β] (ρ : Measure (α × β)) [SigmaFinite ρ.snd] :
-    SigmaFinite (ρ.map Prod.swap).fst := by
-  rw [Measure.fst_map_swap]
-  infer_instance
-
 /-- Swapping the coordinates of a weighted product of s-finite measures swaps the
 reference measures and precomposes the density with `Prod.swap`. -/
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  have h := (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).map_withDensity (μ.prod ν) f
-  change ((μ.prod ν).withDensity f).map Prod.swap =
-    ((μ.prod ν).map Prod.swap).withDensity (fun p => f p.swap) at h
-  simpa only [Measure.prod_swap] using h
+  simpa only [← MeasurableEquiv.coe_toEquiv, MeasurableEquiv.prodComm, MeasurableEquiv.symm,
+    Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap] using
+    (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).map_withDensity (μ.prod ν) f
 
 /-- Integrating a joint density in the first coordinate gives the density of its second marginal.
 This is Tau Ceti's `Measure.fst_withDensity_prod` with the coordinates swapped. -/
@@ -206,13 +196,6 @@ theorem withDensity_ofReal_div_eq_inv_smul {f : α → ℝ} {mass : ℝ≥0∞}
     ENNReal.div_eq_inv_mul]
   simpa only [Pi.smul_def, smul_eq_mul] using
     withDensity_smul' (μ := μ) mass⁻¹ (fun x => ENNReal.ofReal (f x)) (ENNReal.inv_ne_top.mpr h₀)
-
-/-- A jointly measurable product density remains measurable after dividing by the mass of
-each slice in the second coordinate against an s-finite reference measure. -/
-theorem measurable_div_lintegral_slice {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    [SFinite ν] {f : α × β → ℝ≥0∞} (hf : Measurable f) :
-    Measurable (fun p : α × β => f p / ∫⁻ y, f (p.1, y) ∂ν) :=
-  hf.div (hf.lintegral_prod_right'.comp measurable_fst)
 
 /-- The signed measure with a non-integrable density is `0`. -/
 theorem withDensityᵥ_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]
