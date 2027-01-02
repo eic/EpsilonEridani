@@ -562,6 +562,24 @@ theorem map_restrict_diffractiveSpectrum_add_restrict_map_restrict_compl
   simpa only [map_restrict_diffractiveSpectrum hn hP hv hx.restrict, partonSpectrum_def,
     AEMeasurable.map_add₀ hx.restrict hx.restrict, Measure.restrict_add] using hadd
 
+/-- The physical-region diffractive spectrum pushed forward to `x = ξ β` is dominated by
+the inclusive quark spectrum restricted to `(0, 1]`. The diffractive kinematic map must be
+almost everywhere measurable for the amplitude-weighted measure on the selected states, and
+the missing-fraction map for the full weighted measure. -/
+theorem map_restrict_diffractiveSpectrum_le_restrict_partonSpectrum
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      ((finalStateMeasure μ a).restrict T.states))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a)) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) ≤
+      (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
+  rw [map_restrict_diffractiveSpectrum_eq_map_restrict_preimage hv, partonSpectrum_def,
+    Measure.restrict_map_of_aemeasurable hx measurableSet_Ioc]
+  apply Measure.map_mono_of_aemeasurable _ hx.restrict
+  refine Measure.restrict_mono ?_ Measure.restrict_le_self
+  intro ω hω
+  simp only [mem_preimage, diffractiveVariables_def] at hω
+  exact mem_Ioc_of_div_mem_diffractiveRegion hω
+
 /-- The density of the pushforward to `x = ξ β` of the measure with real density `D` given by
 `diffractiveDensity`. The extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ` over `(ξ, t)`
 may be infinite. The factor `1 / ξ` is the Jacobian for changing from `β` to `x`. This marginal
