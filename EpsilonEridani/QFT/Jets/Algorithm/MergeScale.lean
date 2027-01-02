@@ -65,11 +65,16 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
   Its tail history starts from the recombined state and records the remaining scales.
 * `ClusterHistory.isLeast_getElem_zero`: under the same beam bound the first recorded scale
   is the least pair distance.
+* `ClusterHistory.eventually_dist_getElem_zero_lt`: when the trajectories evaluate to the
+  reference pseudojets at the reference point and their indexed pair costs converge to the
+  corresponding reference costs, the first recorded scale is stable. The histories must share
+  the pair-distance function and each must leave its completed jets unchanged.
 * `ClusterHistory.eventually_dist_getElem_lt`: the scale at index `n` is stable when both
   histories record it and the reference state at that index still has more than `k` pseudojets
   (`n + k < s.pseudojets.card`). Both histories must use the same pair-distance function and
   recombination scheme. Each cut must be at most the beam distances in its reachable states
   above `k` pseudojets.
+  At the reference point the trajectories must evaluate to the reference pseudojets.
   Pair distances must be continuous in reachable reference states with more than `k` pseudojets.
   Above `k + 1` pseudojets, minimizing pairs must be unique, absent from the remainder at
   both endpoints, and admit continuous recombination. The reported minimum may tie with
@@ -319,14 +324,6 @@ theorem exists_first_merge_of_cut_le_beamDist_of_ne_nil (h : ClusterHistory m R 
     (fun a r J hs hstep htail => hl ?_)
   exact eq_nil_of_initial_beam hstep htail (hb a (hs ▸ Multiset.mem_cons_self _ _))
 
-private theorem card_jets_mono (h : ClusterHistory m R yCut s l t) :
-    s.jets.card ≤ t.jets.card := by
-  induction h with
-  | refl => exact le_rfl
-  | merge _ _ _ _ _ _ _ _ ih => exact ih
-  | beam _ _ _ _ _ ih =>
-    exact (Nat.le_succ _).trans (by simpa only [Multiset.card_cons] using ih)
-
 /-- A history with a recorded scale and unchanged completed jets starts by merging a
 minimizing pair. -/
 theorem exists_first_merge_of_jets_eq_of_ne_nil (h : ClusterHistory m R yCut s l t)
@@ -337,7 +334,7 @@ theorem exists_first_merge_of_jets_eq_of_ne_nil (h : ClusterHistory m R yCut s l
       ClusterHistory m R yCut ⟨R.merge a b ::ₘ r, s.jets⟩ tail t := by
   refine h.exists_first_merge_of_not_refl_of_no_initial_beam (fun _ => hl)
     (fun a r J hs _ htail => ?_)
-  have hcard := htail.card_jets_mono
+  have hcard := Multiset.card_le_card (jets_le_of_reflTransGen_clusterStep htail.reflTransGen)
   simp [hj, hs] at hcard
 
 /-- When beam distances are at least the cut in reachable states above `k` pseudojets, the
@@ -455,9 +452,10 @@ theorem getElem_zero_eq_inf'_offDiagFinset_of_map_eq {A : Type*} [DecidableEq A]
   obtain ⟨r', hr'⟩ := Multiset.mem_offDiagFinset.1 hcd
   exact hmin (f c) (f d) (r'.map f) (by rw [← Multiset.map_cons, ← Multiset.map_cons, hr', hP])
 
-/-- If all indexed pair distances converge along the trajectories, the first recorded scale
-is stable for histories with the same pair-distance function and recombination scheme and
-with unchanged completed jets. -/
+/-- Suppose the trajectories evaluate to the reference pseudojets at `x₀` and every indexed pair
+cost converges to the corresponding reference cost. The first recorded scale is then stable
+for histories with the same pair-distance function that each leave their completed jets
+unchanged. The recombination schemes may differ. -/
 theorem eventually_dist_getElem_zero_lt {X : Type*} {L : Filter X}
     {P : Multiset (X → V)} {x₀ : X}
     (h : ClusterHistory m R yCut s l t)
@@ -466,17 +464,17 @@ theorem eventually_dist_getElem_zero_lt {X : Type*} {L : Filter X}
     (hlim : ∀ a b r, a ::ₘ b ::ₘ r = P →
       Tendsto (fun x => m.pairDist (a x) (b x)) L (𝓝 (m.pairDist (a x₀) (b x₀))))
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x in L, ∀ {m' : ClusteringMeasure V} {cut : WithTop ℝ} {J : Multiset V}
-      {u : ClusterState V} {ys : List ℝ},
+    ∀ᶠ x in L, ∀ {m' : ClusteringMeasure V} {R' : RecombinationScheme V}
+      {cut : WithTop ℝ} {J : Multiset V} {u : ClusterState V} {ys : List ℝ},
       m'.pairDist = m.pairDist → u.jets = J →
-      ClusterHistory m' R cut ⟨P.map (fun f => f x), J⟩ ys u →
+      ClusterHistory m' R' cut ⟨P.map (fun f => f x), J⟩ ys u →
       ∀ hy : 0 < ys.length, dist ys[0] l[0] < ε := by
   classical
   obtain ⟨hne, hscale⟩ := h.getElem_zero_eq_inf'_offDiagFinset_of_map_eq hj hP hi
   have ht := Filter.Tendsto.finset_inf'_nhds_apply hne
     (f := fun p x => m.pairDist (p.1 x) (p.2 x)) (g := fun p => m.pairDist (p.1 x₀) (p.2 x₀))
     (fun p hp => (Multiset.mem_offDiagFinset.1 hp).elim (hlim p.1 p.2))
-  filter_upwards [Metric.tendsto_nhds.1 ht ε hε] with x hx m' cut J u ys hm hj' hy hylen
+  filter_upwards [Metric.tendsto_nhds.1 ht ε hε] with x hx m' R' cut J u ys hm hj' hy hylen
   obtain ⟨_, hscale'⟩ := hy.getElem_zero_eq_inf'_offDiagFinset_of_map_eq hj' rfl hylen
   rw [hscale', hscale, hm]
   exact hx
@@ -510,8 +508,9 @@ private theorem exists_cons_of_pairDist_lt_other {A : Type*} {f : A → V}
 /-- The scale at index `n` is stable under convergence of the initial pseudojets when
 both supplied histories use the same pair-distance function and recombination scheme. Each
 history must have equal initial and final completed-jet multisets. For a history with later
-beam steps, use the prefix ending at merge
-`n` from `exists_merge_prefix_of_cut_le_beamDist`. Pair costs must be continuous
+beam steps, `exists_merge_prefix_of_cut_le_beamDist` supplies the prefix ending at merge `n`
+when the cut is at most every beam distance in reachable states with more than `k` pseudojets
+and `n + k < s.pseudojets.card` for its starting state `s`. Pair costs must be continuous
 in reachable reference states with more than `k` pseudojets. With more than `k + 1` pseudojets,
 the minimizing pair must be separated and recombination continuous there. The reported minimum
 can tie when the reference state has exactly `k + 1` pseudojets. -/

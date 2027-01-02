@@ -69,26 +69,10 @@ theorem IsMinPairUnique.lt_of_map_eq_of_ne [PartialOrder C] {A : Type*} {f : A �
     (hmin : ∀ c d r', c ::ₘ d ::ₘ r' = P → dist (f a) (f b) ≤ dist c d)
     {c d : A} {r' : Multiset A} (hr : c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r)
     (hne : s(a, b) ≠ s(c, d)) : dist (f a) (f b) < dist (f c) (f d) := by
-  classical
   have hcd : f c ::ₘ f d ::ₘ r'.map f = P := by
     simpa only [Multiset.map_cons] using (congrArg (Multiset.map f) hr).trans hP
   refine huniq.lt_of_ne (by simpa only [Multiset.map_cons] using hP) hcd hmin fun heq => hne ?_
-  let p (x : A) := f x ∈ s(f a, f b)
-  have hfilter : r.filter p = 0 := by
-    refine Multiset.filter_eq_nil.2 fun x hx hpx => ?_
-    have hfx := Multiset.mem_map_of_mem f hx
-    rcases Sym2.mem_iff.1 hpx with h | h
-    · exact ha (h ▸ hfx)
-    · exact hb (h ▸ hfx)
-  have hc : p c := by simpa only [p, heq] using Sym2.mem_mk_left (f c) (f d)
-  have hd : p d := by simpa only [p, heq] using Sym2.mem_mk_right (f c) (f d)
-  have ha' : p a := by simpa only [p] using Sym2.mem_mk_left (f a) (f b)
-  have hb' : p b := by simpa only [p] using Sym2.mem_mk_right (f a) (f b)
-  have h := congrArg (Multiset.filter p) hr
-  rw [Multiset.filter_cons_of_pos _ hc, Multiset.filter_cons_of_pos _ hd,
-    Multiset.filter_cons_of_pos _ ha', Multiset.filter_cons_of_pos _ hb', hfilter,
-    Multiset.cons_zero] at h
-  exact (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2.symm
+  exact Multiset.sym2_eq_of_cons_cons_eq_of_map_eq hr ha hb heq
 
 /-- Pairs with the same least cost agree as unordered pairs, and neither endpoint of any minimizing
 decomposition occurs in its remainder. -/

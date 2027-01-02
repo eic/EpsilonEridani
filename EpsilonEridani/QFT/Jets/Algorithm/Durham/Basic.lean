@@ -64,11 +64,11 @@ include hg hs hQ2 in
 private theorem durhamDist_lt_fullCut_of_le {a b : V} {s : Multiset V}
     (ha : |F.energy a| ≤ (s.map fun p => |F.energy p|).sum) :
     F.durhamDist Q2 a b < F.durhamFullCut Q2 s := by
-  refine (F.durhamDist_le_four_mul_min_div hg hs hQ2 a b).trans_lt ?_
+  refine (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 a b).trans_lt ?_
   refine lt_of_le_of_lt (div_le_div_of_nonneg_right ?_ hQ2) (lt_add_one _)
   have hsq := pow_le_pow_left₀ (abs_nonneg _) ha 2
   rw [sq_abs] at hsq
-  exact mul_le_mul_of_nonneg_left ((min_le_left _ _).trans hsq) (by norm_num)
+  exact mul_le_mul_of_nonneg_left hsq (by norm_num)
 
 private theorem durhamFullCut_beam {s : Multiset V} {a : V} {r J : Multiset V}
     (hc : ((a ::ₘ r).map fun p => |F.energy p|).sum ≤ (s.map fun p => |F.energy p|).sum)

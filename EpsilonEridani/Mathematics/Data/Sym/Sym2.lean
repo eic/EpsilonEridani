@@ -52,6 +52,30 @@ theorem eq_remainder_of_cons_cons_eq_of_sym2_eq {a b c d : α} {r r' : Multiset 
   · rw [cons_swap] at hr
     exact (cons_inj_right _).1 ((cons_inj_right _).1 hr)
 
+/-- If neither mapped endpoint occurs in the mapped remainder, any pair at distinct
+positions with the same unordered image is the original unordered pair. -/
+theorem sym2_eq_of_cons_cons_eq_of_map_eq {α β : Type*} {f : α → β}
+    {a b c d : α} {r r' : Multiset α} (hr : c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r)
+    (ha : f a ∉ r.map f) (hb : f b ∉ r.map f)
+    (heq : s(f a, f b) = s(f c, f d)) : s(a, b) = s(c, d) := by
+  classical
+  let p (x : α) := f x ∈ s(f a, f b)
+  have hfilter : r.filter p = 0 := by
+    refine filter_eq_nil.2 fun x hx hpx => ?_
+    have hfx := mem_map_of_mem f hx
+    rcases Sym2.mem_iff.1 hpx with h | h
+    · exact ha (h ▸ hfx)
+    · exact hb (h ▸ hfx)
+  have hc : p c := by simpa only [p, heq] using Sym2.mem_mk_left (f c) (f d)
+  have hd : p d := by simpa only [p, heq] using Sym2.mem_mk_right (f c) (f d)
+  have ha' : p a := by simpa only [p] using Sym2.mem_mk_left (f a) (f b)
+  have hb' : p b := by simpa only [p] using Sym2.mem_mk_right (f a) (f b)
+  have h := congrArg (Multiset.filter p) hr
+  rw [filter_cons_of_pos _ hc, filter_cons_of_pos _ hd,
+    filter_cons_of_pos _ ha', filter_cons_of_pos _ hb', hfilter,
+    cons_zero] at h
+  exact (cons_cons_eq_cons_singleton_iff.1 h).2.symm
+
 end Multiset
 
 namespace EpsilonEridani
