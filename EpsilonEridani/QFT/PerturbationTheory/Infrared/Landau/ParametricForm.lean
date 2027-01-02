@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The parametric Landau equations
@@ -133,8 +134,8 @@ theorem isParametricLandauSolution_smul_iff {t : ℝ} (ht : t ≠ 0) :
     have hF := symanzikF_isHomogeneous_of_isSpanningForest hT (-Q) a p m
     have hd (e : β) := hF.pderiv (i := e)
     have hderiv (e : E(G)) : eval (t • x) (pderiv e.val (symanzikF G (-Q) a p m)) = 0 ↔
-        eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 := by
-      rw [(hd e.val).eval_smul, mul_eq_zero_iff_left (pow_ne_zero _ ht)]
+        eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 :=
+      not_iff_not.mp ((hd e.val).eval_smul_ne_zero_iff ht x)
     simp only [isParametricLandauSolution_iff, Pi.smul_comp, smul_ne_zero_iff_right ht,
       hderiv, Pi.smul_apply, smul_eq_mul, mul_ne_zero_iff_left ht]
   · simp only [isParametricLandauSolution_def, hfin, false_and]

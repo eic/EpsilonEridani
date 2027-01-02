@@ -9,6 +9,8 @@ public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+import EpsilonEridani.Mathematics.Analysis.Convex.StdSimplex.ProbabilitySimplexExtensions
 
 /-!
 # The Landau equations of a Feynman graph in momentum form
@@ -40,6 +42,8 @@ momentum. In the application `M` is Minkowski space. No sign condition on `Q` is
   fundamental cycles of a spanning forest.
 * `IsPhysicalLandauSolution.smul`: physical solutions are stable under positive rescaling of the
   multipliers.
+* `IsPhysicalLandauSolution.existsUnique_simplex_rescaling`: a unique positive rescaling places
+  the multipliers of a physical solution on the edge simplex.
 * `isLandauSolution_reverseOn_iff`: reversing the orientation of a line negates its momentum.
 
 ## References
@@ -160,6 +164,19 @@ theorem IsPhysicalLandauSolution.smul (h : IsPhysicalLandauSolution o Q m a p x 
     (ht : 0 < t) : IsPhysicalLandauSolution o Q m a p (t • x) q where
   toIsLandauSolution := h.toIsLandauSolution.smul ht.ne'
   nonneg := smul_nonneg ht.le h.nonneg
+
+/-- The multipliers of a physical Landau solution have a unique positive rescaling on the edge
+simplex, and the same routing solves the physical Landau equations at those weights. -/
+theorem IsPhysicalLandauSolution.existsUnique_simplex_rescaling
+    (h : IsPhysicalLandauSolution o Q m a p x q) :
+    ∃! y : E(G) → ℝ, (∃ t : ℝ, 0 < t ∧ y = t • x) ∧ y ∈ TauCeti.simplex E(G) ∧
+      IsPhysicalLandauSolution o Q m a p y q := by
+  obtain ⟨hpos, hsimplex⟩ := sum_pos_and_smul_mem_simplex_iff h.nonneg h.toIsLandauSolution.ne_zero
+  let t := (∑ e, x e)⁻¹
+  have ht : 0 < t := inv_pos.mpr hpos
+  refine ⟨t • x, ⟨⟨t, ht, rfl⟩, (hsimplex t).mpr rfl, h.smul ht⟩, ?_⟩
+  rintro y ⟨⟨s, _, rfl⟩, hy, _⟩
+  rw [(hsimplex s).mp hy]
 
 /-- Reversing the orientation of the lines selected by `r` corresponds to negating their momenta.
 The multipliers do not change. -/

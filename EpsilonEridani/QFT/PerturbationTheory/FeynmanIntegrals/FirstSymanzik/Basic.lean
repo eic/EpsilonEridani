@@ -10,7 +10,9 @@ public import EpsilonEridani.Mathematics.Matroid.BasisGeneratingPolynomial
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.EvalExtensions
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The first Symanzik polynomial
@@ -234,8 +236,7 @@ theorem eval_symanzikU_smul_eq_zero_iff [NoZeroDivisors R] [Finite E(G)] {t : R}
     {x : β → R} (ht : t ≠ 0) : eval (t • x) (symanzikU R G) = 0 ↔
       eval x (symanzikU R G) = 0 := by
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
-  rw [(symanzikU_isHomogeneous_of_isSpanningForest hT).eval_smul,
-    mul_eq_zero_iff_left (pow_ne_zero _ ht)]
+  exact not_iff_not.mp ((symanzikU_isHomogeneous_of_isSpanningForest hT).eval_smul_ne_zero_iff ht x)
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by
@@ -338,8 +339,7 @@ theorem vars_symanzikU_subset_edgeSet [Finite E(G)] : ↑(vars (symanzikU R G)) 
 /-- Evaluation of the first Symanzik polynomial depends only on the edge weights. -/
 theorem eval_symanzikU_congr [Finite E(G)] {x x' : β → R}
     (hx : Set.EqOn x x' E(G)) : eval x (symanzikU R G) = eval x' (symanzikU R G) :=
-  show eval₂Hom (RingHom.id R) x _ = eval₂Hom (RingHom.id R) x' _ from
-    MvPolynomial.eval₂Hom_congr' rfl (fun _ hi _ => hx (vars_symanzikU_subset_edgeSet hi)) rfl
+  (symanzikU R G).eval_congr_vars fun _ hi => hx (vars_symanzikU_subset_edgeSet hi)
 
 /-- **Deleting an edge.** Multiplying the first Symanzik polynomial of `G` with an edge `e`
 deleted by `X e` gives the sum, over the spanning forests `F` of `G \ e`, of the monomial of the

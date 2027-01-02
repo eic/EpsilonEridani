@@ -42,7 +42,7 @@ weighted fundamental-cycle sums vanish at the supplied weights. -/
 theorem jetAlgebra_completedSquareCorrection_eq_zero (hT : G.IsSpanningForest T)
     (Q : QuadraticForm ℝ M) (q : E(G) → M) (x : β → ℝ) [DecidableEq β]
     (hloop : ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0) :
-    TauCeti.jetAlgebra x (completedSquareCorrection (o := o) hT Q q) = 0 := by
+    TauCeti.jetAlgebra x (completedSquareCorrection o hT Q q) = 0 := by
   classical
   let := Fintype.ofFinite (E(G) \ T : Set β)
   let A := (fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)
@@ -76,7 +76,7 @@ theorem eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
     dsimp only [P]
     rw [pderiv_rename Subtype.val_injective, pderiv_toMvPolynomial, rename_C,
       eval_C, replicateRow_apply]
-  let R := completedSquareCorrection (o := o) hT Q q
+  let R := completedSquareCorrection o hT Q q
   obtain ⟨hR, hRd⟩ := (TauCeti.jetAlgebra_eq_zero_iff x R).mp
     (jetAlgebra_completedSquareCorrection_eq_zero hT Q q x hloop)
   have hF : symanzikF G Q a p m =

@@ -305,18 +305,15 @@ theorem vars_symanzikF_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G))
 theorem eval_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (m : β → ℝ) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
     eval x (symanzikF G Q a p m) = eval x' (symanzikF G Q a p m) :=
-  show eval₂Hom (RingHom.id ℝ) x _ = eval₂Hom (RingHom.id ℝ) x' _ from
-    MvPolynomial.eval₂Hom_congr' rfl (fun _ hi _ =>
-      hx (vars_symanzikF_subset_edgeSet Q a p m hi)) rfl
+  (symanzikF G Q a p m).eval_congr_vars fun _ hi => hx (vars_symanzikF_subset_edgeSet Q a p m hi)
 
 /-- Evaluation of any partial derivative of the second Symanzik polynomial depends only
 on the graph's edge weights. -/
 theorem eval_pderiv_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (m : β → ℝ) (e : β) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
     eval x (pderiv e (symanzikF G Q a p m)) = eval x' (pderiv e (symanzikF G Q a p m)) :=
-  show eval₂Hom (RingHom.id ℝ) x _ = eval₂Hom (RingHom.id ℝ) x' _ from
-    MvPolynomial.eval₂Hom_congr' rfl (fun _ hi _ =>
-      hx (vars_symanzikF_subset_edgeSet Q a p m (vars_pderiv_subset _ _ hi))) rfl
+  (pderiv e (symanzikF G Q a p m)).eval_congr_vars fun _ hi =>
+    hx (vars_symanzikF_subset_edgeSet Q a p m (vars_pderiv_subset _ _ hi))
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the size of the complement of any spanning forest. -/

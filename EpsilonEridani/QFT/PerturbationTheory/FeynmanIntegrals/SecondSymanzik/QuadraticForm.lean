@@ -225,7 +225,7 @@ variable [Module ℝ M]
 omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
 /-- The polynomial correction from completing the loop square, with the denominator
 cleared by the adjugate of the loop matrix. -/
-noncomputable def completedSquareCorrection (hT : G.IsSpanningForest T)
+noncomputable def completedSquareCorrection (o : G.Orientation) (hT : G.IsSpanningForest T)
     (Q : QuadraticForm ℝ M) (q : E(G) → M) : MvPolynomial β ℝ :=
   letI := Fintype.ofFinite (E(G) \ T : Set β)
   letI := Classical.decEq (E(G) \ T : Set β)
@@ -240,7 +240,7 @@ noncomputable def completedSquareCorrection (hT : G.IsSpanningForest T)
 weighted cycle-pairing polynomials. -/
 theorem completedSquareCorrection_eq_sum (hT : G.IsSpanningForest T)
     (Q : QuadraticForm ℝ M) (q : E(G) → M) :
-    completedSquareCorrection (o := o) hT Q q =
+    completedSquareCorrection o hT Q q =
       ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
         (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
           ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)).weightedRowPairingPolynomial
@@ -260,7 +260,7 @@ and the pairings of the weighted cycle sums, at arbitrary edge weights. -/
 @[simp]
 theorem eval_completedSquareCorrection (hT : G.IsSpanningForest T)
     (Q : QuadraticForm ℝ M) (q : E(G) → M) (x : β → ℝ) :
-    eval x (completedSquareCorrection (o := o) hT Q q) =
+    eval x (completedSquareCorrection o hT Q q) =
       ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)).adjugate i j *
         QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
           (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
@@ -277,7 +277,7 @@ private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M
     [DecidableEq E(G)] :
     eval x (symanzikU ℝ G *
       rename Subtype.val (Matrix.toMvPolynomial (replicateRow Unit fun e => Q (q e)) ()) -
-      completedSquareCorrection (o := o) hT Q q) =
+      completedSquareCorrection o hT Q q) =
       eval x (symanzikU ℝ G) *
         ∑ e, ∑ e', rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ))
           (diagonal (x ∘ Subtype.val)) e e' * QuadraticMap.associated Q (q e) (q e') := by
@@ -302,7 +302,7 @@ theorem symanzikF₀_eq_mul_sub_completedSquareCorrection [Fintype L] (hG : G.Co
     symanzikF₀ G Q a p =
       symanzikU ℝ G *
         rename Subtype.val (Matrix.toMvPolynomial (replicateRow Unit fun e => Q (q e)) ()) -
-        completedSquareCorrection (o := o) hT Q q := by
+        completedSquareCorrection o hT Q q := by
   classical
   let := Fintype.ofFinite (E(G) \ T : Set β)
   refine MvPolynomial.funext_set (fun _ => Set.Ioi (0 : ℝ))

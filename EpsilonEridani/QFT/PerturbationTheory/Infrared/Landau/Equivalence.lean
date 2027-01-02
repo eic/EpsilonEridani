@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.ParametricForm
-public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Stationary
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
 
@@ -113,8 +112,8 @@ theorem IsLandauSolution.isParametricLandauSolution {q : E(G) → M}
 parameter vector with `U ≠ 0` solves the parametric equations if and only if it extends to a
 unique momentum-form solution with the same multipliers. This includes boundary points of the
 nonnegative simplex with `U ≠ 0`. -/
-theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (hG : G.Connected)
-    (hp : ∑ l, p l = 0) (hU : eval x (symanzikU ℝ G) ≠ 0) :
+theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (o : G.Orientation)
+    (hG : G.Connected) (hp : ∑ l, p l = 0) (hU : eval x (symanzikU ℝ G) ≠ 0) :
     IsParametricLandauSolution Q m a p x ↔
       ∃! q, IsLandauSolution o Q (m ∘ Subtype.val) a p (x ∘ Subtype.val) q := by
   constructor
@@ -130,53 +129,5 @@ theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (hG : G.Con
     exact huniq r ⟨hr, hrc⟩
   · rintro ⟨q, hq, _⟩
     exact hq.isParametricLandauSolution hG
-
-/-- A nonnegative first-type momentum-form solution on a connected graph has a unique positive
-rescaling on the edge simplex. Normalizing the edge weights and extending them by zero preserves
-the first-type condition and the parametric equations, and the same routing solves the
-momentum equations at the normalized weights. -/
-theorem IsLandauSolution.existsUnique_simplex_rescaling {q : E(G) → M}
-    (h : IsLandauSolution o Q (m ∘ Subtype.val) a p (x ∘ Subtype.val) q)
-    (hG : G.Connected) (hU : eval x (symanzikU ℝ G) ≠ 0)
-    (hnonneg : ∀ e : E(G), 0 ≤ x e) :
-    ∃! y : E(G) → ℝ, (∃ t : ℝ, 0 < t ∧ y = t • (x ∘ Subtype.val)) ∧ y ∈ TauCeti.simplex E(G) ∧
-      eval (Function.extend Subtype.val y 0) (symanzikU ℝ G) ≠ 0 ∧
-      IsLandauSolution o Q (m ∘ Subtype.val) a p y q ∧
-      IsParametricLandauSolution Q m a p (Function.extend Subtype.val y 0) := by
-  classical
-  have hpos : 0 < ∑ e : E(G), x e := by
-    have hex : ∃ e : E(G), x e ≠ 0 := by
-      by_contra! hzero
-      exact h.ne_zero (funext hzero)
-    obtain ⟨e, he⟩ := hex
-    exact sum_pos' (fun i _ => hnonneg i) ⟨e, mem_univ _, (hnonneg e).lt_of_ne he.symm⟩
-  let t := (∑ e : E(G), x e)⁻¹
-  have ht : 0 < t := inv_pos.mpr hpos
-  let y := t • (x ∘ (Subtype.val : E(G) → β))
-  have hy : y ∈ TauCeti.simplex E(G) := by
-    have hnorm : TauCeti.normalizeWeights (x ∘ (Subtype.val : E(G) → β)) = y := by
-      funext e
-      simp only [TauCeti.normalizeWeights_apply, y, t, Pi.smul_apply, smul_eq_mul,
-        Function.comp_apply, div_eq_mul_inv, mul_comm]
-    exact hnorm ▸ TauCeti.normalizeWeights_mem_simplex hnonneg hpos.ne'
-  have hroute : IsLandauSolution o Q (m ∘ Subtype.val) a p y q := h.smul ht.ne'
-  have hrestrict : Function.extend Subtype.val y 0 ∘ (Subtype.val : E(G) → β) = y :=
-    funext fun e => Subtype.val_injective.extend_apply y 0 e
-  have hext : (E(G) : Set β).EqOn (Function.extend Subtype.val y 0) (t • x) := by
-    intro e he
-    exact congrFun hrestrict (⟨e, he⟩ : E(G))
-  have hroute' : IsLandauSolution o Q (m ∘ Subtype.val) a p
-      (Function.extend Subtype.val y 0 ∘ Subtype.val) q := hrestrict.symm ▸ hroute
-  refine ⟨y, ⟨⟨t, ht, rfl⟩, hy, ?_, hroute, hroute'.isParametricLandauSolution hG⟩, ?_⟩
-  · rw [eval_symanzikU_congr hext]
-    exact (eval_symanzikU_smul_eq_zero_iff ht.ne').not.mpr hU
-  · rintro z ⟨⟨u, _, rfl⟩, hz, _, _, _⟩
-    have hsum := (TauCeti.mem_simplex_iff.mp hz).2
-    simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul, ← mul_sum] at hsum
-    have hu : u = t := by
-      dsimp only [t]
-      rw [← one_div]
-      exact (eq_div_iff hpos.ne').mpr hsum
-    exact congrArg (· • (x ∘ Subtype.val)) hu
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

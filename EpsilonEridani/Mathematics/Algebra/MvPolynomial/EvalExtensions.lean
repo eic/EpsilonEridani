@@ -6,10 +6,13 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
-# Positivity of polynomials with nonnegative coefficients
+# Evaluation of multivariate polynomials
+
+Evaluation depends only on the coordinates indexed by the variables occurring in the polynomial.
 
 A multivariate polynomial with nonnegative coefficients is a sum of nonnegative terms at a point
 with positive coordinates. Its value there is positive unless it is the zero polynomial. This is the
@@ -19,6 +22,13 @@ strict form of `MvPolynomial.eval_nonneg_of_coeff_nonneg`.
 public section
 
 namespace MvPolynomial
+
+/-- Evaluating a polynomial at two points gives the same value if the points agree on its
+variables. -/
+theorem eval_congr_vars {σ R : Type*} [CommSemiring R] (P : MvPolynomial σ R) {x y : σ → R}
+    (h : ∀ i ∈ P.vars, x i = y i) : eval x P = eval y P :=
+  hom_congr_vars (f₁ := eval x) (f₂ := eval y) (by ext; simp)
+    (fun i hi _ => by simpa using h i hi) rfl
 
 /-- A polynomial with nonnegative coefficients is positive at a point where the coordinates of its
 variables are positive if and only if it is not the zero polynomial. -/

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.Algebra.MvPolynomial.Rename
-import Mathlib.LinearAlgebra.Matrix.RowCol
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
