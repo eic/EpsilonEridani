@@ -38,8 +38,8 @@ gives a subtracted dispersion relation. One subtraction at `a` replaces `F` by
   limit. This holds over every nontrivially normed field.
 * `integrable_ofReal_mul_div_sub` and `continuousAt_integral_ofReal_mul_div_sub`: integrability of
   `x g(x) / (x - w)` for `w` off the support of the measure, and continuity of its integral in `w`.
-  For a measure on a cut `(c, ∞)` this covers every `w` outside the cut
-  (`notMem_image_support_restrict_Ioi`).
+  For a measure restricted to `(c, ∞)` this covers every `w` outside the closed half-line `[c, ∞)`,
+  which contains the end point `c` (`notMem_image_support_restrict_Ioi`).
 
 ## References
 

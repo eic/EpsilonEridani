@@ -223,7 +223,8 @@ theorem im_apply_ofReal (hF : HasElasticCut t₀ f F) {t : ℝ} (ht : t < t₀) 
 
 /-- Restricted to the plane with a further cut `(-∞, tL]`, a continuation of the form factor with a
 boundary value `A` on the cut is a continuation in the sense of scattering amplitudes, which have a
-right-hand and a left-hand cut. -/
+right-hand and a left-hand cut. The boundary value is needed only at `s > t₀`, not at the branch
+point. -/
 theorem isCutPlaneContinuation (hF : HasElasticCut t₀ f F)
     (hA : ∀ s : ℝ, t₀ < s → Tendsto F (𝓝[upperHalfPlaneSet] (s : ℂ)) (𝓝 (A s))) (tL : ℝ) :
     IsCutPlaneContinuation tL t₀ F A where
@@ -284,7 +285,7 @@ theorem hasSpectralFunction_const (t₀ c : ℝ) :
 
 /-! ### The subtracted spectral measure -/
 
-/-- The positive part of `ρ(s) / (π s) ds` on the cut `(t₀, ∞)`, pushed forward to `ℝ≥0` along
+/-- The positive part of `ρ(s) / (π s) ds` on the cut, pushed forward to `ℝ≥0` along
 `Real.toNNReal`. For a nonnegative spectral function `ρ` and `0 ≤ t₀` it represents the
 subtracted form factor `f 0 - f (-Q²)` (`representsCompleteBernstein_of_eq_add_integral`). Where
 the quotient `ρ(s) / (π s)` is negative the density is replaced by `0`.
@@ -813,7 +814,8 @@ theorem hasSpectralFunction_ofReal_sub_cpow (ht₀ : 0 < t₀) {α : ℝ} (hα :
 
 /-- For every threshold `t₀ > 0` and every charge `e` there is a form factor with charge `e` that
 satisfies the hypotheses of the spectral representation and has a strictly positive spectral
-function on the cut, namely `e + √t₀ - √(t₀ - t)`. -/
+function at every `s > t₀`, namely `e + √t₀ - √(t₀ - t)`. Its spectral function `√(s - t₀)` vanishes
+at the threshold `s = t₀`. -/
 example (ht₀ : 0 < t₀) (e : ℝ) : ∃ f F A, HasSpectralFunction t₀ f F A ∧ f 0 = e ∧
     ∀ s, t₀ < s → 0 < (A s).im := by
   have hα : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
