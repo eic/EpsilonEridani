@@ -74,6 +74,19 @@ theorem star_mulVec_eq_map_mulVec {m n R : Type*} [Fintype n] [CommSemiring R] [
 
 end Matrix
 
+namespace EpsilonEridani
+
+open Matrix in
+/-- Dual changes of coordinates preserve the bilinear pairing. -/
+theorem dotProduct_mulVec_eq_of_transpose_mul_eq_one {ι R : Type*}
+    [Fintype ι] [DecidableEq ι] [CommSemiring R] {U V : Matrix ι ι R}
+    (h : Uᵀ * V = 1) (c m : ι → R) :
+    (U *ᵥ c) ⬝ᵥ (V *ᵥ m) = c ⬝ᵥ m := by
+  rw [← Matrix.vecMul_transpose, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
+    h, Matrix.one_mulVec]
+
+end EpsilonEridani
+
 open Matrix in
 /-- An involution `σ` of the index type moves across a dot product:
 `w ∘ σ ⬝ᵥ ρ = w ⬝ᵥ ρ ∘ σ`. -/

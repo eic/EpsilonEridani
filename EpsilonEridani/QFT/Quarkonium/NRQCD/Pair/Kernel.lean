@@ -8,6 +8,8 @@ module
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.FourFermion
 import TauCeti.Analysis.Complex.Sqrt
 
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+
 /-!
 # Pair kernels and production operators in coupled channels
 
@@ -125,6 +127,12 @@ theorem kernelBilinear_single (C : Matrix (Fin N) (Fin N) ℂ) (w : List (Fin 3)
       pairAnnihilationBilinear DL DR χdag ψ w C S := by
   simp [kernelBilinear]
 
+/-- Expand the bilinear as a sum over the momentum words supported by its kernel. -/
+theorem kernelBilinear_apply (C : Matrix (Fin N) (Fin N) ℂ) (K : PairKernel) :
+    kernelBilinear DL DR χdag ψ C K =
+      K.sum (fun w S ↦ pairAnnihilationBilinear DL DR χdag ψ w C S) :=
+  Finsupp.lsum_apply ℂ _ _
+
 variable [StarRing A] [StarModule ℂ A] {κ : Type*} [Fintype κ]
 
 /-- The production operator `∑ (χ† C K_k ψ) P (χ† C K'_k ψ)†` of two kernel families with the same
@@ -151,6 +159,48 @@ theorem kernelProduction_apply (c : ColorChannel) (P : A) (K K' : κ → PairKer
       ∑ a : c.BilinearIndex N, ∑ k,
         kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K k) * P *
           star (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' k)) := (rfl)
+
+/-- Two maps agree on a production operator if they agree on the insertion and the images
+of the respective bilinear families differ by the same coisometry of component spaces. -/
+theorem map_kernelProduction_eq_of_mul_conjTranspose_eq_one
+    {κ' : Type*} [Fintype κ'] [DecidableEq κ']
+    {B : Type*} [Ring B] [Algebra ℂ B] [StarRing B] [StarModule ℂ B]
+    (f g : A →⋆ₐ[ℂ] B) (c : ColorChannel) (P : A) (K K' : κ → PairKernel)
+    (L L' : κ' → PairKernel) (U : Matrix κ' κ ℂ) (hU : U * Uᴴ = 1)
+    (hK : ∀ a m, f (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K m)) =
+      ∑ n, U n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L n)))
+    (hK' : ∀ a m, f (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' m)) =
+      ∑ n, U n m • g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L' n)))
+    (hP : f P = g P) :
+    f (kernelProduction DL DR χdag ψ c P K K') =
+      g (kernelProduction DL DR χdag ψ c P L L') := by
+  simp only [kernelProduction_apply, map_sum, map_mul, map_star, hK, hK', hP]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  let M := Uᴴ.map (algebraMap ℂ B)
+  let left : κ' → B := fun n ↦ g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L n))
+  let right : κ' → B := fun n ↦ g (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (L' n))
+  let ξ : κ' → B := fun n ↦ star (left n * g P)
+  let η : κ' → B := fun n ↦ star (right n)
+  have hStar (z : ℂ) : star (algebraMap ℂ B z) = algebraMap ℂ B (star z) :=
+    (map_star (StarAlgHom.ofId ℂ B) z).symm
+  have hξ (m : κ) : star ((M *ᵥ ξ) m) = (∑ n, U n m • left n) * g P := by
+    simp only [M, ξ, Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.conjTranspose_apply,
+      star_sum, star_mul, star_star, hStar, Algebra.smul_def, Finset.sum_mul, mul_assoc]
+    exact Finset.sum_congr rfl fun n _ ↦ by
+      rw [← mul_assoc, Algebra.commutes (R := ℂ) (A := B)]
+  have hη (m : κ) : (M *ᵥ η) m = star (∑ n, U n m • right n) := by
+    simp only [M, η, Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.conjTranspose_apply,
+      star_sum, star_mul, hStar, Algebra.smul_def]
+    exact Finset.sum_congr rfl fun n _ ↦ Algebra.commutes _ _
+  have hAdj : Mᴴ = U.map (algebraMap ℂ B) := by
+    ext i j
+    simp only [M, Matrix.conjTranspose_apply, Matrix.map_apply, hStar, star_star]
+  have hM : Mᴴ * M = 1 := by
+    rw [hAdj, show M = Uᴴ.map (algebraMap ℂ B) from rfl, ← Matrix.map_mul, hU]
+    exact Matrix.map_one (algebraMap ℂ B) (map_zero _) (map_one _)
+  simpa only [hM, Matrix.one_mulVec, dotProduct, Pi.star_apply, hξ, hη, ξ, η,
+    star_star, left, right] using
+    (Matrix.star_dotProduct_conjTranspose_mul_mulVec M M ξ η).symm
 
 /-- For single momentum words and the spin matrices of a spin channel, the production operator is
 `fourFermionProduction`. -/
