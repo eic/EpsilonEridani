@@ -5,12 +5,11 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration.Profiles
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -120,28 +119,12 @@ theorem finrank_quotient_ker_tIntegrateCLM (h : tLo < tHi) :
     (f := (tIntegrateCLM tLo tHi).toLinearMap) ?_
   exact ContinuousLinearMap.toLinearMap_eq_zero.not.mpr (tIntegrateCLM_eq_zero_iff.not.mpr h.not_ge)
 
-/-- A normalised exponential profile is square-integrable on the integration range. -/
-theorem memLp_normalizedExpProfile (tLo tHi B : ℝ) :
-    MemLp (normalizedExpProfile tLo tHi B) 2 (volume.restrict (Icc tLo tHi)) :=
-  (continuous_normalizedExpProfile tLo tHi B).continuousOn.memLp_restrict_Icc 2
-
 /-- The difference of the `L²` classes of two normalised exponentials lies in the kernel. -/
 theorem normalizedExpProfile_toLp_sub_mem_ker_tIntegrateCLM (tLo tHi B₁ B₂ : ℝ) :
     (memLp_normalizedExpProfile tLo tHi B₁).toLp _ -
       (memLp_normalizedExpProfile tLo tHi B₂).toLp _ ∈ (tIntegrateCLM tLo tHi).ker := by
   rw [← MemLp.toLp_sub, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, tIntegrateCLM_toLp]
   exact tIntegrate_normalizedExpProfile_sub_eq_zero B₁ B₂
-
-/-- For distinct slopes, the difference of the `L²` classes on a range of positive length
-is nonzero. -/
-theorem normalizedExpProfile_toLp_sub_ne_zero {B₁ B₂ : ℝ} (h : tLo < tHi) (hB : B₁ ≠ B₂) :
-    (memLp_normalizedExpProfile tLo tHi B₁).toLp _ -
-      (memLp_normalizedExpProfile tLo tHi B₂).toLp _ ≠ 0 := by
-  rw [← MemLp.toLp_sub]
-  intro hz
-  have hsub := (memLp_normalizedExpProfile tLo tHi B₁).sub (memLp_normalizedExpProfile tLo tHi B₂)
-  apply not_ae_eq_zero_normalizedExpProfile_sub h hB
-  exact (MemLp.toLp_eq_toLp_iff hsub MemLp.zero).mp (by simpa only [MemLp.toLp_zero] using hz)
 
 /-- On a range of positive length the integration functional is not injective.
 See `normalizedExpProfile_toLp_sub_mem_ker_tIntegrateCLM` for explicit kernel elements. -/
