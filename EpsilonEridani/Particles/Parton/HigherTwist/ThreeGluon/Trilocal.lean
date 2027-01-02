@@ -65,17 +65,30 @@ def ColorChannel.contract (c : ColorChannel) :
 
 /-- The symmetric colour contraction in terms of its two trace orientations. -/
 @[simp]
-theorem ColorChannel.symmetric_contract (X Y Z : Matrix ι ι A) :
+theorem ColorChannel.contract_symmetric (X Y Z : Matrix ι ι A) :
     ColorChannel.symmetric.contract X Y Z =
       (2 : ℂ) • ((X * Y * Z).trace + (Xᵀ * Yᵀ * Zᵀ).trace) := by
   simp [contract]
 
 /-- The antisymmetric colour contraction in terms of its two trace orientations. -/
 @[simp]
-theorem ColorChannel.antisymmetric_contract (X Y Z : Matrix ι ι A) :
+theorem ColorChannel.contract_antisymmetric (X Y Z : Matrix ι ι A) :
     ColorChannel.antisymmetric.contract X Y Z =
       (2 : ℂ) • ((X * Y * Z).trace - (Xᵀ * Yᵀ * Zᵀ).trace) := by
   simp [contract, sub_eq_add_neg]
+
+-- Prefer the transpose laws over expanding the two trace orientations.
+/-- Transposing all three matrices preserves the symmetric colour contraction. -/
+@[simp high]
+theorem ColorChannel.contract_symmetric_transpose (X Y Z : Matrix ι ι A) :
+    ColorChannel.symmetric.contract Xᵀ Yᵀ Zᵀ = ColorChannel.symmetric.contract X Y Z := by
+  simp only [contract_symmetric, transpose_transpose, add_comm]
+
+/-- Transposing all three matrices negates the antisymmetric colour contraction. -/
+@[simp high]
+theorem ColorChannel.contract_antisymmetric_transpose (X Y Z : Matrix ι ι A) :
+    ColorChannel.antisymmetric.contract Xᵀ Yᵀ Zᵀ = -ColorChannel.antisymmetric.contract X Y Z := by
+  simp only [contract_antisymmetric, transpose_transpose, ← smul_neg, neg_sub]
 
 end Contract
 
@@ -88,35 +101,51 @@ theorem ColorChannel.contract_map_smul (c : ColorChannel) (X Y Z : Matrix ι ι 
     (a b d : A) :
     c.contract (X.map (· • a)) (Y.map (· • b)) (Z.map (· • d)) =
       c.contract X Y Z • (a * b * d) := by
-  cases c <;> simp only [symmetric_contract, antisymmetric_contract, ← Matrix.transpose_map,
-    trace_mul_mul_map_smul, smul_eq_mul]
+  cases c <;> simp only [contract_symmetric, contract_antisymmetric, ← Matrix.transpose_map,
+    trace_map_smul_mul_map_smul_mul_map_smul, smul_eq_mul]
   · rw [← add_smul, ← mul_smul]
   · rw [← sub_smul, ← mul_smul]
 
 /-- For complex-valued colour matrices the symmetric channel uses the anticommutator of the
 last two colour matrices. -/
-theorem ColorChannel.symmetric_contract_eq_trace_add (X Y Z : Matrix ι ι ℂ) :
+theorem ColorChannel.contract_symmetric_eq_two_mul_trace_mul_add (X Y Z : Matrix ι ι ℂ) :
     ColorChannel.symmetric.contract X Y Z = 2 * (X * (Y * Z + Z * Y)).trace := by
-  rw [symmetric_contract, Matrix.mul_assoc Xᵀ, ← transpose_mul Z Y, trace_transpose_mul]
+  rw [contract_symmetric, Matrix.mul_assoc Xᵀ, ← transpose_mul Z Y, trace_transpose_mul]
   simp only [mul_add, trace_add, mul_assoc, smul_eq_mul]
 
 /-- For complex-valued colour matrices the antisymmetric channel uses the commutator of the
 last two colour matrices. -/
-theorem ColorChannel.antisymmetric_contract_eq_trace_sub (X Y Z : Matrix ι ι ℂ) :
+theorem ColorChannel.contract_antisymmetric_eq_two_mul_trace_mul_sub (X Y Z : Matrix ι ι ℂ) :
     ColorChannel.antisymmetric.contract X Y Z = 2 * (X * (Y * Z - Z * Y)).trace := by
-  rw [antisymmetric_contract, Matrix.mul_assoc Xᵀ, ← transpose_mul Z Y, trace_transpose_mul]
+  rw [contract_antisymmetric, Matrix.mul_assoc Xᵀ, ← transpose_mul Z Y, trace_transpose_mul]
   simp only [mul_sub, trace_sub, mul_assoc, smul_eq_mul]
+
+/-- Exchanging the last two complex colour matrices preserves the symmetric contraction. -/
+theorem ColorChannel.contract_symmetric_swap (X Y Z : Matrix ι ι ℂ) :
+    ColorChannel.symmetric.contract X Z Y = ColorChannel.symmetric.contract X Y Z := by
+  simp only [contract_symmetric_eq_two_mul_trace_mul_add, add_comm (Z * Y)]
+
+/-- Exchanging the last two complex colour matrices negates the antisymmetric contraction. -/
+theorem ColorChannel.contract_antisymmetric_swap (X Y Z : Matrix ι ι ℂ) :
+    ColorChannel.antisymmetric.contract X Z Y = -ColorChannel.antisymmetric.contract X Y Z := by
+  simp only [contract_antisymmetric_eq_two_mul_trace_mul_sub, ← mul_neg, ← trace_neg, neg_sub]
+
+/-- Cyclically permuting three complex colour matrices preserves either contraction. -/
+theorem ColorChannel.contract_cyclic (c : ColorChannel) (X Y Z : Matrix ι ι ℂ) :
+    c.contract X Y Z = c.contract Y Z X := by
+  cases c <;> simp only [contract_symmetric, contract_antisymmetric,
+    trace_mul_cycle Y Z X, trace_mul_cycle Yᵀ Zᵀ Xᵀ]
 
 variable [DecidableEq ι]
 
 /-- Both contractions are invariant under simultaneous conjugation by an invertible complex
 colour matrix. -/
-@[simp]
+@[simp↓]
 theorem ColorChannel.contract_conjAlgAutOfAlgebraMap (c : ColorChannel) (U : (Matrix ι ι ℂ)ˣ)
     (X Y Z : Matrix ι ι A) :
     c.contract (conjAlgAutOfAlgebraMap ℂ U X) (conjAlgAutOfAlgebraMap ℂ U Y)
       (conjAlgAutOfAlgebraMap ℂ U Z) = c.contract X Y Z := by
-  cases c <;> simp only [symmetric_contract, antisymmetric_contract,
+  cases c <;> simp only [contract_symmetric, contract_antisymmetric,
     transpose_conjAlgAutOfAlgebraMap, ← map_mul (conjAlgAutOfAlgebraMap ℂ U),
     ← map_mul (conjAlgAutOfAlgebraMap ℂ (GeneralLinearGroup.inverseTranspose U)),
     trace_conjAlgAutOfAlgebraMap]
@@ -188,7 +217,7 @@ theorem trilocal_of_sub_mem_span_singleton (c : ColorChannel)
 
 /-- The three-gluon operator is invariant under a simultaneous local gauge transformation
 of the link and all three inserted fields. -/
-@[simp]
+@[simp↓]
 theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
     (ρ : G →* (Matrix ι ι ℂ)ˣ) (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (Ω : V → G)
     (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :

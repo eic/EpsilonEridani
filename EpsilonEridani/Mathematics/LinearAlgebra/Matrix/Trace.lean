@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.Algebra.Algebra.Bilinear
 
+import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import TauCeti.Data.Matrix.Mul
 
@@ -30,7 +31,9 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
   `trace (A * X * A * Yᵀ)` of two tensors through a symmetric `A` is symmetric in `X` and `Y`.
 - `LinearMap.traceTrilinearMap`: a curried trace of three factors, with a linear map
   applied to each factor before multiplication.
-- `Matrix.trace_mul_mul_map_smul`: the trace of three entrywise-scaled matrices
+- `Matrix.trace_map_algebraMap_mul_comm`: a factor from the base semiring moves cyclically
+  under the trace.
+- `Matrix.trace_map_smul_mul_map_smul_mul_map_smul`: the trace of three entrywise-scaled matrices
   factors into the base trace and the ordered product of the scaling coefficients.
 -/
 
@@ -54,9 +57,16 @@ theorem IsSymm.trace_mul_mul_mul_transpose_comm {n R : Type*} [Fintype n] [CommS
 
 variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
+/-- A factor coming from the base semiring commutes with the other factor under the trace. -/
+theorem trace_map_algebraMap_mul_comm [Fintype ι] [Fintype κ] (U : Matrix ι κ R)
+    (X : Matrix κ ι A) :
+    (U.map (algebraMap R A) * X).trace = (X * U.map (algebraMap R A)).trace := by
+  rw [← trace_transpose (U.map (algebraMap R A) * X), transpose_map_algebraMap_mul,
+    Matrix.transpose_map, trace_transpose_mul]
+
 /-- The trace of three matrices weighted entrywise by algebra elements factors through the
 trace over the base semiring and preserves the order of the algebra elements. -/
-theorem trace_mul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
+theorem trace_map_smul_mul_map_smul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
     (X : Matrix ι κ R) (Y : Matrix κ η R) (Z : Matrix η ι R) (a b d : A) :
     (X.map (· • a) * Y.map (· • b) * Z.map (· • d)).trace =
       (X * Y * Z).trace • (a * b * d) := by
