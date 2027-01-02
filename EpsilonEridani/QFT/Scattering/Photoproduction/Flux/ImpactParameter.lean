@@ -193,26 +193,21 @@ bounded uniformly in the photon energy by the inverse-square spectrum with coeff
 `Z² |α| / π²`. -/
 theorem abs_mul_photonFluxImpact_le_div_sq :
     |k * s.photonFluxImpact α bSep k| ≤ s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 := by
-  let ξ := k * bSep / s.gamma
-  have hK : ξ ^ 2 * besselK 1 ξ ^ 2 ≤ 1 := by
-    simpa only [mul_one, one_pow, div_one] using
-      mul_besselK_sq_le_one_div_sq (a := ξ) (b := 1) (ν := 1) (by simp)
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp only [zero_mul, abs_zero]
-    positivity
+  have harg : k * bSep / s.gamma = (k / s.gamma) * bSep := by ring
   calc
     |k * s.photonFluxImpact α bSep k| =
-        s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 * (ξ ^ 2 * besselK 1 ξ ^ 2) := by
-      have hcancel : k * (s.charge ^ 2 * α / π ^ 2 / (k * bSep ^ 2)) =
-          s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 := by
-        rw [mul_comm k (bSep ^ 2), div_mul_eq_div_div, mul_div_cancel₀ _ hk]
-      have henergy : k * s.photonFluxImpact α bSep k =
-          s.charge ^ 2 * α / π ^ 2 / bSep ^ 2 * (ξ ^ 2 * besselK 1 ξ ^ 2) := by
-        simp only [photonFluxImpact_def, ← mul_assoc, hcancel, ξ]
-      have hnonneg : 0 ≤ ξ ^ 2 * besselK 1 ξ ^ 2 := by positivity
-      rw [henergy, abs_mul, abs_of_nonneg hnonneg]
-      simp only [abs_div, abs_mul, abs_pow, sq_abs]
-    _ ≤ _ := mul_le_of_le_one_right (by positivity) hK
+        s.charge ^ 2 * |α| / π ^ 2 *
+          ((k / s.gamma) ^ 2 * besselK 1 ((k / s.gamma) * bSep) ^ 2) := by
+      rw [photonFluxImpact_eq_mul_besselK_one_sq, harg]
+      simp only [abs_mul, abs_div, abs_pow, sq_abs]
+      simp only [div_eq_mul_inv, mul_inv_rev]
+      ring_nf
+      rw [sq_abs]
+      ring
+    _ ≤ _ := by
+      rw [div_eq_mul_one_div (s.charge ^ 2 * |α| / π ^ 2)]
+      exact mul_le_mul_of_nonneg_left (mul_besselK_sq_le_one_div_sq (ν := 1) le_rfl (by simp))
+        (by positivity)
 
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded
 by `exp (-(2 k bSep / γ))`, up to the algebraic prefactor `(1 + γ / (k bSep))²`, at the rate set by

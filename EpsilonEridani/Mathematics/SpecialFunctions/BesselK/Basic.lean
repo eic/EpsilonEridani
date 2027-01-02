@@ -481,20 +481,24 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a 
         rw [mul_pow, sq (exp _), ← exp_add]
         ring_nf
 
-/-- For orders `|ν| ≤ 1` and any real scale `b`, the bound `a² K_ν(a b)² ≤ 1 / b²` is uniform
-in `a`. -/
-theorem mul_besselK_sq_le_one_div_sq {a b ν : ℝ} (hν : |ν| ≤ 1) :
-    a ^ 2 * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2 := by
-  rcases le_or_gt (a * b) 0 with hab | hab
-  · rw [besselK_of_nonpos ν hab, zero_pow two_ne_zero, mul_zero]
-    positivity
-  wlog hb : 0 < b generalizing a b
-  · have hb' : b < 0 := (not_lt.1 hb).lt_of_ne (by rintro rfl; simp at hab)
-    simpa only [neg_sq, neg_mul_neg] using
-      this (a := -a) (b := -b) (by rwa [neg_mul_neg]) (neg_pos.2 hb')
-  have ha : 0 ≤ a := ((pos_iff_pos_of_mul_pos hab).2 hb).le
-  exact (mul_besselK_sq_le_add_inv_sq_mul_exp_neg le_rfl hν).trans
-    (add_inv_sq_mul_exp_neg_le_one_div_sq ha hb)
+/-- For orders `|ν| ≤ 1` and coefficients `c ≤ a²`, the bound `c K_ν(a b)² ≤ 1 / b²` holds
+at any real scale `b` and is uniform in `a`. -/
+theorem mul_besselK_sq_le_one_div_sq {a b c ν : ℝ} (hc : c ≤ a ^ 2) (hν : |ν| ≤ 1) :
+    c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2 := by
+  have hunit (x : ℝ) : x ^ 2 * besselK ν x ^ 2 ≤ 1 := by
+    rcases le_or_gt x 0 with hx | hx
+    · simp [besselK_of_nonpos ν hx]
+    · simpa only [mul_one, one_pow, div_one] using
+        (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (a := x) (b := 1) le_rfl hν).trans
+          (add_inv_sq_mul_exp_neg_le_one_div_sq hx.le one_pos)
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [besselK_of_nonpos ν le_rfl]
+  calc
+    c * besselK ν (a * b) ^ 2 ≤ a ^ 2 * besselK ν (a * b) ^ 2 :=
+      mul_le_mul_of_nonneg_right hc (sq_nonneg _)
+    _ ≤ 1 / b ^ 2 := by
+      have h := div_le_div_of_nonneg_right (hunit (a * b)) (sq_nonneg b)
+      rwa [mul_pow, mul_right_comm, mul_div_cancel_right₀ _ (pow_ne_zero _ hb)] at h
 
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :

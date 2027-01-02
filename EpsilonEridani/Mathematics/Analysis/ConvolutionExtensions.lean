@@ -26,7 +26,8 @@ is the convolution integrand of the constant `1` on `t` with `g` cut off to `S`
 * `MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc`: `(u, v) ↦ g (u - v)` is integrable on
   `[a, b] × [c, d]` when `g` is integrable on `[a - d, b - c]`.
 * `MeasureTheory.integral_prod_bilin_comp_sub`: the integral of a bilinear convolution kernel
-  on a product measure is the bilinear pairing of the integrals.
+  on `μ.prod ν` is the bilinear pairing of the integrals when the first input is integrable
+  against `ν` and the second against the right-invariant measure `μ`.
 -/
 
 public section
@@ -69,8 +70,9 @@ theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc {E : Type*} [Nor
     measurableSet_Icc.nullMeasurableSet measurableSet_Icc.nullMeasurableSet
     measure_Icc_lt_top.ne (Icc_sub_Icc_subset a b c d)
 
-/-- Integrating a bilinear convolution kernel against the product measure gives the bilinear
-pairing of the two integrals. The measure `μ` on the first coordinate is right invariant. -/
+/-- If `f` is integrable against `ν` and `g` against the right-invariant measure `μ`, then
+integrating the bilinear convolution kernel against `μ.prod ν` gives the pairing of the two
+integrals. -/
 theorem MeasureTheory.integral_prod_bilin_comp_sub {G E E' F 𝕜 : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedSpace 𝕜 E'] [CompleteSpace E']
