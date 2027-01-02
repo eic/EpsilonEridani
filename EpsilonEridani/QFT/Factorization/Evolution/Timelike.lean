@@ -152,7 +152,8 @@ kernels `P_qq`, `P_gq`, `P_qg`, `P_gg`, each acting on test functions by `Kernel
 theorem loTimelikeKernelMatrix_eq_flavorBlindMatrix :
     loTimelikeKernelMatrix (Flavor := Flavor) c =
       flavorBlindMatrix (pqq c).pairing (pgq c).pairing (pqg c).pairing (pgg c).pairing := by
-  rw [loTimelikeKernelMatrix_eq_transpose, loKernelMatrix_def, transpose_flavorBlindMatrix]
+  rw [loTimelikeKernelMatrix_eq_transpose, loKernelMatrix_eq_flavorBlindMatrix,
+    transpose_flavorBlindMatrix]
 
 /-- Entrywise form of `loTimelikeKernelMatrix_eq_transpose`. -/
 @[simp]

@@ -363,7 +363,7 @@ theorem map_pairing_transpose_loKernelFormMatrix :
 
 /-- The leading-order kernel matrix in channel form: the flavour-blind matrix of the kernels `P_qq`,
 `P_qg`, `P_gq`, `P_gg`, each acting on test functions by `KernelForm.pairing`. -/
-theorem loKernelMatrix_def :
+theorem loKernelMatrix_eq_flavorBlindMatrix :
     loKernelMatrix (Flavor := Flavor) c =
       flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing := by
   rw [← map_pairing_loKernelFormMatrix, loKernelFormMatrix_def,
@@ -373,14 +373,14 @@ theorem loKernelMatrix_def :
 on `(0, 1]`. -/
 theorem dependsOn_loKernelMatrix (s t : Species Flavor) :
     DependsOn (loKernelMatrix c s t) (Ioc 0 1) := by
-  rw [loKernelMatrix_def]
+  rw [loKernelMatrix_eq_flavorBlindMatrix]
   exact dependsOn_flavorBlindMatrix_pairing _ _ _ _ s t
 
 /-- Every entry of the leading-order kernel matrix is homogeneous on arbitrary test functions. -/
 @[simp]
 theorem loKernelMatrix_apply_smul (s t : Species Flavor) (a : ℝ) (φ : ℝ → ℝ) :
     loKernelMatrix c s t (a • φ) = a * loKernelMatrix c s t φ := by
-  rw [loKernelMatrix_def]
+  rw [loKernelMatrix_eq_flavorBlindMatrix]
   exact flavorBlindMatrix_pairing_apply_smul _ _ _ _ s t a φ
 
 /-- An entry of the leading-order kernel matrix is subtractive on test functions `φ` for which
@@ -403,7 +403,7 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
       (by simp) (intervalIntegrable_pqq_regular_mul c hχ.of_div_id)
       (intervalIntegrable_pqg_regular_mul c hχ.of_div_id) (intervalIntegrable_pgq_regular_mul c hχ)
       (intervalIntegrable_pgg_regular_mul c hχ) s t
-  rw [loKernelMatrix_def]
+  rw [loKernelMatrix_eq_flavorBlindMatrix]
   exact flavorBlindMatrix_pairing_apply_sub s t (hreg hφ) (hreg hψ) hplus
 
 /-- Every entry of the leading-order kernel matrix is subtractive on the test functions at

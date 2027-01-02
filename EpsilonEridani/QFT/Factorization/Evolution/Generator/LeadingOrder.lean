@@ -85,7 +85,7 @@ theorem dglapGenerator_loKernelMatrix_quark (f : Species Flavor → ℝ → ℝ)
     dglapGenerator (loKernelMatrix c) f (quark q) x =
       CoefficientFunctional.convolve (pqq c).pairing (f (quark q)) x +
         CoefficientFunctional.convolve (pqg c).pairing (f gluon) x := by
-  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_quark]
+  rw [loKernelMatrix_eq_flavorBlindMatrix, dglapGenerator_flavorBlindMatrix_quark]
 
 /-- The antiquark row of the leading-order generator, with the same kernels as the quark row. -/
 @[simp]
@@ -94,7 +94,7 @@ theorem dglapGenerator_loKernelMatrix_antiquark (f : Species Flavor → ℝ → 
     dglapGenerator (loKernelMatrix c) f (antiquark q) x =
       CoefficientFunctional.convolve (pqq c).pairing (f (antiquark q)) x +
         CoefficientFunctional.convolve (pqg c).pairing (f gluon) x := by
-  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_antiquark]
+  rw [loKernelMatrix_eq_flavorBlindMatrix, dglapGenerator_flavorBlindMatrix_antiquark]
 
 /-- The gluon row of the leading-order generator: a gluon is found in every quark and antiquark
 through `P_gq` and in the gluon through `P_gg`. -/
@@ -104,7 +104,7 @@ theorem dglapGenerator_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ)
       ∑ q, CoefficientFunctional.convolve (pgq c).pairing (f (quark q)) x +
         ∑ q, CoefficientFunctional.convolve (pgq c).pairing (f (antiquark q)) x +
         CoefficientFunctional.convolve (pgg c).pairing (f gluon) x := by
-  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_gluon]
+  rw [loKernelMatrix_eq_flavorBlindMatrix, dglapGenerator_flavorBlindMatrix_gluon]
 
 end Rows
 
@@ -124,7 +124,7 @@ theorem mellinDisConvergent_dglapGenerator_loKernelMatrix {f : Species Flavor �
           (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
           (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.MellinDisConvergent (dglapGenerator (loKernelMatrix c) f s) N := by
-  rw [loKernelMatrix_def]
+  rw [loKernelMatrix_eq_flavorBlindMatrix]
   exact mellinDisConvergent_dglapGenerator_flavorBlindMatrix s
     (fun _ => mellinDisConvergent_pqq_regular c hN) (fun _ => mellinDisConvergent_pqg_regular c hN)
     (fun hs => mellinDisConvergent_pgq_regular c (hgluon hs))
@@ -146,7 +146,7 @@ theorem mellinDis_dglapGenerator_loKernelMatrix {f : Species Flavor → ℝ → 
     Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) N =
       (flavorBlindMatrix (gammaQQ c N) (gammaQG c N) (gammaGQ c N) (gammaGG c N) *ᵥ
         fun t => Convolution.mellinDis (f t) N) s := by
-  rw [loKernelMatrix_def, mellinDis_dglapGenerator_flavorBlindMatrix s
+  rw [loKernelMatrix_eq_flavorBlindMatrix, mellinDis_dglapGenerator_flavorBlindMatrix s
     (fun _ => mellinDisConvergent_pqq_regular c hN) (fun _ => mellinDisConvergent_pqg_regular c hN)
     (fun hs => mellinDisConvergent_pgq_regular c (hgluon hs))
     (fun hs => mellinDisConvergent_pgg_regular c (hgluon hs)) hf hint,
@@ -188,7 +188,7 @@ theorem dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSect
           (Ioc 0 1 ×ˢ Ioc 0 1)) :
     (w ⬝ᵥ fun s => Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) N) =
       gammaQQ c N * (w ⬝ᵥ fun t => Convolution.mellinDis (f t) N) := by
-  rw [loKernelMatrix_def, gammaQQ_eq_complexMoment c hN]
+  rw [loKernelMatrix_eq_flavorBlindMatrix, gammaQQ_eq_complexMoment c hN]
   exact dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector hw
     (mellinDisConvergent_pqq_regular c hN) (mellinDisConvergent_pqg_regular c hN) hf hint
 
