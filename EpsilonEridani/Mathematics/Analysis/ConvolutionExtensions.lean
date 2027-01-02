@@ -6,9 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Convolution
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Integrability of a function of a difference on a product of sets
+# Integration of functions of a difference on product measures
 
 For a right-invariant measure `μ` and a measure `ν` on an additive group, a function `g`
 `μ`-integrable on `S` gives, through the difference `u - v`, a function `(u, v) ↦ g (u - v)`
@@ -24,6 +25,9 @@ is the convolution integrand of the constant `1` on `t` with `g` cut off to `S`
   `ν t < ∞`.
 * `MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc`: `(u, v) ↦ g (u - v)` is integrable on
   `[a, b] × [c, d]` when `g` is integrable on `[a - d, b - c]`.
+* `MeasureTheory.integral_prod_bilin_comp_sub`: on s-finite measures `μ` and `ν`, with `μ`
+  right invariant, the integral of `(u, v) ↦ L (f v) (g (u - v))` on `μ.prod ν` is the pairing
+  of the integrals of `f` against `ν` and `g` against `μ`, when both inputs are integrable.
 -/
 
 public section
@@ -65,3 +69,19 @@ theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc {E : Type*} [Nor
   hg.integrable_comp_sub_prod measurableSet_Icc.nullMeasurableSet
     measurableSet_Icc.nullMeasurableSet measurableSet_Icc.nullMeasurableSet
     measure_Icc_lt_top.ne (Icc_sub_Icc_subset a b c d)
+
+/-- For s-finite measures `μ` and `ν` with `μ` right invariant, integrating the bilinear kernel
+`(u, v) ↦ L (f v) (g (u - v))` against `μ.prod ν` gives the pairing of the two integrals,
+provided `f` is integrable against `ν` and `g` against `μ`. -/
+theorem MeasureTheory.integral_prod_bilin_comp_sub {G E E' F 𝕜 : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedSpace 𝕜 E'] [CompleteSpace E']
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+    [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd₂ G] [MeasurableNeg G] {μ ν : Measure G} [SFinite μ] [SFinite ν]
+    [μ.IsAddRightInvariant] (L : E →L[𝕜] E' →L[𝕜] F)
+    {f : G → E} {g : G → E'} (hf : Integrable f ν) (hg : Integrable g μ) :
+    (∫ p : G × G, L (f p.2) (g (p.1 - p.2)) ∂(μ.prod ν)) =
+      L (∫ y, f y ∂ν) (∫ x, g x ∂μ) := by
+  simpa only [convolution_def] using
+    (integral_prod _ (hf.convolution_integrand L hg)).trans (integral_convolution L hf hg)

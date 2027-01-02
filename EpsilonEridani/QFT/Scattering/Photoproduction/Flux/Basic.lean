@@ -12,6 +12,7 @@ import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The integrated equivalent-photon flux of a point source
@@ -292,19 +293,10 @@ theorem isEquivalent_photonFluxProfile_neg_log :
 `photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺`. -/
 theorem isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
     (fun ξ ↦ photonFluxProfile (c * ξ)) ~[𝓝[>] (0 : ℝ)] photonFluxProfile := by
-  -- Both are equivalent to `-log ξ`: `-log (c ξ) = -log ξ - log c`, and the constant `log c` is
-  -- negligible beside the divergent `-log ξ`.
-  have hscale : Tendsto (fun ξ : ℝ ↦ c * ξ) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hc).ge
-  have hlog : (fun ξ : ℝ ↦ -log (c * ξ)) ~[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ := by
-    have hconst : (fun _ : ℝ ↦ -log c) =o[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ :=
-      (isLittleO_const_left.2 (Or.inr (tendsto_abs_atBot_atTop.comp
-        tendsto_log_nhdsGT_zero))).neg_right
-    refine (IsEquivalent.refl.add_isLittleO hconst).congr_left ?_
-    filter_upwards [self_mem_nhdsWithin] with ξ (hξ : 0 < ξ)
-    rw [Pi.add_apply, log_mul hc.ne' hξ.ne']
-    ring
-  exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans hlog).trans
+  have hscale := TauCeti.tendsto_const_mul_nhdsGT_zero hc
+  exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans
+    ((isEquivalent_neg_log_const_mul_nhdsNE_zero hc.ne').mono
+      (nhdsWithin_mono _ fun _ hx ↦ ne_of_gt hx))).trans
     isEquivalent_photonFluxProfile_neg_log.symm
 
 end Flux
@@ -453,6 +445,25 @@ theorem isEquivalent_photonFlux_mul_log_div (s : ChargedSource) (hγ : 0 < s.gam
   · exact (photonFlux_def s α bMin k).symm
   · simp only [Function.comp_apply]
     rw [← log_inv, inv_div]
+
+/-- For positive Lorentz factor, minimum impact parameter and energy scale `c`,
+`(c * k) * s.photonFlux α bMin (c * k) / (-log k)` tends to `2 Z² α / π` as `k → 0⁺`. -/
+theorem tendsto_mul_photonFlux_const_mul_div_neg_log (s : ChargedSource) (hγ : 0 < s.gamma)
+    (hb : 0 < bMin) (α : ℝ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun W ↦ c * W * s.photonFlux α bMin (c * W) / (-log W)) (𝓝[>] 0)
+      (𝓝 (2 * s.charge ^ 2 * α / π)) := by
+  have hscale : 0 < c * bMin / s.gamma := by positivity
+  have hprofile := (isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero hscale).trans
+    isEquivalent_photonFluxProfile_neg_log
+  have hne := tendsto_neg_log_nhdsGT_zero.eventually_ne_atTop 0
+  have h := ((isEquivalent_iff_tendsto_one hne).mp hprofile).const_mul (2 * s.charge ^ 2 * α / π)
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with W (hW : 0 < W)
+  have harg : (c * bMin / s.gamma) * W = c * W * bMin / s.gamma := by ring
+  simp only [Pi.div_apply, photonFlux_def, harg]
+  rw [← mul_assoc, mul_div_cancel₀ _ (mul_pos hc hW).ne']
+  exact (mul_div_assoc _ _ _).symm
 
 end Kinematics.ChargedSource
 

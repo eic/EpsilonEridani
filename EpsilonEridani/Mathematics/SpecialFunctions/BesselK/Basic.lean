@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Basic
 import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -479,6 +480,26 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a 
     _ = (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) := by
         rw [mul_pow, sq (exp _), ← exp_add]
         ring_nf
+
+/-- For orders `|ν| ≤ 1` and coefficients `c ≤ a²`, the bound
+`c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2` is uniform in `a`. At zero scale both sides vanish,
+using the extension of `besselK` at zero and Lean's division by zero convention. -/
+theorem mul_besselK_sq_le_one_div_sq {a b c ν : ℝ} (hc : c ≤ a ^ 2) (hν : |ν| ≤ 1) :
+    c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2 := by
+  have hunit (x : ℝ) : x ^ 2 * besselK ν x ^ 2 ≤ 1 := by
+    rcases le_or_gt x 0 with hx | hx
+    · simp [besselK_of_nonpos ν hx]
+    · simpa only [mul_one, one_pow, div_one] using
+        (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (a := x) (b := 1) le_rfl hν).trans
+          (add_inv_sq_mul_exp_neg_le_one_div_sq hx.le one_pos)
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [besselK_of_nonpos ν le_rfl]
+  calc
+    c * besselK ν (a * b) ^ 2 ≤ a ^ 2 * besselK ν (a * b) ^ 2 :=
+      mul_le_mul_of_nonneg_right hc (sq_nonneg _)
+    _ ≤ 1 / b ^ 2 := by
+      have h := div_le_div_of_nonneg_right (hunit (a * b)) (sq_nonneg b)
+      rwa [mul_pow, mul_right_comm, mul_div_cancel_right₀ _ (pow_ne_zero _ hb)] at h
 
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :

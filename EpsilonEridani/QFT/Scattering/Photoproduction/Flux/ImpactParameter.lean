@@ -188,6 +188,27 @@ theorem measurable_photonFluxImpact :
   have := measurable_besselK 1
   fun_prop
 
+/-- At any real coupling `α` and nonzero separation, the magnitude of the energy-weighted
+impact-parameter flux is bounded uniformly in energy by the inverse square of the separation
+times `Z² |α| / π²`. Both sides vanish at zero separation under Lean's conventions. -/
+theorem abs_mul_photonFluxImpact_le_div_sq :
+    |k * s.photonFluxImpact α bSep k| ≤ s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 := by
+  have harg : k * bSep / s.gamma = (k / s.gamma) * bSep := by ring
+  calc
+    |k * s.photonFluxImpact α bSep k| =
+        s.charge ^ 2 * |α| / π ^ 2 *
+          ((k / s.gamma) ^ 2 * besselK 1 ((k / s.gamma) * bSep) ^ 2) := by
+      rw [photonFluxImpact_eq_mul_besselK_one_sq, harg]
+      simp only [abs_mul, abs_div, abs_pow, sq_abs]
+      simp only [div_eq_mul_inv, mul_inv_rev]
+      ring_nf
+      rw [sq_abs]
+      ring
+    _ ≤ _ := by
+      rw [div_eq_mul_one_div (s.charge ^ 2 * |α| / π ^ 2)]
+      exact mul_le_mul_of_nonneg_left (mul_besselK_sq_le_one_div_sq (ν := 1) le_rfl (by simp))
+        (by positivity)
+
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded
 by `exp (-(2 k bSep / γ))`, up to the algebraic prefactor `(1 + γ / (k bSep))²`, at the rate set by
 the decay bound of `K₁`. -/
