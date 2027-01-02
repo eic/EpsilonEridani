@@ -93,8 +93,8 @@ edge variables. -/
 theorem symanzikU_eq_sum_prod [Finite E(G)] :
     symanzikU R G = ∑ F ∈ (finite_setOf_isSpanningForest (G := G)).toFinset,
       ∏ e ∈ (E(G) \ F).toFinite.toFinset, X e := by
-  rw [symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest]
-  exact Finset.sum_congr rfl fun F _ => finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite
+  simpa only [symanzikU_def, and_true, Finset.filter_true] using
+    finsum_isSpanningForest_finprod_sdiff_eq_sum_filter (G := G) (fun _ => True) (X (R := R))
 
 /-- **Splitting the forest sum along an edge set.** Let `G₁` and `G₂` be graphs whose edges are
 those of `G` in an edge set `A` and outside it. If `P` holds exactly for the sets `T` of edges of

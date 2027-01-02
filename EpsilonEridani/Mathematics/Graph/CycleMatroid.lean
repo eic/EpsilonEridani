@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.LoopNumber
 import EpsilonEridani.Mathematics.Graph.Bridge
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Matroid.IndepAxioms
 public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
@@ -176,6 +177,17 @@ theorem isSpanningForest_edgeSet_iff : G.IsSpanningForest E(G) ↔ G.IsForest :=
 /-- A graph with finitely many edges has finitely many spanning forests. -/
 theorem finite_setOf_isSpanningForest [Finite E(G)] : {F | G.IsSpanningForest F}.Finite :=
   (toFinite E(G)).finite_subsets.subset fun _ hF => hF.subset_edgeSet
+
+/-- Convert the sum of omitted-edge products over spanning forests satisfying the predicate
+to a sum over the filtered finset of spanning forests. -/
+theorem finsum_isSpanningForest_finprod_sdiff_eq_sum_filter {R : Type*} [CommSemiring R]
+    [Finite E(G)] (p : Set β → Prop) [DecidablePred p] (x : β → R) :
+    ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ p T}, ∏ᶠ e ∈ E(G) \ T, x e =
+      ∑ T ∈ (finite_setOf_isSpanningForest (G := G)).toFinset.filter p,
+        ∏ e ∈ (E(G) \ T).toFinite.toFinset, x e := by
+  rw [← finsum_mem_coe_finset]
+  simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
+    finprod_mem_eq_finite_toFinset_prod _ (E(G) \ _).toFinite]
 
 /-- A set of edges of `G` containing no cycle is a spanning forest exactly when it has as many
 connected components as `G`. -/
