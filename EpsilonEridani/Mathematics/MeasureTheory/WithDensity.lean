@@ -9,11 +9,11 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -25,9 +25,7 @@ integral is `1` (`isProbabilityMeasure_withDensity_iff`). Mathlib has the finite
 
 A measure is σ-finite when it becomes σ-finite after weighting by a density that is nonzero almost
 everywhere (`sigmaFinite_of_sigmaFinite_withDensity`). This is a converse of Mathlib's
-`MeasureTheory.SigmaFinite.withDensity_of_ne_top`. A σ-finite weighted measure also forces
-its almost-everywhere measurable density to be finite almost everywhere
-(`ae_ne_top_of_sigmaFinite_withDensity`).
+`MeasureTheory.SigmaFinite.withDensity_of_ne_top`.
 
 The signed measure `μ.withDensityᵥ f` of a non-integrable `f` is `0`
 (`withDensityᵥ_eq_zero_of_not_integrable`); Mathlib states this only through the definition.
@@ -132,13 +130,6 @@ theorem map_mul_withDensity_prod [SFinite μ] {c : α → ℝ} (hc : Measurable 
 theorem isProbabilityMeasure_withDensity_iff {g : α → ℝ≥0∞} :
     IsProbabilityMeasure (μ.withDensity g) ↔ ∫⁻ x, g x ∂μ = 1 := by
   rw [isProbabilityMeasure_iff, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-
-/-- If a measure weighted by an almost-everywhere measurable density is σ-finite, the
-density is finite almost everywhere for the reference measure. -/
-theorem ae_ne_top_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
-    [SigmaFinite (μ.withDensity w)] : ∀ᵐ x ∂μ, w x ≠ ∞ :=
-  ae_of_forall_lintegral_ne_top_ae_restrict (w := w) fun _ _ hs =>
-    (ae_lt_top' hw.restrict hs).mono fun _ hx => hx.ne
 
 /-- A measure is σ-finite if weighting it by a density that is nonzero almost everywhere gives a
 σ-finite measure. -/

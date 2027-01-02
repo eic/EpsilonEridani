@@ -20,12 +20,13 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 * Without these hypotheses, the measure defined by the density is dominated by `ν.restrict s`
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn_le`). On sets of finite `ν`-mass
   that are null-measurable for `μ`, the real density is integrable
-  (`EpsilonEridani.integrable_realDensityOn`).
+  (`MeasureTheory.Measure.integrable_realDensityOn`).
 -/
 
 public section
 
 open Set
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -95,16 +96,9 @@ theorem withDensity_ofReal_realDensityOn_le (ν μ : Measure α) (s : Set α) :
   · simpa only [indicator_of_mem hx] using ENNReal.ofReal_toReal_le
   · simp [indicator_of_notMem hx]
 
-end MeasureTheory.Measure
-
-namespace EpsilonEridani
-
-open MeasureTheory
-open scoped ENNReal
-
 /-- If `s` is null-measurable for `μ` and has finite `ν`-mass, its real density is integrable
 against `μ` even when the restriction has a singular part. -/
-theorem integrable_realDensityOn {α : Type*} [MeasurableSpace α] {ν μ : Measure α}
+theorem integrable_realDensityOn (ν : Measure α)
     {s : Set α} (hs : NullMeasurableSet s μ) (h : ν s ≠ ∞) :
     Integrable (ν.realDensityOn μ s) μ := by
   have hfin : ν.restrict s univ ≠ ∞ := by simpa using h
@@ -112,4 +106,4 @@ theorem integrable_realDensityOn {α : Type*} [MeasurableSpace α] {ν μ : Meas
   rw [Measure.realDensityOn_def]
   exact hint.indicator₀ hs
 
-end EpsilonEridani
+end MeasureTheory.Measure

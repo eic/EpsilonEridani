@@ -303,7 +303,7 @@ theorem integrable_diffractiveDensity
     (h : ((diffractiveSpectrum n a T).restrict diffractiveRegion) univ ≠ ∞) :
     Integrable (diffractiveDensity n a T) := by
   rw [diffractiveDensity_def]
-  exact integrable_realDensityOn measurableSet_diffractiveRegion.nullMeasurableSet
+  exact Measure.integrable_realDensityOn _ measurableSet_diffractiveRegion.nullMeasurableSet
     (by simpa using h)
 
 /-- In the product with the diffractive density, the absolute value of the Jacobian `1 / ξ` between

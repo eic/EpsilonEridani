@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Extensions of measures with a density
@@ -13,6 +14,8 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 * `MeasureTheory.restrict_withDensity₀`: Mathlib's `restrict_withDensity` for null-measurable sets.
 * `EpsilonEridani.withDensity_ofReal_div_eq_inv_smul`: dividing a real density by a nonzero mass
   scales its measure by the inverse mass.
+* `EpsilonEridani.ae_ne_top_of_sigmaFinite_withDensity`: a σ-finite weighted measure
+  has a finite density almost everywhere for the reference measure.
 -/
 
 public section
@@ -53,5 +56,14 @@ theorem withDensity_ofReal_div_eq_inv_smul {f : α → ℝ} {mass : ℝ≥0∞}
     ENNReal.div_eq_inv_mul]
   simpa only [Pi.smul_def, smul_eq_mul] using
     withDensity_smul' (μ := μ) mass⁻¹ (fun x => ENNReal.ofReal (f x)) (ENNReal.inv_ne_top.mpr h₀)
+
+/-- If a measure weighted by an almost-everywhere measurable density is σ-finite, the
+density is finite almost everywhere for the reference measure. This uses Tau Ceti's
+`ae_of_forall_lintegral_ne_top_ae_restrict` to pass from finite-mass restrictions to
+the whole space. -/
+theorem ae_ne_top_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
+    [SigmaFinite (μ.withDensity w)] : ∀ᵐ x ∂μ, w x ≠ ∞ :=
+  ae_of_forall_lintegral_ne_top_ae_restrict (w := w) fun _ _ hs =>
+    (ae_lt_top' hw.restrict hs).mono fun _ hx => hx.ne
 
 end EpsilonEridani

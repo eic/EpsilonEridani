@@ -6,8 +6,6 @@ Authors: witeg4, Codex
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Prod
-public import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -23,15 +21,15 @@ marginal density, with a real integral formula when the slices are almost everyw
 
 public section
 
-namespace EpsilonEridani
+namespace MeasureTheory.Measure
 
-open MeasureTheory
 open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- Swapping the coordinates of a weighted product of s-finite measures swaps the
-reference measures and precomposes the density with `Prod.swap`. -/
+reference measures and precomposes the density with `Prod.swap`. This specializes Tau Ceti's
+`MeasurableEmbedding.map_withDensity_comp` to the coordinate swap. -/
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
@@ -62,4 +60,4 @@ theorem snd_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Meas
   filter_upwards [hInt, Measure.ae_ae_snd_of_ae_prod μ ν h₀] with y hy hy₀
   exact (ofReal_integral_eq_lintegral_ofReal hy hy₀).symm
 
-end EpsilonEridani
+end MeasureTheory.Measure
