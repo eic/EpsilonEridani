@@ -20,6 +20,8 @@ with vanishing weighted cycle sums. For a separating polar form,
 `MomentumRouting.Stationary` characterizes this routing by critical-point uniqueness.
 At this routing, completing
 the square identifies the parameter equations with the mass-shell equations of the momentum form.
+For nonnegative first-type edge weights, this gives a unique physical momentum-form solution
+whenever the parametric equations hold.
 
 For the Landau equations in both forms, see R. J. Eden, P. V. Landshoff, D. I. Olive and
 J. C. Polkinghorne, *The Analytic S-Matrix*, Cambridge University Press (1966), §2.2.
@@ -128,5 +130,26 @@ theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (o : G.Orie
     exact huniq r ⟨hr.mem_momentumRoutings, hr.sum_smul_fundamentalCycleMatrix_eq_zero hT⟩
   · rintro ⟨q, hq, _⟩
     exact hq.isParametricLandauSolution hG
+
+/-- At nonnegative first-type edge weights, the parametric equations hold exactly when
+there is a unique physical momentum-form solution with the same weights. -/
+theorem isParametricLandauSolution_iff_existsUnique_isPhysicalLandauSolution
+    (o : G.Orientation) (hG : G.Connected) (hp : ∑ l, p l = 0)
+    {m y : E(G) → ℝ} (hy : 0 ≤ y)
+    (hU : eval (Function.extend Subtype.val y 0) (symanzikU ℝ G) ≠ 0) :
+    IsParametricLandauSolution Q (Function.extend Subtype.val m 0) a p
+        (Function.extend Subtype.val y 0) ↔
+      ∃! q, IsPhysicalLandauSolution o Q m a p y q := by
+  have hrestrict (w : E(G) → ℝ) :
+      Function.extend Subtype.val w 0 ∘ (Subtype.val : E(G) → β) = w :=
+    funext fun e => Subtype.val_injective.extend_apply w 0 e
+  have hequiv := isParametricLandauSolution_iff_existsUnique_isLandauSolution
+    (Q := Q) (m := Function.extend Subtype.val m 0) (a := a) o hG hp hU
+  rw [hrestrict m, hrestrict y] at hequiv
+  rw [hequiv]
+  have hphysical (q : E(G) → M) :
+      IsLandauSolution o Q m a p y q ↔ IsPhysicalLandauSolution o Q m a p y q :=
+    ⟨fun h => ⟨h, hy⟩, fun h => h.toIsLandauSolution⟩
+  simp only [hphysical]
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared
