@@ -50,7 +50,7 @@ theorem lineDeriv_along_loopRouting (hT : G.IsSpanningForest T) (y : E(G) → �
   rw [hquad, (QuadraticMap.hasLineDerivAt _ _ _).lineDeriv, QuadraticMap.Ring.polar_pi]
   simp only [FunLike.coe_smul, QuadraticMap.polar_smul, ← QuadraticMap.polarBilin_apply_apply]
   simpa only [loopRouting_apply, Matrix.map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
-    using ((fundamentalCycleMatrix o hT).map (Int.castRingHom 𝕜)).sum_smul_bilinMap_sum_smul
+    using ((fundamentalCycleMatrix o hT).map (Int.castRingHom 𝕜)).sum_smul_bilin_sum_smul
       Q.polarBilin y q δ
 
 /-- Vanishing weighted cycle sums force stationarity in every loop-routing direction. -/

@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.ParametricForm
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Stationary
-import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.Uniqueness
+import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
 
 /-!
 # First-type Landau equivalence
@@ -123,15 +123,17 @@ theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (o : G.Orie
     obtain ⟨T, hT⟩ := G.exists_isSpanningForest
     have hconserved : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty :=
       (nonempty_momentumRoutings_iff_of_connected hG).mpr hp
-    obtain ⟨q, ⟨hq, hc⟩, _⟩ :=
+    obtain ⟨q, ⟨hq, hc⟩, huniq⟩ :=
       existsUnique_mem_momentumRoutings_and_forall_sum_smul_eq_zero hT hconserved hU.isUnit
     have hsol := (isParametricLandauSolution_iff_isLandauSolution hG hT hU hq hc).mp h
-    exact ⟨q, hsol, fun r hr => hr.eq_of_eval_symanzikU_ne_zero hsol hU⟩
+    refine ⟨q, hsol, fun r hr => ?_⟩
+    exact huniq r ⟨hr.mem_momentumRoutings, hr.sum_smul_fundamentalCycleMatrix_eq_zero hT⟩
   · rintro ⟨q, hq, _⟩
     exact hq.isParametricLandauSolution hG
 
-/-- At nonnegative first-type edge weights, the parametric equations hold exactly when
-there is a unique physical momentum-form solution with the same weights. -/
+/-- On a connected graph with conserved external momenta and nonnegative first-type edge
+weights, the parametric equations hold exactly when there is a unique physical momentum-form
+solution with the same weights. -/
 theorem isParametricLandauSolution_iff_existsUnique_isPhysicalLandauSolution
     (o : G.Orientation) (hG : G.Connected) (hp : ∑ l, p l = 0)
     {m y : E(G) → ℝ} (hy : 0 ≤ y)

@@ -23,12 +23,12 @@ open Graph MvPolynomial
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
-variable {α β L M : Type*} {G : Graph α β} [Fintype L] [Finite E(G)]
+variable {α β L M : Type*} {G : Graph α β} [Fintype L]
   [AddCommGroup M] [Module ℝ M]
 
 /-- The second Symanzik polynomial is independent of every label outside the edge set. -/
 @[simp]
-theorem pderiv_symanzikF_of_notMem_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G))
+theorem pderiv_symanzikF_eq_zero_of_notMem_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G))
     (p : L → M) (m : β → ℝ) {e : β} (he : e ∉ E(G)) :
     pderiv e (symanzikF G Q a p m) = 0 :=
   pderiv_eq_zero_of_notMem_vars fun h => he (vars_symanzikF_subset_edgeSet Q a p m h)

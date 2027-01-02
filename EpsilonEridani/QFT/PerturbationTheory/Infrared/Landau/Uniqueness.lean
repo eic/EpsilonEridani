@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
-import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Rescaling
 
 /-!
 # Uniqueness for the momentum-form Landau equations
@@ -48,10 +47,7 @@ theorem IsLandauSolution.smul_iff_eq_of_eval_symanzikU_ne_zero
     (h : IsLandauSolution o Q m a p (x ∘ Subtype.val) q)
     (hU : eval x (symanzikU ℝ G) ≠ 0) {t : ℝ} (ht : t ≠ 0) :
     IsLandauSolution o Q m a p ((t • x) ∘ Subtype.val) r ↔ r = q := by
-  have hscaled : IsLandauSolution o Q m a p ((t • x) ∘ Subtype.val) q := by
-    rw [Pi.smul_comp]
-    exact h.smul ht
-  exact ⟨fun hr => hr.eq_of_eval_symanzikU_ne_zero hscaled
-    (((eval_symanzikU_smul_eq_zero_iff ht).not).mpr hU), fun hr => hr.symm ▸ hscaled⟩
+  rw [Pi.smul_comp, isLandauSolution_smul_iff ht]
+  exact ⟨fun hr => hr.eq_of_eval_symanzikU_ne_zero h hU, fun hr => hr.symm ▸ h⟩
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

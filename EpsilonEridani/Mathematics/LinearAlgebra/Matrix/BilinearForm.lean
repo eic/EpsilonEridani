@@ -34,7 +34,7 @@ namespace Matrix
 
 /-- Move a matrix-weighted sum from the second argument of a bilinear form to the first
 argument, absorbing the weights into the matrix coefficients. -/
-theorem sum_smul_bilinMap_sum_smul {ι κ R M N P : Type*} [Fintype ι] [Fintype κ]
+theorem sum_smul_bilin_sum_smul {ι κ R M N P : Type*} [Fintype ι] [Fintype κ]
     [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
     [AddCommMonoid P] [Module R P] (A : Matrix ι κ R)
     (B : M →ₗ[R] N →ₗ[R] P) (x : κ → R) (q : κ → M) (v : ι → N) :

@@ -44,6 +44,7 @@ differential of a potential. Cramer's rule for the weighted Laplacian
 times its value as a sum over the spanning two-forests separating `v` from `w`. The adjugate
 identity `symanzikF₀_eq_mul_sub_completedSquareCorrection` clears the denominator
 to give a polynomial identity valid at all weights. The ratio formula follows wherever `U ≠ 0`.
+Mathlib's `Matrix.toMvPolynomial` encodes the weighted kinetic term.
 The correction uses TauCeti's `Matrix.trace_transpose_mul_eq_sum` and
 `Matrix.adjugate_eq_det_smul_of_mul_eq_one`.
 
@@ -297,9 +298,9 @@ private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M
     Function.comp_apply, mul_sub, mul_sum, mul_assoc]
 
 omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
-/-- On a connected graph, the adjugate of the loop matrix clears the denominator of the
-completed square. The polynomial identity holds at all weights, including those where
-`U` evaluates to zero. -/
+/-- For a routing `q` of the external momenta on a connected graph, `F₀` equals
+`U * ∑ e, X e * Q (q e)` minus the adjugate correction from completing the loop square.
+The identity holds at all weights, including those where `U` evaluates to zero. -/
 theorem symanzikF₀_eq_mul_sub_completedSquareCorrection [Fintype L] (hG : G.Connected)
     (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
     (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) :
@@ -321,8 +322,8 @@ theorem symanzikF₀_eq_mul_sub_completedSquareCorrection [Fintype L] (hG : G.Co
 
 /-- **The second Symanzik polynomial from the loop momenta.** The ratio `F₀ / U` is the quadratic
 form `∑ e, x e * Q (q e)` of any routing `q` of the external momenta on a connected graph, minus
-the square completed in the loop momenta. This correction applies the inverse loop matrix to
-the weighted sums of `q` around the fundamental cycles of any spanning forest. Individual edge
+the inverse-loop-matrix correction applied to the weighted sums of `q` around the fundamental
+cycles of any spanning forest. Individual edge
 weights may vanish where the first Symanzik polynomial evaluates to a nonzero value. -/
 theorem eval_symanzikF₀_div_eval_symanzikU [Fintype L]
     (hG : G.Connected) (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}

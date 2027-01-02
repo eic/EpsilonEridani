@@ -157,9 +157,9 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
     h₁, h₂]
   abel
 
-/-- Minus twice a symmetric pairing on vectors assembled from conserved external vectors
-and rows of `C` is the pairing on differences of the external coefficient rows, provided
-the form annihilates the rows of `C` on both sides. -/
+/-- For vectors assembled from conserved external vectors and rows of `C`, minus twice the
+sum of bilinear pairings weighted by the symmetric matrix `K` equals the pairing sum on
+differences of the external coefficient rows, provided `K` annihilates the rows of `C`. -/
 theorem IsSymm.two_smul_sum_smul_eq_neg_sum_dotProduct_mulVec_sub_smul {C : Matrix ι κ R}
     {K : Matrix κ κ R} (hK : K.IsSymm) (hKC : K * Cᵀ = 0)
     (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}

@@ -22,7 +22,9 @@ polynomial is nonzero, the identity relates the parametric Landau equations to m
 conditions at the stationary routing. The completed-square polynomial identity
 `symanzikF₀_eq_mul_sub_completedSquareCorrection` uses the Symanzik convention of
 C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010), §§3–4.
-The first-order vanishing of the completed-square correction uses TauCeti's first jet algebra.
+The weighted kinetic and mass terms use Mathlib's `Matrix.toMvPolynomial` and TauCeti's
+`Matrix.pderiv_toMvPolynomial`. The first-order vanishing of the completed-square correction
+uses TauCeti's first jet algebra.
 -/
 
 public section

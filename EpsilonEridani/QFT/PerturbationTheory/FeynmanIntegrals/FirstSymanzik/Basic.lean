@@ -11,6 +11,7 @@ public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.EvalExtensions
+import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -317,17 +318,17 @@ theorem notMem_vars_symanzikU_of_isBridge [Finite E(G)] (he : G.IsBridge e) :
   exact hen rfl
 
 /-- The first Symanzik polynomial involves only the variables of the edges of the graph. -/
-theorem vars_symanzikU_subset_edgeSet [Finite E(G)] : ↑(vars (symanzikU R G)) ⊆ E(G) := by
-  intro e he
-  rw [Finset.mem_coe, mem_vars_iff_mem_support] at he
-  obtain ⟨n, hn, hen⟩ := he
-  obtain ⟨F, -, hn⟩ := exists_isSpanningForest_of_mem_support_symanzikU hn
-  rw [Finsupp.mem_support_iff, hn] at hen
-  by_contra heE
-  exact hen (indicator_of_notMem (fun h : e ∈ E(G) \ F => heE h.1) _)
+theorem vars_symanzikU_subset_edgeSet : ↑(vars (symanzikU R G)) ⊆ E(G) := by
+  rw [← mem_supported, symanzikU_def]
+  refine finsum_mem_induction (· ∈ supported R E(G)) (zero_mem _) (fun _ _ => add_mem)
+    fun F _ => ?_
+  refine finprod_mem_induction (· ∈ supported R E(G)) (one_mem _) (fun _ _ => mul_mem)
+    fun e he => ?_
+  rw [supported_eq_adjoin_X]
+  exact Algebra.subset_adjoin ⟨e, he.1, rfl⟩
 
 /-- Evaluation of the first Symanzik polynomial depends only on the edge weights. -/
-theorem eval_symanzikU_congr [Finite E(G)] {x x' : β → R}
+theorem eval_symanzikU_congr {x x' : β → R}
     (hx : Set.EqOn x x' E(G)) : eval x (symanzikU R G) = eval x' (symanzikU R G) :=
   (symanzikU R G).eval_congr_vars fun _ hi => hx (vars_symanzikU_subset_edgeSet hi)
 

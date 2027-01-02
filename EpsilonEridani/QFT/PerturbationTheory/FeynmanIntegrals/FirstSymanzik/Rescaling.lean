@@ -14,6 +14,7 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 For finite edge sets and coefficients in a commutative semiring without zero divisors,
 the vanishing of the first Symanzik polynomial is invariant under nonzero rescaling of the
 weights. This lets one recognize first-type Landau solutions at any projective representative.
+The proof uses TauCeti's `MvPolynomial.IsHomogeneous.eval_smul_ne_zero_iff`.
 -/
 
 public section

@@ -13,7 +13,7 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 # Rescaling parametric Landau solutions
 
 The parametric equations are homogeneous, so they hold at every nonzero rescaling of
-a projective solution.
+a projective solution. The proof uses TauCeti's `MvPolynomial.IsHomogeneous.eval_smul_ne_zero_iff`.
 -/
 
 public section

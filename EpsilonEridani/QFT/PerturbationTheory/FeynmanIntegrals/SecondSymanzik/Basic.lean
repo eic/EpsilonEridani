@@ -280,30 +280,32 @@ theorem eval_symanzikF [Fintype E(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
   rw [symanzikF_def, ← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype]
   simp
 
-variable [Finite E(G)]
-
 /-- The momentum part of the second Symanzik polynomial involves only the variables of the edges of
 the graph. -/
 theorem vars_symanzikF₀_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
     ↑(vars (symanzikF₀ G Q a p)) ⊆ E(G) := by
-  rw [← mem_supported, symanzikF₀_eq_sum_prod]
-  refine sum_mem fun F _ => mul_mem (Subalgebra.algebraMap_mem _ _) (prod_mem fun e he => ?_)
-  exact X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he).1
+  rw [← mem_supported, symanzikF₀_def]
+  refine finsum_mem_induction (· ∈ supported ℝ E(G)) (zero_mem _) (fun _ _ => add_mem)
+    fun F _ => mul_mem (Subalgebra.algebraMap_mem _ _) ?_
+  exact finprod_mem_induction (· ∈ supported ℝ E(G)) (one_mem _) (fun _ _ => mul_mem)
+    fun _ he => X_mem_supported.mpr he.1
 
 /-- The second Symanzik polynomial involves only the variables of the edges of the graph. -/
 theorem vars_symanzikF_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (m : β → ℝ) : ↑(vars (symanzikF G Q a p m)) ⊆ E(G) := by
-  rw [← mem_supported, symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
+  rw [← mem_supported, symanzikF_def]
   refine add_mem (mem_supported.mpr (vars_symanzikF₀_subset_edgeSet Q a p))
-    (mul_mem (mem_supported.mpr vars_symanzikU_subset_edgeSet) (sum_mem fun e he => ?_))
-  exact mul_mem (Subalgebra.algebraMap_mem _ _)
-    (X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he))
+    (mul_mem (mem_supported.mpr vars_symanzikU_subset_edgeSet) ?_)
+  exact finsum_mem_induction (· ∈ supported ℝ E(G)) (zero_mem _) (fun _ _ => add_mem)
+    fun _ he => mul_mem (Subalgebra.algebraMap_mem _ _) (X_mem_supported.mpr he)
 
 /-- Evaluation of the second Symanzik polynomial depends only on the graph's edge weights. -/
 theorem eval_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (m : β → ℝ) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
     eval x (symanzikF G Q a p m) = eval x' (symanzikF G Q a p m) :=
   (symanzikF G Q a p m).eval_congr_vars fun _ hi => hx (vars_symanzikF_subset_edgeSet Q a p m hi)
+
+variable [Finite E(G)]
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the size of the complement of any spanning forest. -/

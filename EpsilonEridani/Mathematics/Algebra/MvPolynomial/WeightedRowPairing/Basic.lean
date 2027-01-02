@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!
@@ -14,7 +15,7 @@ import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 Pairing two weighted sums determined by rows of a coefficient matrix gives a polynomial in the
 column weights. The label map assigns a polynomial variable to each column. In the Symanzik
 completed square, these polynomials pair weighted cycle sums for contraction with the loop-matrix
-adjugate. Evaluation uses TauCeti's naturality and identity results for bilinear-form base change.
+adjugate. The proofs use TauCeti's bilinear finite-sum and base-change identities.
 -/
 
 public section
@@ -53,9 +54,13 @@ theorem weightedRowPairingPolynomial_eq_sum (A : Matrix ι κ R)
     (label : κ → β) (B : LinearMap.BilinForm R M) (q : κ → M) (i j : ι) :
     A.weightedRowPairingPolynomial label B q i j =
       ∑ e, ∑ f, C (B (A i e • q e) (A j f • q f)) * X (label e) * X (label f) := by
-  simp only [weightedRowPairingPolynomial_def, map_sum, LinearMap.sum_apply,
-    LinearMap.BilinForm.baseChange_tmul, MvPolynomial.smul_eq_C_mul, mul_assoc]
-  rw [sum_comm]
+  have hrow (k : ι) : (∑ e : κ, X (label e) ⊗ₜ[R] (A k e • q e)) =
+      ∑ e : κ, X (label e) • ((1 : MvPolynomial β R) ⊗ₜ[R] (A k e • q e)) :=
+    sum_congr rfl fun e _ => TensorProduct.tmul_eq_smul_one_tmul _ _
+  rw [weightedRowPairingPolynomial_def, hrow i, hrow j, LinearMap.apply_sum_smul_sum_smul]
+  simp only [LinearMap.BilinForm.baseChange_one_tmul_one_tmul,
+    MvPolynomial.algebraMap_eq, smul_eq_mul]
+  exact sum_congr rfl fun e _ => sum_congr rfl fun f _ => by ac_rfl
 
 /-- An algebra homomorphism sends the row-pairing polynomial to the pairing of the two
 tensor sums with each labeled variable mapped by the homomorphism. -/

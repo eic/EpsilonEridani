@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -37,27 +38,29 @@ open Finset Graph Matrix MvPolynomial Set
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
-variable {α β R : Type*} [CommRing R] {G : Graph α β} [Fintype E(G)]
+variable {R : Type*} [CommRing R]
 
-variable {ι : Type*}
+section LoopMatrix
+
+variable {ι κ : Type*} [Fintype κ]
 
 /-- The weighted Gram matrix of an integral cycle matrix, with one weight per edge. -/
-noncomputable def loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) : Matrix ι ι R :=
-  letI := Classical.decEq E(G)
+noncomputable def loopMatrix (C : Matrix ι κ ℤ) (x : κ → R) : Matrix ι ι R :=
+  letI := Classical.decEq κ
   let A := C.map (Int.castRingHom R)
   A * Matrix.diagonal x * Aᵀ
 
 /-- The loop matrix factors through the diagonal matrix of edge weights. -/
-theorem loopMatrix_def [DecidableEq E(G)] (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+theorem loopMatrix_def [DecidableEq κ] (C : Matrix ι κ ℤ) (x : κ → R) :
     loopMatrix C x = C.map (Int.castRingHom R) * Matrix.diagonal x *
       (C.map (Int.castRingHom R))ᵀ := by
   unfold loopMatrix
-  rw [Subsingleton.elim (Classical.decEq E(G)) ‹DecidableEq E(G)›]
+  rw [Subsingleton.elim (Classical.decEq κ) ‹DecidableEq κ›]
 
 /-- Each loop-matrix entry is the sum of the products of the two cycle coefficients
 weighted by the corresponding edge parameters. -/
 @[simp]
-theorem loopMatrix_apply (C : Matrix ι E(G) ℤ) (x : E(G) → R) (i j : ι) :
+theorem loopMatrix_apply (C : Matrix ι κ ℤ) (x : κ → R) (i j : ι) :
     loopMatrix C x i j = ∑ e, (C i e : R) * x e * (C j e : R) := by
   classical
   rw [loopMatrix_def, Matrix.mul_apply]
@@ -66,13 +69,14 @@ theorem loopMatrix_apply (C : Matrix ι E(G) ℤ) (x : E(G) → R) (i j : ι) :
 /-- A ring homomorphism sends the loop matrix to the loop matrix of the mapped weights. -/
 @[simp]
 theorem _root_.RingHom.map_loopMatrix {S : Type*} [CommRing S] (f : R →+* S)
-    (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+    (C : Matrix ι κ ℤ) (x : κ → R) :
     (loopMatrix C x).map f = loopMatrix C (f ∘ x) := by
-  ext i j
-  simp only [Matrix.map_apply, loopMatrix_apply, map_sum, map_mul, map_intCast, Function.comp_apply]
+  classical
+  simp only [loopMatrix_def, Matrix.map_mul, Matrix.transpose_map,
+    Matrix.diagonal_map (map_zero f), Matrix.map_map_intCastRingHom, Function.comp_def]
 
 /-- The loop matrix is symmetric over any commutative coefficient ring. -/
-theorem isSymm_loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+theorem isSymm_loopMatrix (C : Matrix ι κ ℤ) (x : κ → R) :
     (loopMatrix C x).IsSymm := by
   apply Matrix.IsSymm.ext
   intro i j
@@ -80,8 +84,8 @@ theorem isSymm_loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
   exact sum_congr rfl fun e _ => by ac_rfl
 
 /-- Left multiplication of the cycle matrix transforms the loop matrix by congruence. -/
-theorem loopMatrix_mul {κ : Type*} [Fintype ι] (U : Matrix κ ι ℤ)
-    (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+theorem loopMatrix_mul {ι' : Type*} [Fintype ι] (U : Matrix ι' ι ℤ)
+    (C : Matrix ι κ ℤ) (x : κ → R) :
     loopMatrix (U * C) x = U.map (Int.castRingHom R) * loopMatrix C x *
       (U.map (Int.castRingHom R))ᵀ := by
   classical
@@ -89,7 +93,7 @@ theorem loopMatrix_mul {κ : Type*} [Fintype ι] (U : Matrix κ ι ℤ)
 
 /-- A unimodular change of the integral cycle basis preserves the loop determinant. -/
 theorem det_loopMatrix_mul_of_isUnit [Fintype ι] [DecidableEq ι] (U : Matrix ι ι ℤ)
-    (C : Matrix ι E(G) ℤ) (x : E(G) → R) (hU : IsUnit U.det) :
+    (C : Matrix ι κ ℤ) (x : κ → R) (hU : IsUnit U.det) :
     (loopMatrix (U * C) x).det = (loopMatrix C x).det := by
   have hcast : (U.map (Int.castRingHom R)).det = (U.det : R) :=
     ((Int.castRingHom R).map_det U).symm
@@ -98,14 +102,18 @@ theorem det_loopMatrix_mul_of_isUnit [Fintype ι] [DecidableEq ι] (U : Matrix �
 
 /-- At positive edge weights, the loop matrix of linearly independent cycles is positive
 definite. -/
-theorem posDef_loopMatrix {C : Matrix ι E(G) ℤ}
-    (hC : LinearIndependent ℝ (C.map (Int.castRingHom ℝ)).row) {x : E(G) → ℝ}
+theorem posDef_loopMatrix {C : Matrix ι κ ℤ}
+    (hC : LinearIndependent ℝ (C.map (Int.castRingHom ℝ)).row) {x : κ → ℝ}
     (hx : ∀ e, 0 < x e) : (loopMatrix C x).PosDef := by
   classical
   have := hC.finite
   have := Fintype.ofFinite ι
   rw [loopMatrix_def, ← conjTranspose_eq_transpose_of_trivial]
   exact (PosDef.diagonal hx).mul_mul_conjTranspose_same (vecMul_injective_iff.mpr hC)
+
+end LoopMatrix
+
+variable {α β : Type*} {G : Graph α β} [Fintype E(G)]
 
 variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
 
