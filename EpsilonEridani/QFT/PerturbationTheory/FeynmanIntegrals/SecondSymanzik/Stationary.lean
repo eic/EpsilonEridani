@@ -79,8 +79,7 @@ theorem eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
   let P := rename Subtype.val
     (Matrix.toMvPolynomial (replicateRow Unit fun e : E(G) => Q (q e) + m e ^ 2) ())
   have hP : eval x P = ∑ e : E(G), x e * (Q (q e) + m e ^ 2) := by
-    simp only [P, rename_toMvPolynomial_eq_sum, map_sum, map_mul, eval_C, eval_X,
-      replicateRow_apply, mul_comm]
+    simp only [P, eval_rename_toMvPolynomial_eq_sum, replicateRow_apply]
   have hPd (e : E(G)) : eval x (pderiv e.val P) = Q (q e) + m e ^ 2 := by
     dsimp only [P]
     rw [pderiv_rename Subtype.val_injective, pderiv_toMvPolynomial, rename_C,
@@ -96,7 +95,12 @@ theorem eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
     have hadd : (fun e : E(G) => Q (q e) + m e ^ 2) =
         (fun e => Q (q e)) + (fun e : E(G) => m e ^ 2) := rfl
     rw [hadd, replicateRow_add, toMvPolynomial_add]
-    simp only [Pi.add_apply, map_add, rename_toMvPolynomial_eq_sum, replicateRow_apply]
+    have hmass : rename Subtype.val
+        (Matrix.toMvPolynomial (replicateRow Unit fun e : E(G) => m e ^ 2) ()) =
+        ∑ e : E(G), C (m e ^ 2) * X e.val := by
+      simp only [toMvPolynomial_eq_sum_smul_X, MvPolynomial.smul_eq_C_mul, map_sum, map_mul,
+        rename_C, rename_X, replicateRow_apply]
+    simp only [Pi.add_apply, map_add, hmass]
   simp only [hF, map_sub, hR, hRd, sub_zero, pderiv_mul, map_add, map_mul, hP, hPd,
     true_and, implies_true]
 

@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 
 A homogeneous polynomial in an arbitrary variable type satisfies Euler's identity when
 summed over any finite set that contains its variables.
+
+This extends Mathlib's `MvPolynomial.IsHomogeneous.sum_X_mul_pderiv`.
 -/
 
 public section

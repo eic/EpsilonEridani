@@ -50,11 +50,10 @@ theorem jetAlgebra_weightedRowPairingPolynomial_eq_zero {R : Type*} [CommSemirin
     simp only [hinl, ← TensorProduct.tmul_sum, hz, TensorProduct.tmul_zero]
   have hrow (k : ι) (hk : ∑ e, (A k e * x (label e) : R) • q e = 0) :
       ∑ e : κ, (TauCeti.jetAlgebra x (X (label e)) : J) ⊗ₜ[R] v k e =
-        ∑ e : κ, (inr (Pi.single (label e) 1) : J) • ((1 : J) ⊗ₜ[R] v k e) := by
+        ∑ e : κ, (inr (Pi.single (label e) 1) : J) ⊗ₜ[R] v k e := by
     simp only [TauCeti.jetAlgebra_X, TensorProduct.add_tmul, sum_add_distrib, hconst k hk, zero_add]
-    exact sum_congr rfl fun e _ => TensorProduct.tmul_eq_smul_one_tmul _ _
-  rw [map_weightedRowPairingPolynomial, hrow i hi, hrow j hj,
-    LinearMap.apply_sum_smul_sum_smul]
-  simp only [smul_smul, TrivSqZeroExt.inr_mul_inr, zero_smul, sum_const_zero]
+  rw [map_weightedRowPairingPolynomial, hrow i hi, hrow j hj]
+  simp only [map_sum, LinearMap.sum_apply, LinearMap.BilinForm.baseChange_tmul,
+    TrivSqZeroExt.inr_mul_inr, smul_zero, sum_const_zero]
 
 end Matrix

@@ -35,9 +35,9 @@ theorem sum_smul_loopRouting_eq [Fintype (E(G) \ T : Set β)]
     (hT : G.IsSpanningForest T) (y : E(G) → R)
     (ℓ : (E(G) \ T : Set β) → M) (i : (E(G) \ T : Set β)) :
     ∑ e, (fundamentalCycleMatrix o hT i e * y e : R) • loopRouting R M o hT ℓ e =
-      ∑ j, loopMatrix (fundamentalCycleMatrix o hT) y i j • ℓ j := by
+      ∑ j, weightedGram (fundamentalCycleMatrix o hT) y i j • ℓ j := by
   classical
-  rw [loopMatrix_def, Matrix.sum_mul_apply_smul]
+  rw [weightedGram_def, Matrix.sum_mul_apply_smul]
   simp only [Matrix.mul_diagonal, Matrix.transpose_apply, Matrix.map_apply, Int.coe_castRingHom,
     loopRouting_apply, Int.cast_smul_eq_zsmul]
 
@@ -55,9 +55,9 @@ theorem existsUnique_mem_momentumRoutings_and_forall_sum_smul_eq_zero (hT : G.Is
       ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : R) • q e = 0 := by
   classical
   let := Fintype.ofFinite (E(G) \ T : Set β)
-  let A := loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)
+  let A := weightedGram (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)
   have hA : IsUnit A.det :=
-    (det_loopMatrix_eq_eval_symanzikU o hT x).symm ▸ hU
+    (det_weightedGram_eq_eval_symanzikU o hT x).symm ▸ hU
   let q₀ := treeRouting R M T o a p
   let b (i : (E(G) \ T : Set β)) := ∑ e, (fundamentalCycleMatrix o hT i e * x e : R) • q₀ e
   obtain ⟨ℓ, hℓ, huniq⟩ :=

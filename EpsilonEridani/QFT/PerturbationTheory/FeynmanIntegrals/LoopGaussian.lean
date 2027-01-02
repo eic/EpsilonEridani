@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.EuclideanIn
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Determinant
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gaussian.PosDef
+import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix.WeightedGram
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.BilinearForm
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.QuadraticForm
 
@@ -72,11 +73,11 @@ of `C`. -/
 theorem sum_mul_norm_sq_sum_smul_add {ι : Type*} [Fintype ι] (C : Matrix ι E(G) ℤ) (x : E(G) → ℝ)
     (ℓ : ι → M) (q : E(G) → M) :
     ∑ e, x e * ‖∑ i, C i e • ℓ i + q e‖ ^ 2 =
-      ∑ i, ∑ j, loopMatrix C x i j * ⟪ℓ i, ℓ j⟫ +
+      ∑ i, ∑ j, weightedGram C x i j * ⟪ℓ i, ℓ j⟫ +
         2 * ∑ i, ⟪∑ e, (C i e * x e) • q e, ℓ i⟫ + ∑ e, x e * ‖q e‖ ^ 2 := by
   have hquad : ∑ e, x e * ‖∑ i, C i e • ℓ i‖ ^ 2 =
-      ∑ i, ∑ j, loopMatrix C x i j * ⟪ℓ i, ℓ j⟫ := by
-    simp only [loopMatrix_apply, sum_mul]
+      ∑ i, ∑ j, weightedGram C x i j * ⟪ℓ i, ℓ j⟫ := by
+    simp only [weightedGram_apply, sum_mul]
     rw [sum_congr rfl fun i _ => sum_comm, sum_comm]
     refine sum_congr rfl fun e _ => ?_
     simp only [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, mul_sum,
@@ -99,7 +100,7 @@ theorem sum_mul_norm_sq_loopRouting_add [DecidableEq V(G)] {T : Set β}
     [Fintype (E(G) \ T : Set β)] (o : G.Orientation) (hT : G.IsSpanningForest T)
     (x : E(G) → ℝ) (ℓ : (E(G) \ T : Set β) → M) (q : E(G) → M) :
     ∑ e, x e * ‖loopRouting ℝ M o hT ℓ e + q e‖ ^ 2 =
-      ∑ i, ∑ j, loopMatrix (fundamentalCycleMatrix o hT) x i j * ⟪ℓ i, ℓ j⟫ +
+      ∑ i, ∑ j, weightedGram (fundamentalCycleMatrix o hT) x i j * ⟪ℓ i, ℓ j⟫ +
         2 * ∑ i, ⟪∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e, ℓ i⟫ +
           ∑ e, x e * ‖q e‖ ^ 2 := by
   simp only [loopRouting_apply, sum_mul_norm_sq_sum_smul_add]
@@ -144,8 +145,9 @@ theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
     (hq : q ∈ momentumRoutings ℝ o a p) (m : β → ℝ) {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
     ∫⁻ k, ENNReal.ofReal (rexp (-∑ e, x e * (‖k e‖ ^ 2 + m e ^ 2)))
         ∂routingMeasure (loopMeasure M) o a p =
-      ENNReal.ofReal ((loopMatrix (fundamentalCycleMatrix o hT) x).det ^ (-(finrank ℝ M : ℝ) / 2) *
-        rexp (∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) x)⁻¹ i j *
+      ENNReal.ofReal ((weightedGram (fundamentalCycleMatrix o hT) x).det ^
+        (-(finrank ℝ M : ℝ) / 2) *
+        rexp (∑ i, ∑ j, (weightedGram (fundamentalCycleMatrix o hT) x)⁻¹ i j *
             ⟪∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e,
               ∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e⟫ -
           ∑ e, x e * (‖q e‖ ^ 2 + m e ^ 2))) := by
@@ -153,7 +155,7 @@ theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
   have hexp (ℓ : (E(G) \ T : Set β) → M) :
       ENNReal.ofReal (rexp (-∑ e, x e * (‖(loopRouting ℝ M o hT ℓ + q) e‖ ^ 2 + m e ^ 2))) =
         ENNReal.ofReal (rexp (-∑ e, x e * (‖q e‖ ^ 2 + m e ^ 2))) *
-          ENNReal.ofReal (rexp (-∑ i, ∑ j, loopMatrix (fundamentalCycleMatrix o hT) x i j *
+          ENNReal.ofReal (rexp (-∑ i, ∑ j, weightedGram (fundamentalCycleMatrix o hT) x i j *
             ⟪ℓ i, ℓ j⟫ + 2 * ∑ i, ⟪(-Q) i, ℓ i⟫)) := by
     rw [← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add]
     simp only [mul_add, sum_add_distrib, Pi.add_apply, Pi.neg_apply, inner_neg_left,
@@ -162,7 +164,7 @@ theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
     ring
   rw [lintegral_routingMeasure_eq_of_mem hT hq]
   simp only [hexp]
-  have hA := posDef_loopMatrix_fundamentalCycleMatrix o hT hx
+  have hA := posDef_weightedGram_fundamentalCycleMatrix o hT hx
   rw [lintegral_const_mul _ (by fun_prop), hA.lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure,
     ← ENNReal.ofReal_mul (exp_pos _).le, mul_left_comm, ← exp_add]
   simp only [Pi.neg_apply, inner_neg_neg, neg_add_eq_sub, Q]
@@ -174,11 +176,11 @@ theorem lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp (hT : G.
     ∫⁻ k, ENNReal.ofReal (rexp (-∑ e : E(G), x e * (‖k e‖ ^ 2 + m e ^ 2)))
         ∂routingMeasure (loopMeasure M) o a p =
       ENNReal.ofReal (MvPolynomial.eval x (symanzikU ℝ G) ^ (-(finrank ℝ M : ℝ) / 2) *
-        rexp (∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
+        rexp (∑ i, ∑ j, (weightedGram (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
             ⟪∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e,
               ∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e⟫ -
           ∑ e : E(G), x e * (‖q e‖ ^ 2 + m e ^ 2))) := by
-  rw [← det_loopMatrix_eq_eval_symanzikU o hT]
+  rw [← det_weightedGram_eq_eval_symanzikU o hT]
   exact lintegral_exp_neg_routingMeasure hT hq m fun e => hx e e.property
 
 omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in

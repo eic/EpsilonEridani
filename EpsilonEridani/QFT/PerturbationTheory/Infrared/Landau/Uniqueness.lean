@@ -12,7 +12,9 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRou
 # Uniqueness for the momentum-form Landau equations
 
 At fixed weights where the first Symanzik polynomial evaluates to a nonzero value, the
-weighted cycle equations determine the routing independently of the mass-shell equations.
+weighted cycle equations determine the routing among those conserving momentum at every vertex
+for the same orientation, external-leg attachments and external momenta. This uniqueness is
+independent of the mass-shell equations.
 -/
 
 public section
@@ -28,8 +30,9 @@ variable {α β L M : Type*} {G : Graph α β} [Fintype E(G)] [DecidableEq V(G)]
   {Q Q' : QuadraticForm ℝ M} {m m' : E(G) → ℝ} {a : L → V(G)} {p : L → M}
   {x : β → ℝ} {q r : E(G) → M}
 
-/-- At fixed external momenta and weights with `U ≠ 0`, two momentum-form Landau solutions
-have the same routing, even if they use different masses or momentum quadratics. -/
+/-- At fixed orientation, external-leg attachments, external momenta and weights with `U ≠ 0`,
+two momentum-form Landau solutions have the same routing, even if their masses and momentum
+quadratics differ. -/
 theorem IsLandauSolution.eq_of_eval_symanzikU_ne_zero
     (hq : IsLandauSolution o Q m a p (x ∘ Subtype.val) q)
     (hr : IsLandauSolution o Q' m' a p (x ∘ Subtype.val) r)

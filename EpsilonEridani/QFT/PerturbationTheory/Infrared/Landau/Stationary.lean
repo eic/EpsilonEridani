@@ -39,7 +39,8 @@ theorem IsLandauSolution.lineDeriv_along_loopRouting_eq_zero {q : E(G) → M}
     (h.sum_smul_fundamentalCycleMatrix_eq_zero hT) δ
 
 /-- Where the first Symanzik polynomial is nonzero and the polar form separates points,
-the routing of a Landau solution is the unique stationary momentum routing. -/
+the routing of a Landau solution is stationary and is unique among routings that conserve
+momentum at each vertex for the same orientation, external-leg attachments and external momenta. -/
 theorem IsLandauSolution.mem_momentumRoutings_and_forall_lineDeriv_eq_zero_iff
     {x : β → ℝ} {m : E(G) → ℝ} {q r : E(G) → M}
     (h : IsLandauSolution o Q m a p (x ∘ Subtype.val) q)

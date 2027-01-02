@@ -5,12 +5,11 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix
-public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
+public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix.Basic
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.WeightedGram
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
 
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
-import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -43,15 +42,8 @@ variable {α β : Type*} {G : Graph α β} [Fintype E(G)]
 
 variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
 
-/-- At positive edge weights, the loop matrix of the fundamental cycles of a spanning forest is
-positive definite. -/
-theorem posDef_loopMatrix_fundamentalCycleMatrix {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
-    (loopMatrix (fundamentalCycleMatrix o hT) x).PosDef :=
-  (fundamentalCycleMatrix o hT).posDef_loopMatrix
-    (linearIndependent_row_map_fundamentalCycleMatrix o hT) hx
-
 open Classical in
-private theorem loopMatrix_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
+private theorem weightedGram_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
     (r : ι ≃ (E(G) \ T : Set β)) (f : ι ↪ E(G)) (x : E(G) → R) :
     (((fundamentalCycleMatrix o hT).map (Int.castRingHom R) * Matrix.diagonal x).submatrix
       r f).det * (((fundamentalCycleMatrix o hT).map (Int.castRingHom R))ᵀ.submatrix f r).det =
@@ -119,9 +111,9 @@ private theorem sum_spanningForest_complement
 /-- **Dual matrix-tree theorem.** The determinant of the loop matrix of the fundamental cycle
 basis of any spanning forest and orientation is the first Symanzik polynomial evaluated at the
 edge weights. -/
-theorem det_loopMatrix_eq_eval_symanzikU
+theorem det_weightedGram_eq_eval_symanzikU
     [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] (x : β → R) :
-    (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)).det =
+    (weightedGram (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)).det =
       MvPolynomial.eval x (symanzikU R G) := by
   classical
   let : LinearOrder E(G) := (Fintype.equivFin E(G)).linearOrder
@@ -130,7 +122,7 @@ theorem det_loopMatrix_eq_eval_symanzikU
   have hk (F : Set β) (hF : G.IsSpanningForest F) : (E(G) \ F).ncard = k := by
     simpa only [k, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] using
       ncard_sdiff_eq_of_isSpanningForest hF hT
-  rw [← det_submatrix_equiv_self r, loopMatrix_def, det_submatrix_mul_eq_sum,
+  rw [← det_submatrix_equiv_self r, weightedGram_def, det_submatrix_mul_eq_sum,
     ← sum_spanningForest_complement k hk x]
   refine sum_congr rfl fun A _ => ?_
   let f := (powersetCard.ofFinEmbEquiv.symm A).toEmbedding
@@ -142,7 +134,7 @@ theorem det_loopMatrix_eq_eval_symanzikU
     then ∏ i, x (f i).val else 0
   · have hcoe : (f : Fin k → E(G)) = powersetCard.ofFinEmbEquiv.symm A := by
       simp only [f, RelEmbedding.coe_toEmbedding]
-    rw [← hcoe, loopMatrix_minor_term o hT r f (x ∘ Subtype.val)]
+    rw [← hcoe, weightedGram_minor_term o hT r f (x ∘ Subtype.val)]
     simp only [Function.comp_apply]
   rw [hf]
   split_ifs
