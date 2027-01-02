@@ -289,7 +289,7 @@ theorem trueInvariants_Q2_eq_neg_apply_pX_sub_p (g : Bilin V) (l : EmissionLine)
 
 /-- For a symmetric form, the hadronic invariant mass squared is at least the target mass
 squared exactly when the true virtuality is at most twice the target-transfer pairing. -/
-theorem apply_self_le_apply_pX_self_iff_Q2_le_two_mul_pq
+theorem apply_p_self_le_apply_pX_self_iff_trueInvariants_Q2_le_two_mul_apply_pX_sub_p
     (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
     g e.p e.p ≤ g e.pX e.pX ↔ (e.trueInvariants g l).Q2 ≤ 2 * g e.p (e.pX - e.p) := by
   simpa [DisKinematics.M2_def] using (e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg
