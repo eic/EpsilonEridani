@@ -90,7 +90,7 @@ theorem symanzikU_def (G : Graph α β) :
 
 /-- Convert the sum of omitted-edge products over spanning forests satisfying the predicate
 to a sum over the filtered finset of spanning forests. -/
-theorem finsum_omittedEdgeProducts_eq_sum_filter [Finite E(G)]
+theorem finsum_isSpanningForest_finprod_sdiff_eq_sum_filter [Finite E(G)]
     (p : Set β → Prop) [DecidablePred p] (x : β → R) :
     ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ p T}, ∏ᶠ e ∈ E(G) \ T, x e =
       ∑ T ∈ (finite_setOf_isSpanningForest (G := G)).toFinset.filter p,
@@ -105,7 +105,7 @@ theorem symanzikU_eq_sum_prod [Finite E(G)] :
     symanzikU R G = ∑ F ∈ (finite_setOf_isSpanningForest (G := G)).toFinset,
       ∏ e ∈ (E(G) \ F).toFinite.toFinset, X e := by
   simpa only [symanzikU_def, and_true, Finset.filter_true] using
-    finsum_omittedEdgeProducts_eq_sum_filter (G := G) (fun _ => True) (X (R := R))
+    finsum_isSpanningForest_finprod_sdiff_eq_sum_filter (G := G) (fun _ => True) (X (R := R))
 
 /-- **Splitting the forest sum along an edge set.** Let `G₁` and `G₂` be graphs whose edges are
 those of `G` in an edge set `A` and outside it. If `P` holds exactly for the sets `T` of edges of

@@ -8,41 +8,29 @@ module
 public import Mathlib.Algebra.MvPolynomial.Division
 
 /-!
-# Factoring a common monomial from a sum
+# Factoring a monomial from a multivariate polynomial
 
-A finite sum of monomials with a common lower bound on their exponents factors by that monomial.
-The constant term after factoring is the sum of coefficients at the lower bound.
+When a monomial with coefficient one divides a polynomial, the constant term of the quotient
+is the coefficient at the factored exponent. This gives a factorization with a remainder of
+zero constant term.
 -/
 
 public section
 
-namespace Finset
+namespace MvPolynomial
 
-open MvPolynomial
-
-open scoped Classical in
-/-- Factoring a common monomial from a finite sum of monomials leaves a constant term
-given by the coefficients at the factored exponent and a remainder with zero constant term. -/
-theorem exists_sum_monomial_eq_monomial_mul {κ σ R : Type*} [CommSemiring R]
-    (s : Finset κ) (d : κ → σ →₀ ℕ) (c : κ → R) (m : σ →₀ ℕ)
-    (hm : ∀ i ∈ s, m ≤ d i) :
-    ∃ P : MvPolynomial σ R, constantCoeff P = 0 ∧
-      ∑ i ∈ s, monomial (d i) (c i) =
-        monomial m 1 * (C (∑ i ∈ s with d i = m, c i) + P) := by
-  let p : MvPolynomial σ R := ∑ i ∈ s, monomial (d i) (c i)
-  let q := p.divMonomial m
-  have hdiv : monomial m 1 ∣ p :=
-    Finset.dvd_sum fun i hi => monomial_dvd_monomial.mpr ⟨Or.inr (hm i hi), one_dvd _⟩
-  have hquot : monomial m 1 * q = p := by
-    simpa only [monomial_one_dvd_iff_modMonomial_eq_zero.mp hdiv, add_zero] using
-      divMonomial_add_modMonomial p m
-  have hcoeff : q.coeff 0 = ∑ i ∈ s with d i = m, c i := by
-    simp only [q, p, coeff_divMonomial, add_zero, coeff_sum, coeff_monomial,
-      Finset.sum_filter, eq_comm (a := m)]
+/-- Factoring `monomial m 1` from a polynomial it divides leaves `p.coeff m` as the constant
+term of the quotient and a remainder with zero constant term. -/
+theorem exists_eq_monomial_mul_C_coeff_add {σ R : Type*} [CommSemiring R]
+    (p : MvPolynomial σ R) {m : σ →₀ ℕ} (h : monomial m 1 ∣ p) :
+    ∃ P : MvPolynomial σ R, constantCoeff P = 0 ∧ p = monomial m 1 * (C (p.coeff m) + P) := by
+  obtain ⟨q, rfl⟩ := h
+  have hcoeff : (monomial m 1 * q).coeff m = q.coeff 0 := by
+    simpa only [add_zero, one_mul] using coeff_monomial_mul 0 m (1 : R) q
   have hsplit : C (q.coeff 0) + q.erase 0 = q := by
     simpa only [single_eq_monomial, monomial_zero'] using AddMonoidAlgebra.single_add_erase 0 q
   refine ⟨q.erase 0, ?_, ?_⟩
   · simp only [constantCoeff_eq, AddMonoidAlgebra.coeff_erase, Finsupp.erase_same]
-  · simpa only [p, ← hcoeff, hsplit] using hquot.symm
+  · rw [hcoeff, hsplit]
 
-end Finset
+end MvPolynomial

@@ -99,7 +99,7 @@ theorem weightedHomogeneousComponent_symanzikU_eq_finsum [Finite E(G)] (S : Set 
       ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ ((E(G) \ T) ∩ S).ncard = k},
         ∏ᶠ e ∈ E(G) \ T, (X e : MvPolynomial β R) := by
   classical
-  simp only [symanzikU_eq_sum_prod, map_sum, finsum_omittedEdgeProducts_eq_sum_filter,
+  simp only [symanzikU_eq_sum_prod, map_sum, finsum_isSpanningForest_finprod_sdiff_eq_sum_filter,
     Finset.sum_filter]
   refine Finset.sum_congr rfl fun T _ => ?_
   -- The monomial of `T` has weight the number of edges of `S` outside `T`.
@@ -289,8 +289,12 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     rw [Finsupp.ext_iff]
     simpa only [loops, degree, adapted, Finsupp.coe_equivFunOnFinite_symm] using
       forall_congr' (fun j => (hmem.mp hT).ncard_sdiff_inter_eq_loopNumber_restrict_iff (F j))
-  obtain ⟨P, hP, hfactor⟩ :=
-    forests.exists_sum_monomial_eq_monomial_mul degree original loops hbound
+  have hdiv : monomial loops 1 ∣ ∑ T ∈ forests, monomial (degree T) (original T) :=
+    Finset.dvd_sum fun T hT => monomial_dvd_monomial.mpr ⟨Or.inr (hbound T hT), one_dvd _⟩
+  have hcoeff : (∑ T ∈ forests, monomial (degree T) (original T)).coeff loops =
+      ∑ T ∈ forests with degree T = loops, original T := by
+    simp only [coeff_sum, coeff_monomial, Finset.sum_filter, eq_comm (a := loops)]
+  obtain ⟨P, hP, hfactor⟩ := exists_eq_monomial_mul_C_coeff_add _ hdiv
   refine ⟨P, hP, ?_⟩
   intro A _ f t
   let scale (e : β) := f (x e) * rescalingFactor F t e
@@ -307,9 +311,9 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
       rw [symanzikU_eq_sum_prod, map_sum]
       exact Finset.sum_congr rfl fun T _ => hvalue T
     _ = eval₂ f t (monomial loops 1 * (C (∑ T ∈ forests with adapted T, original T) + P)) := by
-      rw [← eval₂_sum, hfactor, hfilter]
+      rw [← eval₂_sum, hfactor, hcoeff, hfilter]
     _ = _ := by
       simp only [eval₂_mul, eval₂_add, eval₂_C, loops, heval, map_one, one_mul,
-        finsum_omittedEdgeProducts_eq_sum_filter, forests, adapted, original, edges]
+        finsum_isSpanningForest_finprod_sdiff_eq_sum_filter, forests, adapted, original, edges]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
