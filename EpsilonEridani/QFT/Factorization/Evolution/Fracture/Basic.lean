@@ -54,7 +54,8 @@ noncomputable def fractureRhsLogScale (C : Matrix ι ι CoefficientFunctional) (
 theorem fractureRhsLogScale_eq_mul_add (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling)
     (S M : Fracture Hadron ι) (h : Hadron) (i : ι) (x ζ τ : ℝ) :
     fractureRhsLogScale C αs S M h i x ζ τ = αs (Real.exp τ) / (2 * Real.pi) *
-      (dglapGenerator C (fun j y => M h j y ζ (Real.exp τ)) i x + S h i x ζ (Real.exp τ)) := by
+      (convolveKernelMatrix C (fun j y => M h j y ζ (Real.exp τ)) i x +
+        S h i x ζ (Real.exp τ)) := by
   rw [fractureRhsLogScale, dglapGeneratorRhsLogScale_def, mul_add]
 
 /-- The fracture functions `M` solve the evolution equation with kernel matrix `C`, coupling `αs`

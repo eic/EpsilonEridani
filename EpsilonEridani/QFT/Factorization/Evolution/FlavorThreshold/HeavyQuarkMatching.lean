@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.SingletDecomposition
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.QFT.Factorization.Convolution.Matrix
 import TauCeti.Algebra.BigOperators.Pi
 
 /-!
@@ -47,13 +47,14 @@ couplings on the two sides to be matched.
 * `singlet_loMatchingMatrix_mulVec`, `singletGluon_loMatchingMatrix_mulVec`: the quark singlet and
   the gluon are continuous across the threshold.
 * `loMatchingMatrix_mul_loMatchingMatrix`: matching at two thresholds composes.
-* `sum_convolve_loMatchingKernelMatrix`: convolution with the matching kernels acts by the matching
-  matrix on the densities at each `x ≤ 1`.
-* `sum_convolve_loMatchingKernelMatrix_map`,
-  `sum_convolve_loMatchingKernelMatrix_of_notMem_range`: the matched density of a light species or
-  the gluon is its density below the threshold at `x ≤ 1`, and that of a heavy species is zero.
-* `sum_convolve_loMatchingKernelMatrix_trans`: matching densities by convolution at two thresholds
-  is matching along the composite embedding.
+* `convolveKernelMatrix_loMatchingKernelMatrix`: convolution with the matching kernels acts by the
+  matching matrix on the densities at each `x ≤ 1`.
+* `convolveKernelMatrix_loMatchingKernelMatrix_map`,
+  `convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range`: the matched density of a light
+  species or the gluon is its density below the threshold at `x ≤ 1`, and that of a heavy species is
+  zero.
+* `convolveKernelMatrix_loMatchingKernelMatrix_trans`: matching densities by convolution at two
+  thresholds is matching along the composite embedding.
 
 ## References
 
@@ -240,8 +241,8 @@ variable [DecidableEq Flavor'] (e : Flavor ↪ Flavor')
 
 /-- The leading-order matching kernels at a heavy-quark threshold: `δ(1 - z)` from each light
 species and the gluon to its image under `Species.map e`, and zero into the heavy species. The
-density of the species `s` above the threshold is
-`∑ t, convolve (loMatchingKernelMatrix e s t) (f t)`, for the densities `f` below it. -/
+densities above the threshold are `convolveKernelMatrix (loMatchingKernelMatrix e) f`, for the
+densities `f` below it. -/
 def loMatchingKernelMatrix : Matrix (Species Flavor') (Species Flavor) CoefficientFunctional :=
   (loMatchingMatrix e).map deltaAtOne
 
@@ -257,57 +258,55 @@ theorem loMatchingKernelMatrix_apply (s : Species Flavor') (t : Species Flavor) 
   rw [loMatchingKernelMatrix_def, Matrix.map_apply, loMatchingMatrix_apply, apply_ite deltaAtOne,
     deltaAtOne_zero]
 
--- The evaluations of a matched density below are `simp↓` lemmas: they have to fire before `simp`
--- visits the summands, where `loMatchingKernelMatrix_apply` rewrites the kernels.
-
 variable [Fintype Flavor]
 
 /-- **Matching by convolution is the matching matrix at each momentum fraction.** For `x ≤ 1`, the
 convolution of the matching kernels with the densities `f` below the threshold is
 `loMatchingMatrix e` applied to the vector of the values of `f` at `x`. -/
-@[simp↓]
-theorem sum_convolve_loMatchingKernelMatrix (f : Species Flavor → ℝ → ℝ) (s : Species Flavor')
-    {x : ℝ} (hx : x ≤ 1) :
-    ∑ t, convolve (loMatchingKernelMatrix e s t) (f t) x =
+@[simp]
+theorem convolveKernelMatrix_loMatchingKernelMatrix (f : Species Flavor → ℝ → ℝ)
+    (s : Species Flavor') {x : ℝ} (hx : x ≤ 1) :
+    convolveKernelMatrix (loMatchingKernelMatrix e) f s x =
       (loMatchingMatrix e *ᵥ fun t => f t x) s := by
-  simpa only [loMatchingKernelMatrix_def, Matrix.map_apply] using
-    sum_convolve_deltaAtOne (loMatchingMatrix e) f s hx
+  rw [loMatchingKernelMatrix_def, convolveKernelMatrix_map_deltaAtOne _ f s hx]
 
 /-- The matched densities vanish above `x = 1`. -/
-@[simp↓]
-theorem sum_convolve_loMatchingKernelMatrix_of_one_lt (f : Species Flavor → ℝ → ℝ)
+@[simp]
+theorem convolveKernelMatrix_loMatchingKernelMatrix_of_one_lt (f : Species Flavor → ℝ → ℝ)
     (s : Species Flavor') {x : ℝ} (hx : 1 < x) :
-    ∑ t, convolve (loMatchingKernelMatrix e s t) (f t) x = 0 := by
-  simpa only [loMatchingKernelMatrix_def, Matrix.map_apply] using
-    sum_convolve_deltaAtOne_of_one_lt (loMatchingMatrix e) f s hx
+    convolveKernelMatrix (loMatchingKernelMatrix e) f s x = 0 := by
+  rw [loMatchingKernelMatrix_def, convolveKernelMatrix_map_deltaAtOne_of_one_lt _ f s hx]
 
 /-- **The light densities and the gluon density are continuous across the threshold.** For `x ≤ 1`,
 the matched density of the image `t.map e` of a species `t` is the density of `t`. -/
-theorem sum_convolve_loMatchingKernelMatrix_map (f : Species Flavor → ℝ → ℝ) (t : Species Flavor)
-    {x : ℝ} (hx : x ≤ 1) :
-    ∑ u, convolve (loMatchingKernelMatrix e (t.map e) u) (f u) x = f t x := by
-  rw [sum_convolve_loMatchingKernelMatrix e f _ hx, loMatchingMatrix_mulVec_map]
+theorem convolveKernelMatrix_loMatchingKernelMatrix_map (f : Species Flavor → ℝ → ℝ)
+    (t : Species Flavor) {x : ℝ} (hx : x ≤ 1) :
+    convolveKernelMatrix (loMatchingKernelMatrix e) f (t.map e) x = f t x := by
+  rw [convolveKernelMatrix_loMatchingKernelMatrix e f _ hx, loMatchingMatrix_mulVec_map]
 
 /-- **The matched density of a heavy species vanishes** at every `x`, for a species outside the
 image of `Species.map e`. -/
-@[simp↓]
-theorem sum_convolve_loMatchingKernelMatrix_of_notMem_range (f : Species Flavor → ℝ → ℝ)
+@[simp]
+theorem convolveKernelMatrix_loMatchingKernelMatrix_of_notMem_range (f : Species Flavor → ℝ → ℝ)
     {s : Species Flavor'} (hs : s ∉ Set.range (Species.map e)) (x : ℝ) :
-    ∑ t, convolve (loMatchingKernelMatrix e s t) (f t) x = 0 := by
-  have hst (t : Species Flavor) : s ≠ t.map e := fun h => hs ⟨t, h.symm⟩
-  simp only [loMatchingKernelMatrix_apply, hst, ↓reduceIte, convolve_zero, Finset.sum_const_zero]
+    convolveKernelMatrix (loMatchingKernelMatrix e) f s x = 0 := by
+  rcases le_or_gt x 1 with hx | hx
+  · rw [convolveKernelMatrix_loMatchingKernelMatrix e f s hx,
+      loMatchingMatrix_mulVec_eq_zero_of_notMem_range e _ hs]
+  · exact convolveKernelMatrix_loMatchingKernelMatrix_of_one_lt e f s hx
 
 /-- **Matching densities at two thresholds composes.** Matching the densities `f` by convolution
-along `e` and the result along `e'` is matching `f` along the composite embedding, at every `x`. -/
-theorem sum_convolve_loMatchingKernelMatrix_trans [Fintype Flavor'] [DecidableEq Flavor'']
-    (e' : Flavor' ↪ Flavor'') (f : Species Flavor → ℝ → ℝ) (s : Species Flavor'') (x : ℝ) :
-    ∑ u, convolve (loMatchingKernelMatrix e' s u)
-        (fun y => ∑ t, convolve (loMatchingKernelMatrix e u t) (f t) y) x =
-      ∑ t, convolve (loMatchingKernelMatrix (e.trans e') s t) (f t) x := by
+along `e` and the result along `e'` is matching `f` along the composite embedding. -/
+theorem convolveKernelMatrix_loMatchingKernelMatrix_trans [Fintype Flavor'] [DecidableEq Flavor'']
+    (e' : Flavor' ↪ Flavor'') (f : Species Flavor → ℝ → ℝ) :
+    convolveKernelMatrix (loMatchingKernelMatrix e')
+        (convolveKernelMatrix (loMatchingKernelMatrix e) f) =
+      convolveKernelMatrix (loMatchingKernelMatrix (e.trans e')) f := by
+  funext s x
   rcases le_or_gt x 1 with hx | hx
-  · simp only [sum_convolve_loMatchingKernelMatrix _ _ _ hx, mulVec_mulVec,
+  · simp only [convolveKernelMatrix_loMatchingKernelMatrix _ _ _ hx, mulVec_mulVec,
       loMatchingMatrix_mul_loMatchingMatrix]
-  · simp only [sum_convolve_loMatchingKernelMatrix_of_one_lt _ _ _ hx]
+  · simp only [convolveKernelMatrix_loMatchingKernelMatrix_of_one_lt _ _ _ hx]
 
 end Kernel
 

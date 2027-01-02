@@ -25,8 +25,8 @@ leading-order kernels act on the constant density `1` as
 
 The sum of the two is the rate at which a quark density equal to one, with a gluon density equal to
 one, changes with the scale, up to the factor `αs / 2π`
-(`dglapGenerator_loKernelMatrix_quark_of_eqOn_const`). For `C_F > 0` and `T_F ≥ 0` it is positive at
-`x = 1 / 2`, where it equals `C_F (1 - log 2) + T_F (log 2 - 1/4)`.
+(`convolveKernelMatrix_loKernelMatrix_quark_of_eqOn_const`). For `C_F > 0` and `T_F ≥ 0` it is
+positive at `x = 1 / 2`, where it equals `C_F (1 - log 2) + T_F (log 2 - 1/4)`.
 
 The result separates the evolution of a density from that of a quotient of two densities. The
 quotient of two equal solutions is one wherever they do not vanish, so it is stationary; under the
@@ -35,8 +35,8 @@ conditions above, a family of densities equal to one is not.
 ## Main results
 
 * `convolve_pairing_pqq_const_one`, `convolve_pairing_pqg_const_one`: the closed forms above.
-* `dglapGenerator_loKernelMatrix_quark_of_eqOn_const`: the quark row of the leading-order generator
-  at `x` when the density of that quark and of the gluon equal `r` on `[x, 1)`.
+* `convolveKernelMatrix_loKernelMatrix_quark_of_eqOn_const`: the quark row of the leading-order
+  generator at `x` when the density of that quark and of the gluon equal `r` on `[x, 1)`.
 * `not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eventually_eq_const`: for `C_F > 0` and
   `T_F ≥ 0`, a family in which a quark and the gluon density equal `r ≠ 0` on `[1 / 2, 1)` at one
   scale at which the coupling is not zero, the quark density at `x = 1 / 2` also at nearby scales,
@@ -107,11 +107,11 @@ variable {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor]
 /-- **The quark row of the leading-order generator on constant densities.** At `0 < x < 1`,
 if the density of the quark `q` and the gluon density equal `r` on `[x, 1)`, the generator gives for
 that quark `r (C_F (1/2 + x - log x + 2 log (1 - x)) + T_F (-log x - (1 - x)²))`. -/
-theorem dglapGenerator_loKernelMatrix_quark_of_eqOn_const (c : ColorFactors)
+theorem convolveKernelMatrix_loKernelMatrix_quark_of_eqOn_const (c : ColorFactors)
     {f : Species Flavor → ℝ → ℝ} {q : Flavor} {r : ℝ}
     {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hq : EqOn (f (quark q)) (fun _ => r) (Ico x 1))
     (hg : EqOn (f gluon) (fun _ => r) (Ico x 1)) :
-    dglapGenerator (loKernelMatrix c) f (quark q) x =
+    convolveKernelMatrix (loKernelMatrix c) f (quark q) x =
       r * (c.cF * (1 / 2 + x - Real.log x + 2 * Real.log (1 - x)) +
         c.tF * (-Real.log x - (1 - x) ^ 2)) := by
   have h (P : KernelForm) {s : Species Flavor} (hs : EqOn (f s) (fun _ => r) (Ico x 1)) :
@@ -120,8 +120,8 @@ theorem dglapGenerator_loKernelMatrix_quark_of_eqOn_const (c : ColorFactors)
     rw [P.convolve_pairing_congr_of_eqOn_Ico hx hs,
       ← CoefficientFunctional.convolve_const_mul_right (P.pairing_apply_smul r)]
     simp only [mul_one]
-  rw [dglapGenerator_loKernelMatrix_quark, h _ hq, h _ hg, convolve_pairing_pqq_const_one c hx,
-    convolve_pairing_pqg_const_one c hx, ← mul_add]
+  rw [convolveKernelMatrix_loKernelMatrix_quark, h _ hq, h _ hg,
+    convolve_pairing_pqq_const_one c hx, convolve_pairing_pqg_const_one c hx, ← mul_add]
 
 /-- **Constant densities do not solve the leading-order evolution equation.** For `C_F > 0`,
 `T_F ≥ 0` and a coupling that is not zero at some scale, let the density of one quark and the gluon
@@ -142,8 +142,9 @@ theorem not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eventually_eq_con
   have hx : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
   have hd := hT.eq_deriv _ (h.hasDerivWithinAt (quark q) (Ioo_subset_Ioc_self hx) hτ)
     ((hasDerivWithinAt_const τ T r).congr_of_eventuallyEq_of_mem hqτ hτ)
-  rw [dglapGeneratorRhsLogScale_def, dglapGenerator_loKernelMatrix_quark_of_eqOn_const c hx hq hg,
-    sub_half, one_div, Real.log_inv] at hd
+  rw [dglapGeneratorRhsLogScale_def,
+    convolveKernelMatrix_loKernelMatrix_quark_of_eqOn_const c hx hq hg, sub_half, one_div,
+    Real.log_inv] at hd
   -- At `x = 1 / 2` the two channels are `C_F (1 - log 2)` and `T_F (log 2 - 1 / 4)`.
   have hpos : 0 < c.cF * (2⁻¹ + 2⁻¹ - -Real.log 2 + 2 * -Real.log 2) +
       c.tF * (- -Real.log 2 - 2⁻¹ ^ 2) :=

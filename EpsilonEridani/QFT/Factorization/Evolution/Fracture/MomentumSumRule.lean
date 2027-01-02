@@ -97,7 +97,7 @@ theorem IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul
     (hreg : IsLOFractureEvolutionRegular c αs T S M) (h : Hadron) (i : Species Flavor) {x τ : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) (hT : T ∈ nhds τ) :
     HasDerivAt (fun s => ∫ ζ in 0..1 - x, ζ * M h i x ζ (Real.exp s))
-      (αs (Real.exp τ) / (2 * Real.pi) * (dglapGenerator (loKernelMatrix c)
+      (αs (Real.exp τ) / (2 * Real.pi) * (convolveKernelMatrix (loKernelMatrix c)
           (fun j y => ∫ ζ in 0..1 - x, ζ * M h j y ζ (Real.exp τ)) i x +
         ∫ ζ in 0..1 - x, ζ * S h i x ζ (Real.exp τ))) τ := by
   have hτ := mem_of_mem_nhds hT
@@ -128,16 +128,16 @@ theorem IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul
     (by simpa only [mellinTestFunction_one _ hx.2.le] using hplus j)
   have hcomm := commutesWithIntegral_loKernelMatrix c (g := fun ζ j y => ζ * M h j y ζ (Real.exp τ))
     (Ioo_subset_Ioc_self hx) h1 (fun j _ _ => hg j) fun _ => hplus i
-  have hgen := (integrable_dglapGenerator hcomm).const_mul (αs (Real.exp τ) / (2 * Real.pi))
+  have hgen := (integrable_convolveKernelMatrix hcomm).const_mul (αs (Real.exp τ) / (2 * Real.pi))
   have hadd (ζ : ℝ) : ζ * fractureRhsLogScale (loKernelMatrix c) αs S M h i x ζ τ =
-      αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator (loKernelMatrix c)
+      αs (Real.exp τ) / (2 * Real.pi) * convolveKernelMatrix (loKernelMatrix c)
         (fun j y => ζ * M h j y ζ (Real.exp τ)) i x +
       αs (Real.exp τ) / (2 * Real.pi) * (ζ * S h i x ζ (Real.exp τ)) := by
-    rw [fractureRhsLogScale_eq_mul_add, dglapGenerator_loKernelMatrix_const_mul]
+    rw [fractureRhsLogScale_eq_mul_add, convolveKernelMatrix_loKernelMatrix_const_mul]
     ring
   simp only [hadd] at hrhs key
   rw [integral_add hgen ((hrhs.sub hgen).congr (.of_forall fun ζ => add_sub_cancel_left _ _)),
-    integral_const_mul, integral_const_mul, integral_dglapGenerator hcomm, ← mul_add] at key
+    integral_const_mul, integral_const_mul, integral_convolveKernelMatrix hcomm, ← mul_add] at key
   simpa only [intervalIntegral.integral_of_le (sub_nonneg.2 hx.2.le)] using key
 
 variable [Fintype Hadron]
@@ -223,7 +223,7 @@ theorem intervalIntegrable_plusOneMinus_momentumDefect
 end Defect
 
 /-- The leading-order generator of the momentum defect, from those of its terms. -/
-private theorem dglapGenerator_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
+private theorem convolveKernelMatrix_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
     {j : Species Flavor}
     (h1 : ∀ h j, IntegrableOn (fun ζ => ζ * M h j x ζ Q2) (Ioc 0 (1 - x)))
     (hplus : ∀ h j, Integrable (fun p : ℝ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction
@@ -233,10 +233,10 @@ private theorem dglapGenerator_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : 
     (hfp : IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun y => f j y Q2) x z - f j x Q2)) volume 0 1)
     (hsupp : ∀ h i x ζ, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0) :
-    dglapGenerator (loKernelMatrix c) (fun j y => momentumDefect M f j y Q2) j x =
-      (∑ h, dglapGenerator (loKernelMatrix c)
+    convolveKernelMatrix (loKernelMatrix c) (fun j y => momentumDefect M f j y Q2) j x =
+      (∑ h, convolveKernelMatrix (loKernelMatrix c)
         (fun j y => ∫ ζ in 0..1 - x, ζ * M h j y ζ Q2) j x) -
-      dglapGenerator (loKernelMatrix c) (fun j y => (1 - y) * f j y Q2) j x := by
+      convolveKernelMatrix (loKernelMatrix c) (fun j y => (1 - y) * f j y Q2) j x := by
   have hpart (k : Species Flavor) (r : Option Hadron) :
       IntervalIntegrable (mellinTestFunction (defectPart M f x Q2 k r) x) volume 0 1 := by
     cases r with
@@ -249,7 +249,7 @@ private theorem dglapGenerator_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : 
       exact intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le fun _ =>
         intervalIntegrable_plusOneMinus_integrand_integral (g := fun ζ y => ζ * M h k y ζ Q2)
           (h1 h k) (hplus h k)
-  simp only [dglapGenerator_apply]
+  simp only [convolveKernelMatrix_apply]
   rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (dependsOn_loKernelMatrix c j k) hx.1
@@ -278,7 +278,8 @@ theorem hasDerivAt_momentumDefect (hf : IsDGLAPGeneratorLogScaleEquation (loKern
       (mellinTestFunction (fun y => f i y (Real.exp τ)) x z - f i x (Real.exp τ))) volume 0 1) :
     HasDerivAt (fun s => momentumDefect M f i x (Real.exp s))
       (αs (Real.exp τ) / (2 * Real.pi) *
-        (dglapGenerator (loKernelMatrix c) (fun j y => momentumDefect M f j y (Real.exp τ)) i x +
+        (convolveKernelMatrix (loKernelMatrix c)
+            (fun j y => momentumDefect M f j y (Real.exp τ)) i x +
           ((∑ h, ∫ ζ in 0..1 - x, ζ * S h i x ζ (Real.exp τ)) -
             splittingMomentum c (fun j y => f j y (Real.exp τ)) i x))) τ := by
   have hτ := mem_of_mem_nhds hT
@@ -286,7 +287,7 @@ theorem hasDerivAt_momentumDefect (hf : IsDGLAPGeneratorLogScaleEquation (loKern
   rw [funext fun s => momentumDefect_apply M f i x (Real.exp s)]
   refine ((HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) =>
     hM.hasDerivAt_integral_mul hreg h i hx hT).fun_sub hf').congr_deriv ?_
-  rw [dglapGenerator_momentumDefect hx (fun h j => hreg.integrableOn h j x hx τ hτ)
+  rw [convolveKernelMatrix_momentumDefect hx (fun h j => hreg.integrableOn h j x hx τ hτ)
       (fun h j => hreg.integrable_plusOneMinus h j x hx τ hτ)
       (intervalIntegrable_mellinTestFunction_of_forall_ne (f := fun j y => f j y (Real.exp τ))
         hx.2.le hfi fun _ => hfp) hfp (hM.support τ hτ),
@@ -324,7 +325,7 @@ theorem isDGLAPGeneratorLogScaleEquation_momentumDefect :
         hfp j x hx' τ hτ) (hfp i x hx' τ hτ)
     rw [hS i x hx' τ hτ, sub_self, add_zero] at h
     exact h.hasDerivWithinAt
-  · rw [dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc c
+  · rw [convolveKernelMatrix_loKernelMatrix_eq_zero_of_forall_mem_Icc c
       (g := fun j y => momentumDefect M f j y (Real.exp τ)) one_pos fun j y hy => by
         rw [le_antisymm hy.2 hy.1, momentumDefect_one], mul_zero]
     simpa only [momentumDefect_one] using hasDerivWithinAt_const τ T (0 : ℝ)
@@ -400,7 +401,7 @@ theorem hasDerivAt_momentumDefect_of_forall_eq_zero :
     HasDerivAt (fun s => momentumDefect M f i x (Real.exp s)) (αs (Real.exp τ) / (2 * Real.pi) *
       ((∑ h, ∫ ζ in 0..1 - x, ζ * S h i x ζ (Real.exp τ)) -
         splittingMomentum c (fun j y => f j y (Real.exp τ)) i x)) τ := by
-  have hgen := dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc c
+  have hgen := convolveKernelMatrix_loKernelMatrix_eq_zero_of_forall_mem_Icc c
     (g := fun j y => momentumDefect M f j y (Real.exp τ)) hx.1
     (fun j y hy => hy.2.lt_or_eq.elim (fun hy1 => h₀ j y ⟨hy.1, hy1⟩)
       fun hy1 => hy1 ▸ momentumDefect_one M f j _) i

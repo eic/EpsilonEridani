@@ -46,8 +46,6 @@ fraction, which holds both, and relates it to the function-valued kernels of
 
 * `CoefficientFunctional.convolve_deltaAtOne`: `δ(1 - z)` convolves as multiplication,
   `convolve (deltaAtOne c) f x = c * f x` for `x ≤ 1`.
-* `CoefficientFunctional.sum_convolve_deltaAtOne`: convolution with a matrix of functionals
-  `M i j δ(1 - z)` applies `M` to the values of the densities at each `x ≤ 1`.
 * `CoefficientFunctional.ofRegular_apply_eq_convolveAt`: `ofRegular K` is the integral operator
   `convolveAt` of the kernel `(x, z) ↦ K z`.
 * `CoefficientFunctional.convolve_ofRegular_eq_mellinConv`: for `0 < x`, convolving with
@@ -167,7 +165,6 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Topology
-open scoped Matrix
 
 namespace EpsilonEridani
 namespace QFT
@@ -750,20 +747,6 @@ theorem convolve_deltaAtOne (c : ℝ) (f : ℝ → ℝ) {x : ℝ} (hx : x ≤ 1)
 theorem convolve_deltaAtOne_of_one_lt (c : ℝ) (f : ℝ → ℝ) {x : ℝ} (hx : 1 < x) :
     convolve (deltaAtOne c) f x = 0 := by
   rw [convolve_def, deltaAtOne_apply, mellinTestFunction_of_lt f hx, mul_zero]
-
-/-- **A matrix of Born terms acts at each momentum fraction.** For `x ≤ 1`, convolving the
-densities `f j` with the functionals `M i j δ(1 - z)` and summing over `j` applies the matrix `M` to
-the vector of the values `f j x`. -/
-theorem sum_convolve_deltaAtOne {m n : Type*} [Fintype n] (M : Matrix m n ℝ) (f : n → ℝ → ℝ)
-    (i : m) {x : ℝ} (hx : x ≤ 1) :
-    ∑ j, convolve (deltaAtOne (M i j)) (f j) x = (M *ᵥ fun j => f j x) i := by
-  simp only [convolve_deltaAtOne _ _ hx, Matrix.mulVec_apply_eq_sum]
-
-/-- Above `x = 1` the convolution with a matrix of Born terms vanishes. -/
-theorem sum_convolve_deltaAtOne_of_one_lt {m n : Type*} [Fintype n] (M : Matrix m n ℝ)
-    (f : n → ℝ → ℝ) (i : m) {x : ℝ} (hx : 1 < x) :
-    ∑ j, convolve (deltaAtOne (M i j)) (f j) x = 0 := by
-  simp only [convolve_deltaAtOne_of_one_lt _ _ hx, Finset.sum_const_zero]
 
 /-- **The embedding of regular kernels.** For `0 < x`, the convolution with the functional of an
 arbitrary kernel `K` is the Mellin convolution
