@@ -43,9 +43,28 @@ theorem cons_cons_eq_cons_singleton_iff {a b c d : α} {r : Multiset α} :
     · rfl
     · simpa using cons_swap c d 0
 
+/-- Removing the same unordered pair from two decompositions leaves the same remainder. -/
+theorem eq_remainder_of_cons_cons_eq_of_sym2_eq {a b c d : α} {r r' : Multiset α}
+    (hr : a ::ₘ b ::ₘ r = c ::ₘ d ::ₘ r') (hp : s(a, b) = s(c, d)) : r = r' := by
+  rcases Sym2.eq_iff.1 hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact (cons_inj_right _).1 ((cons_inj_right _).1 hr)
+  · rw [cons_swap] at hr
+    exact (cons_inj_right _).1 ((cons_inj_right _).1 hr)
+
 end Multiset
 
 namespace EpsilonEridani
+
+/-- A pair at distinct positions of `x ::ₘ s` either pairs the added entry with an entry of
+`s` or already occurs at distinct positions of `s`. -/
+theorem exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq {α : Type*}
+    {a b x : α} {r s : Multiset α} (h : a ::ₘ b ::ₘ r = x ::ₘ s) :
+    (∃ p t, p ::ₘ t = s ∧ s(a, b) = s(x, p)) ∨ ∃ t, a ::ₘ b ::ₘ t = s := by
+  rcases Multiset.cons_eq_cons.1 h with ⟨rfl, rfl⟩ | ⟨_, t, htail, hs⟩
+  · exact Or.inl ⟨b, r, rfl, rfl⟩
+  rcases Multiset.cons_eq_cons.1 htail with ⟨rfl, rfl⟩ | ⟨_, t', rfl, rfl⟩
+  · exact Or.inl ⟨a, r, hs.symm, Sym2.eq_swap⟩
+  · exact Or.inr ⟨t', by rw [hs]⟩
 
 /-- Any two pairs at distinct positions in a multiset of cardinality at most two are equal
 as unordered pairs. -/

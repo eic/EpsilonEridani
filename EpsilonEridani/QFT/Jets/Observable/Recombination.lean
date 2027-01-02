@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Data.Sym.Sym2
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 
@@ -93,6 +94,17 @@ structure RecombinationScheme (V : Type*) where
   merge_comm (a b : V) : merge a b = merge b a
 
 namespace RecombinationScheme
+
+/-- Merging the same unordered pair of two decompositions `a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest'`
+of a multiset of pseudojets gives the same pseudojets. -/
+theorem merge_cons_eq_merge_cons_of_sym2_eq (R : RecombinationScheme V)
+    {a b c d : V} {rest rest' : Multiset V} (hs : a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest')
+    (h : s(a, b) = s(c, d)) : R.merge a b ::ₘ rest = R.merge c d ::ₘ rest' := by
+  rw [Multiset.eq_remainder_of_cons_cons_eq_of_sym2_eq hs h]
+  have hmerge := congrArg (Sym2.lift ⟨R.merge, R.merge_comm⟩) h
+  simp only [Sym2.lift_mk] at hmerge
+  rw [hmerge]
+
 
 section Additive
 
@@ -569,6 +581,19 @@ theorem RecombinationScheme.IsCollinearExact.isCollinearSafe (hR : R.IsCollinear
       isPosScaleClosed_true s (fun a _ => hJ s a) (Set.mem_univ p) hz
 
 end CollinearSafety
+
+/-- Replacing two convergent trajectories by their continuous recombination preserves
+convergence of each trajectory in the multiset. -/
+theorem RecombinationScheme.tendsto_mem_merge_cons [TopologicalSpace V]
+    {R : RecombinationScheme V} {L : Filter X}
+    {a b : X → V} {r : Multiset (X → V)} {x₀ : X}
+    (hR : ContinuousAt (fun p : V × V => R.merge p.1 p.2) (a x₀, b x₀))
+    (ht : ∀ c ∈ a ::ₘ b ::ₘ r, Tendsto c L (𝓝 (c x₀))) :
+    ∀ c ∈ (fun x => R.merge (a x) (b x)) ::ₘ r, Tendsto c L (𝓝 (c x₀)) := by
+  intro c hc
+  rcases Multiset.mem_cons.1 hc with rfl | hc
+  · exact hR.tendsto.comp ((ht a (by simp)).prodMk_nhds (ht b (by simp)))
+  · exact ht c (Multiset.mem_cons_of_mem (Multiset.mem_cons_of_mem hc))
 
 section InfraredSafety
 

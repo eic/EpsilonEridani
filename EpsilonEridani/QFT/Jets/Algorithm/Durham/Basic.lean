@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
+public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale.Basic
 
 import EpsilonEridani.Mathematics.Data.List.TakeWhile
 import EpsilonEridani.QFT.Jets.Frame.Recombination
@@ -31,8 +31,8 @@ target number of jets (`Frame.antitone_durhamResolution`).
 scale equals `Frame.durhamResolution` for two jets exactly when all earlier merge scales are at
 most `y₂₃` (`Frame.durhamMergeScale_eq_durhamResolution_iff`). An earlier merge can exceed `y₂₃`
 in the `E` scheme. On a three-particle event `y₂₃` equals the two-jet resolution and the minimum
-pair distance. For events with at most two particles, adding a soft momentum sends the scale to
-zero. Collinear invariance is treated in `Durham.CollinearSafety`.
+pair distance. Soft limits and collinear invariance are treated in `Durham.InfraredSafety` and
+`Durham.CollinearSafety`, respectively.
 
 ## References
 
@@ -65,11 +65,11 @@ include hg hs hQ2 in
 private theorem durhamDist_lt_fullCut_of_le {a b : V} {s : Multiset V}
     (ha : |F.energy a| ≤ (s.map fun p => |F.energy p|).sum) :
     F.durhamDist Q2 a b < F.durhamFullCut Q2 s := by
-  refine (F.durhamDist_le_four_mul_min_div hg hs hQ2 a b).trans_lt ?_
+  refine (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 a b).trans_lt ?_
   refine lt_of_le_of_lt (div_le_div_of_nonneg_right ?_ hQ2) (lt_add_one _)
   have hsq := pow_le_pow_left₀ (abs_nonneg _) ha 2
   rw [sq_abs] at hsq
-  exact mul_le_mul_of_nonneg_left ((min_le_left _ _).trans hsq) (by norm_num)
+  exact mul_le_mul_of_nonneg_left hsq (by norm_num)
 
 private theorem durhamFullCut_beam {s : Multiset V} {a : V} {r J : Multiset V}
     (hc : ((a ::ₘ r).map fun p => |F.energy p|).sum ≤ (s.map fun p => |F.energy p|).sum)
@@ -344,15 +344,27 @@ theorem
     ite_eq_left ⟨hkpos, hcard.trans (Nat.lt_succ_self _)⟩, ite_eq_left ⟨hkpos, hcard⟩, hshift]
   rw [hscales, List.getElem?_cons_succ, hentry]
 
+/-- The index for a merge to a positive number of jets lies in the prefix through that merge. -/
+theorem card_sub_lt_length_take_durhamMergeScales {s : Multiset V} {k : ℕ}
+    (hk : 0 < k) (h : k < s.card) :
+    s.card - (k + 1) < ((F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - k)).length := by
+  rw [List.length_take, F.length_durhamMergeScales hg hs Q2 hQ2]
+  omega
+
+/-- The index for a merge to a positive number of jets lies in the complete scale list. -/
+theorem card_sub_lt_length_durhamMergeScales {s : Multiset V} {k : ℕ}
+    (hk : 0 < k) (h : k < s.card) :
+    s.card - (k + 1) < (F.durhamMergeScales hg hs Q2 hQ2 s).length :=
+  (F.card_sub_lt_length_take_durhamMergeScales hg hs Q2 hQ2 hk h).trans_le
+    (List.take_prefix _ _).length_le
+
 /-- If the complete history contains the merge to `k` jets, its scale is recorded at index
 `s.card - (k + 1)`. -/
 theorem durhamMergeScale_eq_getElem {s : Multiset V} {k : ℕ} (hk : 0 < k) (h : k < s.card) :
     F.durhamMergeScale hg hs Q2 hQ2 k s =
-      (F.durhamMergeScales hg hs Q2 hQ2 s)[s.card - (k + 1)]'(by
-        rw [F.length_durhamMergeScales hg hs Q2 hQ2]; omega) := by
-  have hi : s.card - (k + 1) < (F.durhamMergeScales hg hs Q2 hQ2 s).length := by
-    rw [F.length_durhamMergeScales hg hs Q2 hQ2]
-    omega
+      (F.durhamMergeScales hg hs Q2 hQ2 s)[s.card - (k + 1)]'
+        (F.card_sub_lt_length_durhamMergeScales hg hs Q2 hQ2 hk h) := by
+  have hi := F.card_sub_lt_length_durhamMergeScales hg hs Q2 hQ2 hk h
   simp [durhamMergeScale_def, hk, h, List.getElem?_eq_getElem hi]
 
 /-- The Durham three-to-two merge scale `y₂₃`, with value zero on events of at most two
@@ -366,29 +378,10 @@ theorem isLeast_getElem_zero_durhamMergeScales {s : Multiset V} (hs₂ : 2 ≤ s
     IsLeast {y | ∃ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = s ∧ y = F.durhamDist Q2 a b}
       ((F.durhamMergeScales hg hs Q2 hQ2 s)[0]'(by
         rw [F.length_durhamMergeScales hg hs Q2 hQ2]; omega)) := by
-  have hfirst (y : ℝ) (hy : (F.durhamMergeScales hg hs Q2 hQ2 s)[0]? = some y) :
-      IsLeast {z | ∃ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = s ∧ z = F.durhamDist Q2 a b}
-        y := by
-    obtain ⟨t, h, _⟩ := F.exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 s
-    generalize F.durhamMergeScales hg hs Q2 hQ2 s = l at h hy
-    generalize hu : ClusterState.init s = u at h
-    have hP : u.pseudojets = s := by rw [← hu, ClusterState.init_pseudojets]
-    cases h with
-    | refl => simp at hy
-    | merge a b r J hpair _ _ _ =>
-      have hP' : a ::ₘ b ::ₘ r = s := by simpa only using hP
-      simp only [List.getElem?_cons_zero, Option.some.injEq, durhamMeasure_pairDist] at hy
-      subst y
-      refine ⟨⟨a, b, r, hP', rfl⟩, ?_⟩
-      rintro y ⟨c, d, r', hcd, rfl⟩
-      simpa only [durhamMeasure_pairDist] using hpair c d r' (hcd.trans hP'.symm)
-    | beam a r J hstep _ =>
-      have hP' : a ::ₘ r = s := by simpa only using hP
-      have hr := (F.durhamFullCut_beam hg hs Q2 hQ2 (s := s)
-        (by simp only [hP', le_refl]) hstep).1
-      rw [← hP', hr, Multiset.card_cons, Multiset.card_zero] at hs₂
-      omega
-  exact hfirst _ (List.getElem?_eq_getElem _)
+  obtain ⟨t, h, _⟩ := F.exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 s
+  simpa only [ClusterState.init_pseudojets, durhamMeasure_pairDist] using
+    h.isLeast_getElem_zero (fun _ _ => by simp)
+      (by rw [F.length_durhamMergeScales hg hs Q2 hQ2]; omega)
 
 /-- On an event with `k + 1` particles, the merge scale for positive `k` is the minimum pair
 distance, including when several pairs tie. -/
@@ -473,10 +466,7 @@ theorem durhamMergeScale_nonneg (k : ℕ) (s : Multiset V) :
 theorem durhamMergeScale_le_durhamResolution (k : ℕ) (s : Multiset V) :
     F.durhamMergeScale hg hs Q2 hQ2 k s ≤ F.durhamResolution hg hs Q2 hQ2 k s := by
   by_cases hk : 0 < k ∧ k < s.card
-  · have hi : s.card - (k + 1) <
-        ((F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - k)).length := by
-      rw [List.length_take, F.length_durhamMergeScales hg hs Q2 hQ2]
-      omega
+  · have hi := F.card_sub_lt_length_take_durhamMergeScales hg hs Q2 hQ2 hk.1 hk.2
     rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk.1 hk.2, ← List.getElem_take (h := hi)]
     exact F.le_durhamResolution_of_mem_take hg hs Q2 hQ2 (List.getElem_mem hi)
   · simpa [durhamMergeScale_def, hk] using F.durhamResolution_nonneg hg hs Q2 hQ2 k s
@@ -489,10 +479,7 @@ theorem durhamMergeScale_eq_durhamResolution_iff {s : Multiset V} {k : ℕ}
       ∀ y ∈ (F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - (k + 1)),
         y ≤ F.durhamMergeScale hg hs Q2 hQ2 k s := by
   let l := F.durhamMergeScales hg hs Q2 hQ2 s
-  have hi : s.card - (k + 1) < l.length := by
-    dsimp [l]
-    rw [F.length_durhamMergeScales hg hs Q2 hQ2]
-    omega
+  have hi := F.card_sub_lt_length_durhamMergeScales hg hs Q2 hQ2 hk h
   have htake : l.take (s.card - k) =
       l.take (s.card - (k + 1)) ++ [F.durhamMergeScale hg hs Q2 hQ2 k s] := by
     rw [show s.card - k = s.card - (k + 1) + 1 by omega, List.take_succ_eq_append_getElem hi,
@@ -595,10 +582,8 @@ theorem durhamMergeScale_cons_le_four_mul_energy_sq_div {s : Multiset V} {k : �
       omega
     obtain ⟨b, hb⟩ := Multiset.exists_mem_of_ne_zero hne
     obtain ⟨r, rfl⟩ := Multiset.exists_cons_of_mem hb
-    refine ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hcons).2
-      ⟨a, b, r, rfl, rfl⟩).trans ((F.durhamDist_le_four_mul_min_div hg hs hQ2 a b).trans ?_)
-    gcongr
-    exact min_le_left _ _
+    exact ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hcons).2
+      ⟨a, b, r, rfl, rfl⟩).trans (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 a b)
   · rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 (by simp; omega)]
     positivity
 
@@ -607,26 +592,6 @@ scale is bounded by the added particle's energy squared times `4 / Q²`. -/
 theorem durhamY23_cons_le_four_mul_energy_sq_div {s : Multiset V} (h : s.card ≤ 2) (a : V) :
     F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 :=
   F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h a
-
-/-- Adding a soft momentum to a state of at most `k` particles sends the merge scale for `k`
-jets to its value on the original state. -/
-theorem tendsto_durhamMergeScale_cons [TopologicalSpace V] [IsModuleTopology ℝ V]
-    {s : Multiset V} {k : ℕ} (h : s.card ≤ k) :
-    Tendsto (fun a => F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s)) (𝓝 0)
-      (𝓝 (F.durhamMergeScale hg hs Q2 hQ2 k s)) := by
-  rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 h]
-  have he := F.continuous_energy.tendsto' 0 0 (map_zero _)
-  refine squeeze_zero (fun a => F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
-    (F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h) ?_
-  simpa using ((he.pow 2).const_mul 4).div_const Q2
-
-/-- Adding a soft momentum to a state of at most two particles sends `y₂₃` to its value
-on the original state. -/
-theorem tendsto_durhamY23_cons [TopologicalSpace V] [IsModuleTopology ℝ V]
-    {s : Multiset V} (h : s.card ≤ 2) :
-    Tendsto (fun a => F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s)) (𝓝 0)
-      (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
-  F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 h
 
 end Frame
 

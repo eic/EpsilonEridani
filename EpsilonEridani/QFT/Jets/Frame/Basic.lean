@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
+public import EpsilonEridani.Mathematics.Topology.Algebra.BilinearForm.OrthogonalProjection
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -394,23 +394,33 @@ theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
   have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
   IsModuleTopology.continuous_of_linearMap F.spatialPart
 
-/-- On a finite-dimensional momentum space with its canonical topology, the pairing
-`g (a_s, b_s)` of spatial parts is continuous in the pair `(a, b)`. -/
-theorem continuous_apply_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V]
-    [Module.Finite ℝ V] : Continuous fun x : V × V => g (F.spatialPart x.1) (F.spatialPart x.2) :=
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
-  (IsModuleTopology.continuous_bilinear_of_finite_left g).comp
-    ((F.continuous_spatialPart.comp continuous_fst).prodMk
-      (F.continuous_spatialPart.comp continuous_snd))
+/-- A continuous pairing gives a continuous energy for every frame. -/
+theorem continuous_energy_of_continuous_bilin [TopologicalSpace V]
+    (hg : Continuous (fun p : V × V => g p.1 p.2)) : Continuous F.energy := by
+  rw [funext F.energy_apply]
+  exact (hg.comp (continuous_id.prodMk continuous_const)).div_const _
+
+/-- A continuous bilinear form gives a jointly continuous pairing of the spatial parts. -/
+theorem continuous_apply_spatialPart_of_continuous_bilin [TopologicalSpace V]
+    (hg : Continuous (fun p : V × V => g p.1 p.2)) :
+    Continuous (fun p : V × V => g (F.spatialPart p.1) (F.spatialPart p.2)) := by
+  simpa only [spatialPart_def] using g.continuous_orthogonalProjectionCompl_pairing F.n hg
+
+/-- The spatial norm for a continuous bilinear form is continuous. -/
+theorem continuous_spatialNorm_of_continuous_bilin [TopologicalSpace V]
+    (hg : Continuous (fun p : V × V => g p.1 p.2)) : Continuous F.spatialNorm := by
+  rw [funext F.spatialNorm_def]
+  exact Real.continuous_sqrt.comp
+    ((F.continuous_apply_spatialPart_of_continuous_bilin hg).comp
+      (continuous_id.prodMk continuous_id)).neg
 
 /-- On a finite-dimensional momentum space with its canonical topology, the spatial norm is
 continuous. -/
 @[fun_prop]
 theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] :
-    Continuous F.spatialNorm := by
-  rw [funext F.spatialNorm_def]
-  exact Real.continuous_sqrt.comp
-    (F.continuous_apply_spatialPart.comp (continuous_id.prodMk continuous_id)).neg
+    Continuous F.spatialNorm :=
+  F.continuous_spatialNorm_of_continuous_bilin
+    (IsModuleTopology.continuous_bilinear_of_finite_left g)
 
 /-- A massless momentum has spatial norm equal to the absolute value of its energy. -/
 theorem spatialNorm_eq_abs_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0) :
@@ -574,16 +584,26 @@ theorem neg_one_le_cosAngle (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.
     (a b : V) : -1 ≤ F.cosAngle a b :=
   (abs_le.1 (F.abs_cosAngle_le_one hg hs a b)).1
 
+/-- For a continuous bilinear form, `cos θ_ab` is continuous wherever both spatial norms are
+nonzero. -/
+theorem continuousAt_cosAngle_of_continuous_bilin [TopologicalSpace V]
+    (hg : Continuous (fun p : V × V => g p.1 p.2))
+    {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
+    ContinuousAt (fun x : V × V => F.cosAngle x.1 x.2) (a, b) := by
+  have hn := F.continuous_spatialNorm_of_continuous_bilin hg
+  have hden : Continuous fun x : V × V => F.spatialNorm x.1 * F.spatialNorm x.2 :=
+    (hn.comp continuous_fst).mul (hn.comp continuous_snd)
+  simp_rw [cosAngle_def]
+  exact (F.continuous_apply_spatialPart_of_continuous_bilin hg).neg.continuousAt.div
+    hden.continuousAt (mul_ne_zero ha hb)
+
 /-- On a finite-dimensional momentum space with its canonical topology, `cos θ_ab` is continuous
 in the pair `(a, b)` wherever both spatial norms are nonzero. -/
 theorem continuousAt_cosAngle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
     {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
-    ContinuousAt (fun x : V × V => F.cosAngle x.1 x.2) (a, b) := by
-  have hden : Continuous fun x : V × V => F.spatialNorm x.1 * F.spatialNorm x.2 :=
-    (F.continuous_spatialNorm.comp continuous_fst).mul
-      (F.continuous_spatialNorm.comp continuous_snd)
-  simp_rw [cosAngle_def]
-  exact F.continuous_apply_spatialPart.neg.continuousAt.div hden.continuousAt (mul_ne_zero ha hb)
+    ContinuousAt (fun x : V × V => F.cosAngle x.1 x.2) (a, b) :=
+  F.continuousAt_cosAngle_of_continuous_bilin
+    (IsModuleTopology.continuous_bilinear_of_finite_left g) ha hb
 
 /-! ### The opening angle -/
 

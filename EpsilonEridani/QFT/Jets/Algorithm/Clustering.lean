@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
-public import EpsilonEridani.Mathematics.Data.Sym.Sym2
+public import EpsilonEridani.Mathematics.Order.MinPair
 public import EpsilonEridani.QFT.Jets.Algorithm.Distance
 public import EpsilonEridani.QFT.Jets.Observable.Recombination
 
@@ -192,6 +192,12 @@ theorem card_add_card_le (h : ClusterStep m R yCut s t) :
     t.pseudojets.card + t.jets.card ≤ s.pseudojets.card + s.jets.card := by
   cases h <;> grind [Multiset.card_cons]
 
+/-- A clustering step preserves all previously completed jets, with their multiplicities. -/
+theorem jets_le (h : ClusterStep m R yCut s t) : s.jets ≤ t.jets := by
+  cases h with
+  | merge => exact le_rfl
+  | beam => exact Multiset.le_cons_self _ _
+
 /-- A step always leaves a pseudojet or a jet, since a merge leaves the merged pseudojet and every
 other step completes a jet. -/
 theorem card_add_card_pos (h : ClusterStep m R yCut s t) :
@@ -228,12 +234,8 @@ theorem exists_clusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V)
   push Not at hp
   obtain ⟨c, d, r, hcd, hcb, hcc⟩ := hp
   -- some pair calls for a merge, so a pair of smallest pair distance does
-  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := ((a ::ₘ rest).toFinset ×ˢ (a ::ₘ rest).toFinset |>.filter
-      fun x : V × V => x.1 ::ₘ {x.2} ≤ a ::ₘ rest).exists_min_image
-    (fun x : V × V => m.pairDist x.1 x.2) ⟨(c, d), by simp [← hcd]⟩
-  have hmem : ∀ (e f : V) (r'' : Multiset V), e ::ₘ f ::ₘ r'' = a ::ₘ rest →
-      m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he => hmin (e, f) (by simp [← he])
-  obtain ⟨r', hx⟩ := Multiset.exists_cons_cons_eq_iff.2 (Finset.mem_filter.1 hx).2
+  have hcard : 2 ≤ (a ::ₘ rest).card := by simp [← hcd]
+  obtain ⟨a', b', r', hx, hmem⟩ := exists_min_pair m.pairDist hcard
   have hle : m.pairDist a' b' ≤ m.pairDist c d := hmem c d r hcd
   rw [← hx]
   refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmem e f r'' (he.trans hx))
@@ -266,6 +268,13 @@ theorem card_pseudojets_le_of_reflTransGen_clusterStep
     (h : ReflTransGen (ClusterStep m R yCut) s t) : t.pseudojets.card ≤ s.pseudojets.card := by
   simpa [reflTransGen_eq_self] using h.lift (p := (· ≥ ·))
     (fun u => u.pseudojets.card) fun _ _ h => h.card_pseudojets_lt.le
+
+/-- Every state reachable by clustering retains the completed jets of the starting state. -/
+theorem _root_.Relation.ReflTransGen.jets_le_of_clusterStep
+    (h : ReflTransGen (ClusterStep m R yCut) s t) :
+    s.jets ≤ t.jets := by
+  simpa [reflTransGen_eq_self] using h.lift (p := (· ≤ ·))
+    ClusterState.jets fun _ _ h => h.jets_le
 
 /-- Along a history the number of pseudojets and jets together does not increase. -/
 theorem card_add_card_le_of_reflTransGen_clusterStep (h : ReflTransGen (ClusterStep m R yCut) s t) :
@@ -428,17 +437,6 @@ theorem ClusterStep.beam_singleton (a : V) (jets : Multiset V) :
   .beam a 0 jets (fun _ _ => by simp_all) fun _ _ _ h => by
     have := congrArg Multiset.card h
     simp at this
-
-/-- Merging the same unordered pair of two decompositions `a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest'`
-of a multiset of pseudojets gives the same pseudojets. -/
-theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : RecombinationScheme V)
-    {a b c d : V} {rest rest' : Multiset V} (hs : a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest')
-    (h : s(a, b) = s(c, d)) : R.merge a b ::ₘ rest = R.merge c d ::ₘ rest' := by
-  rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rw [Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-    rw [hs]
-  · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-    rw [hs, R.merge_comm]
 
 /-- All pairs attaining the minimum pair distance below the cut produce the same multiset
 after recombination. Ties at larger distances do not affect the choice of merge. -/

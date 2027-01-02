@@ -9,7 +9,7 @@ public import Mathlib.Data.Multiset.AddSub
 public import Mathlib.Data.Multiset.MapFold
 
 /-!
-# Nonempty differences of multisets, and pairs at distinct positions
+# Nonempty differences of multisets and pairs at distinct positions
 
 A multiset `s` that differs from a multiset `t` of at most its cardinality contains an element,
 counted with multiplicity, that `t` lacks: `s - t` is nonempty

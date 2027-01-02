@@ -470,6 +470,19 @@ theorem durhamMeasure_beamDist (hg : g.IsSymm)
     (F.durhamMeasure hg hs Q2 hQ2 b).beamDist a = b :=
   (rfl)
 
+/-- If the pairing defined by `g` is continuous, the Durham distance is continuous in the
+pair wherever both spatial norms are nonzero. -/
+theorem continuousAt_durhamDist [TopologicalSpace V]
+    (Q2 : ℝ) (hg : Continuous (fun p : V × V => g p.1 p.2))
+    {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
+    ContinuousAt (fun p : V × V => F.durhamDist Q2 p.1 p.2) (a, b) := by
+  simp only [durhamDist_def]
+  have hE := F.continuous_energy_of_continuous_bilin hg
+  have hleft := (hE.comp continuous_fst).continuousAt (x := (a, b))
+  have hright := (hE.comp continuous_snd).continuousAt (x := (a, b))
+  exact ((((hleft.pow 2).min (hright.pow 2)).const_mul 2).mul
+    (continuousAt_const.sub (F.continuousAt_cosAngle_of_continuous_bilin hg ha hb))).div_const Q2
+
 /-- The Durham distance vanishes when the first momentum carries no energy. -/
 theorem durhamDist_eq_zero_of_energy_eq_zero_left (Q2 : ℝ) {a : V} (ha : F.energy a = 0) (b : V) :
     F.durhamDist Q2 a b = 0 := by
@@ -536,6 +549,13 @@ theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)
   have hm : 0 ≤ min (F.energy a ^ 2) (F.energy b ^ 2) := le_min (sq_nonneg _) (sq_nonneg _)
   have hc := F.neg_one_le_cosAngle hg hs a b
   exact div_le_div_of_nonneg_right (by nlinarith) hQ2
+
+/-- For a symmetric form nonpositive on spatial parts and `0 ≤ Q2`, the Durham distance
+is bounded by the first momentum's energy squared times `4 / Q²`. -/
+theorem durhamDist_le_four_mul_energy_sq_div_left (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) :
+    F.durhamDist Q2 a b ≤ 4 * F.energy a ^ 2 / Q2 :=
+  (F.durhamDist_le_four_mul_min_div hg hs hQ2 a b).trans (by gcongr; exact min_le_left _ _)
 
 /-- The Durham distance is at most `4 max (E(a)², E(b)²) / Q²`. -/
 theorem durhamDist_le_four_mul_max_div (hg : g.IsSymm)

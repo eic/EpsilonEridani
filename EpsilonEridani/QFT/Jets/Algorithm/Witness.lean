@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
+public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale.Basic
 public import EpsilonEridani.QFT.Jets.Algorithm.MomentumDefect
 public import EpsilonEridani.QFT.Jets.Frame.Witness
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
