@@ -31,9 +31,15 @@ The file also records two consequences of TauCeti's Fischer decomposition
 `P_(e+2) = H_(e+2) ⊕ r² P_e`: its elementwise form, and the dimension count `dim H_l = 2 l + 1`
 of the harmonic homogeneous polynomials of degree `l` in three variables.
 
+For the degree-order coordinate derivative formula, we use TauCeti's
+`MvPolynomial.eval_iterate_pderiv_eq_factorial_mul`, `MvPolynomial.hasseDeriv_coeff`, and
+`MvPolynomial.IsHomogeneous.coeff_single_eq_eval`.
+
 ## Main statements
 
 * `MvPolynomial.laplacian_pderiv`: `Δ (∂ᵢ p) = ∂ᵢ (Δ p)`.
+* `MvPolynomial.IsHomogeneous.iterate_pderiv_eq_C`: for `p` homogeneous of degree `n`,
+  `∂ᵢⁿ p = n! p(eᵢ)`. This evaluates coordinate-derivative operators on harmonic polynomials.
 * `MvPolynomial.IsHomogeneous.laplacian_pow`,
   `MvPolynomial.IsHomogeneous.laplacian_pow_eq_zero_of_lt`: the degree of `Δ ^ k p`.
 * `MvPolynomial.IsHomogeneous.laplacian_pow_succ_normSq_mul`: the commutator of `Δ ^ (j + 1)` with
@@ -207,9 +213,7 @@ theorem eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq {S R : Type*} [CommRing S
   split_ifs <;> simp [dotProduct, sq]
 
 /-- The degree-order coordinate derivative of a homogeneous polynomial is the constant
-given by the degree factorial times its value at the corresponding coordinate unit vector.
-The coefficient calculation uses TauCeti’s `eval_iterate_pderiv_eq_factorial_mul`,
-`hasseDeriv_coeff`, and `IsHomogeneous.coeff_single_eq_eval`. -/
+given by the degree factorial times its value at the corresponding coordinate unit vector. -/
 theorem IsHomogeneous.iterate_pderiv_eq_C {σ R : Type*} [CommSemiring R]
     [DecidableEq σ] {n : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous n) (i : σ) :
     ((pderiv i)^[n] p) = C ((n.factorial : R) * eval (Pi.single i 1) p) := by
