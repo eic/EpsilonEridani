@@ -271,9 +271,8 @@ theorem pathLink_cutoffPath_of_sub_mem_span_singleton (W : GaugeLink V G) (L : L
   have key (c : ℝ) : W.pathLink (staplePath (c • n) (x + s • n - x) x (x + s • n)) =
       W x (x + s • n) := by
     have e₁ : x + c • n + (x + s • n - x) = x + (c + s) • n := by module
-    simp only [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, e₁,
-      W.apply_add_smul_add_smul x n]
-    group
+    rw [staplePath_def, e₁]
+    exact W.pathLink_four_collinear x n c (c + s) s
   cases L
   · exact key Λ
   · exact key (-Λ)

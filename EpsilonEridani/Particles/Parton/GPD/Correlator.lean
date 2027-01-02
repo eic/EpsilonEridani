@@ -323,9 +323,10 @@ theorem quarkBilocalOfLink_eq_sum (U : G) (a b : Lorentz.Vector) (v u : H) :
 /-- An elementary chiral spin insertion selects one color pairing for the given link. -/
 theorem quarkBilocalOfLink_single (i j : Fin 4) (U : G) (a b : Lorentz.Vector) (v u : H) :
     quarkBilocalOfLink ρ ψ
-        (Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))) f U a b v u =
+        (chiralBasis.end (i, j)) f U a b v u =
       ⟪ψ f a v (chiralBasis.coord i), ρ U (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
-  rw [quarkBilocalOfLink_eq_sum, LinearMap.toMatrix_toLin]
+  rw [quarkBilocalOfLink_eq_sum, Module.Basis.end_apply, LinearMap.toMatrix_toLin,
+    Matrix.stdBasis_eq_single]
   simp [Matrix.single_apply, ite_and]
 
 /-- The bilocal with a given link element is additive in the spin insertion. -/

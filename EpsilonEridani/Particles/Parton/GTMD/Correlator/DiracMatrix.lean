@@ -55,7 +55,7 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
 local notation "g₀" => mat (gamma (Sum.inl 0))
 local notation "E[" i "," j "]" =>
-  Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
+  chiralBasis.end (i, j)
 
 /-- The quark spin matrix, with entry `i,j` given by the Fourier transform of
 `⟨ψ_j(-z/2), W ψ_i(z/2)⟩` between bra `v` and ket `u`, with Fourier normalization `1/(2π)³`.
@@ -113,9 +113,10 @@ theorem trace_mul_regularQuarkSpinMatrix (A : Module.End ℂ Dirac) (x : ℝ)
     (2 : ℂ)⁻¹ * Matrix.trace (mat A * regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT) =
       regularQuarkCorrelator W ρ ψ A f L Λ v u (h A) x kT := by
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, regularQuarkSpinMatrix_apply,
-    regularQuarkCorrelator_def, quarkLightFrontProfile_eq_ofLink]
-  rw [quarkCorrelatorFourier_profileOfLink_eq_sum_single ρ ψ A f _ _ _ _ _
-    (fun i j _ => by simpa only [quarkLightFrontProfile_eq_ofLink] using h E[i,j])]
+    regularQuarkCorrelator_def, quarkLightFrontProfile_eq_quarkLightFrontProfileOfLink]
+  rw [quarkCorrelatorFourier_quarkLightFrontProfileOfLink_eq_sum_single ρ ψ A f _ _ _ _ _
+    (fun i j _ => by
+      simpa only [quarkLightFrontProfile_eq_quarkLightFrontProfileOfLink] using h E[i,j])]
   simp_rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   refine Finset.sum_congr rfl fun j _ => ?_
@@ -137,7 +138,7 @@ theorem regularQuarkSpinMatrix_swap (x : ℝ) (kT : Transverse) :
       (regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT)ᴴ := by
   have he (i j : Fin 4) : chiralAdjoint E[i,j] = E[j,i] := by
     apply (mat).injective
-    simp [Matrix.conjTranspose_single]
+    simp [Module.Basis.end_apply, Matrix.stdBasis_eq_single, Matrix.conjTranspose_single]
   ext i j
   simp only [regularQuarkSpinMatrix_apply, Matrix.conjTranspose_apply, Complex.star_def]
   have hs := regularQuarkCorrelator_swap W ρ ψ E[i,j] f L Λ v u (h _) x kT

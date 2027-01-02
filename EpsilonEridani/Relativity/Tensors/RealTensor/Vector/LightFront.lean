@@ -632,6 +632,14 @@ lemma ofLightFront_sub_mem_span_singleton (a b b' : ℝ) (kT : E²) :
   refine Submodule.mem_span_singleton.mpr ⟨b' - b, ?_⟩
   exact (sub_eq_iff_eq_add').2 (ofLightFront_add_smul_minus a b b' kT).symm |>.symm
 
+/-- The transverse separation of centered light-front points equals their transverse
+displacement. -/
+theorem transversePart_ofLightFront_sub_half (s : ℝ) (zT : E²) :
+    transversePart (ofLightFront 0 (s / 2) ((2 : ℝ)⁻¹ • zT) -
+      ofLightFront 0 (-(s / 2)) (-((2 : ℝ)⁻¹ • zT))) = zT := by
+  simpa only [transversePart_sub, transversePart_ofLightFront, sub_neg_eq_add, invOf_eq_inv]
+    using invOf_two_smul_add_invOf_two_smul ℝ zT
+
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
 `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector
 `ofLightFront 0 c 0` pairs to `c q⁺`. -/

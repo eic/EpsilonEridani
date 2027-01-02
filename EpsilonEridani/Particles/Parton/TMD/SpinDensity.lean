@@ -50,8 +50,8 @@ It makes no statement about distributions defined with a rapidity regulator, a s
 renormalization, which need not preserve positivity.
 
 The hypotheses hold for the spectator model of
-`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel.Basic`, whose staple does not become
-trivial in the limit when the model parameter `q` is non-zero, and
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel.Basic`, whose limiting staple link
+differs from the identity at some separations whenever `q ≠ 0`. The theorem
 `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel` shows that at a given
 `(x, k_T)` the model takes every set of values with a positive-semidefinite matrix. Non-zero T-odd
 values are among them for every `q`; they come from the spectator amplitudes, not from the staple.

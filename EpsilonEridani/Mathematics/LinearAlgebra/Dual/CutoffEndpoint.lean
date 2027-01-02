@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import Mathlib.LinearAlgebra.Dual.Defs
-public import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Cutoff endpoints for linear forms
@@ -36,7 +35,7 @@ theorem cutoffEndpoint_of_apply_eq_zero (f : Module.Dual k V) (n : V) (Λ : k) (
 
 /-- A point already on the cutoff plane stays fixed. -/
 @[simp]
-theorem cutoffEndpoint_apply (f : Module.Dual k V) (n x : V) :
+theorem cutoffEndpoint_apply_self (f : Module.Dual k V) (n x : V) :
     f.cutoffEndpoint n (f x) x = x := by
   simp [cutoffEndpoint_def]
 
