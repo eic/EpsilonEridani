@@ -390,10 +390,8 @@ theorem dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul
     (w ⬝ᵥ fun i => mellinDisL hN (kernelMatrixSemigroup hP τ f i)) =
       Complex.exp (τ * κ) * (w ⬝ᵥ fun i => mellinDisL hN (f i)) := by
   classical
-  -- `w` is an eigenvector of the transposed matrix, on which its exponential acts by a scalar.
-  have hexp := exp_mulVec_of_mulVec_eq_smul (A := ((τ : ℂ) • P.map (·.complexMoment N))ᵀ)
-    (v := w) (μ := τ * κ) (by rw [mulVec_transpose, vecMul_smul, hw, smul_smul])
-  rw [Matrix.exp_transpose, mulVec_transpose] at hexp
+  have hexp := vecMul_exp_of_vecMul_eq_smul (A := (τ : ℂ) • P.map (·.complexMoment N))
+    (μ := τ * κ) (by rw [vecMul_smul, hw, smul_smul])
   simp only [mellinDisL_kernelMatrixSemigroup]
   rw [dotProduct_mulVec, hexp, smul_dotProduct, smul_eq_mul, Complex.exp_eq_exp_ℂ]
 
