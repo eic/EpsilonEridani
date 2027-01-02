@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Fracture.Source
 public import EpsilonEridani.QFT.Factorization.Evolution.Uniqueness
+import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
 
 /-!
 # The evolution of fracture functions and the momentum sum rule
