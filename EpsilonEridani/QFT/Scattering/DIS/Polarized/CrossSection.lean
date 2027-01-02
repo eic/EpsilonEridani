@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.PhotonAbsorption
+import Mathlib.Tactic.NormNum.RealSqrt
 
 /-!
 # Beam-axis cross-section differences in polarised deep-inelastic scattering

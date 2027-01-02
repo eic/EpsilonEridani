@@ -619,6 +619,14 @@ lemma ofLightFront_zero_left_zero_right_eq_smul (b : ℝ) :
     ofLightFront 0 b (0 : E²) = b • ofLightFront 0 1 0 := by
   simpa using ofLightFront_smul b 0 1 0
 
+/-- The separation of two points with equal plus and transverse components lies in the span
+of the light-like minus direction. -/
+lemma ofLightFront_sub_mem_span_singleton (a b b' : ℝ) (kT : E²) :
+    ofLightFront a b' kT - ofLightFront a b kT ∈ ℝ ∙ ofLightFront 0 1 0 := by
+  refine Submodule.mem_span_singleton.mpr ⟨b' - b, ?_⟩
+  rw [← ofLightFront_zero_left_zero_right_eq_smul, eq_sub_iff_add_eq, ← ofLightFront_add,
+    zero_add, sub_add_cancel, zero_add]
+
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
 `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector
 `ofLightFront 0 c 0` pairs to `c q⁺`. -/

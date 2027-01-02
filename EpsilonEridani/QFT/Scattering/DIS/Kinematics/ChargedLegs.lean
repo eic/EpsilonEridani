@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+import Mathlib.Basic.Sign.Basic
 
 /-!
 # Charged external legs of a scattering process

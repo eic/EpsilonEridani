@@ -10,6 +10,8 @@ public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.Calculus.Deriv.Prod
 /-!
 
 # DGLAP Evolution in Moment Space
@@ -46,6 +48,8 @@ here.
 - `momentSolution_exists_unique` is well-posedness: a unique global solution for each initial
   condition, and `IsMomentSolution.eq_momentEvolution_mulVec` identifies every solution with
   the evolution operator applied to its value at a reference scale.
+- `eq_exp_mulVec_of_hasDerivAt_smul_mulVec` is the same closed form on an open interval of log
+  scales on which the coupling is continuous, such as the scales above a Landau pole.
 - `IsMomentSolution.apply_eq_exp_mul_of_gamma_row_apply_eq_zero_of_ne` is the closed form for a
   channel whose evolution receives no contribution from any other channel (row `i` of `γ(N)` has
   no off-diagonal entries): it evolves by the scalar exponential of the integrated coupling
@@ -360,6 +364,26 @@ theorem IsMomentSolution.eq_momentEvolution_mulVec {S : DglapMomentSystem ι} {N
     F τ = momentEvolution S N τ₀ τ *ᵥ F τ₀ :=
   momentSolution_unique S N hF (isMomentSolution_momentEvolution_mulVec S N τ₀ (F τ₀)) τ₀
     (by rw [momentEvolution_self, Matrix.one_mulVec]) τ
+
+/-- **The closed form on an open interval.** Let `F` solve the linear system
+`F' = (a(τ) / 2π) γ F` on an open interval `T` of log scales, stated as an open preconnected set,
+with a log-scale coupling `a` continuous on `T`. Then `F` at `τ ∈ T` is the exponential of the
+integrated coupling from `τ₀ ∈ T` to `τ` times `γ`, applied to `F` at `τ₀`. For a coupling
+continuous at all log scales this is `IsMomentSolution.eq_momentEvolution_mulVec`. -/
+theorem eq_exp_mulVec_of_hasDerivAt_smul_mulVec {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ}
+    (hTo : IsOpen T) (hTc : IsPreconnected T) (ha : ContinuousOn a T) {F : ℝ → ι → ℂ}
+    (hF : ∀ τ ∈ T, HasDerivAt F (((a τ / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ F τ)) τ) {τ₀ τ : ℝ}
+    (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
+    F τ = NormedSpace.exp ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) *ᵥ F τ₀ := by
+  -- Both sides solve the same linear system and agree at `τ₀`.
+  refine hTo.eqOn_of_hasDerivAt_clm_apply hTc
+    (A := fun s => (a s / (2 * Real.pi)) • (Matrix.mulVecCLM γ).restrictScalars ℝ)
+    (w := fun s => NormedSpace.exp ((integratedCouplingLogScale a τ₀ s : ℂ) • γ) *ᵥ F τ₀)
+    ((ha.div_const _).smul continuousOn_const)
+    (fun s hs => by simpa [-Complex.ofReal_div] using hF s hs) (fun s hs => ?_) hτ₀ (by simp) hτ
+  have ht := hasDerivAt_integratedCouplingLogScale_of_continuousOn hTo hTc ha hτ₀ hs
+  simpa [-Complex.ofReal_div, Matrix.smul_mulVec, Matrix.mulVec_mulVec] using
+    (ht.ofReal_comp.matrix_exp_smul_const' γ).mulVec_const (F τ₀)
 
 /-- **The evolution operator of an unmixed channel.** If the off-diagonal entries of row `i` of
 the anomalous-dimension matrix at `N` vanish, row `i` of the evolution operator is the scalar

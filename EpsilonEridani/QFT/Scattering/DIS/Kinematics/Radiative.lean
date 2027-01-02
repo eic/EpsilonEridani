@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.AccessMethods
+public import Mathlib.LinearAlgebra.BilinearForm.Isometry
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Radiative events and the shift of the reconstructed invariants

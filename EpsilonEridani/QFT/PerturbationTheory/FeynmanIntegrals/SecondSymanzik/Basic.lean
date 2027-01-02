@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.EvalExtensions
+import Mathlib.Algebra.MvPolynomial.Supported
 
 /-!
 # The second Symanzik polynomial
@@ -391,5 +393,28 @@ theorem eval_symanzikF_pos (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L →
     exact mul_nonneg (sq_nonneg _) (hx f (by simpa using hf)).le
   · rw [map_mul, eval_C, eval_X]
     exact mul_pos (sq_pos_of_ne_zero hme) (hx e he)
+
+/-- For a nonnegative quadratic form, the momentum part of the second Symanzik polynomial is
+positive on the open positive orthant unless it is the zero polynomial. -/
+theorem eval_symanzikF₀_pos_iff (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (hQ : ∀ x, 0 ≤ Q x) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
+    0 < eval x (symanzikF₀ G Q a p) ↔ symanzikF₀ G Q a p ≠ 0 :=
+  eval_pos_iff_of_coeff_nonneg (coeff_symanzikF₀_nonneg Q a p hQ)
+    fun e he => hx e (vars_symanzikF₀_subset_edgeSet Q a p he)
+
+/-- For a nonnegative quadratic form, the second Symanzik polynomial is positive on the open
+positive orthant unless it is the zero polynomial. -/
+theorem eval_symanzikF_pos_iff (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) (m : β → ℝ)
+    (hQ : ∀ x, 0 ≤ Q x) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
+    0 < eval x (symanzikF G Q a p m) ↔ symanzikF G Q a p m ≠ 0 := by
+  refine ⟨fun h h₀ => by simp [h₀] at h, fun h => ?_⟩
+  by_cases hm : ∃ e ∈ E(G), m e ≠ 0
+  · exact eval_symanzikF_pos Q a p m hQ hx hm
+  · push Not at hm
+    have hF : symanzikF G Q a p m = symanzikF₀ G Q a p := by
+      rw [symanzikF_def, finsum_mem_congr rfl fun e he => by rw [hm e he]]
+      simp
+    rw [hF] at h ⊢
+    exact (eval_symanzikF₀_pos_iff Q a p hQ hx).mpr h
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

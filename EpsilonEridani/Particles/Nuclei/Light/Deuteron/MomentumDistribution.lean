@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import EpsilonEridani.Mathematics.Analysis.Fourier.LpSpaceExtensions
+import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.Measure
 
@@ -44,6 +45,8 @@ distribution is invariant under `k ↦ -k`, because the wave function is even in
 * `DeuteronWave.momentumDistribution_univ`,
   `DeuteronWave.isProbabilityMeasure_momentumDistribution`: the normalisation.
 * `DeuteronWave.momentumDistribution_absolutelyContinuous`: absolute continuity.
+* `DeuteronWave.momentumDistribution_eq_of_dStateProbability_eq_zero`: without a d-wave the
+  distribution depends on the polarisation only through its norm.
 * The instance `Measure.IsNegInvariant (ψ.momentumDistribution χ)`: invariance under `k ↦ -k`.
 
 ## References
@@ -208,5 +211,45 @@ instance : Measure.IsNegInvariant (ψ.momentumDistribution χ) := by
     funext fun _ ↦ (DistribSMul.toAddMonoidHom_apply _ _ _).symm
   rw [momentumDistribution_def, hcoe]
   exact Measure.isNegInvariant_map _ (hcoe ▸ (measurable_const_smul (2 * π)).aemeasurable)
+
+/-! ### Dependence on the polarisation without a d-wave -/
+
+variable {ψ χ}
+
+/-- A continuous linear map of the spin space that carries `χ` to `χ'` carries the momentum-space
+wave function of polarisation `χ` to that of polarisation `χ'` when there is no d-wave. -/
+theorem compLp_momentumWave_of_dStateProbability_eq_zero (h : ψ.dStateProbability = 0)
+    (L : ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    L.compLp (ψ.momentumWave χ) = ψ.momentumWave (L χ) := by
+  rw [momentumWave_def, momentumWave_def, ← Lp.fourier_continuousLinearMap_compLp]
+  congr 1
+  refine Lp.ext ?_
+  filter_upwards [L.coeFn_compLp ((ψ.memLp_orbitalSpinWave volume χ).toLp _),
+    (ψ.memLp_orbitalSpinWave volume χ).coeFn_toLp,
+    (ψ.memLp_orbitalSpinWave volume (L χ)).coeFn_toLp,
+    orbitalSpinWave_ae_eq_of_dStateProbability_eq_zero volume h χ,
+    orbitalSpinWave_ae_eq_of_dStateProbability_eq_zero volume h (L χ)] with x h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, h₅, tripletS1Wave_apply, tripletS1Wave_apply, map_smul]
+
+/-- **Without a d-wave the momentum distribution does not see the spin.** For a vanishing d-state
+probability, polarisations of the same norm have the same momentum distribution. -/
+theorem momentumDistribution_eq_of_dStateProbability_eq_zero (h : ψ.dStateProbability = 0)
+    {χ χ' : ℂ² ⊗[ℂ] ℂ²} (hχ : ‖χ‖ = ‖χ'‖) :
+    ψ.momentumDistribution χ = ψ.momentumDistribution χ' := by
+  -- A linear isometry carries `χ` to `χ'`, hence the momentum wave function of `χ` to that of `χ'`.
+  obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq ℂ hχ
+  have hnorm : ∀ y : ℂ² ⊗[ℂ] ℂ²,
+      ‖e.toContinuousLinearEquiv.toContinuousLinearMap y‖ = ‖y‖ := fun y ↦ e.norm_map y
+  have hwave : e.toContinuousLinearEquiv.toContinuousLinearMap.compLp
+      (ψ.momentumWave χ) = ψ.momentumWave χ' := by
+    rw [compLp_momentumWave_of_dStateProbability_eq_zero h _ χ]
+    exact congrArg ψ.momentumWave he
+  rw [momentumDistribution_def, momentumDistribution_def, finalStateMeasure_def,
+    finalStateMeasure_def]
+  congr 1
+  refine withDensity_congr_ae ?_
+  filter_upwards [e.toContinuousLinearEquiv.toContinuousLinearMap.coeFn_compLp
+    (ψ.momentumWave χ)] with ξ hξ
+  rw [← hwave, hξ, ← ofReal_norm, ← ofReal_norm, hnorm]
 
 end EpsilonEridani.Particles.Nuclei.DeuteronWave

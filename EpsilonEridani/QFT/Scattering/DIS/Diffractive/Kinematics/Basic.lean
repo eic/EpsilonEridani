@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Exclusive.Kinematics.Basic
+public import Mathlib.Analysis.Real.Sqrt
 /-!
 
 # Diffractive DIS kinematics

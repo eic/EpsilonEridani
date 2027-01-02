@@ -13,6 +13,7 @@ import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Bilinear
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # The collider frame of a lepton–hadron collider

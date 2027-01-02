@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 
 # DGLAP Evolution Toy Solutions

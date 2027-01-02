@@ -13,6 +13,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AESt
 import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Order.Group.Lattice
 
 /-!
 # Coefficient functions as functionals on test functions

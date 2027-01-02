@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 
 /-!
 # The parity-odd part of the hadronic tensor
