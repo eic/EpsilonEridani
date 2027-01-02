@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 witeg4. All rights reserved.
+Copyright (c) 2026 The EpsilonEridani contributors and witeg4. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: witeg4
+Authors: The EpsilonEridani contributors, witeg4
 -/
 module
 
@@ -11,7 +11,14 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
-# Changes of variable on product measures
+# Almost-everywhere statements on product measures
+
+To prove that a measurable property holds almost everywhere it is enough to move every point by a
+family of measure-preserving maps `T φ` and to show that, for almost every point, the moved point
+has the property for almost every parameter `φ`. This is Fubini's theorem on the product of the
+space with the parameter space.
+
+For changes of variable in the first coordinate, this file also provides:
 
 * `AEMeasurable.quasiMeasurePreserving_prodMk_snd_of_left`: when the source, target, and
   shared second-coordinate measures are s-finite, a jointly almost everywhere measurable
@@ -27,6 +34,23 @@ import TauCeti.MeasureTheory.Measure.Prod
 -/
 
 public section
+
+open Filter
+
+namespace MeasureTheory
+
+/-- If every `T φ` preserves `μ` and, for almost every `x`, the property `P` holds at `T φ x` for
+almost every parameter `φ`, then `P` holds almost everywhere. -/
+theorem ae_of_ae_ae_measurePreserving {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} [SFinite μ] {ν : Measure β} [SFinite ν] [NeZero ν] {T : β → α → α}
+    (hT : Measurable fun x : α × β => T x.2 x.1) (hμ : ∀ φ, MeasurePreserving (T φ) μ μ)
+    {P : α → Prop} (hP : MeasurableSet {x | P x}) (h : ∀ᵐ x ∂μ, ∀ᵐ φ ∂ν, P (T φ x)) :
+    ∀ᵐ x ∂μ, P x := by
+  obtain ⟨φ, hφ⟩ := ((Measure.ae_ae_comm (p := fun x φ => P (T φ x)) (hT hP)).1 h).exists
+  rw [← (hμ φ).map_eq]
+  exact (ae_map_iff (hμ φ).aemeasurable hP).2 hφ
+
+end MeasureTheory
 
 open MeasureTheory Set
 

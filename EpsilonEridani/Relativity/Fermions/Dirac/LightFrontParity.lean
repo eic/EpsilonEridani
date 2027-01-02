@@ -126,8 +126,7 @@ theorem transverseReflectionSpin_congr_gamma_inl_zero_mul (n : EuclideanSpace �
     chiralAdjoint (transverseReflectionSpin n) * ((gamma (Sum.inl 0) * Γ) *
       transverseReflectionSpin n) =
       gamma (Sum.inl 0) * (transverseReflectionSpin n * Γ * transverseReflectionSpin n) := by
-  simp only [chiralAdjoint_transverseReflectionSpin, ← mul_assoc,
-    (transverseReflectionSpin_commute_gamma_inl_zero n).eq]
+  rw [transverseReflectionSpin_def, reflectionSpin_congr_gamma_inl_zero_mul]
 
 /-- Conjugation of the vector insertion `γ⁰ /p` implements reflection of the vector argument. -/
 theorem transverseReflectionSpin_congr_vectorSpinInsertion {n : EuclideanSpace ℝ (Fin 2)}
@@ -135,8 +134,9 @@ theorem transverseReflectionSpin_congr_vectorSpinInsertion {n : EuclideanSpace �
     chiralAdjoint (transverseReflectionSpin n) * (vectorSpinInsertion p *
       transverseReflectionSpin n) =
       vectorSpinInsertion (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) p) := by
-  rw [vectorSpinInsertion_apply, transverseReflectionSpin_congr_gamma_inl_zero_mul n,
-    transverseReflectionSpin_mul_gammaMatrix_mul hn, vectorSpinInsertion_apply]
+  rw [transverseReflectionSpin_def, reflectionSpin_congr_vectorSpinInsertion,
+    transverseIsometry_reflection hn, map_add, vectorSpinInsertion_smul]
+  simp [hn]
 
 /-- The axial insertion `γ⁰ /p γ⁵` acquires an additional minus sign under reflection. -/
 theorem transverseReflectionSpin_congr_axialSpinInsertion {n : EuclideanSpace ℝ (Fin 2)}
@@ -144,17 +144,9 @@ theorem transverseReflectionSpin_congr_axialSpinInsertion {n : EuclideanSpace �
     chiralAdjoint (transverseReflectionSpin n) * (vectorSpinInsertion p * gamma5 *
       transverseReflectionSpin n) =
       -(vectorSpinInsertion (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) p) * gamma5) := by
-  let S := transverseReflectionSpin n
-  rw [chiralAdjoint_transverseReflectionSpin]
-  calc
-    S * (vectorSpinInsertion p * gamma5 * S) =
-        (S * (vectorSpinInsertion p * S)) * (S * gamma5 * S) := by
-      rw [← mul_assoc, mul_mul_mul_of_mul_self_eq_one (transverseReflectionSpin_mul_self hn),
-        mul_assoc S]
-    _ = _ := by
-      have hv := transverseReflectionSpin_congr_vectorSpinInsertion hn p
-      rw [chiralAdjoint_transverseReflectionSpin] at hv
-      rw [hv, transverseReflectionSpin_mul_gamma5_mul hn, mul_neg]
+  rw [transverseReflectionSpin_def, reflectionSpin_congr_vectorSpinInsertion_mul_gamma5,
+    transverseIsometry_reflection hn, map_add, vectorSpinInsertion_smul, add_mul, smul_mul_assoc]
+  simp [hn, add_comm]
 
 /-- The insertion `γ⁰ (c σ^{vw} γ⁵)` acquires a minus sign under reflection of both vector
 arguments. This includes the leading-twist transversity projection when `c = i`, `v` is transverse

@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 
 /-!
 # Polarised DIS kinematics
@@ -258,13 +259,7 @@ theorem apply_transverseSpin_self_eq_neg_one (n : V)
     (hn : g (transverseComponent g K n) (transverseComponent g K n) < 0) :
     g (transverseSpin g K n) (transverseSpin g K n) = -1 := by
   rw [transverseSpin]
-  set u := transverseComponent g K n
-  have hs : Real.sqrt (-g u u) ^ 2 = -g u u := Real.sq_sqrt (neg_nonneg.mpr hn.le)
-  have hs0 : Real.sqrt (-g u u) ≠ 0 := (Real.sqrt_pos.mpr (neg_pos.mpr hn)).ne'
-  set s := Real.sqrt (-g u u)
-  have hu : g u u = -s ^ 2 := by linarith
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hu]
-  field_simp
+  exact g.apply_inv_sqrt_neg_smul_self hn
 
 /-- **The longitudinal and transverse spin vectors are orthogonal.** -/
 theorem apply_longitudinalSpin_transverseSpin_eq_zero (hSymm : g.IsSymm) (hk : g K.k K.k = 0)
