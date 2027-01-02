@@ -22,7 +22,8 @@ namespace EpsilonEridani
 open Set
 
 /-- An interval, stated as an order-connected set, is an interval near every point. -/
-theorem exists_ordConnected_inter_ball_of_ordConnected {T : Set ℝ} (hT : T.OrdConnected) (τ : ℝ) :
+theorem _root_.Set.OrdConnected.exists_ordConnected_inter_ball {T : Set ℝ}
+    (hT : T.OrdConnected) (τ : ℝ) :
     ∃ δ > 0, (T ∩ Metric.ball τ δ).OrdConnected :=
   ⟨1, one_pos, hT.inter (Real.ball_eq_Ioo τ 1 ▸ ordConnected_Ioo)⟩
 
