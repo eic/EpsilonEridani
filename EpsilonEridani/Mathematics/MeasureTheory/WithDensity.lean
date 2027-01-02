@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -89,39 +88,6 @@ theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinit
     ν.map (fun ω : ℝ => ω⁻¹) ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [map_inv_eq_withDensity_of_ae_one_le hac hν]
   exact withDensity_absolutelyContinuous _ _
-
-/-- For s-finite measures `μ`, `ν`, and `ρ`, a family that changes the first coordinate of a
-product is quasi-measure-preserving if it is jointly almost everywhere measurable and
-quasi-measure-preserving on almost every fibre. -/
-theorem quasiMeasurePreserving_prod_fibrewise {β γ : Type*} [MeasurableSpace β] [MeasurableSpace γ]
-    {ν : Measure β} {ρ : Measure γ} [SFinite μ] [SFinite ν] [SFinite ρ] {f : β × α → γ}
-    (hf : AEMeasurable f (ν.prod μ))
-    (hfibre : ∀ᵐ a ∂μ, QuasiMeasurePreserving (fun b => f (b, a)) ν ρ) :
-    QuasiMeasurePreserving (fun p : β × α => (f p, p.2)) (ν.prod μ) (ρ.prod μ) := by
-  have hm := hf.prodMk measurable_snd.aemeasurable
-  refine ⟨hm, Measure.AbsolutelyContinuous.mk fun s hs hnull => ?_⟩
-  rw [Measure.map_apply_of_aemeasurable hm hs, ← compl_mem_ae_iff]
-  have hsections := Measure.ae_ae_snd_of_ae_prod ρ μ
-    (P := fun p => p ∈ sᶜ) (compl_mem_ae_iff.mpr hnull)
-  have hmeas := hm.nullMeasurableSet_preimage hs.compl
-  apply (Measure.ae_prod_iff_ae_ae₀ hmeas).2
-  apply (Measure.ae_ae_comm₀ hmeas).2
-  filter_upwards [hsections, hfibre] with a ha hfa
-  exact hfa.ae ha
-
-/-- For an s-finite measure `μ`, dividing the real coordinate by an almost everywhere measurable
-and nonzero factor depending on the second coordinate pulls back null sets of `volume.prod μ`
-to null sets. -/
-theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : AEMeasurable c μ)
-    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) :
-    QuasiMeasurePreserving (fun p : ℝ × α => (p.1 / c p.2, p.2)) (volume.prod μ)
-      (volume.prod μ) := by
-  refine quasiMeasurePreserving_prod_fibrewise
-    (measurable_fst.aemeasurable.div (hc.comp_quasiMeasurePreserving
-      Measure.quasiMeasurePreserving_snd)) ?_
-  filter_upwards [hc0] with a ha
-  simpa only [div_eq_inv_mul, smul_eq_mul] using
-    Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero ha)
 
 /-- The pushforward of a measure with density `d` on `ℝ × α` under the fibrewise rescaling
 `(y, a) ↦ c a * y`, with `c a ≠ 0` almost everywhere, has the density

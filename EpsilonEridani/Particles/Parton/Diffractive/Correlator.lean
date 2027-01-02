@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.Diffractive.Basic
 public import EpsilonEridani.Particles.Parton.PDF.FinalStateSum
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.TargetLike
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -68,6 +69,8 @@ and the states with `x < 0` belong to the antiquark distribution.
   target-like momentum `p'`.
 * `diffractiveSpectrum`, `diffractiveDensity`: the diffractive measure in `(β, ξ, t)` and the
   zero-extended real Radon–Nikodym density of its physical-region restriction.
+* `diffractiveDensityMarginal`: the extended nonnegative `(ξ, t)` integral of
+  `D(x / ξ, ξ, t) / ξ`, giving a density in `x`.
 * `DiffractiveDensityVersion`: a version of the diffractive densities of a family of amplitudes,
   which are determined by the spectra only almost everywhere.
 * `DiffractivePartonDistributions.ofFinalStates`: the family of diffractive parton distributions of
@@ -80,6 +83,8 @@ and the states with `x < 0` belong to the antiquark distribution.
 * `DiffractivePartonDistributions.isPartonDensity_slice_ofFinalStates_physical`: in the physical
   scheme the distributions at fixed `(ξ, t)` are parton densities in `β`, for a version of the
   densities that is non-negative there, such as the canonical one `diffractiveDensity`.
+* `integrable_inv_mul_diffractiveDensity_iff`: the Jacobian-weighted density at fixed `x` is
+  integrable in `(ξ, t)` exactly when the marginal is finite.
 * `sum_map_restrict_diffractiveSpectrum`, `ae_hasSum_integral_diffractiveDensity`: the reduction
   to the inclusive distribution, for the measures and for the densities.
 * `restrictedQuarkBilocal_inter_preimage_eq_setIntegral`: the restricted light-cone correlator is
@@ -564,6 +569,15 @@ theorem measurable_diffractiveDensityMarginal : Measurable (diffractiveDensityMa
   exact Measurable.lintegral_prod_right' (f := fun r : ℝ × ℝ × ℝ => ENNReal.ofReal
     (r.2.1⁻¹ * diffractiveDensity n a T (r.1 / r.2.1, r.2))) (by fun_prop)
 
+/-- At fixed `x`, the Jacobian-weighted diffractive density is integrable in `(ξ, t)` exactly
+when its extended nonnegative marginal is finite. -/
+theorem integrable_inv_mul_diffractiveDensity_iff (x : ℝ) :
+    Integrable (fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) ↔
+      diffractiveDensityMarginal n a T x ≠ ∞ := by
+  rw [diffractiveDensityMarginal_def]
+  exact (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+    (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x))).symm
+
 /-- The real integral of the Jacobian-weighted diffractive density is `ENNReal.toReal` of its
 extended nonnegative marginal. The marginal is finite exactly when the weighted slice at `x`
 is integrable in `(ξ, t)`. When the marginal is infinite, both sides are zero by convention. -/
@@ -574,27 +588,14 @@ theorem integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal
   exact integral_eq_lintegral_of_nonneg_ae
     (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x)) (by fun_prop)
 
-private theorem ae_fst_ne_zero : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
-  rw [Measure.volume_eq_prod]
-  exact TauCeti.ae_of_ae_fst (Measure.ae_ne (volume : Measure ℝ) 0)
-
-/-- Lebesgue-almost everywhere equal densities in `(β, ξ, t)` have equal Jacobian-weighted
-`(ξ, t)` slices Lebesgue-almost everywhere, for Lebesgue-almost every `x = ξ β`. -/
-theorem ae_diffractiveDensity_slice_congr {d d' : ℝ × ℝ × ℝ → ℝ} (hd : d =ᵐ[volume] d') :
-    ∀ᵐ x : ℝ, (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) =ᵐ[volume]
-      (fun q : ℝ × ℝ => q.1⁻¹ * d' (x / q.1, q)) := by
-  rw [Measure.volume_eq_prod] at hd
-  have hdiv := quasiMeasurePreserving_div_prod measurable_fst.aemeasurable ae_fst_ne_zero
-  filter_upwards [Measure.ae_ae_of_ae_prod (hdiv.ae_eq_comp hd)] with x hx
-  exact hx.mono fun q hq => congrArg (q.1⁻¹ * ·) hq
-
 /-- Pushing the measure with diffractive density `D` forward to `x = ξ β` gives the density
 `diffractiveDensityMarginal`, the extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ`. -/
 theorem map_withDensity_diffractiveDensity :
     (volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q))).map
         (fun q => q.2.1 * q.1) =
       volume.withDensity (diffractiveDensityMarginal n a T) := by
-  have h := map_mul_withDensity_prod measurable_fst ae_fst_ne_zero
+  have h := map_mul_withDensity_prod (μ := (volume : Measure (ℝ × ℝ))) measurable_fst
+    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ)))
     (measurable_diffractiveDensity n a T).ennreal_ofReal
   rw [← Measure.volume_eq_prod] at h
   rw [h]
@@ -687,7 +688,9 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
     (Measurable.tsum hg).aemeasurable).1
     ((withDensity_quarkDensity P n μ p a
       (hsum ▸ withDensity_absolutelyContinuous _ _)).trans hsum.symm)
-  have hscaled := ae_all_iff.2 fun i => ae_diffractiveDensity_slice_congr (hd i)
+  simp only [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hd
+  have hscaled := ae_all_iff.2 fun i => ae_ae_eq_comp_div_prod measurable_fst.aemeasurable
+    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ))) (hd i)
   filter_upwards [hae, hscaled] with x hfx hxeq
   have hsumx : HasSum (fun i => g i x) (ENNReal.ofReal (quarkDensity P n μ p a x)) := by
     rw [hfx]
@@ -695,7 +698,8 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
   have hreal := hsumx.toReal ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] at hreal
   refine hreal.congr_fun fun i => ?_
-  refine (integral_congr_ae (hxeq i)).trans ?_
+  rw [← Measure.volume_eq_prod] at hxeq
+  refine (integral_congr_ae ((hxeq i).mono fun q hq => congrArg (q.1⁻¹ * ·) hq)).trans ?_
   exact integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal x
 
 /-! ### The operator matrix element -/

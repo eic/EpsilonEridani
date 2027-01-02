@@ -6,8 +6,8 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -102,12 +102,12 @@ theorem ae_diffractiveDensityMarginal_le_ofReal_quarkDensity
   have htag : volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) ≤
       (diffractiveSpectrum n a T).restrict diffractiveRegion := by
     rw [diffractiveDensity_def]
-    exact withDensity_ofReal_realDensityOn_le
+    exact Measure.withDensity_ofReal_realDensityOn_le
   have hleMarginal : volume.withDensity (diffractiveDensityMarginal n a T) ≤ I := by
     rw [← map_withDensity_diffractiveDensity]
     exact (Measure.map_mono htag (by fun_prop)).trans
       (map_restrict_diffractiveSpectrum_le_restrict_partonSpectrum hv hx)
-  have hleAC := le_withDensity_rnDeriv_of_le_of_absolutelyContinuous hleMarginal
+  have hleAC := Measure.le_withDensity_rnDeriv_of_le_of_absolutelyContinuous hleMarginal
     (withDensity_absolutelyContinuous volume (diffractiveDensityMarginal n a T))
   -- Compare the densities using `withDensity_le_withDensity_iff` from TauCeti.
   calc
@@ -116,7 +116,8 @@ theorem ae_diffractiveDensityMarginal_le_ofReal_quarkDensity
         measurable_diffractiveDensityMarginal.aestronglyMeasurable.aefinStronglyMeasurable).mp hleAC
     _ =ᵐ[volume] (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) := by
       rw [quarkDensity_def]
-      exact (ofReal_realDensityOn_ae_eq_rnDeriv measurableSet_Ioc.nullMeasurableSet hfin).symm
+      exact (Measure.ofReal_realDensityOn_ae_eq_rnDeriv
+        measurableSet_Ioc.nullMeasurableSet hfin).symm
 
 /-- **The parton-model inclusive bound in the physical scheme.** Under the kinematic measurability,
 inclusive Lebesgue decomposition, and almost-everywhere finiteness hypotheses of
@@ -133,17 +134,21 @@ theorem ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
     (hfin : ∀ᵐ x, ((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume x < ∞) :
     ∀ᵐ x, Integrable (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) ∧
       (∫ q : ℝ × ℝ, q.1⁻¹ * d (x / q.1, q)) ≤ quarkDensity P n μ p a x := by
+  rw [Measure.volume_eq_prod] at hd
+  have hscaled := ae_ae_eq_comp_div_prod measurable_fst.aemeasurable
+    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ))) hd
   filter_upwards [ae_diffractiveDensityMarginal_le_ofReal_quarkDensity hv hx hfin,
-    ae_diffractiveDensity_slice_congr hd] with x hxle heq
-  have hbound := TauCeti.MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
-    (μ := volume)
-    (f := fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q))
-    (E := ⟨quarkDensity P n μ p a x, quarkDensity_nonneg P n μ p a x⟩)
-    (by fun_prop) (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x)) (by
-      rw [diffractiveDensityMarginal_def,
-        ENNReal.ofReal_eq_coe_nnreal (quarkDensity_nonneg P n μ p a x)] at hxle
-      exact hxle)
-  exact ⟨hbound.1.congr heq.symm, (integral_congr_ae heq).trans_le hbound.2⟩
+    hscaled] with x hxle heq
+  rw [← Measure.volume_eq_prod] at heq
+  have hweighted : (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) =ᵐ[volume]
+      (fun q => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) :=
+    heq.mono fun q hq => congrArg (q.1⁻¹ * ·) hq
+  have hfinite := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hxle
+  refine ⟨((integrable_inv_mul_diffractiveDensity_iff x).2 hfinite).congr hweighted.symm, ?_⟩
+  rw [integral_congr_ae hweighted,
+    integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal]
+  simpa only [ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] using
+    ENNReal.toReal_mono ENNReal.ofReal_ne_top hxle
 
 namespace DiffractivePartonDistributions
 

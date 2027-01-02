@@ -20,7 +20,14 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). For measurable `s` and σ-finite
   `μ`, a non-negative, almost everywhere measurable density of `ν.restrict s` with respect to
   `μ.restrict s` agrees with it `μ`-almost everywhere after extension by zero
-  (`EpsilonEridani.realDensityOn_ae_eq_indicator`).
+  (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
+* `MeasureTheory.Measure.ofReal_realDensityOn_ae_eq_rnDeriv`: embedding the real density in
+  `ℝ≥0∞` recovers the derivative of the restriction almost everywhere if it is almost
+  everywhere finite and the set is null-measurable.
+* `MeasureTheory.Measure.withDensity_ofReal_realDensityOn_le`: the embedded density defines
+  a measure bounded by the restriction.
+* `MeasureTheory.Measure.le_withDensity_rnDeriv_of_le_of_absolutelyContinuous`: the absolutely
+  continuous part dominates every absolutely continuous measure below the original measure.
 -/
 
 public section
@@ -56,13 +63,9 @@ theorem measurable_realDensityOn (ν μ : Measure α) {s : Set α} (hs : Measura
   rw [realDensityOn_def]
   exact (measurable_rnDeriv _ _).ennreal_toReal.indicator hs
 
-end MeasureTheory.Measure
+section
 
-namespace EpsilonEridani
-
-open MeasureTheory
-
-variable {α : Type*} [MeasurableSpace α] {ν μ : Measure α} {s : Set α}
+variable {ν : Measure α} {s : Set α}
 
 private theorem ofReal_realDensityOn_eq_indicator :
     (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =
@@ -112,11 +115,7 @@ theorem le_withDensity_rnDeriv_of_le_of_absolutelyContinuous {ρ : Measure α}
   rw [← hρ, ← hν]
   exact Measure.restrict_mono (Subset.rfl) hle
 
-end EpsilonEridani
-
-namespace MeasureTheory.Measure
-
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+end
 
 /-- The restriction of `ν` to a `ν`-null-measurable set `s` has density `realDensityOn ν μ s`
 if the restriction is absolutely continuous with respect to `μ`, admits a Lebesgue decomposition
@@ -125,7 +124,7 @@ theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : Nu
     [HaveLebesgueDecomposition (ν.restrict s) μ] (hfin : ∀ᵐ x ∂μ, (ν.restrict s).rnDeriv μ x < ⊤)
     (hac : ν.restrict s ≪ μ) :
     μ.withDensity (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) = ν.restrict s := by
-  rw [withDensity_congr_ae (EpsilonEridani.ofReal_realDensityOn_ae_eq_rnDeriv hs hfin),
+  rw [withDensity_congr_ae (ofReal_realDensityOn_ae_eq_rnDeriv hs hfin),
     withDensity_rnDeriv_eq _ _ hac]
 
 /-- For σ-finite `μ`, a non-negative density of the restriction of `ν` to `s` agrees almost
