@@ -54,6 +54,13 @@ theorem mem_diffractiveRegion_iff {p : ℝ × ℝ × ℝ} :
     p ∈ diffractiveRegion ↔ p.1 ∈ Ioc (0 : ℝ) 1 ∧ p.2.1 ∈ Ioc (0 : ℝ) 1 ∧ p.2.2 ≤ 0 := by
   simp [diffractiveRegion]
 
+/-- A fraction outside the closed unit interval puts the triple outside the diffractive region. -/
+theorem notMem_diffractiveRegion_of_lt_zero_or_one_lt {β ξ t : ℝ} (h : β < 0 ∨ 1 < β) :
+    (β, ξ, t) ∉ diffractiveRegion := by
+  intro hmem
+  obtain ⟨hpos, hle⟩ := (mem_diffractiveRegion_iff.1 hmem).1
+  exact h.elim (fun hlt => hlt.not_gt hpos) (fun hlt => hlt.not_ge hle)
+
 /-- For a positive lost fraction `ξ`, the parton fraction `β = x / ξ` is physical exactly when
 `0 < x ≤ ξ ≤ 1`, and the momentum transfer when `t ≤ 0`. -/
 theorem div_mem_diffractiveRegion_iff {x ξ : ℝ} (hξ : 0 < ξ) (t : ℝ) :
@@ -123,11 +130,7 @@ diffractive distributions. -/
 theorem isPartonDensity_slice {ξ t : ℝ}
     (h : ∀ f β μ2, 0 ≤ β → β ≤ 1 → 0 ≤ D.val f β μ2 ξ t) :
     PDF.IsPartonDensity (D.slice ξ t) where
-  support f β μ2 hβ := by
-    rw [slice_apply]
-    have hIcc : β ∉ Icc (0 : ℝ) 1 := by
-      simpa only [mem_Icc, not_and_or, not_le] using hβ
-    exact D.val_eq_zero_of_notMem_Ioc ξ t f μ2 fun hmem => hIcc (Ioc_subset_Icc_self hmem)
+  support f β μ2 hβ := D.support f β μ2 ξ t (notMem_diffractiveRegion_of_lt_zero_or_one_lt hβ)
   nonneg f β μ2 h₀ h₁ := by
     rw [slice_apply]
     exact h f β μ2 h₀ h₁

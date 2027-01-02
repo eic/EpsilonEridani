@@ -141,6 +141,14 @@ theorem f2LO_def {Flavor : Type} [Fintype Flavor] (charge : Flavor → ℝ)
     (q : Flavor → ℝ → ℝ → ℝ) (x Q2 : ℝ) :
     f2LO charge q x Q2 = x * ∑ f, charge f ^ 2 * q f x Q2 := (rfl)
 
+/-- The structure function of two disjoint flavour sectors is the sum of their
+separate structure functions. -/
+theorem f2LO_sumElim {ι κ : Type} [Fintype ι] [Fintype κ] (c₁ : ι → ℝ) (c₂ : κ → ℝ)
+    (q : ι ⊕ κ → ℝ → ℝ → ℝ) (x Q2 : ℝ) :
+    f2LO (Sum.elim c₁ c₂) q x Q2 =
+      f2LO c₁ (fun i => q (.inl i)) x Q2 + f2LO c₂ (fun j => q (.inr j)) x Q2 := by
+  simp only [f2LO_def, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, mul_add]
+
 /-- **Relabelling the flavours of the densities is relabelling the charges the other way.** For a
 bijection `σ` of flavour types, `F₂` of the densities `q ∘ σ` with charges `charge` is `F₂` of
 `q` with charges `charge ∘ σ⁻¹`. -/

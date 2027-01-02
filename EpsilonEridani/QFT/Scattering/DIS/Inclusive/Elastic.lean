@@ -20,7 +20,6 @@ and `F₂`, while spin zero gives the same `F₂` and vanishing `F₁`.
 
 The formulae are valid for `0 < x ≤ 1` and `p·q ≠ 0`. The indicator of `(0,1]` in the global
 factorization formula accounts for the physical support and the singular weight at `x = 0`.
-In particular `F₂` agrees everywhere with `f2LO` for densities supported on `[0,1]`.
 The vector/axial channel convoluted against the quark-minus-antiquark density gives the
 parity-odd neutral-current structure function.
 The elastic coefficients and normalization follow the convention of `Tensors.Longitudinal`
