@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import Mathlib.Probability.Distributions.Beta
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import EpsilonEridani.Mathematics.Probability.Distributions.BetaExtensions
+import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Basic
 
@@ -33,9 +33,8 @@ finite exactly when `q > -2` and `s > -2`. At `q = -1`, `s = 0` this gives the i
 `3`.
 
 For an amplitude given at a scale by a finite Gegenbauer expansion
-`6 u (1 - u) ∑_{k ∈ S} a_k C_k^{(3/2)}(2u - 1)`, for a finite set `S` of degrees that need not be
-consecutive and with the agreement needed only up to null sets, the inverse moment is finite and
-equals `3 ∑_{k ∈ S} (-1)ᵏ a_k`, and its mirror is `3 ∑_{k ∈ S} a_k`, from
+`6 u (1 - u) ∑_{k < N} a_k C_k^{(3/2)}(2u - 1)`, the inverse moment is finite and equals
+`3 ∑_{k < N} (-1)ᵏ a_k`, and its mirror is `3 ∑_{k < N} a_k`, from
 `∫₀¹ (1 - u) C_k^{(3/2)}(2u - 1) du = (-1)ᵏ / 2`.
 
 An amplitude that does not vanish at the endpoint has a divergent inverse moment: if `φ(·, Q²)`
@@ -60,14 +59,9 @@ amplitude whose even Gegenbauer coefficients `2 (2n + 3) / (3 (n + 1) (n + 2))` 
   (`DistributionAmplitude.integrableOn_rpow_mul_one_sub_rpow_mul_asymptotic_iff`).
 * `DistributionAmplitude.inverseMoment_asymptotic`: the inverse moment of the asymptotic amplitude
   is `3`.
-* `DistributionAmplitude.inverseMoment_eq_of_ae_eq` and
-  `DistributionAmplitude.setIntegral_Icc_div_one_sub_eq_of_ae_eq`: the inverse moment of a finite
-  Gegenbauer expansion is `3 ∑ (-1)ᵏ a_k`, and its mirror is `3 ∑ a_k`, for a finite set of degrees
-  and an agreement needed only up to null sets.
-  `DistributionAmplitude.inverseMoment_ofGegenbauerCoeff` and
-  `DistributionAmplitude.setIntegral_Icc_div_one_sub_ofGegenbauerCoeff` are the same for the
-  amplitude `DistributionAmplitude.ofGegenbauerCoeff S b` with prescribed coefficients, with the
-  unit zeroth term explicit.
+* `DistributionAmplitude.inverseMoment_eq_of_eqOn` and
+  `DistributionAmplitude.setIntegral_Icc_div_one_sub_eq_of_eqOn`: the inverse moment of a finite
+  Gegenbauer expansion is `3 ∑ (-1)ᵏ a_k`, and its mirror is `3 ∑ a_k`.
 * `DistributionAmplitude.not_integrableOn_div_flat`: the flat amplitude, continuous and non-zero
   at `u = 0`, has a divergent inverse moment.
 
@@ -223,52 +217,47 @@ theorem inverseMoment_asymptotic (Q2 : ℝ) : asymptotic.inverseMoment Q2 = 3 :=
 
 section Gegenbauer
 
-variable {φ} {S : Finset ℕ} {b : ℕ → ℝ}
+variable {φ} {N : ℕ} {b : ℕ → ℝ}
 
 /-- On `(0, 1]`, dividing a finite Gegenbauer expansion by `u` removes the factor `u` of the
-weight, up to null sets. -/
-private theorem ae_div_of_ae_eq
-    (h : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
-      6 * u * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) :
-    (fun u => φ u Q2 / u) =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)] fun u =>
-      6 * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := by
-  filter_upwards [h.filter_mono (ae_mono (Measure.restrict_mono Ioc_subset_Icc_self le_rfl)),
-    ae_restrict_mem measurableSet_Ioc] with u hu hmem
-  exact (div_eq_iff hmem.1.ne').2 <| hu.trans (by ring)
+weight. -/
+private theorem eqOn_div_of_eqOn
+    (h : EqOn (fun u => φ u Q2)
+      (fun u => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1)) :
+    EqOn (fun u => φ u Q2 / u)
+      (fun u => 6 * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Ioc 0 1) :=
+  fun u hu => (div_eq_iff hu.1.ne').2 <| (h (Ioc_subset_Icc_self hu)).trans (by ring)
 
 /-- **A finite Gegenbauer expansion has a finite inverse moment**: if at the scale `Q²` the
-amplitude is `6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` for almost every `u` of the unit
-interval, for a finite set `S` of degrees, then `φ(u, Q²) / u` is integrable there. -/
-theorem integrableOn_div_of_ae_eq
-    (h : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
-      6 * u * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) :
+amplitude is `6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` on the unit interval, then
+`φ(u, Q²) / u` is integrable there. -/
+theorem integrableOn_div_of_eqOn
+    (h : EqOn (fun u => φ u Q2)
+      (fun u => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1)) :
     IntegrableOn (fun u => φ u Q2 / u) (Icc 0 1) :=
   (integrableOn_Icc_iff_integrableOn_Ioc (by simp)).2 <|
     ((by fun_prop : Continuous fun u : ℝ => 6 * (1 - u) *
-      ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).integrableOn_Icc
-        |>.mono_set Ioc_subset_Icc_self).congr_fun_ae (ae_div_of_ae_eq h).symm
+      ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).integrableOn_Icc
+        |>.mono_set Ioc_subset_Icc_self).congr_fun (eqOn_div_of_eqOn h).symm measurableSet_Ioc
 
 /-- **The inverse moment of a finite Gegenbauer expansion**: if at the scale `Q²` the amplitude is
-`6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` for almost every `u` of the unit interval, for a
-finite set `S` of degrees, then `∫₀¹ φ(u, Q²) / u du = 3 ∑_{k ∈ S} (-1)ᵏ aₖ(Q²)`, by
+`6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` on the unit interval, then
+`∫₀¹ φ(u, Q²) / u du = 3 ∑_{k < N} (-1)ᵏ aₖ(Q²)`, by
 `∫₀¹ (1 - u) C_k^{(3/2)}(2u - 1) du = (-1)ᵏ / 2`. -/
-theorem inverseMoment_eq_of_ae_eq
-    (h : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
-      6 * u * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) :
-    φ.inverseMoment Q2 = 3 * ∑ k ∈ S, (-1) ^ k * φ.gegenbauerCoeff k Q2 := by
-  have hcoeff : ∀ k ∈ S, φ.gegenbauerCoeff k Q2 = b k := fun k hk => by
-    rw [φ.gegenbauerCoeff_eq_of_ae_eq h k, ite_eq_left hk]
+theorem inverseMoment_eq_of_eqOn
+    (h : EqOn (fun u => φ u Q2)
+      (fun u => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1)) :
+    φ.inverseMoment Q2 = 3 * ∑ k ∈ Finset.range N, (-1) ^ k * φ.gegenbauerCoeff k Q2 := by
+  have hcoeff : ∀ k ∈ Finset.range N, φ.gegenbauerCoeff k Q2 = b k := fun k hk => by
+    rw [φ.gegenbauerCoeff_eq_of_ae_eq (ae_restrict_of_forall_mem measurableSet_Icc h) k,
+      ite_eq_left hk]
   rw [Finset.sum_congr rfl fun k hk => by rw [hcoeff k hk], inverseMoment_def,
-    integral_Icc_eq_integral_Ioc]
-  have hint : ∫ u in Ioc (0 : ℝ) 1, φ u Q2 / u =
-      ∫ u in Ioc (0 : ℝ) 1, 6 * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) :=
-    integral_congr_ae (ae_div_of_ae_eq h)
-  rw [hint, ← intervalIntegral.integral_of_le zero_le_one]
+    integral_Icc_eq_integral_Ioc, setIntegral_congr_fun measurableSet_Ioc (eqOn_div_of_eqOn h),
+    ← intervalIntegral.integral_of_le zero_le_one]
   simp_rw [Finset.mul_sum]
   rw [intervalIntegral.integral_finsetSum fun k _ =>
     Continuous.intervalIntegrable (by fun_prop) _ _]
@@ -281,86 +270,46 @@ theorem inverseMoment_eq_of_ae_eq
   ring
 
 /-- The reflection of a finite Gegenbauer expansion is the expansion with the coefficients
-`(-1)ᵏ b_k` up to null sets, by the parity of `C_k^{(3/2)}`. -/
-private theorem ae_reflect_of_ae_eq
-    (h : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
-      6 * u * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) :
-    (fun u => φ.reflect u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
-      6 * u * (1 - u) * ∑ k ∈ S,
-        (-1) ^ k * b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := by
-  filter_upwards [measurePreserving_one_sub_volume_restrict_Icc.quasiMeasurePreserving.ae h]
-    with u hu
-  have hu' : φ (1 - u) Q2 = 6 * (1 - u) * (1 - (1 - u)) *
-      ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * (1 - u) - 1) := hu
-  rw [reflect_apply, hu', Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  -- the reflected argument is the negated one, where the parity of `C_k^{(3/2)}` applies
-  have harg : 2 * (1 - u) - 1 = -(2 * u - 1) := by ring
-  rw [harg, gegenbauerThreeHalves_eval_neg]
-  ring
+`(-1)ᵏ b_k`, by the parity of `C_k^{(3/2)}`. -/
+private theorem eqOn_reflect_of_eqOn
+    (h : EqOn (fun u => φ u Q2)
+      (fun u => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1)) :
+    EqOn (fun u => φ.reflect u Q2)
+      (fun u => 6 * u * (1 - u) * ∑ k ∈ Finset.range N,
+        (-1) ^ k * b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1) :=
+  fun u hu => by
+    have hu' : φ (1 - u) Q2 = _ := h (sub_mem_Icc_zero_iff_right.2 hu)
+    simp only [reflect_apply] at hu' ⊢
+    rw [hu', Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    -- the reflected argument is the negated one, where the parity of `C_k^{(3/2)}` applies
+    have harg : 2 * (1 - u) - 1 = -(2 * u - 1) := by ring
+    rw [harg, gegenbauerThreeHalves_eval_neg]
+    ring
 
-/-- A finite Gegenbauer expansion has a finite mirror inverse moment: if at the scale `Q²` the
-amplitude is `6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` for almost every `u` of the unit
-interval, then `φ(u, Q²) / (1 - u)` is integrable there. -/
-theorem integrableOn_div_one_sub_of_ae_eq
-    (h : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
-      6 * u * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) :
+/-- A finite Gegenbauer expansion has a finite mirror inverse moment: `φ(u, Q²) / (1 - u)` is
+integrable on the unit interval. -/
+theorem integrableOn_div_one_sub_of_eqOn
+    (h : EqOn (fun u => φ u Q2)
+      (fun u => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1)) :
     IntegrableOn (fun u => φ u Q2 / (1 - u)) (Icc 0 1) :=
-  φ.integrableOn_reflect_div_iff.1 (integrableOn_div_of_ae_eq (ae_reflect_of_ae_eq h))
+  φ.integrableOn_reflect_div_iff.1 (integrableOn_div_of_eqOn (eqOn_reflect_of_eqOn h))
 
 /-- **The mirror inverse moment of a finite Gegenbauer expansion**: if at the scale `Q²` the
-amplitude is `6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` for almost every `u` of the unit
-interval, for a finite set `S` of degrees, then
-`∫₀¹ φ(u, Q²) / (1 - u) du = 3 ∑_{k ∈ S} aₖ(Q²)`. -/
-theorem setIntegral_Icc_div_one_sub_eq_of_ae_eq
-    (h : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
-      6 * u * (1 - u) *
-        ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) :
+amplitude is `6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` on the unit interval, then
+`∫₀¹ φ(u, Q²) / (1 - u) du = 3 ∑_{k < N} aₖ(Q²)`. -/
+theorem setIntegral_Icc_div_one_sub_eq_of_eqOn
+    (h : EqOn (fun u => φ u Q2)
+      (fun u => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1)) :
     ∫ u in Icc (0 : ℝ) 1, φ u Q2 / (1 - u) =
-      3 * ∑ k ∈ S, φ.gegenbauerCoeff k Q2 := by
-  rw [← inverseMoment_reflect, inverseMoment_eq_of_ae_eq (ae_reflect_of_ae_eq h)]
+      3 * ∑ k ∈ Finset.range N, φ.gegenbauerCoeff k Q2 := by
+  rw [← inverseMoment_reflect, inverseMoment_eq_of_eqOn (eqOn_reflect_of_eqOn h)]
   congr 1
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [gegenbauerCoeff_reflect, ← mul_assoc, ← mul_pow]
-  norm_num
-
-variable (S) (b : ℕ → ℝ → ℝ) (Q2 : ℝ)
-
-/-- The amplitude `ofGegenbauerCoeff S b` has a finite inverse moment at every scale. -/
-theorem integrableOn_div_ofGegenbauerCoeff :
-    IntegrableOn (fun u => ofGegenbauerCoeff S b u Q2 / u) (Icc 0 1) :=
-  integrableOn_div_of_ae_eq (ofGegenbauerCoeff_ae_eq S b Q2)
-
-/-- **The inverse moment of `ofGegenbauerCoeff S b`** is
-`3 (1 + ∑_{k ∈ S, k ≠ 0} (-1)ᵏ b_k(Q²))`, the unit term being the contribution of the zeroth
-coefficient. -/
-@[simp]
-theorem inverseMoment_ofGegenbauerCoeff :
-    (ofGegenbauerCoeff S b).inverseMoment Q2 =
-      3 * (1 + ∑ k ∈ S.erase 0, (-1) ^ k * b k Q2) := by
-  rw [inverseMoment_eq_of_ae_eq (ofGegenbauerCoeff_ae_eq S b Q2),
-    ← Finset.add_sum_erase _ _ (Finset.mem_insert_self 0 S), Finset.erase_insert_eq_erase,
-    gegenbauerCoeff_zero, pow_zero, one_mul]
-  congr 2
-  refine Finset.sum_congr rfl fun k hk => ?_
-  obtain ⟨hk₀, hkS⟩ := Finset.mem_erase.1 hk
-  simp [hk₀, hkS]
-
-/-- The amplitude `ofGegenbauerCoeff S b` has a finite mirror inverse moment at every scale. -/
-theorem integrableOn_div_one_sub_ofGegenbauerCoeff :
-    IntegrableOn (fun u => ofGegenbauerCoeff S b u Q2 / (1 - u)) (Icc 0 1) :=
-  integrableOn_div_one_sub_of_ae_eq (ofGegenbauerCoeff_ae_eq S b Q2)
-
-/-- **The mirror inverse moment of `ofGegenbauerCoeff S b`** is `3 (1 + ∑_{k ∈ S, k ≠ 0} b_k(Q²))`,
-the unit term being the contribution of the zeroth coefficient. -/
-@[simp]
-theorem setIntegral_Icc_div_one_sub_ofGegenbauerCoeff :
-    ∫ u in Icc (0 : ℝ) 1, ofGegenbauerCoeff S b u Q2 / (1 - u) =
-      3 * (1 + ∑ k ∈ S.erase 0, b k Q2) := by
-  rw [← inverseMoment_reflect, reflect_ofGegenbauerCoeff, inverseMoment_ofGegenbauerCoeff]
-  simp_rw [← mul_assoc, ← mul_pow]
   norm_num
 
 end Gegenbauer

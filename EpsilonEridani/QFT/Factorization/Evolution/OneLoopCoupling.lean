@@ -267,9 +267,9 @@ theorem isOneLoopRGSolution_oneLoopA4LogScale_Ioi (β₀ a₀ : ℝ) :
   isOneLoopRGSolution_iff.2 <|
     (isOneLoopRGSolution_iff.1 (isOneLoopRGSolution_oneLoopA4LogScale β₀ a₀)).mono
       fun _ ht hz => by
-      obtain h | h := eq_or_ne (β₀ * a₀) 0
-      · simp [h] at hz
-      · exact ht.ne' ((one_add_mul_eq_zero_iff_eq_landauLogScale h).1 hz)
+        obtain h | h := eq_or_ne (β₀ * a₀) 0
+        · simp [h] at hz
+        · exact ht.ne' ((one_add_mul_eq_zero_iff_eq_landauLogScale h).1 hz)
 
 /-- A solution of the one-loop renormalisation-group equation on a preconnected set that is nonzero
 somewhere on the set is nonzero everywhere on it: a coupling obeying the one-loop equation cannot

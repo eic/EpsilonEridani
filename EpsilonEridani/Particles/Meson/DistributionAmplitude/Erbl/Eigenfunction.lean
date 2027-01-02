@@ -58,7 +58,7 @@ The proof has three steps.
   to the first `n` of them. So it is a multiple of `C_n^{(3/2)}(2u - 1)`, the multiple being the
   diagonal entry. This general argument is
   `EpsilonEridani.map_eq_C_mul_of_integral_eval_mul_eval_map_comm`, and its ERBL case is
-  `erblPolynomial_shiftedGegenbauerThreeHalvesSequence`.
+  `erblPolynomial_gegenbauerThreeHalves_comp`.
 
 ## Main definitions
 
@@ -79,8 +79,8 @@ The proof has three steps.
   of the ERBL operator itself.
 * `integral_eval_mul_eval_erblPolynomial_comm`: `erblPolynomial` is symmetric for the weight
   `u (1 - u)`.
-* `erblPolynomial_shiftedGegenbauerThreeHalvesSequence`: the shifted Gegenbauer polynomials are
-  eigenvectors of it.
+* `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are eigenvectors
+  of it.
 * `erbl_mul_mul_one_sub_gegenbauerThreeHalves`: `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction
   of the ERBL operator on the unit interval, with eigenvalue `-γ_n = γ_qq(n + 1)`.
 * `erblAnomalousDimension_eq`: the closed form
@@ -446,7 +446,8 @@ of the ERBL operator on the space weighted by `1 / (u (1 - u))`. -/
 theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
     ∫ u, q.eval u * (erblPolynomial p).eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u, p.eval u * (erblPolynomial q).eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  simp_rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral, smul_eq_mul]
+  simp_rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    ← integral_Icc_eq_integral_Ioc, smul_eq_mul]
   have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q
     (φ := fun v => v * (1 - v) * p.eval v) (by fun_prop : Continuous _).integrableOn_Icc
     (integrable_erblKernel_mul_sub_erblKernel_mul_eval p)
@@ -464,18 +465,22 @@ theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
 
 /-- **The shifted Gegenbauer polynomials are eigenvectors of `erblPolynomial`**: it maps
 `C_n^{(3/2)}(2X - 1)` to `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))` times itself. -/
-theorem erblPolynomial_shiftedGegenbauerThreeHalvesSequence (n : ℕ) :
-    erblPolynomial (shiftedGegenbauerThreeHalvesSequence ℝ n) =
+theorem erblPolynomial_gegenbauerThreeHalves_comp (n : ℕ) :
+    erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) =
       C (3 / 2 - 2 * (harmonic (n + 1) : ℝ) + 1 / ((n + 1) * (n + 2))) *
-        shiftedGegenbauerThreeHalvesSequence ℝ n :=
-  map_eq_C_mul_of_integral_eval_mul_eval_map_comm
+        (gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1) := by
+  have hg : ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).natDegree = n := by
+    simpa using (shiftedGegenbauerThreeHalvesSequence ℝ).natDegree_eq n
+  simpa only [shiftedGegenbauerThreeHalvesSequence_apply] using
+    map_eq_C_mul_of_integral_eval_mul_eval_map_comm
+    (S := shiftedGegenbauerThreeHalvesSequence ℝ) (n := n)
     (fun p q => (p.continuous.mul q.continuous).continuousOn
       |>.integrable_gegenbauerThreeHalvesUnitIntervalMeasure)
     (fun _ => integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_iff.1)
     (fun i hi => by simp [hi.ne]) natDegree_erblPolynomial_le
     integral_eval_mul_eval_erblPolynomial_comm
-    (coeff_erblPolynomial_of_natDegree_le
-      ((shiftedGegenbauerThreeHalvesSequence ℝ).natDegree_eq n).le)
+    (by rw [shiftedGegenbauerThreeHalvesSequence_apply]
+        exact coeff_erblPolynomial_of_natDegree_le hg.le)
 
 /-- The leading-order ERBL anomalous dimension of degree `n`,
 `γ_n = -γ_qq(n + 1) = C_F [2 S₁(n + 1) - 3/2 - 1 / ((n + 1) (n + 2))]`: the negated moment of the
@@ -508,8 +513,8 @@ anomalous dimension. As a simplification rule it is tried before the subterms ar
 theorem cF_smul_erblPolynomial_shiftedGegenbauerThreeHalvesSequence (c : ColorFactors) (n : ℕ) :
     c.cF • erblPolynomial (shiftedGegenbauerThreeHalvesSequence ℝ n) =
       (-erblAnomalousDimension c n) • shiftedGegenbauerThreeHalvesSequence ℝ n := by
-  rw [erblPolynomial_shiftedGegenbauerThreeHalvesSequence, erblAnomalousDimension_eq,
-    ← smul_eq_C_mul, smul_smul]
+  rw [shiftedGegenbauerThreeHalvesSequence_apply, erblPolynomial_gegenbauerThreeHalves_comp,
+    erblAnomalousDimension_eq, ← smul_eq_C_mul, smul_smul]
   congr 1
   ring
 
@@ -546,10 +551,12 @@ theorem erbl_mul_mul_one_sub_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ)
     erbl c (fun v => v * (1 - v) * (gegenbauerThreeHalves ℝ n).eval (2 * v - 1)) u =
       -erblAnomalousDimension c n *
         (u * (1 - u) * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)) := by
-  simp_rw [← eval_shiftedGegenbauerThreeHalvesSequence]
-  rw [erbl_mul_mul_one_sub_eval c _ hu]
-  linear_combination
-    u * (1 - u) * cF_mul_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence c n u
+  have h := erbl_mul_mul_one_sub_eval c ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hu
+  simp only [erblPolynomial_gegenbauerThreeHalves_comp, eval_mul, eval_C, eval_comp, eval_sub,
+    eval_X, eval_one] at h
+  rw [h, erblAnomalousDimension_def, neg_neg, ← Nat.cast_succ, moment_pqq c n.succ_ne_zero]
+  push_cast
+  ring
 
 /-! ### Ordering of the anomalous dimensions -/
 

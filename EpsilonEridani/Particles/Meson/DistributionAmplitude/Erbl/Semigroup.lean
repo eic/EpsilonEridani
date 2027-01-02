@@ -224,7 +224,7 @@ private theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp {f : ℝ
     (hf : MemLp f 2 gegenbauerThreeHalvesUnitIntervalMeasure) (n : ℕ) :
     ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hf.toLp f u
         ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-      ∫ u, (shiftedGegenbauerThreeHalvesSequence ℝ n).eval u * f u
+      ∫ u, ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).eval u * f u
         ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
   refine integral_congr_ae ?_
   filter_upwards [hf.coeFn_toLp] with u hu
@@ -236,23 +236,32 @@ private theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp {f : ℝ
 as it is for `φ` Hölder continuous on `[0, 1]` (`integrable_erblKernel_mul_sub_erblKernel_mul`).
 Then `φ` lies in the domain of the generator of the ERBL evolution, which maps it to `V φ`. -/
 theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
-    (hφ : MemLp (fun u => (u * (1 - u))⁻¹ • φ u) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
-    (hV : MemLp (fun u => (u * (1 - u))⁻¹ • erbl c φ u) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
+    (hφ : MemLp (fun u => φ u / (u * (1 - u))) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
+    (hV : MemLp (fun u => erbl c φ u / (u * (1 - u))) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
     (hint : Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 - erblKernel p.2 p.1 * φ p.1)
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
     (hφ.toLp _, hV.toLp _) ∈
       (erblSemigroup c hc).toStronglyContinuousSemigroup.generator.graph := by
   refine (mem_graph_generator_erblSemigroup_iff c hc).2 fun n => ?_
+  -- The weight of the space cancels the denominator of a reduced amplitude.
+  have hw (q ψ : ℝ → ℝ) :
+      ∫ u, q u * (ψ u / (u * (1 - u))) ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+        ∫ u in Icc (0 : ℝ) 1, q u * ψ u := by
+    rw [← integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
+    simp only [div_eq_inv_mul, mul_left_comm (q _), smul_eq_mul]
   have hφ' : IntegrableOn φ (Icc 0 1) :=
-    integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
-      (hφ.integrable one_le_two)
-  have h := setIntegral_Icc_eval_mul_erbl c (shiftedGegenbauerThreeHalvesSequence ℝ n) hφ' hint
-  -- write the pairing with the polynomial `C_n^{(3/2)}(2X - 1)` on which `erblPolynomial` acts; the
-  -- weight of the space cancels the denominator of a reduced amplitude
-  simp only [← eval_shiftedGegenbauerThreeHalvesSequence]
-  rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure,
-    integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure, h,
-    cF_mul_integral_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence]
+    integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1 <| by
+      simpa only [div_eq_inv_mul, smul_eq_mul] using hφ.integrable one_le_two
+  have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel
+    ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
+  rw [erblPolynomial_gegenbauerThreeHalves_comp] at h
+  simp only [eval_mul, eval_C] at h
+  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp, hw, hw]
+  simp_rw [erbl_def, mul_left_comm _ c.cF]
+  rw [integral_const_mul, h, erblAnomalousDimension_eq, ← integral_const_mul, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun u => ?_)
+  ring
 
 /-- **The generator on polynomials.** The reduced amplitude `p`, a polynomial, lies in the domain of
 the generator of the ERBL evolution, which maps it to `C_F erblPolynomial p`, the function
@@ -267,9 +276,11 @@ theorem toLp_eval_mem_graph_generator_erblSemigroup (p : ℝ[X]) :
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp]
   simp only [eval_smul, smul_eq_mul, mul_left_comm _ c.cF]
   rw [integral_const_mul, integral_eval_mul_eval_erblPolynomial_comm,
-    ← cF_mul_integral_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence]
-  -- the two pairings differ only in the order of their factors
-  exact congrArg (c.cF * ·) (integral_congr_ae (ae_of_all _ fun u => mul_comm _ _))
+    erblPolynomial_gegenbauerThreeHalves_comp, erblAnomalousDimension_eq, ← integral_const_mul,
+    ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun u => ?_)
+  simp only [eval_mul, eval_C]
+  ring
 
 /-- The `n`-th vector of the Gegenbauer basis is the class of a polynomial, on which the ERBL
 operator is multiplication by `-γ_n`. -/
@@ -279,13 +290,17 @@ private theorem exists_polynomial_toLp_eq_hilbertBasis (n : ℕ) :
         gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ n ∧
       c.cF • erblPolynomial p = (-erblAnomalousDimension c n) • p := by
   refine ⟨(Real.sqrt 8 / Real.sqrt (gegenbauerThreeHalvesNormSq n)) •
-    shiftedGegenbauerThreeHalvesSequence ℝ n, Lp.ext ?_, ?_⟩
+    (gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1), Lp.ext ?_, ?_⟩
   · refine (MemLp.coeFn_toLp _).trans ?_
     filter_upwards [coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis (𝕜 := ℝ) n] with u h
     rw [h, Algebra.algebraMap_self_apply, normalizedGegenbauerThreeHalves_def]
-    simp only [eval_smul, eval_shiftedGegenbauerThreeHalvesSequence, smul_eq_mul]
+    simp only [eval_smul, eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one, smul_eq_mul]
     ring
-  · rw [map_smul, smul_comm, cF_smul_erblPolynomial_shiftedGegenbauerThreeHalvesSequence, smul_comm]
+  · rw [map_smul, erblPolynomial_gegenbauerThreeHalves_comp, erblAnomalousDimension_eq,
+      ← smul_eq_C_mul]
+    simp only [smul_smul]
+    congr 1
+    ring
 
 /-- **The ERBL operator on polynomials determines the evolution.** A strongly continuous semigroup
 on `L²(u (1 - u) du)` whose generator maps every polynomial `p` to `C_F erblPolynomial p` is the

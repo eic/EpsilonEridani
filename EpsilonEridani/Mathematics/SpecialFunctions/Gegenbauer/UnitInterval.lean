@@ -14,7 +14,6 @@ import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Beta.Symmetric
 
@@ -157,16 +156,17 @@ theorem ae_gegenbauerThreeHalvesUnitIntervalMeasure :
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
   exact (ENNReal.ofReal_pos.2 (mul_pos hu.1 (sub_pos.2 hu.2))).ne'
 
-/-- Integration against `gegenbauerThreeHalvesUnitIntervalMeasure` is integration over `[0, 1]`
+/-- Integration against `gegenbauerThreeHalvesUnitIntervalMeasure` is integration over `(0, 1]`
 for Lebesgue measure against the weight `u (1 - u)`. -/
 theorem integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-      ∫ u in Set.Icc (0 : ℝ) 1, (u * (1 - u)) • f u := by
-  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity, restrict_Ioc_eq_restrict_Icc,
-    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
-      (ae_restrict_of_forall_mem measurableSet_Icc fun _ hu =>
-        mul_nonneg hu.1 (sub_nonneg.2 hu.2))]
+      ∫ u in Set.Ioc (0 : ℝ) 1, (u * (1 - u)) • f u := by
+  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  refine setIntegral_congr_fun measurableSet_Ioc fun u hu => ?_
+  rw [ENNReal.toReal_ofReal (mul_nonneg hu.1.le (sub_nonneg.2 hu.2))]
 
 /-- Integration against `gegenbauerThreeHalvesUnitIntervalMeasure` is integration over `[0, 1]`
 against the weight `u (1 - u)`. -/
@@ -174,7 +174,7 @@ theorem integral_gegenbauerThreeHalvesUnitIntervalMeasure {E : Type*} [NormedAdd
     [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure = ∫ u in 0..1, (u * (1 - u)) • f u := by
   rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-    integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le zero_le_one]
+    intervalIntegral.integral_of_le zero_le_one]
 
 /-- A set integral over `[0, 1]` against the weight `6 u (1 - u)` is six times the integral
 against `gegenbauerThreeHalvesUnitIntervalMeasure`. -/
@@ -182,7 +182,8 @@ theorem setIntegral_Icc_six_mul_mul_one_sub_smul {E : Type*} [NormedAddCommGroup
     [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ u in Set.Icc (0 : ℝ) 1, (6 * u * (1 - u)) • f u =
       (6 : ℝ) • ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral, ← integral_smul]
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    ← integral_Icc_eq_integral_Ioc, ← integral_smul]
   simp_rw [smul_smul, mul_assoc]
 
 /-- Dividing by the weight `u (1 - u)` turns an integral against
@@ -191,7 +192,8 @@ theorem integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure {
     [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ u, (u * (1 - u))⁻¹ • f u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u in Set.Icc (0 : ℝ) 1, f u := by
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral]
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    ← integral_Icc_eq_integral_Ioc]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
   rw [smul_inv_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne']
@@ -223,17 +225,6 @@ theorem integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure {p :
   simp_rw [← smul_eq_mul (q _)]
   exact integral_smul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure hf q
 
-/-- A function is integrable for `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when its
-product with the weight `u (1 - u)` is integrable for Lebesgue measure on `[0, 1]`. -/
-theorem integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} :
-    Integrable f gegenbauerThreeHalvesUnitIntervalMeasure ↔
-      IntegrableOn (fun u => (u * (1 - u)) • f u) (Set.Icc 0 1) := by
-  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity, restrict_Ioc_eq_restrict_Icc,
-    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop)
-      (ae_restrict_of_forall_mem measurableSet_Icc fun _ hu =>
-        mul_nonneg hu.1 (sub_nonneg.2 hu.2)), IntegrableOn]
-
 /-- A function divided by the weight `u (1 - u)` is integrable for
 `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when the function is integrable for Lebesgue
 measure on `[0, 1]`. -/
@@ -241,10 +232,26 @@ theorem integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} :
     Integrable (fun u => (u * (1 - u))⁻¹ • f u) gegenbauerThreeHalvesUnitIntervalMeasure ↔
       IntegrableOn f (Set.Icc 0 1) := by
-  rw [integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff,
-    integrableOn_Icc_iff_integrableOn_Ioo, integrableOn_Icc_iff_integrableOn_Ioo]
-  exact integrableOn_congr_fun
-    (fun u hu => smul_inv_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne' _) measurableSet_Ioo
+  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity,
+    integrable_withDensity_iff_integrable_smul' (by fun_prop)
+      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top), ← IntegrableOn,
+    integrableOn_Ioc_iff_integrableOn_Ioo, integrableOn_Icc_iff_integrableOn_Ioo]
+  refine integrableOn_congr_fun (fun u hu => ?_) measurableSet_Ioo
+  have h : 0 < u * (1 - u) := mul_pos hu.1 (sub_pos.2 hu.2)
+  rw [ENNReal.toReal_ofReal h.le, smul_inv_smul₀ h.ne']
+
+/-- A function is integrable for `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when its
+product with the weight `u (1 - u)` is integrable for Lebesgue measure on `[0, 1]`. -/
+theorem integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} :
+    Integrable f gegenbauerThreeHalvesUnitIntervalMeasure ↔
+      IntegrableOn (fun u => (u * (1 - u)) • f u) (Set.Icc 0 1) := by
+  rw [← integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff]
+  refine integrable_congr ?_
+  rw [Filter.EventuallyEq, ae_gegenbauerThreeHalvesUnitIntervalMeasure,
+    restrict_Ioc_eq_restrict_Icc]
+  filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
+  rw [inv_smul_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne']
 
 /-- Six times `gegenbauerThreeHalvesUnitIntervalMeasure`, the measure `6 u (1 - u) du`, is the
 beta distribution with shape parameters `2` and `2`. -/
@@ -321,8 +328,7 @@ theorem integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_
   have hP : ∀ u, (u * (1 - u)) • (r.eval u * r.eval u) = P.eval u := fun u => by
     simp only [P, smul_eq_mul, eval_mul, eval_sub, eval_one, eval_X]
     ring
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-    integral_Icc_eq_integral_Ioc] at h
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral] at h
   simp_rw [hP] at h
   have hnn : 0 ≤ᵐ[volume.restrict (Set.Ioc (0 : ℝ) 1)] fun u => P.eval u := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu

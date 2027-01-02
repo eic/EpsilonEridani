@@ -437,7 +437,8 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
     (φ.integrableOn_Icc _) (integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
       ((Lp.memLp _).integrable one_le_two)) fun n => ?_
   simp_rw [mul_smul_comm]
-  rw [← integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+  rw [integral_Icc_eq_integral_Ioc (f := fun _ => _ • _),
+    ← integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
   -- the weight of the space cancels the denominator of the reduced amplitude
   rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure,
@@ -469,7 +470,8 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_exp {T : ℝ → ℝ}
 a set of log scales on which the coupling ratio `a / a(τ₀)` is positive, the amplitude
 `6 u (1 - u) (1 + ∑_{n ∈ S, n ≠ 0} b_n (α_s(Q²) / α_s(Q₀²)) ^ (2 γ_n / β₀) C_n^{(3/2)}(2u - 1))`
 solves the leading-order ERBL equation. On a preconnected set of log scales containing `τ₀` with
-`a(τ₀) ≠ 0` the coupling ratio is positive by `div_pos_of_isOneLoopRGSolution`. -/
+`a(τ₀) ≠ 0` the coupling ratio is positive by `IsOneLoopRGSolution.div_pos`, applied to
+`a / (4π)`. -/
 theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hβ : β₀ ≠ 0)
     (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * Real.pi))
     (hr : ∀ τ ∈ s, 0 < a τ / a τ₀) (S : Finset ℕ) (b : ℕ → ℝ) :
