@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -116,8 +117,9 @@ theorem finrank_range_tIntegrateCLM (h : tLo < tHi) :
 theorem finrank_quotient_ker_tIntegrateCLM (h : tLo < tHi) :
     Module.finrank ℝ
       (Lp ℝ 2 (volume.restrict (Icc tLo tHi)) ⧸ (tIntegrateCLM tLo tHi).ker) = 1 := by
-  rw [(tIntegrateCLM tLo tHi).toLinearMap.quotKerEquivRange.finrank_eq,
-    finrank_range_tIntegrateCLM h]
+  refine Module.Dual.finrank_quotient_ker_eq_one_of_ne_zero
+    (f := (tIntegrateCLM tLo tHi).toLinearMap) ?_
+  exact ContinuousLinearMap.toLinearMap_eq_zero.not.mpr (tIntegrateCLM_eq_zero_iff.not.mpr h.not_ge)
 
 /-- A normalised exponential profile is square-integrable on the integration range. -/
 theorem memLp_normalizedExpProfile (tLo tHi B : ℝ) :
@@ -125,7 +127,7 @@ theorem memLp_normalizedExpProfile (tLo tHi B : ℝ) :
   (continuous_normalizedExpProfile tLo tHi B).continuousOn.memLp_restrict_Icc 2
 
 /-- The difference of the `L²` classes of two normalised exponentials lies in the kernel. -/
-theorem normalizedExpProfile_sub_mem_ker_tIntegrateCLM (tLo tHi B₁ B₂ : ℝ) :
+theorem normalizedExpProfile_toLp_sub_mem_ker_tIntegrateCLM (tLo tHi B₁ B₂ : ℝ) :
     (memLp_normalizedExpProfile tLo tHi B₁).toLp _ -
       (memLp_normalizedExpProfile tLo tHi B₂).toLp _ ∈ (tIntegrateCLM tLo tHi).ker := by
   rw [← MemLp.toLp_sub, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, tIntegrateCLM_toLp]
@@ -143,11 +145,11 @@ theorem normalizedExpProfile_toLp_sub_ne_zero {B₁ B₂ : ℝ} (h : tLo < tHi) 
   exact (MemLp.toLp_eq_toLp_iff hsub MemLp.zero).mp (by simpa only [MemLp.toLp_zero] using hz)
 
 /-- On a range of positive length the integration functional is not injective.
-See `normalizedExpProfile_sub_mem_ker_tIntegrateCLM` for explicit kernel elements. -/
+See `normalizedExpProfile_toLp_sub_mem_ker_tIntegrateCLM` for explicit kernel elements. -/
 theorem tIntegrateCLM_not_injective (h : tLo < tHi) :
     ¬ Function.Injective (tIntegrateCLM tLo tHi) := by
   intro hinj
-  have hz := LinearMap.mem_ker.mp (normalizedExpProfile_sub_mem_ker_tIntegrateCLM tLo tHi 0 1)
+  have hz := LinearMap.mem_ker.mp (normalizedExpProfile_toLp_sub_mem_ker_tIntegrateCLM tLo tHi 0 1)
   exact normalizedExpProfile_toLp_sub_ne_zero h zero_ne_one (hinj (hz.trans (map_zero _).symm))
 
 /-- The kernel is infinite-dimensional on a range of positive length. The ambient `L²` space
