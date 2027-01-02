@@ -47,6 +47,9 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.conj_involutive`: charge conjugation is an involution.
 * `Species.conj_map`: relabelling the flavours commutes with charge conjugation.
 * `Species.map_injective`: an injective flavour relabelling acts injectively on the species.
+* `Species.quark_mem_range_map_iff`, `Species.antiquark_mem_range_map_iff`: a quark or antiquark
+  is in the range of the species map exactly when its flavour is in the range of the flavour map.
+  `Species.gluon_mem_range_map`: the gluon always is.
 * `Species.image_conj_flavorPair`: charge conjugation permutes the two species of a flavour.
 * `Species.image_map_flavorPair`: a flavour relabelling carries the two species of a flavour to
   those of the relabelled flavour.
@@ -54,6 +57,7 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
   antiquark analogues: the species of a flavour inside and outside a set containing exactly one of
   them.
 * `Species.netFlavor_eq_zero_iff`: the gluon is the only species without net flavour.
+* `Species.netFlavor_injective`: a species is determined by its net flavour.
 * `Species.isCollinearSplitting_iff`: the collinear splittings are exactly the splittings of one
   species into two that conserve the net flavour.
 
@@ -207,6 +211,35 @@ theorem map_injective {σ : Flavor → Flavor'} (hσ : Function.Injective σ) :
   intro s t hst
   cases s <;> cases t <;> simp_all [hσ.eq_iff]
 
+-- The three lemmas below are `simp↓` so that they fire before `Set.mem_range` unfolds the
+-- membership.
+
+/-- The quark of a flavour is in the range of the species map exactly when the flavour is in the
+range of the flavour map. -/
+@[simp↓]
+theorem quark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
+    quark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ :=
+  ⟨fun ⟨t, ht⟩ => by
+    cases t with
+    | quark i => exact ⟨i, quark.inj ht⟩
+    | antiquark | gluon => exact absurd ht (by simp),
+    fun ⟨i, hi⟩ => ⟨quark i, by rw [map_quark, hi]⟩⟩
+
+/-- The antiquark of a flavour is in the range of the species map exactly when the flavour is in
+the range of the flavour map. -/
+@[simp↓]
+theorem antiquark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
+    antiquark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ := by
+  -- Conjugation commutes with the species map, so it preserves the range.
+  have hc : Function.Semiconj (map σ) conj conj := fun s => (conj_map σ s).symm
+  exact Iff.trans ⟨fun hs => by simpa only [conj_antiquark] using hc.mapsTo_range hs,
+    fun hs => by simpa only [conj_quark] using hc.mapsTo_range hs⟩ quark_mem_range_map_iff
+
+/-- The gluon is in the range of every species map. -/
+@[simp↓]
+theorem gluon_mem_range_map (σ : Flavor → Flavor') : gluon ∈ Set.range (map σ) :=
+  ⟨gluon, map_gluon σ⟩
+
 end Map
 
 variable {Flavor' : Type}
@@ -338,6 +371,15 @@ theorem netFlavor_conj (s : Species Flavor) : s.conj.netFlavor = -s.netFlavor :=
 @[simp]
 theorem netFlavor_eq_zero_iff {s : Species Flavor} : s.netFlavor = 0 ↔ s = gluon := by
   cases s <;> simp
+
+/-- A parton species is determined by its net flavour. -/
+theorem netFlavor_injective : Function.Injective (netFlavor : Species Flavor → Flavor → ℤ) := by
+  intro s t h
+  have key (l : Flavor) := congrFun h l
+  rcases s with i | i | _ <;> rcases t with j | j | _ <;>
+    simp only [netFlavor_quark, netFlavor_antiquark, netFlavor_gluon, Pi.neg_apply,
+      Pi.zero_apply, Pi.single_apply] at key <;>
+    (try have hi := key i) <;> (try have hj := key j) <;> grind
 
 /-- An injective relabelling of the flavours carries the net flavour along: the relabelled species
 has in flavour `σ i` the net flavour of the original one in flavour `i`. -/

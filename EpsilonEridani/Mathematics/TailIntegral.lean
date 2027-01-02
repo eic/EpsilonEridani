@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Algebra.Order.Group.Pointwise.Interval
 
 /-!
 # Integrals over a tail interval `[x, b]`
@@ -20,6 +21,12 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
   `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`;
   `setLIntegral_Icc_comp_div_div` is the same statement for lower integrals.
+- `image_const_div_sub_const_Icc`, `setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub`,
+  `integrableOn_Icc_iff_div_sq_smul_comp_div_sub`: the substitution `w = x / z - c` between
+  `[x / b - c, x / a - c]` and `[a, b]`, for `0 < x, a, b`.
+- `setIntegral_Icc_eq_intervalIntegral_of_eq_zero`: the integral over `[x, b]` of a function that
+  vanishes on `(a, x)` is its integral from `a` to `b`;
+  `intervalIntegral_eq_of_forall_mem_Ioc_eq_zero` is the analogue at the upper endpoint.
 - `setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top`: a function integrable on `[x, b]` with `0 < x`
   stays integrable against `dy / y` there, as a finite lower integral.
 - `tendsto_setIntegral_Icc_nhdsLT`: the tail integral `∫ y in Icc x b, h y` tends to `0` as
@@ -34,18 +41,20 @@ open MeasureTheory Set Filter Topology ENNReal
 
 namespace EpsilonEridani
 
+/-- The map `z ↦ x / z - c` carries `[a, b]` onto `[x / b - c, x / a - c]`, for `0 < x, a, b`. -/
+theorem image_const_div_sub_const_Icc {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b)
+    (c : ℝ) : (fun z => x / z - c) '' Icc a b = Icc (x / b - c) (x / a - c) := by
+  have h := image_affine_Icc hx (-c) b⁻¹ a⁻¹
+  rw [← image_inv_Icc_of_pos ha hb, image_image] at h
+  simpa only [← div_eq_mul_inv, ← sub_eq_add_neg] using h
+
 /-- The inversion `y ↦ x / y` maps `[x,1]` onto itself, for `0 < x`. -/
 private theorem image_div_Icc {x : ℝ} (hx : 0 < x) : (fun u => x / u) '' Icc x 1 = Icc x 1 := by
-  refine Subset.antisymm ?_ fun v hv => ?_
-  · rintro _ ⟨u, hu, rfl⟩
-    exact ⟨(le_div_iff₀ (hx.trans_le hu.1)).mpr (by nlinarith [hu.2]),
-      (div_le_one (hx.trans_le hu.1)).mpr hu.1⟩
-  · refine ⟨x / v, ⟨(le_div_iff₀ (hx.trans_le hv.1)).mpr (by nlinarith [hv.2]),
-      (div_le_one (hx.trans_le hv.1)).mpr hv.1⟩, div_div_cancel₀ hx.ne'⟩
+  simpa [hx.ne'] using image_const_div_sub_const_Icc hx hx one_pos 0
 
-private theorem hasDerivWithinAt_div_Icc {x : ℝ} (hx : 0 < x) :
-    ∀ u ∈ Icc x 1, HasDerivWithinAt (fun u => x / u) (-x / u ^ 2) (Icc x 1) u := fun u hu => by
-  convert ((hasDerivAt_inv (hx.trans_le hu.1).ne').const_mul x).hasDerivWithinAt using 1
+private theorem hasDerivWithinAt_div_Icc {x a b : ℝ} (ha : 0 < a) :
+    ∀ u ∈ Icc a b, HasDerivWithinAt (fun u => x / u) (-x / u ^ 2) (Icc a b) u := fun u hu => by
+  convert ((hasDerivAt_inv (ha.trans_le hu.1).ne').const_mul x).hasDerivWithinAt using 1
   · funext y
     exact div_eq_mul_inv x y
   · ring
@@ -79,6 +88,51 @@ theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0
     ← ENNReal.ofReal_mul (by positivity)]
   congr 2
   field_simp
+
+private theorem antitoneOn_div_sub_Icc {x a b c : ℝ} (hx : 0 < x) (ha : 0 < a) :
+    AntitoneOn (fun z => x / z - c) (Icc a b) := fun _ hu _ _ huv =>
+  sub_le_sub_right (div_le_div_of_nonneg_left hx.le (ha.trans_le hu.1) huv) c
+
+/-- The substitution `w = x / z - c`: for positive `x, a, b`,
+`∫_{[x / b - c, x / a - c]} H w dw = ∫_{[a, b]} (x / z²) • H (x / z - c) dz`. -/
+theorem setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (H : ℝ → E) {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
+    ∫ w in Icc (x / b - c) (x / a - c), H w = ∫ z in Icc a b, (x / z ^ 2) • H (x / z - c) := by
+  rw [← image_const_div_sub_const_Icc hx ha hb, integral_image_eq_integral_deriv_smul_of_antitoneOn
+    measurableSet_Icc (fun z hz => (hasDerivWithinAt_div_Icc ha z hz).sub_const c)
+    (antitoneOn_div_sub_Icc hx ha)]
+  simp only [neg_div, neg_neg]
+
+/-- Integrability is preserved by the substitution `w = x / z - c`, for positive `x, a, b`. -/
+theorem integrableOn_Icc_iff_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (H : ℝ → E) {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
+    IntegrableOn H (Icc (x / b - c) (x / a - c)) ↔
+      IntegrableOn (fun z => (x / z ^ 2) • H (x / z - c)) (Icc a b) := by
+  rw [← image_const_div_sub_const_Icc hx ha hb,
+    integrableOn_image_iff_integrableOn_deriv_smul_of_antitoneOn measurableSet_Icc
+      (fun z hz => (hasDerivWithinAt_div_Icc ha z hz).sub_const c) (antitoneOn_div_sub_Icc hx ha)]
+  simp only [neg_div, neg_neg]
+
+/-- If `g` vanishes on `(a, x)`, with `a ≤ x` and `a ≤ b`, then its integral over the tail `[x, b]`
+is the integral from `a` to `b`. For `b < x` both sides vanish. -/
+theorem setIntegral_Icc_eq_intervalIntegral_of_eq_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} {a x b : ℝ} (hax : a ≤ x) (hab : a ≤ b)
+    (hg : ∀ z ∈ Ioo a x, g z = 0) : ∫ z in Icc x b, g z = ∫ z in a..b, g z := by
+  rw [intervalIntegral.integral_of_le hab, integral_Icc_eq_integral_Ioc]
+  refine (setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioc.nullMeasurableSet
+    (Ioc_subset_Ioc_left hax) ?_).symm
+  filter_upwards [Measure.ae_ne volume x] with z hzx hz
+  exact hg z ⟨hz.1.1, lt_of_le_of_ne (not_lt.1 fun h => hz.2 ⟨h, hz.1.2⟩) hzx⟩
+
+/-- If `g` vanishes on `(b, b']`, with `a ≤ b ≤ b'`, then its integral from `a` to `b` is its
+integral from `a` to `b'`. -/
+theorem intervalIntegral_eq_of_forall_mem_Ioc_eq_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} {a b b' : ℝ} (hab : a ≤ b) (hbb' : b ≤ b')
+    (hg : ∀ z ∈ Ioc b b', g z = 0) : ∫ z in a..b, g z = ∫ z in a..b', g z := by
+  rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le (hab.trans hbb')]
+  refine (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+    (Ioc_subset_Ioc_right hbb') fun z hz => hg z ⟨?_, hz.1.2⟩).symm
+  exact not_le.1 fun h => hz.2 ⟨hz.1.1, h⟩
 
 /-- A function integrable on `[x, b]` with `0 < x` has finite lower integral against `dy / y`
 there: `∫⁻_{[x,b]} y⁻¹ ‖h y‖ dy < ∞`, since `y⁻¹ ≤ x⁻¹` on `[x, b]`. -/

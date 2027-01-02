@@ -7,9 +7,9 @@ module
 
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
+public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
-public import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -60,7 +60,9 @@ what makes the second momentum identity hold.
 * `intervalIntegrable_pqq_regular_mul`, `intervalIntegrable_pgq_regular_mul`,
   `intervalIntegrable_pqg_regular_mul`, `intervalIntegrable_pqgSinglet_regular_mul`,
   `intervalIntegrable_pgg_regular_mul`: the test functions against which the regular parts of
-  `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable.
+  `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable;
+  `intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul` for the matrix on the species.
+  `flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne`: only its diagonal entries have a plus part.
 * `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
   `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
   integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
@@ -301,6 +303,26 @@ theorem intervalIntegrable_pgg_regular_mul {φ : ℝ → ℝ}
   ((hφ.continuousOn_mul (g := fun z => 2 * c.cA * (-1 + z * (1 - z))) (by fun_prop)).add
     (hφz.continuousOn_mul (g := fun z => 2 * c.cA * (1 - z)) (by fun_prop))).congr
     fun z _ => by simp only [pgg_regular]; ring
+
+/-- The regular part of every entry of the leading-order kernel matrix on the parton species is
+integrable against every `φ` for which `φ z / z` is integrable on `[0, 1]`. -/
+theorem intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul {Flavor : Type}
+    [DecidableEq Flavor] (s t : Particles.Parton.Species Flavor) {φ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1) :
+    IntervalIntegrable (fun z => Particles.Parton.Species.flavorBlindMatrix (pqq c).regular
+      (pqg c).regular (pgq c).regular (pgg c).regular s t z * φ z) volume 0 1 :=
+  Particles.Parton.Species.flavorBlindMatrix_induction
+    (p := fun r : ℝ → ℝ => IntervalIntegrable (fun z => r z * φ z) volume 0 1) (by simp)
+    (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
+    (intervalIntegrable_pqg_regular_mul c hφ.of_div_id) (intervalIntegrable_pgq_regular_mul c hφ)
+    (intervalIntegrable_pgg_regular_mul c hφ) s t
+
+/-- An off-diagonal entry of the leading-order kernel matrix on the species has no plus part. -/
+theorem flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne {Flavor : Type} [DecidableEq Flavor]
+    {s t : Particles.Parton.Species Flavor} (h : s ≠ t) :
+    Particles.Parton.Species.flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff
+      (pgq c).plusCoeff (pgg c).plusCoeff s t = 0 := by
+  cases s <;> cases t <;> simp_all [pqg_plusCoeff, pgq_plusCoeff]
 
 /-- The regular part `-C_F (1 + z)` of `P_qq` is continuous, hence locally integrable on the
 whole real line. -/

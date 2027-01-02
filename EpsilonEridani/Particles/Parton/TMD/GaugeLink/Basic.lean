@@ -324,6 +324,14 @@ theorem pathLink_smul (Ω : V → G) (W : GaugeLink V G) (x : V) (l : List V) :
       smul_apply]
     group
 
+/-- Transporting a transformed endpoint by a represented path leaves only the gauge
+transformation at the first corner. -/
+theorem map_pathLink_smul_mul (W : GaugeLink V G) {H : Type*} [Monoid H] (ρ : G →* H)
+    (Ω : V → G) (x : V) (l : List V) :
+    ρ ((Ω • W).pathLink (x :: l)) * ρ (Ω ((x :: l).getLast (List.cons_ne_nil x l))) =
+      ρ (Ω x) * ρ (W.pathLink (x :: l)) := by
+  rw [← map_mul, pathLink_smul, inv_mul_cancel_right, map_mul]
+
 /-- **Independence of the subdivision**: inserting a corner anywhere on the line through a
 segment of a path does not change the link along it. In particular a corner followed by a later
 corner may be repeated (take `m = x`). -/
@@ -429,6 +437,12 @@ theorem IsAxialGauge.apply_eq_one_of_sub_eq_smul {W : GaugeLink V G} {n : V}
   rw [sub_eq_iff_eq_add'] at h
   rw [h]
   exact hW x t
+
+/-- In axial gauge for `n`, a link between points separated along the span of `n` is trivial. -/
+theorem IsAxialGauge.apply_eq_one_of_sub_mem_span_singleton {W : GaugeLink V G} {n : V}
+    (hW : W.IsAxialGauge n) {x y : V} (h : y - x ∈ ℝ ∙ n) : W x y = 1 := by
+  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp h
+  exact hW.apply_eq_one_of_sub_eq_smul ht.symm
 
 /-- **In axial gauge the staple link is the transverse link**: in axial gauge for `n` (light-cone
 gauge for light-like `n`), for the staple from `x` to

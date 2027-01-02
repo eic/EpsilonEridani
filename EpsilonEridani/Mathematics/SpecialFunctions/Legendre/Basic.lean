@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.Topology.Algebra.Polynomial
 public import Mathlib.Topology.ContinuousMap.Polynomial
+import EpsilonEridani.Mathematics.Algebra.Order.Ring.Basic
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
@@ -160,6 +161,41 @@ theorem legendre_three : legendre 3 = C 2⁻¹ * (5 * X ^ 3 - 3 * X) := by
   simp only [Nat.cast_one, legendre_one, eval_mul, eval_sub, eval_C, eval_X, eval_pow, eval_ofNat,
     eval_one]
   ring
+
+/-- The factorization of `P₃(2x - 1)` at its three real roots. -/
+theorem legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub (x : ℝ) :
+    (legendre 3).eval (2 * x - 1) = 20 * (x - (1 - Real.sqrt (3 / 5)) / 2) *
+      (x - 1 / 2) * (x - (1 + Real.sqrt (3 / 5)) / 2) := by
+  have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3 / 5)
+  simp only [legendre_three, eval_mul, eval_C, eval_sub, eval_pow, eval_X, eval_ofNat]
+  linear_combination (5 * x - 5 / 2) * hs
+
+/-- Three ordered points in `(0, 1)` at which `P₃(2x - 1)` vanishes. -/
+theorem legendre_three_eval_two_mul_sub_one_eq_zero_at_three_ordered_points :
+    let a : ℝ := (1 - Real.sqrt (3 / 5)) / 2
+    let c : ℝ := (1 + Real.sqrt (3 / 5)) / 2
+    (0 < a ∧ a < 1 / 2 ∧ 1 / 2 < c ∧ c < 1) ∧
+      (legendre 3).eval (2 * a - 1) = 0 ∧ (legendre 3).eval (2 * (1 / 2) - 1) = 0 ∧
+      (legendre 3).eval (2 * c - 1) = 0 := by
+  intro a c
+  have hs : 0 < Real.sqrt (3 / 5) := Real.sqrt_pos.2 (by norm_num)
+  have hs' : Real.sqrt (3 / 5) < 1 := (Real.sqrt_lt' (by norm_num : (0 : ℝ) < 1)).2 (by norm_num)
+  refine ⟨⟨by dsimp [a]; linarith, by dsimp [a]; linarith,
+    by dsimp [c]; linarith, by dsimp [c]; linarith⟩, ?_, ?_, ?_⟩ <;>
+    simp only [legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub, a, c,
+      sub_self, mul_zero, zero_mul]
+
+/-- The signs of `P₃(2x - 1)` on the four open regions cut out by its three roots. -/
+theorem eval_legendre_three_two_mul_sub_one_signs :
+    let a : ℝ := (1 - Real.sqrt (3 / 5)) / 2
+    let c : ℝ := (1 + Real.sqrt (3 / 5)) / 2
+    (∀ x < a, (legendre 3).eval (2 * x - 1) < 0) ∧
+      (∀ x ∈ Set.Ioo a (1 / 2), 0 < (legendre 3).eval (2 * x - 1)) ∧
+      (∀ x ∈ Set.Ioo (1 / 2) c, (legendre 3).eval (2 * x - 1) < 0) ∧
+      (∀ x > c, 0 < (legendre 3).eval (2 * x - 1)) := by
+  obtain ⟨_, hab, hbc, _⟩ := legendre_three_eval_two_mul_sub_one_eq_zero_at_three_ordered_points.1
+  simpa only [legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub] using
+    (mul_sub_mul_sub_mul_sub_signs (k := (20 : ℝ)) (by norm_num) hab hbc)
 
 /-- Every Legendre polynomial takes the value `1` at `1`. -/
 @[simp] theorem legendre_eval_one (n : ℕ) : (legendre n).eval 1 = 1 := by

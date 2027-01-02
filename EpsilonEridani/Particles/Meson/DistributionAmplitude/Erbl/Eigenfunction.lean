@@ -74,7 +74,9 @@ The proof has three steps.
 * `natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`: `erblPolynomial` is
   triangular in the monomial basis, with diagonal `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`.
 * `setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`: `erblPolynomial` is the transpose of the
-  plus-prescription convolution `[V₀]₊ ⊗`, the ERBL operator without its factor `C_F`.
+  plus-prescription convolution `[V₀]₊ ⊗`, the ERBL operator without its factor `C_F`;
+  `setIntegral_Icc_eval_mul_erbl` rescales it by `C_F`, making `C_F erblPolynomial` the transpose
+  of the ERBL operator itself.
 * `integral_eval_mul_eval_erblPolynomial_comm`: `erblPolynomial` is symmetric for the weight
   `u (1 - u)`.
 * `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are eigenvectors
@@ -83,6 +85,11 @@ The proof has three steps.
   of the ERBL operator on the unit interval, with eigenvalue `-γ_n = γ_qq(n + 1)`.
 * `erblAnomalousDimension_eq`: the closed form
   `γ_n = C_F [2 S₁(n + 1) - 3/2 - 1 / ((n + 1) (n + 2))]`.
+* `cF_smul_erblPolynomial_shiftedGegenbauerThreeHalvesSequence`: the shifted Gegenbauer polynomials
+  are eigenvectors of the transposed ERBL operator `C_F erblPolynomial`, with eigenvalue `-γ_n`;
+  `cF_mul_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence` is the same for their values,
+  and `cF_mul_integral_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence` integrates it
+  against any function over any measure.
 * `erblAnomalousDimension_zero`, `erblAnomalousDimension_add_one_pos`,
   `erblAnomalousDimension_strictMono`: the zeroth anomalous dimension vanishes, and for `C_F > 0`
   every later one is strictly positive and they increase strictly with the degree.
@@ -417,6 +424,22 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
   refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
   simp only [plusTranspose_erblKernel_eval q hu]
 
+/-- **The transpose of the ERBL operator on polynomials.** For a polynomial `q` and a function `φ`
+integrable on the unit interval whose plus-prescription integrand is integrable on the unit square,
+`∫₀¹ q(u) (V φ)(u) du = C_F ∫₀¹ (erblPolynomial q)(u) φ(u) du`: moving the ERBL operator onto the
+polynomial multiplies the transpose `erblPolynomial q` by the colour factor `C_F`. This is the
+identity of `setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel` with the normalisation of the
+ERBL operator, `erbl_def`. -/
+theorem setIntegral_Icc_eval_mul_erbl (c : ColorFactors) (q : ℝ[X]) {φ : ℝ → ℝ}
+    (hφ : IntegrableOn φ (Icc 0 1))
+    (hint : Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 - erblKernel p.2 p.1 * φ p.1)
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    ∫ u in Icc (0 : ℝ) 1, q.eval u * erbl c φ u =
+      c.cF * ∫ u in Icc (0 : ℝ) 1, (erblPolynomial q).eval u * φ u := by
+  simp_rw [erbl_def, mul_left_comm (q.eval _)]
+  rw [integral_const_mul, setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q hφ hint]
+  exact congrArg (c.cF * ·) (integral_congr_ae (ae_of_all _ fun u => mul_comm _ _))
+
 /-- **Symmetry.** `erblPolynomial` is symmetric for the pairing
 `∫₀¹ p(u) q(u) u (1 - u) du` of `gegenbauerThreeHalvesUnitIntervalMeasure`; this is the symmetry
 of the ERBL operator on the space weighted by `1 / (u (1 - u))`. -/
@@ -481,6 +504,43 @@ theorem erblAnomalousDimension_eq (c : ColorFactors) (n : ℕ) :
   push_cast
   ring
 
+/-- **The shifted Gegenbauer polynomials are eigenvectors of the transposed ERBL operator**:
+`C_F erblPolynomial` maps `C_n^{(3/2)}(2X - 1)` to `-γ_n` times itself, with `γ_n` the ERBL
+anomalous dimension. As a simplification rule it is tried before the subterms are simplified, since
+`shiftedGegenbauerThreeHalvesSequence_apply` would otherwise first unfold the polynomial inside
+`erblPolynomial`, in the degrees `0` and `1` down to its explicit value. -/
+@[simp↓]
+theorem cF_smul_erblPolynomial_shiftedGegenbauerThreeHalvesSequence (c : ColorFactors) (n : ℕ) :
+    c.cF • erblPolynomial (shiftedGegenbauerThreeHalvesSequence ℝ n) =
+      (-erblAnomalousDimension c n) • shiftedGegenbauerThreeHalvesSequence ℝ n := by
+  rw [shiftedGegenbauerThreeHalvesSequence_apply, erblPolynomial_gegenbauerThreeHalves_comp,
+    erblAnomalousDimension_eq, ← smul_eq_C_mul, smul_smul]
+  congr 1
+  ring
+
+/-- `cF_smul_erblPolynomial_shiftedGegenbauerThreeHalvesSequence` evaluated at a fraction `u`. Like
+the polynomial rule, it is tried before the subterms are simplified. -/
+@[simp↓]
+theorem cF_mul_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence (c : ColorFactors) (n : ℕ)
+    (u : ℝ) :
+    c.cF * (erblPolynomial (shiftedGegenbauerThreeHalvesSequence ℝ n)).eval u =
+      -erblAnomalousDimension c n * (shiftedGegenbauerThreeHalvesSequence ℝ n).eval u := by
+  simpa only [eval_smul, smul_eq_mul] using
+    congrArg (eval u) (cF_smul_erblPolynomial_shiftedGegenbauerThreeHalvesSequence c n)
+
+/-- `cF_mul_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence`, integrated: for any function
+`g` and any measure `μ`, `C_F ∫ (erblPolynomial (C_n^{(3/2)}(2X - 1)))(u) g(u) ∂μ` is `-γ_n` times
+the Gegenbauer moment `∫ C_n^{(3/2)}(2u - 1) g(u) ∂μ` of `g`. Like the polynomial rule, it is tried
+before the subterms are simplified. -/
+@[simp↓]
+theorem cF_mul_integral_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence (c : ColorFactors)
+    (n : ℕ) {μ : Measure ℝ} {g : ℝ → ℝ} :
+    c.cF * ∫ u, (erblPolynomial (shiftedGegenbauerThreeHalvesSequence ℝ n)).eval u * g u ∂μ =
+      -erblAnomalousDimension c n *
+        ∫ u, (shiftedGegenbauerThreeHalvesSequence ℝ n).eval u * g u ∂μ := by
+  simp_rw [← integral_const_mul, ← mul_assoc,
+    cF_mul_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence]
+
 /-- **Gegenbauer eigenfunctions of the ERBL operator.** On the unit interval, the weighted
 Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order
 ERBL operator, with eigenvalue the negated anomalous dimension
@@ -511,6 +571,14 @@ theorem erblAnomalousDimension_zero (c : ColorFactors) : erblAnomalousDimension 
 theorem erblAnomalousDimension_one (c : ColorFactors) :
     erblAnomalousDimension c 1 = 4 / 3 * c.cF := by
   rw [erblAnomalousDimension_def, Nat.cast_one, one_add_one_eq_two, moment_pqq_two, neg_neg]
+
+/-- The second ERBL anomalous dimension is `γ_2 = (25/12) C_F`. -/
+@[simp]
+theorem erblAnomalousDimension_two (c : ColorFactors) :
+    erblAnomalousDimension c 2 = 25 / 12 * c.cF := by
+  rw [erblAnomalousDimension_eq]
+  norm_num [harmonic, Finset.sum_range_succ]
+  ring
 
 /-- For `C_F ≥ 0`, the ERBL anomalous dimensions are monotone in the degree. -/
 theorem erblAnomalousDimension_monotone {c : ColorFactors} (hc : 0 ≤ c.cF) :
