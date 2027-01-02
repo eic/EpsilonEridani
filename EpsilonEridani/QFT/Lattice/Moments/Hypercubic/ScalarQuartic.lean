@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Lattice.Moments.Hypercubic.Invariants
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.HarmonicExtensions
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.ExpandExtensions
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.PowerSum.Harmonic
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.PowerSumExtensions
 import PhyslibAlpha.Mathematics.RepresentationTheory.Invariants
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
@@ -111,16 +113,6 @@ theorem scalarHarmonicQuartic_ne_zero (hd : 2 ≤ d) : scalarHarmonicQuartic d �
   have he := eval_scalarHarmonicQuartic_single i
   rw [h, ZeroMemClass.coe_zero, map_zero, eq_comm, sub_eq_zero] at he
   exact (by omega : d ≠ 1) (by exact_mod_cast he)
-
-/-- The spin-four to spin-zero intertwiner sends each harmonic quartic to the constant
-polynomial whose coefficient is `24` times the sum of its values at the coordinate unit vectors. -/
-@[simp↓] theorem fourthDerivativeIntertwiner_four_val (p : Harmonics d,4) :
-    (fourthDerivativeIntertwiner d 4 p).val =
-      C (24 * ∑ i, eval (Pi.single i 1) p.val) := by
-  have hhom := (mem_harmonicSubmodule_iff.mp p.property).1
-  simp only [fourthDerivativeIntertwiner_apply, hhom.iterate_pderiv_eq_C,
-    ← map_sum, ← Finset.mul_sum]
-  norm_num [Nat.factorial]
 
 /-- The spin-four to spin-zero intertwiner sends the scalar quartic to the constant
 `24 * d * (d - 1)`. -/

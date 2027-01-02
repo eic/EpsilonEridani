@@ -8,7 +8,8 @@ module
 public import EpsilonEridani.QFT.Lattice.Moments.Hypercubic.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.ExpandExtensions
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.ExpandExtensions
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Homogeneous.ExpandExtensions
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.ExpandExtensions
 
 /-!

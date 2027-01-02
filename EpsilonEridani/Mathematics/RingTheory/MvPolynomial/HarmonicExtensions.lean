@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
-import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 
 /-!
 # Powers of the polynomial Laplacian
@@ -31,15 +30,9 @@ The file also records two consequences of TauCeti's Fischer decomposition
 `P_(e+2) = H_(e+2) ⊕ r² P_e`: its elementwise form, and the dimension count `dim H_l = 2 l + 1`
 of the harmonic homogeneous polynomials of degree `l` in three variables.
 
-For the degree-order coordinate derivative formula, we use TauCeti's
-`MvPolynomial.eval_iterate_pderiv_eq_factorial_mul`, `MvPolynomial.hasseDeriv_coeff`, and
-`MvPolynomial.IsHomogeneous.coeff_single_eq_eval`.
-
 ## Main statements
 
 * `MvPolynomial.laplacian_pderiv`: `Δ (∂ᵢ p) = ∂ᵢ (Δ p)`.
-* `MvPolynomial.IsHomogeneous.iterate_pderiv_eq_C`: for `p` homogeneous of degree `n`,
-  `∂ᵢⁿ p = n! p(eᵢ)`. This evaluates coordinate-derivative operators on harmonic polynomials.
 * `MvPolynomial.IsHomogeneous.laplacian_pow`,
   `MvPolynomial.IsHomogeneous.laplacian_pow_eq_zero_of_lt`: the degree of `Δ ^ k p`.
 * `MvPolynomial.IsHomogeneous.laplacian_pow_succ_normSq_mul`: the commutator of `Δ ^ (j + 1)` with
@@ -57,7 +50,8 @@ For the degree-order coordinate derivative formula, we use TauCeti's
   evaluates them, and `MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq` evaluates them
   at the image of a point under a ring hom.
 
-* `EpsilonEridani.laplacian_normSq_pow`: `Δ r^(2k) = 2 k (n + 2 (k - 1)) r^(2(k - 1))`.
+* `EpsilonEridani.laplacian_normSq_pow`: for `k ≥ 1`,
+  `Δ r^(2k) = 2 k (n + 2 (k - 1)) r^(2(k - 1))`. For `k = 0`, `Δ 1 = 0`.
 * `EpsilonEridani.X_add_C_mul_X_pow_mem_harmonicSubmodule_of_ne`: powers of an isotropic
   linear form in two distinct variables are harmonic.
 
@@ -212,25 +206,6 @@ theorem eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq {S R : Type*} [CommRing S
   rw [eval_card_nsmul_X_mul_X_sub_ite_normSq]
   split_ifs <;> simp [dotProduct, sq]
 
-/-- The degree-order coordinate derivative of a homogeneous polynomial is the constant
-given by the degree factorial times its value at the corresponding coordinate unit vector. -/
-theorem IsHomogeneous.iterate_pderiv_eq_C {σ R : Type*} [CommSemiring R]
-    [DecidableEq σ] {n : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous n) (i : σ) :
-    ((pderiv i)^[n] p) = C ((n.factorial : R) * eval (Pi.single i 1) p) := by
-  have hdeg (k : ℕ) : ((pderiv i)^[k] p).IsHomogeneous (n - k) := by
-    induction k with
-    | zero => simpa only [Function.iterate_zero_apply, Nat.sub_zero] using hp
-    | succ k ih =>
-      simpa only [Function.iterate_succ_apply', Nat.sub_succ, Nat.sub_zero]
-        using ih.pderiv (i := i)
-  have hconst : ((pderiv i)^[n] p).IsHomogeneous 0 := by
-    simpa only [Nat.sub_self] using hdeg n
-  refine hconst.eq_C_constantCoeff.trans (congrArg C ?_)
-  rw [← eval_zero, eval_iterate_pderiv_eq_factorial_mul, eval_zero, constantCoeff_eq,
-    hasseDeriv_coeff]
-  simp only [zero_apply, zero_add, Nat.choose_self, Finsupp.prod_fun_one, Nat.cast_one, one_mul,
-    hp.coeff_single_eq_eval]
-
 end MvPolynomial
 
 namespace EpsilonEridani
@@ -239,8 +214,9 @@ open MvPolynomial
 
 variable {σ R : Type*} [Fintype σ] [CommSemiring R]
 
-/-- The Laplacian of `r^(2k)` in `n` variables is
-`2 k (n + 2 (k - 1)) r^(2(k - 1))`. This specializes TauCeti's
+/-- For `k ≥ 1`, the Laplacian of `r^(2k)` in `n` variables is
+`2 k (n + 2 (k - 1)) r^(2(k - 1))`. For `k = 0`, the Laplacian of `1` is zero.
+This specializes TauCeti's
 `MvPolynomial.laplacian_normSq_pow_mul` to the constant harmonic polynomial `1`. -/
 @[simp] theorem laplacian_normSq_pow (k : ℕ) :
     laplacian (normSq σ R ^ k) =

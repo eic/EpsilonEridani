@@ -6,7 +6,6 @@ Authors: witeg4, Codex
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
-public import TauCeti.RingTheory.MvPolynomial.Harmonic
 public import TauCeti.Combinatorics.Enumerative.Partition.MergeCount
 import EpsilonEridani.Mathematics.Combinatorics.Enumerative.Partition.SmallExtensions
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
@@ -15,13 +14,10 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 # Power sums of symmetric polynomials
 
 When two is a unit, the second power sum and the square of the first power sum span the symmetric
-homogeneous quadratics. This reduces calculations on these quadratics to power sums, for which
-variable expansion and the Laplacian have explicit formulas.
-
-The single power sums and the square of the first power sum are expressed in the monomial
-basis using TauCeti’s `psumPart_eq_sum_mergeCount_smul_msymm`. These formulas give the spanning
-result with TauCeti’s `msymmBasis`.
-The Laplacian formula uses TauCeti’s `MvPolynomial.laplacian_X_pow_mul`.
+homogeneous quadratics. The formulas expressing these power-sum products in monomial symmetric
+polynomials use TauCeti's `psumPart_eq_sum_mergeCount_smul_msymm`. TauCeti's `msymmBasis` then
+gives the spanning result. A monomial symmetric polynomial vanishes when its partition has more
+parts than there are variables.
 -/
 
 public section
@@ -31,15 +27,6 @@ namespace EpsilonEridani
 open MvPolynomial
 
 variable {σ R : Type*} [Fintype σ]
-
-/-- Substituting `X i ^ p` for each variable multiplies the index of a power sum by `p`. -/
-@[simp↓] theorem expand_psum [CommSemiring R] (p k : ℕ) :
-    expand p (psum σ R k) = psum σ R (p * k) := by
-  simp only [psum, map_sum, map_pow, expand_X, pow_mul]
-
-/-- The second power sum is the sum-of-squares polynomial `∑ i, X i ^ 2` denoted by `normSq`. -/
-theorem psum_two_eq_normSq [CommSemiring R] : psum σ R 2 = normSq σ R := by
-  rw [psum, normSq_def]
 
 /-- The power sum of positive degree `n` is the monomial symmetric polynomial for `(n)`. -/
 theorem psum_eq_msymm_indiscrete [CommSemiring R] [DecidableEq σ] {n : ℕ} (hn : n ≠ 0) :
@@ -55,16 +42,21 @@ theorem psum_eq_msymm_indiscrete [CommSemiring R] [DecidableEq σ] {n : ℕ} (hn
         (Nat.Partition.dominates_of_mergeCount_ne_zero h))
     simp [hzero]
 
-/-- In the monomial expansion of the square of the first power sum, the coefficient for
-`(1, 1)` is two and the coefficient for `(2)` counts the merges of the two parts. -/
+/-- The square of the first power sum is a sum of the monomial symmetric polynomials for
+`(2)` and `(1, 1)`. The first is weighted by the merge count, and the second is doubled
+and vanishes with fewer than two variables. -/
 theorem psum_one_sq_eq_add_smul_msymm [CommSemiring R] [DecidableEq σ] :
     psum σ R 1 ^ 2 =
       ((TauCeti.Nat.Partition.ones 2).mergeCount (.indiscrete 2) : R) •
         msymm σ R (.indiscrete 2) + (2 : R) • msymm σ R (TauCeti.Nat.Partition.ones 2) := by
   classical
-  simpa [psumPart, TauCeti.Nat.Partition.ones_parts, Nat.Partition.univ_two,
-    Finset.sum_pair Nat.Partition.indiscrete_two_ne_ones, Nat.Partition.mergeCount_self, pow_two]
-    using TauCeti.psumPart_eq_sum_mergeCount_smul_msymm (σ := σ) R (TauCeti.Nat.Partition.ones 2)
+  have hprod : psumPart σ R (TauCeti.Nat.Partition.ones 2) = psum σ R 1 ^ 2 := by
+    rw [psumPart, TauCeti.Nat.Partition.ones_parts, Multiset.map_replicate, Multiset.prod_replicate]
+  have hdiag : (TauCeti.Nat.Partition.ones 2).mergeCount (TauCeti.Nat.Partition.ones 2) = 2 := by
+    simp [Nat.Partition.mergeCount_self, TauCeti.Nat.Partition.ones_parts]
+  rw [← hprod, TauCeti.psumPart_eq_sum_mergeCount_smul_msymm, Nat.Partition.univ_two,
+    Finset.sum_pair Nat.Partition.indiscrete_two_ne_ones, hdiag]
+  norm_num only [Nat.cast_ofNat]
 
 /-- When two is a unit, the symmetric homogeneous quadratics are spanned by the second
 power sum and the square of the first power sum. -/
@@ -104,15 +96,5 @@ theorem span_pair_psum_eq_symmetricHomogeneousSubmodule_two [CommRing R] (h2 : I
     have hξ := Finset.mem_univ ξ.val
     rw [Nat.Partition.univ_two, Finset.mem_insert, Finset.mem_singleton] at hξ
     rcases hξ with hξ | hξ <;> simp only [hξ, hmμ, hmν]
-
-/-- The Laplacian of the `k`-th power sum is `k (k - 1)` times the `(k - 2)`-nd power sum,
-with zero coefficient for `k < 2`. -/
-@[simp↓] theorem laplacian_psum [CommSemiring R] (k : ℕ) :
-    laplacian (psum σ R k) = (k * (k - 1)) • psum σ R (k - 2) := by
-  simp only [psum]
-  rw [map_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simpa using laplacian_X_pow_mul i (h := (1 : MvPolynomial σ R))
-    (by simpa using laplacian_C (1 : R)) (by simp) k
 
 end EpsilonEridani

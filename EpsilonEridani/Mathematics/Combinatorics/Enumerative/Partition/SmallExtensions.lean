@@ -33,11 +33,12 @@ theorem univ_two : (Finset.univ : Finset (Partition 2)) =
   rcases sort_parts_two ξ with h | h
   · left
     apply Nat.Partition.ext
-    simpa using congrArg (fun l : List ℕ => (l : Multiset ℕ)) h
+    rw [indiscrete_parts (by decide : 2 ≠ 0), ← Multiset.sort_eq ξ.parts (· ≥ ·), h,
+      Multiset.coe_singleton]
   · right
     apply Nat.Partition.ext
-    rw [TauCeti.Nat.Partition.ones_parts]
-    change ξ.parts = (([1, 1] : List ℕ) : Multiset ℕ)
-    simpa using congrArg (fun l : List ℕ => (l : Multiset ℕ)) h
+    rw [TauCeti.Nat.Partition.ones_parts, ← Multiset.coe_replicate,
+      ← Multiset.sort_eq ξ.parts (· ≥ ·), h]
+    rfl
 
 end Nat.Partition

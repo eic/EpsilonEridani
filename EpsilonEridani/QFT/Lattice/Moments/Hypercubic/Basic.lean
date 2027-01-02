@@ -11,6 +11,7 @@ public import PhyslibAlpha.CondensedMatter.Crystal.PointGroup.Hypercubic
 public import TauCeti.RingTheory.MvPolynomial.Harmonic.Orthogonal
 import EpsilonEridani.Mathematics.RepresentationTheory.Semisimple
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.HarmonicExtensions
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Homogeneous.PDerivExtensions
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -23,7 +24,8 @@ For at least two axes and spin `n ≥ 4`, the sum of the fourth coordinate deriv
 nonzero intertwiner from spin `n` to spin `n - 4`. By Maschke's theorem, it restricts to an
 injection on some irreducible subrepresentation. In the lattice-operator interpretation, a shared
 constituent permits mixing under hypercubic symmetry between operators of these spins, which can
-differ in mass dimension.
+differ in mass dimension. At spin four, `fourthDerivativeIntertwiner_four_val` evaluates the
+resulting constant as `24` times the sum of the polynomial's values at the coordinate unit vectors.
 
 The lattice point stabilizer and its signed-permutation characterization come from PhyslibAlpha's
 `CondensedMatter.Crystal.mem_pointStabilizer_hypercubic_iff`. The polynomial realization uses
@@ -212,6 +214,16 @@ def fourthDerivativeIntertwiner (d n : ℕ) :
 theorem fourthDerivativeIntertwiner_apply {d n : ℕ} (p : Harmonics d,n) :
     (fourthDerivativeIntertwiner d n p).val = ∑ i, (pderiv i)^[4] p.val :=
   (fourthDerivativeRestriction_apply p).trans (fourthDerivatives_apply p.val)
+
+/-- The spin-four to spin-zero intertwiner sends each harmonic quartic to the constant
+polynomial whose coefficient is `24` times the sum of its values at the coordinate unit vectors. -/
+@[simp↓] theorem fourthDerivativeIntertwiner_four_val {d : ℕ} (p : Harmonics d,4) :
+    (fourthDerivativeIntertwiner d 4 p).val =
+      C (24 * ∑ i, eval (Pi.single i 1) p.val) := by
+  have hhom := (mem_harmonicSubmodule_iff.mp p.property).1
+  simp only [fourthDerivativeIntertwiner_apply, hhom.iterate_pderiv_eq_C,
+    ← map_sum, ← Finset.mul_sum]
+  norm_num [Nat.factorial]
 
 private theorem eval_fourthDerivatives_X_add_I_mul_X_pow {d n : ℕ} {i j : Fin d}
     (hij : i ≠ j) :

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.Algebra.MvPolynomial.Expand
-import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.ExpandExtensions
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.ExpandExtensions
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.RescaleExtensions
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 
@@ -17,6 +17,7 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 When two is a non-zero-divisor, a polynomial fixed by the signed coordinate permutations
 comes from substituting the squares of the variables into a symmetric polynomial.
 TauCeti’s `MvPolynomial.IsSymmetric.expand` preserves symmetry under this substitution.
+On a power sum, expansion by any factor multiplies its degree by that factor.
 -/
 
 public section
@@ -24,6 +25,13 @@ public section
 namespace EpsilonEridani
 
 open MvPolynomial
+
+variable {σ R : Type*}
+
+/-- Substituting `X i ^ p` for each variable multiplies the index of a power sum by `p`. -/
+@[simp↓] theorem expand_psum [Fintype σ] [CommSemiring R] (p k : ℕ) :
+    expand p (psum σ R k) = psum σ R (p * k) := by
+  simp only [psum, map_sum, map_pow, expand_X, pow_mul]
 
 /-- When two is a non-zero-divisor, a polynomial is fixed by all signed coordinate
 permutations exactly when it is a symmetric polynomial in the squares of the variables. -/
