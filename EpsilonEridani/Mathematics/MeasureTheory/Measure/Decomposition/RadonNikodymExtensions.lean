@@ -19,8 +19,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
   everywhere measurable non-negative density of the restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
 * Without these hypotheses, the measure defined by the density is dominated by `ν.restrict s`
-  (`EpsilonEridani.withDensity_ofReal_realDensityOn_le`). For measurable `s` of finite `ν`-mass,
-  the real density is integrable (`EpsilonEridani.integrable_realDensityOn`).
+  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn_le`). For measurable `s` of finite
+  `ν`-mass, the real density is integrable (`EpsilonEridani.integrable_realDensityOn`).
 -/
 
 public section
@@ -84,17 +84,9 @@ theorem realDensityOn_ae_eq_indicator {ν : Measure α} {s : Set α} (hs : Measu
       ENNReal.toReal_ofReal (hx0 hxs)]
   · rw [realDensityOn_of_notMem _ _ hxs, indicator_of_notMem hxs]
 
-end MeasureTheory.Measure
-
-namespace EpsilonEridani
-
-open MeasureTheory
-open scoped ENNReal
-
 /-- The real density of the absolutely continuous part of a restricted measure defines
 a measure dominated by the restriction. -/
-theorem withDensity_ofReal_realDensityOn_le {α : Type*} [MeasurableSpace α]
-    (ν μ : Measure α) (s : Set α) :
+theorem withDensity_ofReal_realDensityOn_le (ν μ : Measure α) (s : Set α) :
     (μ.withDensity fun x => ENNReal.ofReal (Measure.realDensityOn ν μ s x)) ≤ ν.restrict s := by
   refine (withDensity_mono (Filter.Eventually.of_forall fun x => ?_)).trans
     (Measure.withDensity_rnDeriv_le (ν.restrict s) μ)
@@ -102,6 +94,13 @@ theorem withDensity_ofReal_realDensityOn_le {α : Type*} [MeasurableSpace α]
   by_cases hx : x ∈ s
   · simpa only [indicator_of_mem hx] using ENNReal.ofReal_toReal_le
   · simp [indicator_of_notMem hx]
+
+end MeasureTheory.Measure
+
+namespace EpsilonEridani
+
+open MeasureTheory
+open scoped ENNReal
 
 /-- The real density on a measurable set of finite mass is integrable against the reference
 measure, even when the restricted measure has a singular part. -/

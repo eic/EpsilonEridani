@@ -29,7 +29,8 @@ integral is `1` (`isProbabilityMeasure_withDensity_iff`). Mathlib has the finite
 A measure is σ-finite when it becomes σ-finite after weighting by a density that is nonzero almost
 everywhere (`sigmaFinite_of_sigmaFinite_withDensity`). This is a converse of Mathlib's
 `MeasureTheory.SigmaFinite.withDensity_of_ne_top`. A σ-finite weighted measure also forces
-its almost-everywhere measurable density to be finite almost everywhere.
+its almost-everywhere measurable density to be finite almost everywhere
+(`ae_ne_top_of_sigmaFinite_withDensity`).
 
 The signed measure `μ.withDensityᵥ f` of a non-integrable `f` is `0`
 (`withDensityᵥ_eq_zero_of_not_integrable`); Mathlib states this only through the definition.
@@ -45,11 +46,12 @@ The pushforward of a density `d (y, a)` on `ℝ × α` under a fibrewise rescali
 is again given by a density, `map_mul_withDensity_prod`. This is the multiplicative convolution that
 relates a density in a momentum fraction to a density in a fraction of that fraction.
 
-Swapping a weighted product swaps the reference measures and the density's arguments.
-Integrating the joint density over the first coordinate gives the second marginal density.
-The real-valued marginal formula applies when almost every slice is integrable. Dividing a
-joint density by the mass of each slice preserves measurability, and dividing a real
-density by a nonzero total mass scales its measure by the inverse mass.
+Swapping a weighted product swaps the reference measures and the density's arguments
+(`map_swap_withDensity_prod`). Integrating the joint density over the first coordinate gives
+the second marginal density (`snd_withDensity_prod` and, with almost everywhere integrable
+slices, `snd_withDensity_prod_ofReal`). Dividing a joint density by the mass of each slice
+preserves measurability (`measurable_div_lintegral_slice`). Dividing a real density by a
+nonzero total mass scales its measure by the inverse mass (`withDensity_ofReal_div_eq_inv_smul`).
 -/
 
 public section
@@ -156,10 +158,6 @@ theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEM
   exact SigmaFinite.withDensity_of_ne_top
     ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
 
-/-- The inverse of the measurable equivalence swapping a product acts by `Prod.swap`. -/
-theorem coe_prodComm_symm {β : Type*} [MeasurableSpace β] :
-    ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap := rfl
-
 /-- After swapping, the first marginal is σ-finite if the original second marginal is. -/
 instance {β : Type*} [MeasurableSpace β] (ρ : Measure (α × β)) [SigmaFinite ρ.snd] :
     SigmaFinite (ρ.map Prod.swap).fst := by
@@ -171,8 +169,10 @@ reference measures and precomposes the density with `Prod.swap`. -/
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  simpa only [MeasurableEquiv.coe_prodComm, coe_prodComm_symm, Measure.prod_swap,
-    Function.comp_def] using MeasurableEquiv.prodComm.map_withDensity (μ.prod ν) f
+  have h := (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).map_withDensity (μ.prod ν) f
+  change ((μ.prod ν).withDensity f).map Prod.swap =
+    ((μ.prod ν).map Prod.swap).withDensity (fun p => f p.swap) at h
+  simpa only [Measure.prod_swap] using h
 
 /-- Integrating a joint density in the first coordinate gives the density of its second marginal.
 This is Tau Ceti's `Measure.fst_withDensity_prod` with the coordinates swapped. -/
