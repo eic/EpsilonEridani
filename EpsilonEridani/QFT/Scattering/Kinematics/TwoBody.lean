@@ -51,6 +51,7 @@ to `E₂ - E₁ ≠ M`.
 * `twoBodyEnergy M m₁ m₂`: `(M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 M)`.
 * `twoBodyMomentum M m₁ m₂`: `√λ(M ^ 2, m₁ ^ 2, m₂ ^ 2) / (2 M)`, the common rest-frame
   momentum magnitude above threshold.
+* `invariantFlux s m₁ m₂`: `2 √λ(s, m₁ ^ 2, m₂ ^ 2)`, the flux factor of a two-particle collision.
 * `bindingMomentum M m₁ m₂`: `√(-λ(M ^ 2, m₁ ^ 2, m₂ ^ 2)) / (2 M)`, which is `0` wherever
   `λ ≥ 0`.
 
@@ -58,6 +59,9 @@ to `E₂ - E₁ ≠ M`.
 
 * E. Byckling and K. Kajantie, *Particle Kinematics*, Wiley (1973), §II.3 (two-body kinematics
   and the Källén function).
+* C. Møller, *General properties of the characteristic matrix in the theory of elementary
+  particles I*, Kgl. Danske Vidensk. Selsk. Mat.-fys. Medd. **23**, no. 1 (1945) (the invariant
+  flux).
 * J. J. de Swart, C. P. F. Terheggen and V. G. J. Stoks, *The low-energy np scattering parameters
   and the deuteron*, arXiv:nucl-th/9509032 (1995), §3 (the relativistic relation between the
   binding energy and the binding momentum).
@@ -302,6 +306,57 @@ theorem twoBodyMomentum_sqrt_add_sqrt {m₁ m₂ r : ℝ} (hr : 0 < r) :
   apply (strictMonoOn_sqrt_add_sqrt_sq m₁ m₂).injOn (twoBodyMomentum_nonneg hM'.le _ _) hr.le
   simpa only [twoBodyMomentum_def, sq_abs] using
     sqrt_add_sqrt_twoBodyMomentum_eq_of_lt (abs_nonneg m₁) (abs_nonneg m₂) hM
+
+/-! ### The invariant flux -/
+
+/-- The Lorentz-invariant flux factor `F = 2 √λ(s, m₁ ^ 2, m₂ ^ 2)` of two colliding particles of
+masses `m₁`, `m₂` at squared total energy `s`, by which a transition rate is divided to give a cross
+section when one-particle states have the relativistic normalisation `2E (2π)³ δ³(p - p')`. In the
+centre-of-mass frame it is `4 p √s`, with `p` the common momentum (`invariantFlux_sq`), and in terms
+of the product `p₁ · p₂` of the two four-momenta it is `4 √((p₁ · p₂) ^ 2 - m₁ ^ 2 m₂ ^ 2)`
+(`invariantFlux_sq_add_sq_add`). -/
+def invariantFlux (s m₁ m₂ : ℝ) : ℝ := 2 * √(kallen s (m₁ ^ 2) (m₂ ^ 2))
+
+theorem invariantFlux_def (s m₁ m₂ : ℝ) :
+    invariantFlux s m₁ m₂ = 2 * √(kallen s (m₁ ^ 2) (m₂ ^ 2)) := (rfl)
+
+/-- The flux factor is symmetric in the two masses. -/
+theorem invariantFlux_comm (s m₁ m₂ : ℝ) : invariantFlux s m₁ m₂ = invariantFlux s m₂ m₁ := by
+  rw [invariantFlux_def, invariantFlux_def, kallen_right_comm]
+
+theorem invariantFlux_nonneg (s m₁ m₂ : ℝ) : 0 ≤ invariantFlux s m₁ m₂ := by
+  rw [invariantFlux_def]
+  positivity
+
+/-- The flux factor is positive above threshold. -/
+theorem invariantFlux_sq_pos {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
+    0 < invariantFlux (M ^ 2) m₁ m₂ := by
+  rw [invariantFlux_def]
+  exact mul_pos two_pos (Real.sqrt_pos.2 (kallen_sq_sq_pos h₁ h₂ hM))
+
+/-- In the centre-of-mass frame the flux factor is `4 M p`, with `M` the total energy and `p` the
+common momentum of the two particles. -/
+theorem invariantFlux_sq {M : ℝ} (hM : M ≠ 0) (m₁ m₂ : ℝ) :
+    invariantFlux (M ^ 2) m₁ m₂ = 4 * M * twoBodyMomentum M m₁ m₂ := by
+  rw [invariantFlux_def, twoBodyMomentum_def]
+  field_simp
+  ring
+
+/-- For two massless particles the flux factor is `2 s`. -/
+@[simp]
+theorem invariantFlux_zero_zero {s : ℝ} (hs : 0 ≤ s) : invariantFlux s 0 0 = 2 * s := by
+  simp [invariantFlux_def, kallen_def, Real.sqrt_sq hs]
+
+/-- **Møller's form of the flux factor.** With `x = p₁ · p₂` the product of the two four-momenta,
+so that `s = m₁ ^ 2 + m₂ ^ 2 + 2 x`, the flux factor is `4 √(x ^ 2 - m₁ ^ 2 m₂ ^ 2)`. -/
+theorem invariantFlux_sq_add_sq_add (m₁ m₂ x : ℝ) :
+    invariantFlux (m₁ ^ 2 + m₂ ^ 2 + 2 * x) m₁ m₂ = 4 * √(x ^ 2 - m₁ ^ 2 * m₂ ^ 2) := by
+  have h : kallen (m₁ ^ 2 + m₂ ^ 2 + 2 * x) (m₁ ^ 2) (m₂ ^ 2) =
+      2 ^ 2 * (x ^ 2 - m₁ ^ 2 * m₂ ^ 2) := by
+    rw [kallen_def]
+    ring
+  rw [invariantFlux_def, h, Real.sqrt_mul (by positivity), Real.sqrt_sq two_pos.le]
+  ring
 
 /-! ### The binding momentum -/
 

@@ -493,6 +493,14 @@ theorem twoBodyMeasure_apply_univ {P : Lorentz.Vector 3} (hP0 : 0 < P.timeCompon
     Measure.map_apply (measurable_const_smul _) MeasurableSet.univ, preimage_univ,
     twoBodyRestMeasure_apply_univ hP]
 
+/-- The total mass of the two-body measure above threshold, as a real number. -/
+theorem measureReal_twoBodyMeasure_univ {P : Lorentz.Vector 3} (hP0 : 0 < P.timeComponent)
+    {m₁ m₂ : ℝ} (hP : m₁ + m₂ < √⟪P, P⟫ₘ) :
+    (twoBodyMeasure P m₁ m₂).real univ =
+      twoBodyMomentum √⟪P, P⟫ₘ m₁ m₂ / (4 * π * √⟪P, P⟫ₘ) := by
+  have := twoBodyMomentum_nonneg (Real.sqrt_nonneg ⟪P, P⟫ₘ) m₁ m₂
+  rw [measureReal_def, twoBodyMeasure_apply_univ hP0 hP, ENNReal.toReal_ofReal (by positivity)]
+
 /-- The integral of an observable against the two-body measure at a total momentum of positive
 energy above threshold is its angular integral over the boosted rest-frame pairs, times the
 phase-space coefficient. -/
