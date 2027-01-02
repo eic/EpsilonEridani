@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
-import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.ColumnSums
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
@@ -85,8 +84,8 @@ here.
   vanishing row sums make it fix the constant vector one (`momentEvolution_mulVec_one`), so a
   family of solutions summing to one at one scale sums to one at every scale
   (`sum_eq_one_of_isMomentSolution_of_sum_eq_zero`).
-- `sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero` is the corresponding statement on an open
-  interval of log scales on which the coupling is continuous, for any right null vector.
+- `sum_eq_of_isMomentSolutionOn_of_mulVec_eq_zero` is the corresponding statement on an interval of
+  log scales on which the coupling is continuous, for any right null vector.
 - `isMomentSolution_momentVector` reduces an `x`-space solution to a moment-space one,
   under the assumption bundle `MomentReductionAssumptions`.
 
@@ -352,20 +351,9 @@ theorem momentFlow_transpose (γ : Matrix ι ι ℂ) (a : ℝ → ℝ) (τ₀ τ
 the flow of `γ` between any two log scales. Nothing is assumed of the coupling `a`. -/
 theorem vecMul_momentFlow_eq_self_of_vecMul_eq_zero {γ : Matrix ι ι ℂ} {w : ι → ℂ}
     (hw : w ᵥ* γ = 0) (a : ℝ → ℝ) (τ₀ τ : ℝ) : w ᵥ* momentFlow γ a τ₀ τ = w := by
-  rw [momentFlow_def]
-  -- The functional `w ⬝ᵥ ·` annihilates the image of `γ`, so the exponential leaves it invariant.
-  -- TauCeti's `Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero` cannot be imported beside Physlib:
-  -- both declare `Matrix.det_exp`.
-  set t : ℂ := (integratedCouplingLogScale a τ₀ τ : ℂ)
-  have h (x : ι → ℂ) : TauCeti.dotProductCLM w ((t • γ).mulVecLin.toContinuousLinearMap x) =
-      0 * TauCeti.dotProductCLM w x := by
-    rw [Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
-      Matrix.dotProduct_mulVec, Matrix.vecMul_smul, hw, smul_zero, zero_dotProduct, zero_mul]
-  funext j
-  simpa only [Matrix.exp_mulVecLin_toContinuousLinearMap,
-    Matrix.mulVecLin_toContinuousLinearMap_apply, TauCeti.dotProductCLM_apply,
-    Matrix.dotProduct_mulVec, dotProduct_single_one, NormedSpace.exp_zero, one_mul] using
-    ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h (Pi.single j 1)
+  have h : w ᵥ* ((integratedCouplingLogScale a τ₀ τ : ℂ) • γ) = (0 : ℂ) • w := by
+    rw [Matrix.vecMul_smul, hw, smul_zero, zero_smul]
+  rw [momentFlow_def, Matrix.vecMul_exp_of_vecMul_eq_smul h, NormedSpace.exp_zero, one_smul]
 
 /-- **The derivative of the exponential flow.** Under the hypotheses on the coupling `a` of
 `hasDerivWithinAt_integratedCouplingLogScale`, which allow `a` to jump between `τ₀` and `τ`, the
@@ -754,24 +742,24 @@ theorem momentEvolution_mulVec_one (S : DglapMomentSystem ι) (N : ℂ)
 
 end Evolution
 
-/-- **A right null vector is conserved on an open interval.** Let each member of a finite family
-`F h` solve the linear system `F' = a(τ) γ F` on an open interval `T` of log scales, stated as an
-open preconnected set, with a coefficient `a` continuous on `T`. If `γ *ᵥ u = 0` and the family sum
-`∑ h, F h τ` equals `u` at one log scale in `T`, then it equals `u` at every log scale in `T`. -/
-theorem sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero [Fintype ι] {H : Type*} [Fintype H]
-    {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ} (hTo : IsOpen T) (hTc : IsPreconnected T)
-    (ha : ContinuousOn a T) {F : H → ℝ → ι → ℂ}
-    (hF : ∀ h, ∀ τ ∈ T, HasDerivAt (F h) (((a τ : ℝ) : ℂ) • (γ *ᵥ F h τ)) τ) {u : ι → ℂ}
-    (hu : γ *ᵥ u = 0) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) (h₀ : ∑ h, F h τ₀ = u) :
-    ∑ h, F h τ = u :=
+/-- **A right null vector is conserved on an interval.** Let each member of a finite family `F h`
+solve the linear system with matrix `γ` and coupling `a` on an interval `T` of log scales, stated as
+an order-connected set, on which `a` is continuous. If `γ *ᵥ u = 0` and the family sum `∑ h, F h τ`
+equals `u` at one log scale in `T`, then it equals `u` at every log scale in `T`. -/
+theorem sum_eq_of_isMomentSolutionOn_of_mulVec_eq_zero [Fintype ι] {H : Type*} [Fintype H]
+    {γ : Matrix ι ι ℂ} {a : ℝ → ℝ} {T : Set ℝ} {F : H → ℝ → ι → ℂ}
+    (hF : ∀ h, IsMomentSolutionOn γ a T (F h)) (hT : T.OrdConnected) (ha : ContinuousOn a T)
+    {u : ι → ℂ} (hu : γ *ᵥ u = 0) {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T)
+    (h₀ : ∑ h, F h τ₀ = u) : ∑ h, F h τ = u := by
   -- The family sum and the constant `u` solve the same linear system, so they agree by uniqueness.
-  hTo.eqOn_of_hasDerivAt_clm_apply hTc
-    (A := fun τ => a τ • (Matrix.mulVecCLM γ).restrictScalars ℝ)
-    (v := fun τ => ∑ h, F h τ) (w := fun _ => u) (ha.smul continuousOn_const)
-    (fun τ hτ => by
-      simpa [Matrix.mulVec_sum, Finset.smul_sum] using
-        HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) => hF h τ hτ)
-    (fun τ _ => by simpa [hu] using hasDerivAt_const τ u) hτ₀ h₀ hτ
+  have hsum : IsMomentSolutionOn γ a T fun s => ∑ h, F h s :=
+    isMomentSolutionOn_iff.2 fun s hs => by
+      simpa only [Matrix.mulVec_sum, Finset.smul_sum] using
+        HasDerivWithinAt.fun_sum fun h (_ : h ∈ Finset.univ) => isMomentSolutionOn_iff.1 (hF h) s hs
+  have hconst : IsMomentSolutionOn γ a T fun _ => u :=
+    isMomentSolutionOn_iff.2 fun s _ => by
+      simpa only [hu, smul_zero] using hasDerivWithinAt_const s T u
+  exact hsum.eqOn hconst hT ha hτ₀ h₀ hτ
 
 /-- **Sum-rule conservation for row sums.** If the anomalous-dimension matrix has vanishing row
 sums at `N` and each member of a finite family `F τ h` solves the moment-space system, then the
@@ -784,11 +772,9 @@ theorem sum_eq_one_of_isMomentSolution_of_sum_eq_zero [Fintype ι] {H : Type*} [
     {F : ℝ → H → ι → ℂ} (hF : ∀ h, IsMomentSolution S N fun τ => F τ h) {τ₀ : ℝ}
     (h₀ : ∑ h, F τ₀ h = 1) (τ : ℝ) :
     ∑ h, F τ h = 1 := by
-  refine sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (F := fun h τ => F τ h) isOpen_univ
-    isPreconnected_univ (S.alphaSLogScale_continuous.div_const (2 * Real.pi)).continuousOn
-    (fun h τ _ => hasDerivAt_pi.2 fun i => by
-      simpa only [momentRhs_eq_smul_mulVec] using isMomentSolution_iff.1 (hF h) i τ)
-    ?_ (Set.mem_univ τ₀) (Set.mem_univ τ) h₀
+  refine sum_eq_of_isMomentSolutionOn_of_mulVec_eq_zero (F := fun h τ => F τ h)
+    (fun h => isMomentSolution_iff_isMomentSolutionOn.1 (hF h)) Set.ordConnected_univ
+    S.alphaSLogScale_continuous.continuousOn ?_ (Set.mem_univ τ₀) (Set.mem_univ τ) h₀
   exact funext fun i => by simpa [Matrix.mulVec, dotProduct] using hrow i
 
 end Transpose

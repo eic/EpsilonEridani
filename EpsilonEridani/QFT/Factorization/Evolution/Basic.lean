@@ -323,6 +323,7 @@ lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {T : Set ℝ
     (hmeas : StronglyMeasurableAtFilter a (nhdsWithin τ T)) (ha : ContinuousWithinAt a T τ) :
     HasDerivWithinAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) T τ := by
   obtain ⟨c, d, hcd, -, h, hnhds⟩ := hT.exists_Icc_mem_nhdsWithin hτ hτ
+  -- This `Fact` gives the `FTCFilter` instance for `Icc c d` that the one-sided FTC below needs.
   have : Fact (τ ∈ Set.Icc c d) := ⟨h⟩
   rw [funext (integratedCouplingLogScale_def a τ₀)]
   simp only [intervalIntegral.integral_div]
