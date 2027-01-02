@@ -73,7 +73,11 @@ open Set MeasureTheory EpsilonEridani.Polynomial EpsilonEridani.QFT.Factorizatio
 theorem mellinDis_legendre_two_mul_sub_one_of_lt {n N : ℕ} (h : n < N) :
     mellinDis (fun x => (legendre N).eval (2 * x - 1)) ((n : ℂ) + 1) = 0 := by
   rw [mellinDis_natCast_add_one_eq_ofReal, ← Complex.ofReal_zero]
-  exact congrArg Complex.ofReal (setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt h)
+  have hz := setIntegral_Ioc_eval_mul_legendre_two_mul_sub_one_of_degree_lt
+    (q := (_root_.Polynomial.X : _root_.Polynomial ℝ) ^ n)
+    (by rw [_root_.Polynomial.degree_X_pow]; exact_mod_cast h)
+  simpa only [_root_.Polynomial.eval_pow, _root_.Polynomial.eval_X, Complex.ofReal_zero] using
+    congrArg Complex.ofReal hz
 
 /-- **Adding a shifted Legendre polynomial preserves the low moments.** For every density `f`,
 every `c` and every `n < N`, the density `f + c P_N (2x - 1)` has the same Mellin moment

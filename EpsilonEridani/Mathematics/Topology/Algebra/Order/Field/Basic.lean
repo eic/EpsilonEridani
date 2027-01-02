@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.DenselyOrdered
-import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field.Extensions
 
 /-!
 # Limits of division and multiplication in ordered fields
@@ -22,17 +21,17 @@ of any given length, for some ratio `0 < r < 1` (`exists_mem_Ioo_forall_mul_pow_
 
 public section
 
+namespace EpsilonEridani
+
 open Filter
 open scoped Topology
-
-namespace EpsilonEridani
 
 /-- Dividing a positive constant by a variable tending to zero from the right gives a limit of
 positive infinity. -/
 theorem tendsto_const_div_nhdsGT_zero_atTop {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
-    Tendsto (fun x : 𝕜 => c / x) (𝓝[>] 0) atTop :=
-  tendsto_const_nhds.div_atTop_of_pos_of_tendsto_nhdsGT_zero hc tendsto_id
+    Tendsto (fun x : 𝕜 => c / x) (𝓝[>] 0) atTop := by
+  simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hc
 
 /-- Every neighbourhood `s` of `x` contains the points `x * r ^ n` with `n ≤ N`, for some ratio `r`
 strictly between zero and one. -/

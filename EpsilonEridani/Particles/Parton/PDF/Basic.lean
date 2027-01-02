@@ -54,33 +54,16 @@ lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (
   exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by
     simp only [Set.indicator_of_mem hx]
 
-/-- Integrating a Mellin integrand out to `a ≥ 1` gives the unit-interval moment if the
-PDF vanishes almost everywhere on `(1, a]`. -/
-lemma intervalIntegral_pow_mul_eq_mellinMoment_of_ae_eq_zero {a : ℝ} (ha : 1 ≤ a)
-    (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ)
-    (hf : ∀ᵐ x ∂(MeasureTheory.volume.restrict (Set.Ioc 1 a)), f i x Q2 = 0) :
-    (∫ x in (0 : ℝ)..a, x ^ n * f i x Q2) = mellinMoment f n i Q2 := by
-  rw [mellinMoment_eq_setIntegral_Ioc, intervalIntegral.integral_of_le (zero_le_one.trans ha)]
-  refine MeasureTheory.setIntegral_eq_of_subset_of_ae_sdiff_eq_zero
-    measurableSet_Ioc.nullMeasurableSet (Set.Ioc_subset_Ioc_right ha) ?_
-  filter_upwards [(MeasureTheory.ae_restrict_iff' measurableSet_Ioc).1 hf] with x hx h
-  have h₁ : 1 < x := lt_of_not_ge fun h' => h.2 ⟨h.1.1, h'⟩
-  rw [hx ⟨h₁, h.1.2⟩, mul_zero]
-
-/-- Integrating the Mellin integrand of a PDF cut off to `(0, 1]` up to any endpoint
-at or above one gives the uncut PDF's Mellin moment. -/
+/-- The moment of a PDF cut off to `(0, 1]` can be computed by integrating the cut-off density
+up to any endpoint at or above one. -/
 lemma intervalIntegral_pow_mul_indicator_eq_mellinMoment {a : ℝ} (ha : 1 ≤ a)
     (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..a, x ^ n * (Set.Ioc (0 : ℝ) 1).indicator (f i · Q2) x) =
       mellinMoment f n i Q2 := by
-  let g : Pdf Flavor := fun j x q => (Set.Ioc (0 : ℝ) 1).indicator (f j · q) x
-  have hg : ∀ᵐ x ∂(MeasureTheory.volume.restrict (Set.Ioc 1 a)), g i x Q2 = 0 :=
-    (MeasureTheory.ae_restrict_iff' measurableSet_Ioc).2
-      (.of_forall fun x hx => by
-        have hx' : x ∉ Set.Ioc (0 : ℝ) 1 := fun h => hx.1.not_ge h.2
-        exact Set.indicator_of_notMem hx' _)
-  exact (intervalIntegral_pow_mul_eq_mellinMoment_of_ae_eq_zero ha g n i Q2 hg).trans
-    (mellinMoment_indicator_Ioc f n i Q2)
+  rw [mellinMoment_eq_setIntegral_Ioc, intervalIntegral.integral_of_le (zero_le_one.trans ha)]
+  simp_rw [← Set.indicator_mul_right _ (fun x : ℝ => x ^ n)]
+  rw [MeasureTheory.setIntegral_indicator measurableSet_Ioc,
+    Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc_right ha)]
 
 /-- The difference of two moments of the same order, of two densities at two flavours, is the
 interval integral of the difference of the moment integrands, when both are integrable on the unit

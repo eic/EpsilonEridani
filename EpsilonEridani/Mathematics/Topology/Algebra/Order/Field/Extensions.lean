@@ -11,26 +11,14 @@ import TauCeti.Topology.Algebra.Order.Field
 /-!
 # Quotient limits at a vanishing denominator
 
-A quotient diverges to positive infinity when its numerator has a positive limit
-and its denominator tends to zero from above. The limit for a power-law denominator
-uses `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff`.
+A quotient with a positive numerator limit and a power-law denominator diverges to positive
+infinity at the endpoint. The limit uses `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff`.
 -/
 
 public section
 
 open Filter
 open scoped Topology
-
-/-- A quotient tends to positive infinity when the numerator tends to a positive limit
-and the denominator tends to zero from above. -/
-theorem Filter.Tendsto.div_atTop_of_pos_of_tendsto_nhdsGT_zero
-    {α 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter α}
-    {p d : α → 𝕜} {L : 𝕜} (hp : Tendsto p l (𝓝 L)) (hL : 0 < L)
-    (hd : Tendsto d l (𝓝[>] 0)) :
-    Tendsto (fun x => p x / d x) l atTop := by
-  simpa only [div_eq_mul_inv, Pi.inv_apply] using
-    hp.pos_mul_atTop hL hd.inv_tendsto_nhdsGT_zero
 
 /-- A quotient with positive numerator limit and denominator `c * (a - x)^n`, where
 `c > 0` and `n ≠ 0`, tends to positive infinity as `x` approaches `a` from below. -/

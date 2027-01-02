@@ -142,29 +142,21 @@ private lemma emcShape_mellinMoment (t : ℝ) {k : ℕ} (hk : k ≤ 1)
     norm_num
     ring
 
-private lemma emcModel_perNucleon_eq_indicator (nuc : Nucleus) (t : ℝ) :
-    (emcDepletionModel nuc t).perNucleon = fun s x Q2 =>
-      (Ioc (0 : ℝ) 1).indicator (weight (emcWeight nuc) (emcShape t) s · Q2) x := by
-  simp only [emcDepletionModel, ofFreeNucleon_perNucleon]
-
-private lemma regularity_emcModel_perNucleon (nuc : Nucleus) (t : ℝ) :
-    Regularity (emcDepletionModel nuc t).perNucleon := by
-  rw [emcModel_perNucleon_eq_indicator]
-  exact ((emcShape_regular t).weight (emcWeight nuc)).indicator measurableSet_Ioc
-
 /-- Each Mellin-moment integrand of the model is integrable. -/
 theorem integrable_pow_mul_emcDepletionModel_perNucleon (nuc : Nucleus) (t : ℝ)
     (k : ℕ) (s : Species LightFlavor) (Q2 : ℝ) :
-    Integrable (fun x => x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) :=
-  (regularity_emcModel_perNucleon nuc t).momentIntegrable k s Q2
+    Integrable (fun x => x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) := by
+  simpa only [emcDepletionModel, ofFreeNucleon_perNucleon] using
+    (((emcShape_regular t).weight (emcWeight nuc)).indicator measurableSet_Ioc).momentIntegrable
+      k s Q2
 
 private lemma emcModel_integral_moment (nuc : Nucleus) (t : ℝ) (k : ℕ)
     (s : Species LightFlavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..nuc.massNumber, x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) =
       mellinMoment (weight (emcWeight nuc) (emcShape t)) k s Q2 := by
-  rw [emcModel_perNucleon_eq_indicator]
-  exact intervalIntegral_pow_mul_indicator_eq_mellinMoment nuc.one_le_cast_massNumber
-    (weight (emcWeight nuc) (emcShape t)) k s Q2
+  simp_rw [emcModel_apply]
+  simpa only [weight_apply] using intervalIntegral_pow_mul_indicator_eq_mellinMoment
+    nuc.one_le_cast_massNumber (weight (emcWeight nuc) (emcShape t)) k s Q2
 
 private def emcModel_sumRuleAssumptions (nuc : Nucleus) (t : ℝ) :
     SumRuleAssumptions (weight (emcWeight nuc) (emcShape t)) := by
@@ -180,20 +172,22 @@ private lemma emcModel_numberSumRule (nuc : Nucleus) (t : ℝ) (i : LightFlavor)
     (emcDepletionModel nuc t).NumberSumRule i Q2 (emcWeight nuc (.quark i) / 2) := by
   have hint (s : Species LightFlavor) :
       IntervalIntegrable (fun x => (emcDepletionModel nuc t).perNucleon s x Q2)
-        volume 0 nuc.massNumber :=
-    (regularity_emcModel_perNucleon nuc t).intervalIntegrable s Q2 0 nuc.massNumber
+        volume 0 nuc.massNumber := by
+    simpa only [pow_zero, one_mul] using
+      (integrable_pow_mul_emcDepletionModel_perNucleon nuc t 0 s Q2).intervalIntegrable
+  have hdensity : valenceDensity (emcDepletionModel nuc t).perNucleon i Q2 =
+      fun x => (emcDepletionModel nuc t).perNucleon (.quark i) x Q2 -
+        (emcDepletionModel nuc t).perNucleon (.antiquark i) x Q2 :=
+    funext fun x => valenceDensity_apply _ i Q2 x
+  rw [numberSumRule_iff, valenceNumber_def, hdensity]
+  refine ⟨(hint (.quark i)).sub (hint (.antiquark i)), ?_⟩
   have hmoment (s : Species LightFlavor) :
       (∫ x in (0 : ℝ)..nuc.massNumber, (emcDepletionModel nuc t).perNucleon s x Q2) =
         mellinMoment (weight (emcWeight nuc) (emcShape t)) 0 s Q2 := by
     simpa only [pow_zero, one_mul] using emcModel_integral_moment nuc t 0 s Q2
-  have hrule := NumberSumRule.of_quark_integral_eq_of_antiquark_integral_eq
-    (hint (.quark i)) (hint (.antiquark i)) (hmoment (.quark i)) (hmoment (.antiquark i))
-  rw [← PDF.valenceNumber_def,
-    valenceNumber_eq_sub_valenceTarget (emcModel_sumRuleAssumptions nuc t)] at hrule
-  have htarget (s : Species LightFlavor) :
-      (emcModel_sumRuleAssumptions nuc t).valenceTarget s = emcWeight nuc s * (1 / 2) := by
-    rw [emcModel_sumRuleAssumptions, sumRuleAssumptionsWeight_valenceTarget]
-  simpa [htarget, emcWeight, div_eq_mul_inv] using hrule
+  rw [intervalIntegral.integral_sub (hint (.quark i)) (hint (.antiquark i)), hmoment, hmoment,
+    ← PDF.valenceNumber_def, valenceNumber_eq_sub_valenceTarget (emcModel_sumRuleAssumptions nuc t)]
+  simp [emcModel_sumRuleAssumptions, emcWeight, div_eq_mul_inv]
 
 /-- The interpolation preserves both valence counts and zero net valence for every other
 flavour. The baryon-number rule then follows from `baryonNumber_eq_one`. -/

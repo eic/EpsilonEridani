@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.Calculus.Polynomial
 public import Mathlib.Algebra.Polynomial.Sequence
-public import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -171,8 +170,8 @@ theorem legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub (x : ℝ)
   simp only [legendre_three, eval_mul, eval_C, eval_sub, eval_pow, eval_X, eval_ofNat]
   linear_combination (5 * x - 5 / 2) * hs
 
-/-- The three roots of `P₃(2x - 1)` are in strictly increasing order inside `(0, 1)`. -/
-theorem legendre_three_two_mul_sub_one_roots_ordered :
+/-- Three ordered points in `(0, 1)` at which `P₃(2x - 1)` vanishes. -/
+theorem legendre_three_eval_two_mul_sub_one_eq_zero_at_three_ordered_points :
     let a : ℝ := (1 - Real.sqrt (3 / 5)) / 2
     let c : ℝ := (1 + Real.sqrt (3 / 5)) / 2
     (0 < a ∧ a < 1 / 2 ∧ 1 / 2 < c ∧ c < 1) ∧
@@ -186,13 +185,6 @@ theorem legendre_three_two_mul_sub_one_roots_ordered :
     simp only [legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub, a, c,
       sub_self, mul_zero, zero_mul]
 
-/-- The shifted evaluation `Pₙ(2x - 1)` is smooth. -/
-theorem contDiff_eval_legendre_two_mul_sub_one (n : ℕ) {m : WithTop ℕ∞} :
-    ContDiff ℝ m (fun x : ℝ => (legendre n).eval (2 * x - 1)) := by
-  have haffine : ContDiff ℝ m (fun x : ℝ => 2 * x - 1) := by fun_prop
-  simpa only [Function.comp_def, _root_.Polynomial.coe_aeval_eq_eval] using
-    ((_root_.Polynomial.contDiff_aeval (𝕜 := ℝ) (legendre n) m).comp haffine)
-
 /-- The signs of `P₃(2x - 1)` on the four open regions cut out by its three roots. -/
 theorem eval_legendre_three_two_mul_sub_one_signs :
     let a : ℝ := (1 - Real.sqrt (3 / 5)) / 2
@@ -201,7 +193,7 @@ theorem eval_legendre_three_two_mul_sub_one_signs :
       (∀ x ∈ Set.Ioo a (1 / 2), 0 < (legendre 3).eval (2 * x - 1)) ∧
       (∀ x ∈ Set.Ioo (1 / 2) c, (legendre 3).eval (2 * x - 1) < 0) ∧
       (∀ x > c, 0 < (legendre 3).eval (2 * x - 1)) := by
-  obtain ⟨_, hab, hbc, _⟩ := legendre_three_two_mul_sub_one_roots_ordered.1
+  obtain ⟨_, hab, hbc, _⟩ := legendre_three_eval_two_mul_sub_one_eq_zero_at_three_ordered_points.1
   simpa only [legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub] using
     (mul_sub_mul_sub_mul_sub_signs (k := (20 : ℝ)) (by norm_num) hab hbc)
 
