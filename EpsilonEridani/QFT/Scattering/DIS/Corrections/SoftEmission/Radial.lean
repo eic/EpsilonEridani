@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
+public import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field.Basic
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Sqrt

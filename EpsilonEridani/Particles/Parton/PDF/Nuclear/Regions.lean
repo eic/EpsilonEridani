@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.ValenceCrossing
 import EpsilonEridani.Mathematics.Algebra.Order.Ring.Basic
-import EpsilonEridani.Mathematics.Topology.Algebra.Order.FieldExtensions
+import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field.Extensions
 
 /-!
 # The named regions of the nuclear modification ratio
@@ -281,7 +281,7 @@ end NumberSumRule
 /-- A ratio given by one plus a quotient with positive denominator realizes all four regions
 when the numerator alternates in sign across three ordered boundaries and the ratio diverges
 as `x` approaches one from below. -/
-theorem regions_of_eq_one_add_div {R p d : ℝ → ℝ} {a b c : ℝ}
+theorem shadowing_antishadowing_emcDepletion_fermiRise_of_eq_one_add_div {R p d : ℝ → ℝ} {a b c : ℝ}
     (h₀ : 0 < a) (hab : a < b) (hbc : b < c) (h₁ : c < 1)
     (hR : ∀ x ∈ Ioo (0 : ℝ) 1, R x = 1 + p x / d x)
     (hd : ∀ x ∈ Ioo (0 : ℝ) 1, 0 < d x)
@@ -335,7 +335,8 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
     (k := (1 : ℝ)) (a := 1 / 10) (b := 3 / 10) (c := 7 / 10)
     zero_lt_one (by norm_num) (by norm_num)
   refine ⟨regionPdf nuc, regionReference, fun i Q2 => ?_⟩
-  refine regions_of_eq_one_add_div (p := regionCubic) (d := fun x => 1 - x)
+  refine shadowing_antishadowing_emcDepletion_fermiRise_of_eq_one_add_div
+    (p := regionCubic) (d := fun x => 1 - x)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (fun _ hx => modificationRatio_regionPdf hx) (fun _ hx => sub_pos.2 hx.2)
     ?_ ?_ ?_ ?_ ?_

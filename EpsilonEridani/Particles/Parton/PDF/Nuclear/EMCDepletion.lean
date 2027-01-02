@@ -142,31 +142,27 @@ private lemma emcShape_mellinMoment (t : ℝ) {k : ℕ} (hk : k ≤ 1)
     norm_num
     ring
 
-private lemma emcModel_momentIntegrand (nuc : Nucleus) (t : ℝ) (k : ℕ)
-    (s : Species LightFlavor) (Q2 : ℝ) :
-    (fun x => x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) =
-      (Ioc (0 : ℝ) 1).indicator (fun x => x ^ k * weight (emcWeight nuc) (emcShape t) s x Q2) := by
-  funext x
-  rw [emcModel_apply, ← indicator_mul_right _ (fun y : ℝ => y ^ k)]
-  simp only [weight_apply]
+private lemma emcModel_perNucleon_eq_indicator (nuc : Nucleus) (t : ℝ) :
+    (emcDepletionModel nuc t).perNucleon = fun s x Q2 =>
+      (Ioc (0 : ℝ) 1).indicator (weight (emcWeight nuc) (emcShape t) s · Q2) x := by
+  simp only [emcDepletionModel, ofFreeNucleon_perNucleon]
+
+private lemma regularity_emcModel_perNucleon (nuc : Nucleus) (t : ℝ) :
+    Regularity (emcDepletionModel nuc t).perNucleon := by
+  rw [emcModel_perNucleon_eq_indicator]
+  exact ((emcShape_regular t).weight (emcWeight nuc)).indicator measurableSet_Ioc
 
 /-- Each Mellin-moment integrand of the model is integrable. -/
 theorem integrable_pow_mul_emcDepletionModel_perNucleon (nuc : Nucleus) (t : ℝ)
     (k : ℕ) (s : Species LightFlavor) (Q2 : ℝ) :
-    Integrable (fun x => x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) := by
-  rw [emcModel_momentIntegrand]
-  exact (((emcShape_regular t).weight (emcWeight nuc)).momentIntegrable k s Q2).indicator
-    measurableSet_Ioc
+    Integrable (fun x => x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) :=
+  (regularity_emcModel_perNucleon nuc t).momentIntegrable k s Q2
 
 private lemma emcModel_integral_moment (nuc : Nucleus) (t : ℝ) (k : ℕ)
     (s : Species LightFlavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..nuc.massNumber, x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) =
       mellinMoment (weight (emcWeight nuc) (emcShape t)) k s Q2 := by
-  have hcut : (emcDepletionModel nuc t).perNucleon = fun j x q =>
-      (Ioc (0 : ℝ) 1).indicator (weight (emcWeight nuc) (emcShape t) j · q) x := by
-    funext j x q
-    simpa only [weight_apply] using emcModel_apply nuc t j x q
-  rw [hcut]
+  rw [emcModel_perNucleon_eq_indicator]
   exact intervalIntegral_pow_mul_indicator_eq_mellinMoment nuc.one_le_cast_massNumber
     (weight (emcWeight nuc) (emcShape t)) k s Q2
 
@@ -184,9 +180,8 @@ private lemma emcModel_numberSumRule (nuc : Nucleus) (t : ℝ) (i : LightFlavor)
     (emcDepletionModel nuc t).NumberSumRule i Q2 (emcWeight nuc (.quark i) / 2) := by
   have hint (s : Species LightFlavor) :
       IntervalIntegrable (fun x => (emcDepletionModel nuc t).perNucleon s x Q2)
-        volume 0 nuc.massNumber := by
-    simpa only [pow_zero, one_mul] using
-      (integrable_pow_mul_emcDepletionModel_perNucleon nuc t 0 s Q2).intervalIntegrable
+        volume 0 nuc.massNumber :=
+    (regularity_emcModel_perNucleon nuc t).intervalIntegrable s Q2 0 nuc.massNumber
   have hmoment (s : Species LightFlavor) :
       (∫ x in (0 : ℝ)..nuc.massNumber, (emcDepletionModel nuc t).perNucleon s x Q2) =
         mellinMoment (weight (emcWeight nuc) (emcShape t)) 0 s Q2 := by

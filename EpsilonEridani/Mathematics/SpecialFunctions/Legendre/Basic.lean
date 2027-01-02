@@ -175,10 +175,16 @@ theorem legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub (x : ℝ)
 theorem legendre_three_two_mul_sub_one_roots_ordered :
     let a : ℝ := (1 - Real.sqrt (3 / 5)) / 2
     let c : ℝ := (1 + Real.sqrt (3 / 5)) / 2
-    0 < a ∧ a < 1 / 2 ∧ 1 / 2 < c ∧ c < 1 := by
+    (0 < a ∧ a < 1 / 2 ∧ 1 / 2 < c ∧ c < 1) ∧
+      (legendre 3).eval (2 * a - 1) = 0 ∧ (legendre 3).eval (2 * (1 / 2) - 1) = 0 ∧
+      (legendre 3).eval (2 * c - 1) = 0 := by
+  intro a c
   have hs : 0 < Real.sqrt (3 / 5) := Real.sqrt_pos.2 (by norm_num)
   have hs' : Real.sqrt (3 / 5) < 1 := (Real.sqrt_lt' (by norm_num : (0 : ℝ) < 1)).2 (by norm_num)
-  exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  refine ⟨⟨by dsimp [a]; linarith, by dsimp [a]; linarith,
+    by dsimp [c]; linarith, by dsimp [c]; linarith⟩, ?_, ?_, ?_⟩ <;>
+    simp only [legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub, a, c,
+      sub_self, mul_zero, zero_mul]
 
 /-- The shifted evaluation `Pₙ(2x - 1)` is smooth. -/
 theorem contDiff_eval_legendre_two_mul_sub_one (n : ℕ) {m : WithTop ℕ∞} :
@@ -195,7 +201,7 @@ theorem eval_legendre_three_two_mul_sub_one_signs :
       (∀ x ∈ Set.Ioo a (1 / 2), 0 < (legendre 3).eval (2 * x - 1)) ∧
       (∀ x ∈ Set.Ioo (1 / 2) c, (legendre 3).eval (2 * x - 1) < 0) ∧
       (∀ x > c, 0 < (legendre 3).eval (2 * x - 1)) := by
-  obtain ⟨_, hab, hbc, _⟩ := legendre_three_two_mul_sub_one_roots_ordered
+  obtain ⟨_, hab, hbc, _⟩ := legendre_three_two_mul_sub_one_roots_ordered.1
   simpa only [legendre_three_eval_two_mul_sub_one_eq_mul_sub_mul_sub_mul_sub] using
     (mul_sub_mul_sub_mul_sub_signs (k := (20 : ℝ)) (by norm_num) hab hbc)
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.DenselyOrdered
-import EpsilonEridani.Mathematics.Topology.Algebra.Order.FieldExtensions
+import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field.Extensions
 
 /-!
 # Limits of division and multiplication in ordered fields

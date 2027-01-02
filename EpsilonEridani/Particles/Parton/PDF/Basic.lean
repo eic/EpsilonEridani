@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.Mathematics.Logic.Function.DependsOn
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Indicator
 /-!
 
 # Collinear PDF Object Model
@@ -51,10 +50,9 @@ lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (
 @[simp] lemma mellinMoment_indicator_Ioc (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
     mellinMoment (fun j x q => (Set.Ioc (0 : ℝ) 1).indicator (f j · q) x) n i Q2 =
       mellinMoment f n i Q2 := by
-  rw [mellinMoment_eq_intervalIntegral, mellinMoment_eq_setIntegral_Ioc]
-  simp_rw [← Set.indicator_mul_right _ (fun x : ℝ => x ^ n)]
-  exact intervalIntegral_indicator_of_subset_Ioc measurableSet_Ioc.nullMeasurableSet
-    (fun _ hx => hx)
+  rw [mellinMoment_eq_setIntegral_Ioc, mellinMoment_eq_setIntegral_Ioc]
+  exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by
+    simp only [Set.indicator_of_mem hx]
 
 /-- Integrating a Mellin integrand out to `a ≥ 1` gives the unit-interval moment if the
 PDF vanishes almost everywhere on `(1, a]`. -/
@@ -444,6 +442,14 @@ lemma Regularity.weight {f : Pdf ι} (h : Regularity f) (w : ι → ℝ) :
       ring
     rw [hrw]
     exact (h.momentIntegrable n i Q2).const_mul _
+
+/-- Restricting a PDF to a measurable set preserves measurability and moment integrability. -/
+lemma Regularity.indicator {f : Pdf ι} (h : Regularity f) {s : Set ℝ} (hs : MeasurableSet s) :
+    Regularity (fun i x Q2 => s.indicator (f i · Q2) x) where
+  measurable i Q2 := (h.measurable i Q2).indicator hs
+  momentIntegrable n i Q2 := by
+    simp_rw [← Set.indicator_mul_right _ (fun x : ℝ => x ^ n)]
+    exact (h.momentIntegrable n i Q2).indicator hs
 
 /-- A nonnegative weight preserves the density assumptions. -/
 lemma Assumptions.weight {f : Pdf ι} (h : Assumptions f) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
