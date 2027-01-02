@@ -90,20 +90,20 @@ open Matrix
 
 variable {ι κ η R A : Type*} [Fintype ι] [Fintype κ] [Fintype η] [CommSemiring R]
   [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+variable {M N P : Type*} [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
+  [Module R M] [Module R N] [Module R P]
 
 /-- The curried trilinear map `trace ((f X * g Y) * h Z)`. The first two mapped factors
 are multiplied before the third. -/
-def traceTrilinearMap (f : Matrix ι κ A →ₗ[R] Matrix ι κ A)
-    (g : Matrix κ η A →ₗ[R] Matrix κ η A) (h : Matrix η ι A →ₗ[R] Matrix η ι A) :
-    Matrix ι κ A →ₗ[R] Matrix κ η A →ₗ[R] Matrix η ι A →ₗ[R] A :=
+def traceTrilinearMap (f : M →ₗ[R] Matrix ι κ A)
+    (g : N →ₗ[R] Matrix κ η A) (h : P →ₗ[R] Matrix η ι A) : M →ₗ[R] N →ₗ[R] P →ₗ[R] A :=
   let traceMul := ((mulLinearMap R).compr₂ (Matrix.traceLinearMap ι R A)).compl₂ h
   ((mulLinearMap R).compl₁₂ f g).compr₂ traceMul
 
 /-- Evaluating the curried trace multiplies the first two mapped factors before the third. -/
 @[simp]
-theorem traceTrilinearMap_apply (f : Matrix ι κ A →ₗ[R] Matrix ι κ A)
-    (g : Matrix κ η A →ₗ[R] Matrix κ η A) (h : Matrix η ι A →ₗ[R] Matrix η ι A)
-    (X : Matrix ι κ A) (Y : Matrix κ η A) (Z : Matrix η ι A) :
+theorem traceTrilinearMap_apply (f : M →ₗ[R] Matrix ι κ A)
+    (g : N →ₗ[R] Matrix κ η A) (h : P →ₗ[R] Matrix η ι A) (X : M) (Y : N) (Z : P) :
     traceTrilinearMap f g h X Y Z = (f X * g Y * h Z).trace := by
   simp only [traceTrilinearMap, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
     LinearMap.compl₂_apply, mulLinearMap_apply_apply, Matrix.traceLinearMap_apply]

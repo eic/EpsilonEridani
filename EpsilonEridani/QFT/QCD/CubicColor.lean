@@ -110,36 +110,45 @@ theorem CubicColorChannel.contract_map_smul [NonUnitalNonAssocRing A] [Module �
   · rw [← add_smul, ← mul_smul]
   · rw [← sub_smul, ← mul_smul]
 
-/-- For complex-valued colour matrices the symmetric channel uses the anticommutator of the
+section CommRing
+
+variable [CommRing A] [Algebra ℂ A]
+
+/-- Over a commutative complex algebra the symmetric channel uses the anticommutator of the
 last two colour matrices. -/
-theorem CubicColorChannel.contract_symmetric_eq_two_mul_trace_mul_add (X Y Z : Matrix ι ι ℂ) :
+theorem CubicColorChannel.contract_symmetric_eq_two_mul_trace_mul_add (X Y Z : Matrix ι ι A) :
     CubicColorChannel.symmetric.contract X Y Z = 2 * (X * (Y * Z + Z * Y)).trace := by
   rw [contract_symmetric, trace_transpose_mul_mul]
-  simp only [mul_add, trace_add, mul_assoc, smul_eq_mul]
+  simp only [mul_add, trace_add, mul_assoc, Algebra.smul_def, map_ofNat]
 
-/-- For complex-valued colour matrices the antisymmetric channel uses the commutator of the
+/-- Over a commutative complex algebra the antisymmetric channel uses the commutator of the
 last two colour matrices. -/
-theorem CubicColorChannel.contract_antisymmetric_eq_two_mul_trace_mul_sub (X Y Z : Matrix ι ι ℂ) :
+theorem CubicColorChannel.contract_antisymmetric_eq_two_mul_trace_mul_sub (X Y Z : Matrix ι ι A) :
     CubicColorChannel.antisymmetric.contract X Y Z = 2 * (X * (Y * Z - Z * Y)).trace := by
   rw [contract_antisymmetric, trace_transpose_mul_mul]
-  simp only [mul_sub, trace_sub, mul_assoc, smul_eq_mul]
+  simp only [mul_sub, trace_sub, mul_assoc, Algebra.smul_def, map_ofNat]
 
-/-- Exchanging the last two complex colour matrices preserves the symmetric contraction. -/
-theorem CubicColorChannel.contract_symmetric_swap (X Y Z : Matrix ι ι ℂ) :
+/-- Exchanging the last two colour matrices preserves the symmetric contraction over a
+commutative complex algebra. -/
+theorem CubicColorChannel.contract_symmetric_swap (X Y Z : Matrix ι ι A) :
     CubicColorChannel.symmetric.contract X Z Y = CubicColorChannel.symmetric.contract X Y Z := by
   simp only [contract_symmetric_eq_two_mul_trace_mul_add, add_comm (Z * Y)]
 
-/-- Exchanging the last two complex colour matrices negates the antisymmetric contraction. -/
-theorem CubicColorChannel.contract_antisymmetric_swap (X Y Z : Matrix ι ι ℂ) :
+/-- Exchanging the last two colour matrices negates the antisymmetric contraction over a
+commutative complex algebra. -/
+theorem CubicColorChannel.contract_antisymmetric_swap (X Y Z : Matrix ι ι A) :
     CubicColorChannel.antisymmetric.contract X Z Y =
       -CubicColorChannel.antisymmetric.contract X Y Z := by
   simp only [contract_antisymmetric_eq_two_mul_trace_mul_sub, ← mul_neg, ← trace_neg, neg_sub]
 
-/-- Cyclically permuting three complex colour matrices preserves either contraction. -/
-theorem CubicColorChannel.contract_cyclic (c : CubicColorChannel) (X Y Z : Matrix ι ι ℂ) :
+/-- Cyclically permuting three colour matrices over a commutative complex algebra preserves
+either contraction. -/
+theorem CubicColorChannel.contract_cyclic (c : CubicColorChannel) (X Y Z : Matrix ι ι A) :
     c.contract X Y Z = c.contract Y Z X := by
   cases c <;> simp only [contract_symmetric, contract_antisymmetric,
     trace_mul_cycle Y Z X, trace_mul_cycle Yᵀ Zᵀ Xᵀ]
+
+end CommRing
 
 /-- On defining SU(N) generators the antisymmetric colour weight is `i fᵃᵇᶜ` in the
 normalization of `SUNGen.suNStructConstC`. -/
