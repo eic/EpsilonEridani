@@ -71,7 +71,7 @@ theorem normalizedSliceKernel_apply_toNNReal [SFinite ν] {g : α × β → ℝ}
   · rw [Measure.weighted_eq_zero_of_lintegral_eq_zero hz]
     simp [hz]
   · rw [withDensity_ofReal_div_eq_inv_smul hz, Measure.weighted_def]
-    simp only [mass, ENNReal.ofReal]
+    simp only [mass, ENNReal.ofNNReal_toNNReal]
 
 /-- Multiplying the normalized density by the slice mass recovers the joint density
 almost everywhere when slice mass is finite almost everywhere. -/
