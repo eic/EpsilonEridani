@@ -29,9 +29,11 @@ two sets of quantum numbers.
   (`CrossSection.antileptonNeutralCurrent_one`).
 * **The neutrino.** The component `0` has no photon and no interference term
   (`CrossSection.leptonNeutralCurrent_zero`, `CrossSection.antileptonNeutralCurrent_zero`). When `α`
-  and `Q²` are nonzero, its cross section is fixed by `G_F`, `M_Z` and the `Z` structure functions,
-  and `α` and `sin²θ_W` drop out (`CrossSection.leptonNeutralCurrent_zero_false`,
-  `CrossSection.antileptonNeutralCurrent_zero_true`). A right-handed neutrino and a left-handed
+  and `Q²` are nonzero, the explicit dependence on the beam parameters `α` and `sin²θ_W` disappears
+  at fixed kinematics, `G_F`, `M_Z` and `Z` structure functions
+  (`CrossSection.leptonNeutralCurrent_zero_false`,
+  `CrossSection.antileptonNeutralCurrent_zero_true`). The `Z` structure functions of a target can
+  still depend on `sin²θ_W` through the quark couplings. A right-handed neutrino and a left-handed
   antineutrino have no neutral-current cross section.
 
 ## References
@@ -190,7 +192,9 @@ theorem antileptonNeutralCurrent_zero_false :
 
 /-- **The neutrino cross section.** For nonzero `α` and `Q²`, the neutral-current cross section of a
 left-handed neutrino is `G_F² / (4π x) (M_Z² / (M_Z² + Q²))²` times the inclusive bracket of the `Z`
-structure functions at helicity sign `-1`. It then depends neither on `α` nor on `sin²θ_W`. -/
+structure functions at helicity sign `-1`. At fixed kinematics, `G_F`, `M_Z` and `Z` structure
+functions, the explicit dependence on the beam parameters `α` and `sin²θ_W` disappears. The
+structure functions `H` can still depend on `sin²θ_W` through the quark couplings. -/
 theorem leptonNeutralCurrent_zero_false (hα : α ≠ 0) (hQ : Q2 ≠ 0) :
     leptonNeutralCurrent α GF mZ s2 M x Q2 y H false 0 =
       GF ^ 2 / (4 * Real.pi * x) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 *

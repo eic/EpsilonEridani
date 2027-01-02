@@ -23,7 +23,8 @@ pure photon exchange) and
   `Y₊ := 1 + (1 - y)²`,  `Y₋ := 1 - (1 - y)²`.
 
 This file defines the bracket (`crossSectionBracket`), the cross section built from it
-(`dSigmaDxDQ2`) and the reduced cross section `σ_r := bracket / Y₊` (`reducedCrossSection`),
+(`dSigmaDxDQ2`), the angular weight of a parton density in it at fixed helicities
+(`partonAngularWeight`) and the reduced cross section `σ_r := bracket / Y₊` (`reducedCrossSection`),
 and proves the algebraic facts about the inelasticity dependence on which the extraction of
 structure functions from measured cross sections rests. The bracket and the cross section are
 linear in the structure functions (`crossSectionBracket_add`, `crossSectionBracket_const_mul`),
@@ -290,6 +291,18 @@ theorem crossSectionBracket_of_isCallanGross {M s x Q2 y F1 F2 F3 : ℝ}
       (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) * F2 - s * Yminus y * (x * F3) := by
   rw [crossSectionBracket_def, Yplus_def, (Tensors.Longitudinal.isCallanGross_iff x F1 F2).1 h]
   ring
+
+/-- The angular weight of a massless quark or antiquark density in the leading-order cross section,
+for a beam lepton of definite helicity: `1 - μ` when the lepton and the struck parton have equal
+helicities (`same = true`) and `(1 - y)² - μ` when they have opposite helicities. The term
+`μ = M² x² y² / Q²` is the target-mass term of `crossSectionBracket`. -/
+def partonAngularWeight (M x Q2 y : ℝ) (same : Bool) : ℝ :=
+  (if same then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2
+
+/-- The angular weight of a parton density unfolded. -/
+lemma partonAngularWeight_def (M x Q2 y : ℝ) (same : Bool) :
+    partonAngularWeight M x Q2 y same =
+      (if same then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := (rfl)
 
 /-- The inclusive cross section `d²σ/dx dQ² = (K / (x Q²)) · bracket` for an exchange with flux
 factor `K`; for pure photon exchange `K = 2π α² / Q²`. In terms of `F_L` see

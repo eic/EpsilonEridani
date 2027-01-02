@@ -190,8 +190,8 @@ flavour weights. -/
 private theorem chargedCurrentLO_eq_prefactor_mul_dotProduct (M : ℝ)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
     (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) :
-    let μ := M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g
-    let W := chargedCurrentMinusWeight (1 - μ) ((1 - K.yInel g) ^ 2 - μ) V up down
+    let w := Inclusive.partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g)
+    let W := chargedCurrentMinusWeight (w true) (w false) V up down
     let ρ := fun s => f s (K.xBj g) (K.Q2 g)
     chargedCurrentMinusLO K GF mW leptonChargedCurrentCouplings false V up down f =
       beamChargeLOPrefactor K GF mW * (W ⬝ᵥ ρ) ∧
@@ -208,15 +208,15 @@ private theorem chargedCurrentLO_eq_prefactor_mul_dotProduct (M : ℝ)
 
 /-- With massless leptons and a nonzero common prefactor, the leading-order beam-charge
 asymmetry is the charge-odd density combination divided by the charge-even one. Here the
-kinematic weights are `w = 1 - μ` and `w' = (1 - y)² - μ`, with `μ = M² x² y² / Q²`.
-The physical asymmetry is defined where the sum of the cross sections is nonzero. -/
+kinematic weights `Inclusive.partonAngularWeight` are `w = 1 - μ` and `w' = (1 - y)² - μ`, with
+`μ = M² x² y² / Q²`. The physical asymmetry is defined where the sum of the cross sections is
+nonzero. -/
 theorem chargedCurrentBeamChargeAsymmetryLO_eq_div_dotProduct (M : ℝ)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
     (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0)
     (hGF : GF ≠ 0) (hmW : mW ≠ 0) (hprop : mW ^ 2 + K.Q2 g ≠ 0) :
-    let μ := M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g
-    let w := 1 - μ
-    let w' := (1 - K.yInel g) ^ 2 - μ
+    let w := Inclusive.partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) true
+    let w' := Inclusive.partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) false
     let ρ := fun s => f s (K.xBj g) (K.Q2 g)
     chargedCurrentBeamChargeAsymmetryLO K GF mW V up down f =
       (chargedCurrentBeamChargeWeight w w' V up down ⬝ᵥ ρ) /

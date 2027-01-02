@@ -409,6 +409,12 @@ lemma electricCharge_sq_eq_gSU2_sq_mul_sin2ThetaW (P : Parameters)
 def rhoParameter (P : Parameters) : ℝ :=
   P.mW ^ 2 / (P.mZ ^ 2 * cos2ThetaW P)
 
+/-- The mass-ratio contract in terms of `cos2ThetaW`. -/
+private lemma mW_sq_eq_mZ_sq_mul_cos2ThetaW {P : Parameters} (h : weakMassRatioConsistency P) :
+    P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := by
+  rw [weakMassRatioConsistency] at h
+  rw [cos2ThetaW, h]
+
 /-- The mass-ratio contract of `ConsistencyAssumptions` is exactly the tree-level statement
 `rho = 1`.  Recording this makes visible that `Parameters` describes a tree-level, on-shell
 parameter set: it cannot represent `rho ≠ 1` and therefore cannot carry the electroweak
@@ -416,8 +422,7 @@ radiative corrections that current PVES analyses apply. -/
 lemma rhoParameter_eq_one_of_weakMassRatio (P : Parameters)
     (h : weakMassRatioConsistency P) (hNe : P.mZ ^ 2 * cos2ThetaW P ≠ 0) :
     rhoParameter P = 1 := by
-  have hEq : P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := h
-  rw [rhoParameter, hEq, div_self hNe]
+  rw [rhoParameter, mW_sq_eq_mZ_sq_mul_cos2ThetaW h, div_self hNe]
 
 /-- Converse of `rhoParameter_eq_one_of_weakMassRatio`. -/
 lemma weakMassRatioConsistency_of_rhoParameter_eq_one (P : Parameters)
@@ -484,7 +489,7 @@ theorem zPhotonRatio_eq_one_div_four_mul_sin2ThetaW_mul_cos2ThetaW_mul {P : Para
       1 / (4 * P.sin2ThetaW * cos2ThetaW P) * (Q2 / (Q2 + P.mZ ^ 2)) := by
   have he : P.electricCharge ^ 2 = P.gSU2 ^ 2 * P.sin2ThetaW :=
     electricCharge_sq_eq_gSU2_sq_mul_sin2ThetaW P hP.weakMixing hP.electricCharge (by positivity)
-  have hm : P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := hP.weakMassRatio
+  have hm := mW_sq_eq_mZ_sq_mul_cos2ThetaW hP.weakMassRatio
   have hZc : P.mZ ^ 2 * cos2ThetaW P ≠ 0 := hm ▸ pow_ne_zero 2 hW
   have hZ : P.mZ ≠ 0 := by simpa using left_ne_zero_of_mul hZc
   have hc : cos2ThetaW P ≠ 0 := right_ne_zero_of_mul hZc

@@ -22,7 +22,9 @@ densities, with `P = Y₊ - 2 M² x² y² / Q²`
 (`crossSectionBracket_neutralCurrentStructureFunctionsLO_photon`,
 `crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ`).
 Parity conjugation of the structure functions is parity conjugation of the quark couplings
-(`neutralCurrentStructureFunctionsLO_parityConj`).
+(`neutralCurrentStructureFunctionsLO_parityConj`), and it negates both odd functions
+(`neutralCurrentStructureFunctionsLO_gammaZF3_parityConj`,
+`neutralCurrentStructureFunctionsLO_zBosonF3_parityConj`).
 
 ## References
 
@@ -193,6 +195,26 @@ theorem neutralCurrentStructureFunctionsLO_parityConj (e : Flavor → ℝ)
     (neutralCurrentStructureFunctionsLO e c f x Q2).parityConj =
       neutralCurrentStructureFunctionsLO e (fun i => (c i).parityConj) f x Q2 := by
   ext <;> simp [neg_div]
+
+-- Use pre-simp rules, so that the sign leaves the projection before the couplings simplify. The
+-- projections then have one form whether the record or the projection is rewritten first.
+/-- The interference `F₃` at the parity-conjugate quark couplings is the negated one. -/
+@[simp↓]
+theorem neutralCurrentStructureFunctionsLO_gammaZF3_parityConj (e : Flavor → ℝ)
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (neutralCurrentStructureFunctionsLO e (fun i => (c i).parityConj) f x Q2).gammaZF3 =
+      -(neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF3 := by
+  rw [← neutralCurrentStructureFunctionsLO_parityConj,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF3]
+
+/-- The pure-`Z` `F₃` at the parity-conjugate quark couplings is the negated one. -/
+@[simp↓]
+theorem neutralCurrentStructureFunctionsLO_zBosonF3_parityConj (e : Flavor → ℝ)
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (neutralCurrentStructureFunctionsLO e (fun i => (c i).parityConj) f x Q2).zBosonF3 =
+      -(neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF3 := by
+  rw [← neutralCurrentStructureFunctionsLO_parityConj,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF3]
 
 /-- **The interference pair obeys the Callan-Gross relation.** The leading-order photon-`Z`
 interference structure functions satisfy `F₂ = 2 x F₁`, since each of the three leading-order
