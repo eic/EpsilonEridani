@@ -195,11 +195,7 @@ theorem operator_kinetic_sq (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) 
     (operator m Dt D kinetic) ^ 2 = (2 * (m.val : ℂ)) •
       operator m Dt D relativisticKinetic := by
   simp only [operator_kinetic, operator_relativisticKinetic, smul_pow, smul_smul]
-  have hpow : (Matrix.scalar (Fin 2) (∑ j, D j ^ 2)) ^ 2 =
-      Matrix.scalar (Fin 2) ((∑ j, D j ^ 2) ^ 2) := by
-    simpa only [Matrix.scalarAlgHom_apply] using
-      (map_pow (Matrix.scalarAlgHom (Fin 2) ℂ) (∑ j, D j ^ 2) 2).symm
-  rw [hpow]
+  rw [← map_pow]
   congr 1
   have hm : (m.val : ℂ) ≠ 0 := by exact_mod_cast m.property.ne'
   field_simp
@@ -211,7 +207,8 @@ theorem isSelfAdjoint_operator_timeDeriv [StarRing A] [StarModule ℂ A]
     IsSelfAdjoint (operator m Dt D timeDeriv) := by
   rw [operator_timeDeriv, Matrix.scalar_apply]
   refine (Matrix.isHermitian_diagonal_iff.mpr fun _ => ?_).isSelfAdjoint
-  simp [IsSelfAdjoint, star_smul, hDt]
+  exact isSelfAdjoint_smul_of_mem_skewAdjoint Complex.I_mem_skewAdjoint
+    (skewAdjoint.mem_iff.mpr hDt)
 
 /-- The spatial kinetic operator is self-adjoint when each spatial derivative is skew-adjoint. -/
 theorem isSelfAdjoint_operator_kinetic [StarRing A] [StarModule ℂ A]
@@ -260,15 +257,6 @@ theorem antiquarkOperator_kinetic (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 �
 @[simp]
 theorem antiquarkOperator_relativisticKinetic (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) :
     antiquarkOperator m Dt D relativisticKinetic = -operator m Dt D relativisticKinetic := (rfl)
-
-/-- The antiquark spatial kinetic square is the antiquark relativistic kinetic operator
-times minus twice the mass. -/
-@[simp↓]
-theorem antiquarkOperator_kinetic_sq (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) :
-    (antiquarkOperator m Dt D kinetic) ^ 2 = -(2 * (m.val : ℂ)) •
-      antiquarkOperator m Dt D relativisticKinetic := by
-  simpa only [antiquarkOperator_kinetic, antiquarkOperator_relativisticKinetic,
-    neg_sq, smul_neg, neg_smul, neg_neg] using operator_kinetic_sq m Dt D
 
 @[simp]
 theorem antiquarkOperator_magnetic (m : {x : ℝ // 0 < x}) (Dt : A) (D : Fin 3 → A) :
