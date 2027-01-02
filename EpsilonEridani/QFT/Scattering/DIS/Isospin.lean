@@ -161,22 +161,6 @@ section LightFlavor
 
 open EpsilonEridani.Particles.Parton.LightFlavor
 
-/-- With three active flavours, the up weight is `4/9` and the down and strange weights are
-`1/9`. -/
-theorem f2LO_lightFlavorCharge (q : Pdf LightFlavor) (x Q2 : ℝ) :
-    f2LO LightFlavor.charge q x Q2 =
-      x * (4 / 9 * q .u x Q2 + 1 / 9 * q .d x Q2 + 1 / 9 * q .s x Q2) := by
-  norm_num [f2LO_def, LightFlavor.sum_univ]
-
-/-- With charm added as the fourth active flavour, its weight is `4/9`, the same as up. -/
-theorem f2LO_sumElim_lightFlavorCharge (q : Pdf (LightFlavor ⊕ Unit)) (x Q2 : ℝ) :
-    f2LO (Sum.elim LightFlavor.charge fun _ => 2 / 3) q x Q2 =
-      x * (4 / 9 * q (.inl .u) x Q2 + 1 / 9 * q (.inl .d) x Q2 + 1 / 9 * q (.inl .s) x Q2 +
-        4 / 9 * q (.inr ()) x Q2) := by
-  rw [f2LO_sumElim, f2LO_lightFlavorCharge, f2LO_def, Fintype.sum_unique, ← mul_add]
-  norm_num
-
-
 /-- **The light-flavour proton-neutron difference of `F₂`.** With the light-quark charges,
 `F₂^p - F₂^n = (x / 3) (q_u - q_d)`: for `q_f` the quark plus antiquark density this is
 `(x / 3) (u + ubar - d - dbar)`, the integrand of the Gottfried sum after division by `x`. -/

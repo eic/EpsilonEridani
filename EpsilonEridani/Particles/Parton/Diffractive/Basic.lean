@@ -54,12 +54,10 @@ theorem mem_diffractiveRegion_iff {p : ℝ × ℝ × ℝ} :
     p ∈ diffractiveRegion ↔ p.1 ∈ Ioc (0 : ℝ) 1 ∧ p.2.1 ∈ Ioc (0 : ℝ) 1 ∧ p.2.2 ≤ 0 := by
   simp [diffractiveRegion]
 
-/-- A fraction outside the closed unit interval puts the triple outside the diffractive region. -/
-theorem notMem_diffractiveRegion_of_lt_zero_or_one_lt {β ξ t : ℝ} (h : β < 0 ∨ 1 < β) :
-    (β, ξ, t) ∉ diffractiveRegion := by
-  intro hmem
-  obtain ⟨hpos, hle⟩ := (mem_diffractiveRegion_iff.1 hmem).1
-  exact h.elim (fun hlt => hlt.not_gt hpos) (fun hlt => hlt.not_ge hle)
+/-- A fraction outside the physical interval puts the triple outside the diffractive region. -/
+theorem notMem_diffractiveRegion_of_notMem_Ioc {β ξ t : ℝ} (hβ : β ∉ Ioc (0 : ℝ) 1) :
+    (β, ξ, t) ∉ diffractiveRegion :=
+  fun hmem => hβ (mem_diffractiveRegion_iff.1 hmem).1
 
 /-- For a positive lost fraction `ξ`, the parton fraction `β = x / ξ` is physical exactly when
 `0 < x ≤ ξ ≤ 1`, and the momentum transfer when `t ≤ 0`. -/
@@ -114,7 +112,7 @@ theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
 @[simp]
 theorem val_eq_zero_of_notMem_Ioc (ξ t : ℝ) (f : Flavor) {β : ℝ} (μ2 : ℝ)
     (hβ : β ∉ Ioc (0 : ℝ) 1) : D.val f β μ2 ξ t = 0 :=
-  D.support f β μ2 ξ t fun hmem => hβ (mem_diffractiveRegion_iff.1 hmem).1
+  D.support f β μ2 ξ t (notMem_diffractiveRegion_of_notMem_Ioc hβ)
 
 /-- At fixed `(ξ, t)` there is exactly one member of the domain of the scheme from which the
 diffractive parton distributions are obtained by the change of scheme. -/
@@ -130,7 +128,11 @@ diffractive distributions. -/
 theorem isPartonDensity_slice {ξ t : ℝ}
     (h : ∀ f β μ2, 0 ≤ β → β ≤ 1 → 0 ≤ D.val f β μ2 ξ t) :
     PDF.IsPartonDensity (D.slice ξ t) where
-  support f β μ2 hβ := D.support f β μ2 ξ t (notMem_diffractiveRegion_of_lt_zero_or_one_lt hβ)
+  support f β μ2 hβ := by
+    rw [slice_apply]
+    apply D.val_eq_zero_of_notMem_Ioc
+    intro hmem
+    exact hβ.elim (fun hlt => hlt.not_gt hmem.1) (fun hlt => hlt.not_ge hmem.2)
   nonneg f β μ2 h₀ h₁ := by
     rw [slice_apply]
     exact h f β μ2 h₀ h₁

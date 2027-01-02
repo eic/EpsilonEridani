@@ -6,7 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.DIS.LO
-public import EpsilonEridani.QFT.Factorization.DIS.Coefficient
+public import EpsilonEridani.QFT.Factorization.DIS.Born
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 /-!
 

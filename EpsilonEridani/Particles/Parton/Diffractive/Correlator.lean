@@ -382,8 +382,9 @@ theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
 /-- The physical scheme is defined for all diffractive densities. -/
 theorem slice_mem_domain_physical [Fintype Flavor] [DecidableEq Flavor] (ξ t : ℝ) :
     D.slice ξ t ∈ (FactorizationScheme.physical Flavor).domain :=
-  FactorizationScheme.mem_domain_physical_iff.2 fun f _ μ2 hβ =>
-    D.support f μ2 _ (notMem_diffractiveRegion_of_lt_zero_or_one_lt (Or.inr hβ))
+  FactorizationScheme.mem_domain_physical_iff.2 fun f _ μ2 hβ => by
+    rw [DiffractiveDensityVersion.slice_apply]
+    exact D.support f μ2 _ (notMem_diffractiveRegion_of_notMem_Ioc fun hmem => hβ.not_ge hmem.2)
 
 /-- Changing scheme at fixed `(ξ, t)` preserves support in the diffractive region. -/
 @[simp]
