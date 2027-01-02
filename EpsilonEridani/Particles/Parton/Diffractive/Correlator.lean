@@ -9,7 +9,9 @@ public import EpsilonEridani.Particles.Parton.Diffractive.Basic
 public import EpsilonEridani.Particles.Parton.PDF.FinalStateSum
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.TargetLike
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Diffractive parton distributions as restricted final-state sums
@@ -28,17 +30,23 @@ and it is no heavier than a stated maximal mass. The target has `0 ≤ P²`. The
 the target itself, or a system of low mass into which the target dissociated. The states in `S` are
 resolved in the fraction `ξ` lost by the target, in `t = (P - P')²` and in the fraction `β = x / ξ`
 of the lost momentum carried by the parton. Their squared matrix elements define a measure in
-`(β, ξ, t)`, `diffractiveSpectrum`, and its Lebesgue density is `diffractiveDensity`.
+`(β, ξ, t)`, `diffractiveSpectrum`. The function `diffractiveDensity` is the real Radon–Nikodym
+density on the physical region, extended by zero. It represents the full restricted spectrum
+when that spectrum is σ-finite and absolutely continuous with respect to Lebesgue measure.
 
 * **Support.** The target-like system and the rest of the final state have future causal momenta.
   Hence the parton carries at most the momentum lost by the target, and the target loses at most all
   of its momentum: `x ≤ ξ ≤ 1`. The states with `x > 0` have `0 < β ≤ 1` and `0 < ξ ≤ 1`. For these
   states the mass threshold of the target-like system gives `t ≤ 0`
   (`IsTargetLike.minkowskiProduct_sub_self_nonpos`).
-* **Reduction.** If countably many target selections partition the final states, the diffractive
-  spectra in the physical region, as measures in `x = ξ β`, add up to the inclusive one on `(0, 1]`.
-  If, on these sets, the inclusive spectrum is σ-finite and every diffractive one is absolutely
-  continuous, `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every `x`. Each `Dᵢ` has its `P'`.
+* **Reduction.** Let countably many target selections partition the final states up to zero
+  amplitude-weighted measure. Assume `n` is future-directed causal and `P · n > 0`. Each
+  `diffractiveVariables` map must be almost everywhere measurable for the amplitude-weighted
+  measure on its selection, and `lightConeFractionLost` for the full weighted measure. Then the
+  physical-region diffractive spectra, as measures in `x = ξ β`, add up to the inclusive spectrum on
+  `(0, 1]`. If the inclusive spectrum is σ-finite on `(0, 1]` and each diffractive spectrum is
+  absolutely continuous on the physical region, `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost
+  every `x`. Each `Dᵢ` has its own `P'`.
 
 The densities of squared matrix elements, `diffractiveDensity` and the inclusive `quarkDensity`, are
 those of the physical scheme, and they are non-negative. The formula for `f(x)` is about them.
@@ -58,8 +66,10 @@ and the states with `x < 0` belong to the antiquark distribution.
 * `TargetSelection`: the final states selected by a target-like part of momentum `P'`.
 * `diffractiveVariables P n p' p`: the triple `(β, ξ, t)` of a final state of momentum `p` with
   target-like momentum `p'`.
-* `diffractiveSpectrum`, `diffractiveDensity`: the diffractive measure in `(β, ξ, t)` and its
-  density on the physical region.
+* `diffractiveSpectrum`, `diffractiveDensity`: the diffractive measure in `(β, ξ, t)` and the
+  zero-extended real Radon–Nikodym density of its physical-region restriction.
+* `diffractiveDensityMarginalInX`: the extended nonnegative `(ξ, t)` integral of
+  `D(x / ξ, ξ, t) / ξ`, giving a density in `x`.
 * `DiffractiveDensityVersion`: a version of the diffractive densities of a family of amplitudes,
   which are determined by the spectra only almost everywhere.
 * `DiffractivePartonDistributions.ofFinalStates`: the family of diffractive parton distributions of
@@ -72,8 +82,14 @@ and the states with `x < 0` belong to the antiquark distribution.
 * `DiffractivePartonDistributions.isPartonDensity_slice_ofFinalStates_physical`: in the physical
   scheme the distributions at fixed `(ξ, t)` are parton densities in `β`, for a version of the
   densities that is non-negative there, such as the canonical one `diffractiveDensity`.
-* `sum_map_restrict_diffractiveSpectrum`, `ae_hasSum_integral_diffractiveDensity`: the reduction
-  to the inclusive distribution, for the measures and for the densities.
+* `integrable_inv_mul_diffractiveDensity_iff`: the Jacobian-weighted density at fixed `x` is
+  integrable in `(ξ, t)` exactly when the marginal is finite.
+* `map_restrict_diffractiveSpectrum_add_restrict_map_restrict_compl` shows that the selected and
+  unselected spectra sum to the inclusive spectrum on `(0, 1]`.
+* `sum_map_restrict_diffractiveSpectrum`: reduction to the inclusive spectrum as measures.
+* `ae_integrable_and_hasSum_integral_inv_mul_of_ae_eq_diffractiveDensity`: the weighted
+  sections are all integrable and their integrals sum to the inclusive density for
+  Lebesgue-almost every `x`.
 * `restrictedQuarkBilocal_inter_preimage_eq_setIntegral`: the restricted light-cone correlator is
   the Fourier transform of the diffractive spectrum, at every set of values of `(ξ, t)`.
 
@@ -202,9 +218,7 @@ theorem diffractiveVariables_mem_diffractiveRegion_iff (hn : causallyFollows 0 n
   have h₂ := lightConeFractionLost_le_of_causallyFollows hn hP h.causallyFollows_total
   rw [diffractiveVariables_def]
   constructor
-  · intro hmem
-    exact ⟨((div_mem_diffractiveRegion_iff (mem_diffractiveRegion_iff.1 hmem).2.1.1 _).1 hmem).1,
-      h₂.trans h₁⟩
+  · exact mem_Ioc_of_div_mem_diffractiveRegion
   · intro hx
     have hξ := hx.1.trans_le h₂
     exact (div_mem_diffractiveRegion_iff hξ _).2
@@ -312,8 +326,10 @@ theorem withDensity_diffractiveDensity
     [SigmaFinite ((diffractiveSpectrum n a T).restrict diffractiveRegion)]
     (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
     volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) =
-      (diffractiveSpectrum n a T).restrict diffractiveRegion :=
-  Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion hac
+      (diffractiveSpectrum n a T).restrict diffractiveRegion := by
+  rw [diffractiveDensity_def]
+  exact Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion.nullMeasurableSet
+    (Measure.rnDeriv_lt_top _ _) hac
 
 variable {n a T} in
 /-- A non-negative density of the diffractive spectrum on the physical region agrees almost
@@ -487,13 +503,34 @@ theorem ae_mul_pos_imp_mem_diffractiveRegion_diffractiveSpectrum (hn : causallyF
 
 /-! ### Reduction to the inclusive distribution -/
 
+/-- Pushing the physical-region diffractive spectrum to `x = ξ β` amounts to pushing the
+selected final-state measure, restricted to states with physical kinematics, to the missing
+fraction `x`. The diffractive kinematic map must be almost everywhere measurable for the
+amplitude-weighted measure on the selected states. -/
+theorem map_restrict_diffractiveSpectrum_eq_map_restrict_preimage
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      ((finalStateMeasure μ a).restrict T.states)) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) =
+      (((finalStateMeasure μ a).restrict T.states).restrict
+        ((fun ω => diffractiveVariables P n (T.momentum ω) (p ω)) ⁻¹' diffractiveRegion)).map
+        (fun ω => lightConeFractionLost P n (p ω)) := by
+  rw [diffractiveSpectrum_def, Measure.restrict_map_of_aemeasurable hv
+    measurableSet_diffractiveRegion, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hv.restrict]
+  refine Measure.map_congr ?_
+  filter_upwards [ae_restrict_mem₀ (hv.nullMeasurable measurableSet_diffractiveRegion)] with ω hω
+  have hξ := (mem_diffractiveRegion_iff.1 hω).2.1.1
+  rw [diffractiveVariables_snd_fst] at hξ
+  exact diffractiveVariables_snd_fst_mul_fst _ hξ.ne'
+
 /-- The part of the diffractive spectrum in the physical region, as a measure in `x = ξ β`, is the
-spectrum in the missing fraction `x ∈ (0, 1]` of the final states selected by `T`. -/
+spectrum in the missing fraction `x ∈ (0, 1]` of the final states selected by `T`. Assume `n` is
+future-directed causal, `P · n > 0`, and both the diffractive kinematic map and the missing-fraction
+map are almost everywhere measurable for the amplitude-weighted measure on the selected states. -/
 theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
-      (μ.restrict T.states))
+      ((finalStateMeasure μ a).restrict T.states))
     (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω))
-      (μ.restrict T.states)) :
+      ((finalStateMeasure μ a).restrict T.states)) :
     ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) =
       (((finalStateMeasure μ a).restrict T.states).map
         fun ω => lightConeFractionLost P n (p ω)).restrict (Ioc 0 1) := by
@@ -502,54 +539,143 @@ theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < �
         (fun ω => lightConeFractionLost P n (p ω)) ⁻¹' Ioc 0 1 := by
     filter_upwards [ae_isTargetLike_restrict a T] with ω hω
     exact diffractiveVariables_mem_diffractiveRegion_iff hn hP hω
-  have hv' := hv.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ a T.states)
-  have hx' := hx.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ a T.states)
-  rw [diffractiveSpectrum_def, Measure.restrict_map_of_aemeasurable hv'
-      measurableSet_diffractiveRegion, AEMeasurable.map_map_of_aemeasurable (by fun_prop)
-      hv'.restrict, Measure.restrict_map_of_aemeasurable hx' measurableSet_Ioc,
-    ← Measure.restrict_congr_set hregion]
-  refine Measure.map_congr ?_
-  filter_upwards [ae_restrict_mem₀ (hv'.nullMeasurable measurableSet_diffractiveRegion)] with ω hω
-  have hξ := (mem_diffractiveRegion_iff.1 hω).2.1.1
-  rw [diffractiveVariables_snd_fst] at hξ
-  exact diffractiveVariables_snd_fst_mul_fst _ hξ.ne'
+  rw [map_restrict_diffractiveSpectrum_eq_map_restrict_preimage hv,
+    Measure.restrict_map_of_aemeasurable hx measurableSet_Ioc, Measure.restrict_congr_set hregion]
+
+/-- On `0 < x ≤ 1`, the inclusive quark spectrum is the sum of the diffractive contribution
+at `x = ξ β` and the spectrum of the final states outside the target selection. Assume `n` is
+future-directed causal and `P · n > 0`. The diffractive kinematic map must be almost everywhere
+measurable for the amplitude-weighted measure on the selected states, and the missing-fraction
+map for the full weighted measure. -/
+theorem map_restrict_diffractiveSpectrum_add_restrict_map_restrict_compl
+    (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      ((finalStateMeasure μ a).restrict T.states))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a)) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) +
+      (((finalStateMeasure μ a).restrict T.statesᶜ).map
+        fun ω => lightConeFractionLost P n (p ω)).restrict (Ioc 0 1) =
+      (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
+  have hadd := congrArg
+    (fun m : Measure Ω => (m.map fun ω => lightConeFractionLost P n (p ω)).restrict (Ioc 0 1))
+    (Measure.restrict_add_restrict_compl (μ := finalStateMeasure μ a) T.measurableSet_states)
+  simpa only [map_restrict_diffractiveSpectrum hn hP hv hx.restrict, partonSpectrum_def,
+    AEMeasurable.map_add₀ hx.restrict hx.restrict, Measure.restrict_add] using hadd
+
+/-- The physical-region diffractive spectrum pushed forward to `x = ξ β` is dominated by
+the inclusive quark spectrum restricted to `(0, 1]`. The diffractive kinematic map must be
+almost everywhere measurable for the amplitude-weighted measure on the selected states, and
+the missing-fraction map for the full weighted measure. -/
+theorem map_restrict_diffractiveSpectrum_le_restrict_partonSpectrum
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      ((finalStateMeasure μ a).restrict T.states))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a)) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) ≤
+      (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
+  rw [map_restrict_diffractiveSpectrum_eq_map_restrict_preimage hv, partonSpectrum_def,
+    Measure.restrict_map_of_aemeasurable hx measurableSet_Ioc]
+  apply Measure.map_mono_of_aemeasurable _ hx.restrict
+  refine Measure.restrict_mono ?_ Measure.restrict_le_self
+  intro ω hω
+  simp only [mem_preimage, diffractiveVariables_def] at hω
+  exact mem_Ioc_of_div_mem_diffractiveRegion hω
+
+/-- The density of the pushforward to `x = ξ β` of the measure with real density `D` given by
+`diffractiveDensity`. The extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ` over `(ξ, t)`
+may be infinite. The factor `1 / ξ` is the Jacobian for changing from `β` to `x`. This marginal
+represents the full tagged pushforward from the physical region when the spectrum restricted
+to that region is σ-finite and absolutely continuous with respect to Lebesgue measure. -/
+def diffractiveDensityMarginalInX (n : Lorentz.Vector) (a : Ω → E)
+    (T : TargetSelection P maxSqMass μ p) (x : ℝ) : ℝ≥0∞ :=
+  ∫⁻ q : ℝ × ℝ, ENNReal.ofReal (q.1⁻¹ * diffractiveDensity n a T (x / q.1, q))
+
+/-- The marginal is the lower integral of the diffractive density with the Jacobian `1 / ξ`. -/
+theorem diffractiveDensityMarginalInX_def :
+    diffractiveDensityMarginalInX n a T = fun x =>
+      ∫⁻ q : ℝ × ℝ, ENNReal.ofReal (q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) := (rfl)
+
+/-- The marginal vanishes outside the physical interval in `x`. -/
+@[simp]
+theorem diffractiveDensityMarginalInX_of_notMem {x : ℝ} (hx : x ∉ Ioc 0 1) :
+    diffractiveDensityMarginalInX n a T x = 0 := by
+  rw [diffractiveDensityMarginalInX_def]
+  refine lintegral_eq_zero_iff (by fun_prop) |>.2 (ae_of_all _ fun q => ?_)
+  have hq : (x / q.1, q) ∉ diffractiveRegion :=
+    fun hmem => hx (mem_Ioc_of_div_mem_diffractiveRegion hmem)
+  simp [diffractiveDensity_of_notMem _ _ _ hq]
+
+@[fun_prop]
+theorem measurable_diffractiveDensityMarginalInX :
+    Measurable (diffractiveDensityMarginalInX n a T) := by
+  simp only [diffractiveDensityMarginalInX_def]
+  exact Measurable.lintegral_prod_right' (f := fun r : ℝ × ℝ × ℝ => ENNReal.ofReal
+    (r.2.1⁻¹ * diffractiveDensity n a T (r.1 / r.2.1, r.2))) (by fun_prop)
+
+/-- At fixed `x`, the Jacobian-weighted diffractive density is integrable in `(ξ, t)` exactly
+when its extended nonnegative marginal is finite. -/
+@[simp]
+theorem integrable_inv_mul_diffractiveDensity_iff (x : ℝ) :
+    Integrable (fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) ↔
+      diffractiveDensityMarginalInX n a T x ≠ ∞ := by
+  rw [diffractiveDensityMarginalInX_def]
+  exact (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+    (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x))).symm
+
+/-- The real integral of the Jacobian-weighted diffractive density is `ENNReal.toReal` of its
+extended nonnegative marginal. The marginal is finite exactly when the weighted slice at `x`
+is integrable in `(ξ, t)`. When the marginal is infinite, both sides are zero by convention. -/
+@[simp]
+theorem integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginalInX (x : ℝ) :
+    (∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) =
+      (diffractiveDensityMarginalInX n a T x).toReal := by
+  rw [diffractiveDensityMarginalInX_def]
+  exact integral_eq_lintegral_of_nonneg_ae
+    (ae_of_all _ (inv_mul_diffractiveDensity_nonneg n a T x)) (by fun_prop)
+
+/-- Pushing the measure with diffractive density `D` forward to `x = ξ β` gives the density
+`diffractiveDensityMarginalInX`, the extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ`. -/
+@[simp]
+theorem map_withDensity_diffractiveDensity :
+    (volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q))).map
+        (fun q => q.2.1 * q.1) =
+      volume.withDensity (diffractiveDensityMarginalInX n a T) := by
+  have h := map_mul_withDensity_prod (μ := (volume : Measure (ℝ × ℝ))) measurable_fst
+    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ)))
+    (measurable_diffractiveDensity n a T).ennreal_ofReal
+  rw [← Measure.volume_eq_prod] at h
+  rw [h]
+  simp only [← ENNReal.ofReal_mul (abs_nonneg _), abs_inv_mul_diffractiveDensity,
+    diffractiveDensityMarginalInX_def]
 
 /-- If the diffractive spectrum is σ-finite and absolutely continuous on the physical region, it has
-there, as a measure in `x = ξ β`, the density `∫ dξ dt D(x / ξ, ξ, t) / ξ`, where `1 / ξ` converts
-the density in `β` into a density in `x`. -/
+there, as a measure in `x = ξ β`, the density `diffractiveDensityMarginalInX`, the extended
+nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ`. -/
 theorem map_restrict_diffractiveSpectrum_eq_withDensity
     [SigmaFinite ((diffractiveSpectrum n a T).restrict diffractiveRegion)]
     (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
     ((diffractiveSpectrum n a T).restrict diffractiveRegion).map (fun q => q.2.1 * q.1) =
-      volume.withDensity fun x => ∫⁻ q : ℝ × ℝ,
-        ENNReal.ofReal (q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) := by
-  have hne : ∀ᵐ q : ℝ × ℝ, q.1 ≠ 0 := by
-    rw [Measure.volume_eq_prod]
-    exact Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume 0)
-  have h := map_mul_withDensity_prod measurable_fst hne
-    (measurable_diffractiveDensity n a T).ennreal_ofReal
-  rw [← Measure.volume_eq_prod] at h
-  rw [← withDensity_diffractiveDensity _ _ _ hac, h]
-  simp only [← ENNReal.ofReal_mul (abs_nonneg _), abs_inv_mul_diffractiveDensity]
+      volume.withDensity (diffractiveDensityMarginalInX n a T) := by
+  rw [← withDensity_diffractiveDensity _ _ _ hac, map_withDensity_diffractiveDensity]
 
 variable {ι : Type*} {M : ι → ℝ} {T : (i : ι) → TargetSelection P (M i) μ p}
 
-/-- **Reduction to the inclusive spectrum.** Let the target selections `T i` partition the final
-states, each with its own identified target-like system. The partition may fail on states of zero
-total weight in `finalStateMeasure μ a`, such as states with zero amplitude. Then the diffractive
-spectra in the physical region, as measures in `x = ξ β`, add up to the inclusive spectrum on
-`(0, 1]`. -/
+/-- **Reduction to the inclusive spectrum.** Let the target selections `T i` form a countable
+partition of the final states, each with its own identified target-like system. The partition may
+fail on states of zero total weight in `finalStateMeasure μ a`, such as states with zero amplitude.
+Then the diffractive spectra in the physical region, as measures in `x = ξ β`, add up to the
+inclusive spectrum on `(0, 1]`. Assume `n` is future-directed causal and `P · n > 0`. Each
+diffractive kinematic map must be almost everywhere measurable for the amplitude-weighted measure
+on its selection, and the missing-fraction map for the full weighted measure. -/
 theorem sum_map_restrict_diffractiveSpectrum [Countable ι] (hn : causallyFollows 0 n)
     (hP : 0 < ⟪P, n⟫ₘ)
     (hdisj : Pairwise (AEDisjoint (finalStateMeasure μ a) on fun i => (T i).states))
     (hcover : ∀ᵐ ω ∂finalStateMeasure μ a, ∃ i, ω ∈ (T i).states)
     (hv : ∀ i, AEMeasurable (fun ω => diffractiveVariables P n ((T i).momentum ω) (p ω))
-      (μ.restrict (T i).states))
-    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ) :
+      ((finalStateMeasure μ a).restrict (T i).states))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a)) :
     Measure.sum (fun i => ((diffractiveSpectrum n a (T i)).restrict
       diffractiveRegion).map fun q => q.2.1 * q.1) =
         (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
-  have hac := finalStateMeasure_absolutelyContinuous μ a
   have hsum : Measure.sum (fun i => (finalStateMeasure μ a).restrict (T i).states) =
       finalStateMeasure μ a := by
     rw [← Measure.restrict_iUnion_ae hdisj
@@ -558,33 +684,34 @@ theorem sum_map_restrict_diffractiveSpectrum [Countable ι] (hn : causallyFollow
     filter_upwards [hcover] with ω hω using mem_iUnion.2 hω
   simp_rw [fun i => map_restrict_diffractiveSpectrum (a := a) hn hP (hv i) hx.restrict]
   rw [← Measure.restrict_sum _ measurableSet_Ioc,
-    ← Measure.map_sum (hx.mono_ac (hsum.le.absolutelyContinuous.trans hac)), hsum,
+    ← Measure.map_sum (hsum.symm ▸ hx), hsum,
     partonSpectrum_def]
 
 /-- **Reduction to the inclusive parton density.** Let countably many target selections `T i`
 partition the final states up to states of zero total weight in `finalStateMeasure μ a`, each with
-its own identified target-like system. If the inclusive spectrum is σ-finite on `(0, 1]` and the
-diffractive spectra are absolutely continuous in the physical region, then the inclusive quark
-density is the sum of the diffractive ones at `β = x / ξ`, integrated over `ξ` and `t`:
-`f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every `x`. The factor `1 / ξ` converts the
-density in `β` into a density in `x`. Both sides are densities of squared matrix elements, that is
-parton densities in the physical scheme. -/
-theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollows 0 n)
-    (hP : 0 < ⟪P, n⟫ₘ)
+its own identified target-like system. Assume `n` is future-directed causal and `P · n > 0`.
+Each diffractive kinematic map must be almost everywhere measurable for the amplitude-weighted
+measure on its selection, and the missing-fraction map for the full weighted measure.
+If the inclusive spectrum is σ-finite on `(0, 1]` and the diffractive spectra are absolutely
+continuous in the physical region, then `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every
+`x`, with each weighted integrand integrable in `(ξ, t)`. Each `Dᵢ = d i` may be any version
+that agrees Lebesgue-almost everywhere with the corresponding diffractive density. The factor
+`1 / ξ` converts the density in `β` into a density in `x`. Both sides are densities of squared
+matrix elements, that is parton densities in the physical scheme. -/
+theorem ae_integrable_and_hasSum_integral_inv_mul_of_ae_eq_diffractiveDensity [Countable ι]
+    (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
     (hdisj : Pairwise (AEDisjoint (finalStateMeasure μ a) on fun i => (T i).states))
     (hcover : ∀ᵐ ω ∂finalStateMeasure μ a, ∃ i, ω ∈ (T i).states)
     (hv : ∀ i, AEMeasurable (fun ω => diffractiveVariables P n ((T i).momentum ω) (p ω))
-      (μ.restrict (T i).states))
-    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
+      ((finalStateMeasure μ a).restrict (T i).states))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a))
     [SigmaFinite ((partonSpectrum P n μ p a).restrict (Ioc 0 1))]
-    (hac : ∀ i, (diffractiveSpectrum n a (T i)).restrict diffractiveRegion ≪ volume) :
-    ∀ᵐ x, HasSum (fun i => ∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a (T i) (x / q.1, q))
-      (quarkDensity P n μ p a x) := by
-  let g : ι → ℝ → ℝ≥0∞ := fun i x => ∫⁻ q : ℝ × ℝ,
-    ENNReal.ofReal (q.1⁻¹ * diffractiveDensity n a (T i) (x / q.1, q))
-  have hg : ∀ i, Measurable (g i) := fun i =>
-    Measurable.lintegral_prod_right' (f := fun r : ℝ × ℝ × ℝ => ENNReal.ofReal
-      (r.2.1⁻¹ * diffractiveDensity n a (T i) (r.1 / r.2.1, r.2))) (by fun_prop)
+    (hac : ∀ i, (diffractiveSpectrum n a (T i)).restrict diffractiveRegion ≪ volume)
+    (d : ι → ℝ × ℝ × ℝ → ℝ) (hd : ∀ i, d i =ᵐ[volume] diffractiveDensity n a (T i)) :
+    ∀ᵐ x, (∀ i, Integrable (fun q : ℝ × ℝ => q.1⁻¹ * d i (x / q.1, q))) ∧
+      HasSum (fun i => ∫ q : ℝ × ℝ, q.1⁻¹ * d i (x / q.1, q)) (quarkDensity P n μ p a x) := by
+  let g : ι → ℝ → ℝ≥0∞ := fun i => diffractiveDensityMarginalInX n a (T i)
+  have hg : ∀ i, Measurable (g i) := fun _ => measurable_diffractiveDensityMarginalInX
   have hsum := sum_map_restrict_diffractiveSpectrum (a := a) hn hP hdisj hcover hv hx
   -- Each diffractive spectrum, as a measure in `x`, has the density `g i`.
   have hmap : ∀ i, ((diffractiveSpectrum n a (T i)).restrict diffractiveRegion).map
@@ -606,15 +733,23 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
     (Measurable.tsum hg).aemeasurable).1
     ((withDensity_quarkDensity P n μ p a
       (hsum ▸ withDensity_absolutelyContinuous _ _)).trans hsum.symm)
-  filter_upwards [hae] with x hfx
-  have hne : ∑' i, g i x ≠ ∞ := hfx ▸ ENNReal.ofReal_ne_top
-  have hreal := ENNReal.hasSum_toReal hne
-  rw [← ENNReal.tsum_toReal_eq (ne_top_of_tsum_ne_top hne), ← hfx,
-    ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] at hreal
-  refine hreal.congr_fun fun i => ?_
-  exact integral_eq_lintegral_of_nonneg_ae
-    (.of_forall (inv_mul_diffractiveDensity_nonneg n a (T i) x))
-    (Measurable.aestronglyMeasurable (by fun_prop))
+  simp only [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hd
+  have hscaled := ae_all_iff.2 fun i => (hd i).ae_ae_eq_inv_mul_comp_div_prod
+    measurable_fst.aemeasurable
+    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ)))
+  filter_upwards [hae, hscaled] with x hfx hxeq
+  have hsumx : HasSum (fun i => g i x) (ENNReal.ofReal (quarkDensity P n μ p a x)) := by
+    rw [hfx]
+    exact CompleteLattice.summable.hasSum
+  have hreal := hsumx.toReal ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] at hreal
+  refine ⟨fun i => ?_, hreal.congr_fun fun i => ?_⟩
+  · have hle : g i x ≤ ENNReal.ofReal (quarkDensity P n μ p a x) :=
+      hfx ▸ le_tsum (fun j => g j x) i
+    exact ((integrable_inv_mul_diffractiveDensity_iff x).2
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle)).congr (hxeq i).symm
+  · exact (integral_congr_ae (hxeq i)).trans
+      (integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginalInX x)
 
 /-! ### The operator matrix element -/
 

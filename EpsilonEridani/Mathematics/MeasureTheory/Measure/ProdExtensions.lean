@@ -1,19 +1,27 @@
 /-
-Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Copyright (c) 2026 The EpsilonEridani contributors and witeg4. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The EpsilonEridani contributors
+Authors: The EpsilonEridani contributors, witeg4
 -/
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
-# Almost-everywhere statements from a family of measure-preserving maps
+# Almost-everywhere statements on product measures
 
 To prove that a measurable property holds almost everywhere it is enough to move every point by a
 family of measure-preserving maps `T φ` and to show that, for almost every point, the moved point
 has the property for almost every parameter `φ`. This is Fubini's theorem on the product of the
 space with the parameter space.
+
+For changes of variable in the first coordinate, this file also provides:
+
+* `AEMeasurable.quasiMeasurePreserving_prodMk_snd_of_left`: when the source, target, and
+  shared second-coordinate measures are s-finite, a jointly almost everywhere measurable
+  map changing the first coordinate pulls back product null sets to null sets if it is
+  quasi-measure-preserving on almost every fiber.
 -/
 
 public section
@@ -34,3 +42,27 @@ theorem ae_of_ae_ae_measurePreserving {α β : Type*} [MeasurableSpace α] [Meas
   exact (ae_map_iff (hμ φ).aemeasurable hP).2 hφ
 
 end MeasureTheory
+
+open MeasureTheory Set
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- For s-finite measures `μ`, `ν`, and `ρ`, a family that changes the first coordinate of a
+product is quasi-measure-preserving if it is jointly almost everywhere measurable and
+quasi-measure-preserving on almost every fiber. -/
+theorem AEMeasurable.quasiMeasurePreserving_prodMk_snd_of_left {β γ : Type*}
+    [MeasurableSpace β] [MeasurableSpace γ]
+    {ν : Measure β} {ρ : Measure γ} [SFinite μ] [SFinite ν] [SFinite ρ] {f : β × α → γ}
+    (hf : AEMeasurable f (ν.prod μ))
+    (hfiber : ∀ᵐ a ∂μ, QuasiMeasurePreserving (fun b => f (b, a)) ν ρ) :
+    QuasiMeasurePreserving (fun p : β × α => (f p, p.2)) (ν.prod μ) (ρ.prod μ) := by
+  have hm := hf.prodMk measurable_snd.aemeasurable
+  refine ⟨hm, Measure.AbsolutelyContinuous.mk fun s hs hnull => ?_⟩
+  rw [Measure.map_apply_of_aemeasurable hm hs, ← compl_mem_ae_iff]
+  have hsections := Measure.ae_ae_snd_of_ae_prod ρ μ
+    (P := fun p => p ∈ sᶜ) (compl_mem_ae_iff.mpr hnull)
+  have hmeas := hm.nullMeasurableSet_preimage hs.compl
+  apply (Measure.ae_prod_iff_ae_ae₀ hmeas).2
+  apply (Measure.ae_ae_comm₀ hmeas).2
+  filter_upwards [hsections, hfiber] with a ha hfa
+  exact hfa.ae ha
