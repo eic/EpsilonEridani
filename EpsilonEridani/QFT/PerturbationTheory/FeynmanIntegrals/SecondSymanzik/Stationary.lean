@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.QuadraticForm
 public import TauCeti.RingTheory.MvPolynomial.FirstJet
-import Mathlib.Algebra.MvPolynomial.PDeriv
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.WeightedRowPairing.FirstJet
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 

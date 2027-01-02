@@ -105,8 +105,8 @@ theorem IsLandauSolution.isParametricLandauSolution {q : E(G) → M}
     (hG : G.Connected) :
     IsParametricLandauSolution Q m a p x := by
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
-  obtain ⟨hq, hne, hd, hc⟩ := (isLandauSolution_iff_fundamentalCycleMatrix hT).mp h
-  exact isParametricLandauSolution_of_mul_sub_sq_eq_zero hG hT hq hc hne hd
+  exact isParametricLandauSolution_of_mul_sub_sq_eq_zero hG hT h.mem_momentumRoutings
+    (h.sum_smul_fundamentalCycleMatrix_eq_zero hT) h.ne_zero h.mul_sub_sq_eq_zero
 
 /-- **First-type Landau equivalence.** On a connected graph with conserved external momenta, a
 parameter vector with `U ≠ 0` solves the parametric equations if and only if it extends to a
@@ -125,8 +125,7 @@ theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (o : G.Orie
       existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero hT hconserved hU.isUnit
     have hsol := (isParametricLandauSolution_iff_isLandauSolution hG hT hU hq hc).mp h
     refine ⟨q, hsol, fun r hr => ?_⟩
-    obtain ⟨hr, _, _, hrc⟩ := (isLandauSolution_iff_fundamentalCycleMatrix hT).mp hr
-    exact huniq r ⟨hr, hrc⟩
+    exact huniq r ⟨hr.mem_momentumRoutings, hr.sum_smul_fundamentalCycleMatrix_eq_zero hT⟩
   · rintro ⟨q, hq, _⟩
     exact hq.isParametricLandauSolution hG
 

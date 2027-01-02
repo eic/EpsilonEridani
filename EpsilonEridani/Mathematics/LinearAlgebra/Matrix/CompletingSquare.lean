@@ -161,11 +161,14 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
 and rows of `C` is the pairing on differences of the external coefficient rows, provided
 the form annihilates the rows of `C` on both sides. -/
 theorem IsSymm.two_smul_sum_smul {C : Matrix ι κ R}
-    {K : Matrix κ κ R} (hK : K.IsSymm) (hKC : K * Cᵀ = 0) (hCK : C * K = 0)
+    {K : Matrix κ κ R} (hK : K.IsSymm) (hKC : K * Cᵀ = 0)
     (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
     (hq : ∀ e, q e = ∑ l, D l e • p l + ∑ i, C i e • ℓ i) :
     2 • (∑ e, ∑ f, K e f • B (q e) (q f)) =
       -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) • B (p l) (p l') := by
+  have hCK : C * K = 0 := by
+    simpa only [transpose_mul, transpose_transpose, hK.eq, transpose_zero] using
+      congrArg Matrix.transpose hKC
   rw [hK.sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
   simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B hKC hCK]
 
@@ -180,7 +183,7 @@ theorem two_smul_sum_rowSpanSchurCompl_smul [DecidableEq ι] (C : Matrix ι κ R
     2 • (∑ e, ∑ f, rowSpanSchurCompl C W e f • B (q e) (q f)) =
       -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanSchurCompl C W *ᵥ (D l' - D l)) • B (p l) (p l') :=
   (hW.rowSpanSchurCompl C).two_smul_sum_smul B (rowSpanSchurCompl_mul_transpose hC)
-    (mul_rowSpanSchurCompl hC) D hp hq
+    D hp hq
 
 end Form
 

@@ -57,6 +57,18 @@ theorem weightedRowPairingPolynomial_eq_sum (A : Matrix ι κ R)
     LinearMap.BilinForm.baseChange_tmul, MvPolynomial.smul_eq_C_mul, mul_assoc]
   rw [sum_comm]
 
+/-- An algebra homomorphism sends the row-pairing polynomial to the pairing of the two
+tensor sums with each labeled variable mapped by the homomorphism. -/
+theorem map_weightedRowPairingPolynomial (A : Matrix ι κ R)
+    {S : Type*} [CommSemiring S] [Algebra R S] (f : MvPolynomial β R →ₐ[R] S)
+    (label : κ → β) (B : LinearMap.BilinForm R M) (q : κ → M) (i j : ι) :
+    f (A.weightedRowPairingPolynomial label B q i j) =
+      B.baseChange S
+        (∑ e : κ, f (X (label e)) ⊗ₜ[R] (A i e • q e))
+        (∑ e : κ, f (X (label e)) ⊗ₜ[R] (A j e • q e)) := by
+  rw [weightedRowPairingPolynomial_def, ← LinearMap.BilinForm.baseChange_rTensor_rTensor f]
+  simp only [map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
+
 /-- Evaluating the row-pairing polynomial pairs the weighted row sums at the supplied weights. -/
 @[simp]
 theorem eval_weightedRowPairingPolynomial (A : Matrix ι κ R)
@@ -64,10 +76,9 @@ theorem eval_weightedRowPairingPolynomial (A : Matrix ι κ R)
     eval x (A.weightedRowPairingPolynomial label B q i j) =
       B (∑ e, (A i e * x (label e) : R) • q e)
         (∑ e, (A j e * x (label e) : R) • q e) := by
-  rw [← MvPolynomial.aeval_eq_eval, weightedRowPairingPolynomial_def,
-    ← LinearMap.BilinForm.baseChange_rTensor_rTensor (aeval x),
+  rw [← MvPolynomial.aeval_eq_eval, map_weightedRowPairingPolynomial,
     LinearMap.BilinForm.baseChange_self_apply]
-  simp only [map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, aeval_X,
+  simp only [map_sum, aeval_X,
     TensorProduct.lid_tmul, smul_smul, mul_comm (x _)]
 
 end Matrix

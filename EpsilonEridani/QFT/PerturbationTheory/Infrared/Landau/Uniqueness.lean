@@ -39,8 +39,8 @@ theorem IsLandauSolution.eq_of_eval_symanzikU_ne_zero
   have huniq := existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero hT
     ⟨q, hq.mem_momentumRoutings⟩ hU.isUnit
   exact huniq.unique
-    ⟨hq.mem_momentumRoutings, ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp hq).2.2.2⟩
-    ⟨hr.mem_momentumRoutings, ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp hr).2.2.2⟩
+    ⟨hq.mem_momentumRoutings, hq.sum_smul_fundamentalCycleMatrix_eq_zero hT⟩
+    ⟨hr.mem_momentumRoutings, hr.sum_smul_fundamentalCycleMatrix_eq_zero hT⟩
 
 /-- Rescaling first-type Landau weights by a common nonzero factor preserves the unique
 momentum-form routing. -/

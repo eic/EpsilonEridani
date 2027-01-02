@@ -139,6 +139,14 @@ theorem isLandauSolution_iff_fundamentalCycleMatrix {T : Set β} (hT : G.IsSpann
   exact ⟨fun ⟨hr, hne, hon, hloop⟩ => ⟨hr, hne, hon, hloop⟩,
     fun ⟨hr, hne, hon, hloop⟩ => ⟨hr, hne, hon, hloop⟩⟩
 
+/-- A momentum-form Landau solution has zero multiplier-weighted momentum around each
+fundamental cycle of any spanning forest. -/
+theorem IsLandauSolution.sum_smul_fundamentalCycleMatrix_eq_zero
+    (h : IsLandauSolution o Q m a p x q) {T : Set β} (hT : G.IsSpanningForest T)
+    (i : (E(G) \ T : Set β)) :
+    ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0 :=
+  ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp h).2.2.2 i
+
 /-- Every line that survives in the reduced graph is on its mass shell. -/
 theorem IsLandauSolution.apply_eq_sq (h : IsLandauSolution o Q m a p x q) {e : E(G)}
     (he : x e ≠ 0) : Q (q e) = m e ^ 2 :=

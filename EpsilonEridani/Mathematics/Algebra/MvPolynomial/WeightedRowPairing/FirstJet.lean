@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.Algebra.MvPolynomial.WeightedRowPairing.Basic
 public import TauCeti.RingTheory.MvPolynomial.FirstJet
-import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!
 # First jet of a weighted row pairing
@@ -52,14 +51,7 @@ theorem jetAlgebra_weightedRowPairingPolynomial_eq_zero {R : Type*} [CommSemirin
       ∑ e : κ, (TauCeti.jetAlgebra x (X (label e)) : J) ⊗ₜ[R] v k e =
         ∑ e : κ, (inr (Pi.single (label e) 1) : J) ⊗ₜ[R] v k e := by
     simp only [TauCeti.jetAlgebra_X, TensorProduct.add_tmul, sum_add_distrib, hconst k hk, zero_add]
-  rw [weightedRowPairingPolynomial_def,
-    ← LinearMap.BilinForm.baseChange_rTensor_rTensor (TauCeti.jetAlgebra x)]
-  have hmap (k : ι) :
-      ((TauCeti.jetAlgebra x).toLinearMap.rTensor M)
-          (∑ e : κ, X (label e) ⊗ₜ[R] v k e) =
-        ∑ e : κ, (TauCeti.jetAlgebra x (X (label e)) : J) ⊗ₜ[R] v k e := by
-    simp only [map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
-  rw [hmap i, hmap j, hrow i hi, hrow j hj]
+  rw [map_weightedRowPairingPolynomial, hrow i hi, hrow j hj]
   simp only [map_sum, LinearMap.sum_apply, LinearMap.BilinForm.baseChange_tmul,
     TrivSqZeroExt.inr_mul_inr, smul_zero, sum_const_zero]
 

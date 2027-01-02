@@ -85,9 +85,9 @@ theorem sum_mul_norm_sq_sum_smul_add {ι : Type*} [Fintype ι] (C : Matrix ι E(
       rw [real_inner_comm]
       ring
   have hlin : ∑ e, x e * ⟪∑ i, C i e • ℓ i, q e⟫ = ∑ i, ⟪∑ e, (C i e * x e) • q e, ℓ i⟫ := by
-    simpa only [Matrix.map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul,
+    simpa only [Matrix.map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul, smul_eq_mul,
       innerₗ_apply_apply, fun e => real_inner_comm (q e) (∑ i, C i e • ℓ i)] using
-      (C.map (Int.castRingHom ℝ)).sum_mul_bilinForm_sum_smul (innerₗ M) x q ℓ
+      (C.map (Int.castRingHom ℝ)).sum_smul_bilinMap_sum_smul (innerₗ M) x q ℓ
   simp only [norm_add_sq_real, mul_add, sum_add_distrib, hquad, ← hlin, mul_sum]
   congr 2
   exact sum_congr rfl fun e _ => by ring

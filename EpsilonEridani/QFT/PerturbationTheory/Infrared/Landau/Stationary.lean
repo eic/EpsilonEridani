@@ -17,7 +17,7 @@ loop-momentum variation, including for degenerate quadratic forms.
 
 public section
 
-open Finset Graph
+open Finset Graph MvPolynomial
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
 
@@ -36,6 +36,24 @@ theorem IsLandauSolution.lineDeriv_loopRouting_eq_zero {q : E(G) → M}
     lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
       (loopRouting ℝ M o hT δ) = 0 :=
   lineDeriv_loopRouting_eq_zero_of_sum_smul_eq_zero hT
-    ((isLandauSolution_iff_fundamentalCycleMatrix hT).mp h).2.2.2 δ
+    (h.sum_smul_fundamentalCycleMatrix_eq_zero hT) δ
+
+/-- Where the first Symanzik polynomial is nonzero and the polar form separates points,
+the routing of a Landau solution is the unique stationary momentum routing. -/
+theorem IsLandauSolution.mem_momentumRoutings_and_forall_lineDeriv_eq_zero_iff
+    {x : β → ℝ} {m : E(G) → ℝ} {q r : E(G) → M}
+    (h : IsLandauSolution o Q m a p (x ∘ Subtype.val) q)
+    (hT : G.IsSpanningForest T) (hQ : Q.polarBilin.SeparatingLeft)
+    (hU : eval x (symanzikU ℝ G) ≠ 0) :
+    (r ∈ momentumRoutings ℝ o a p ∧
+      ∀ δ, lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) r
+        (loopRouting ℝ M o hT δ) = 0) ↔ r = q := by
+  have huniq := existsUnique_mem_momentumRoutings_and_lineDeriv_loopRouting_eq_zero hT hQ
+    ⟨q, h.mem_momentumRoutings⟩ hU
+  constructor
+  · intro hr
+    exact huniq.unique hr ⟨h.mem_momentumRoutings, h.lineDeriv_loopRouting_eq_zero hT⟩
+  · rintro rfl
+    exact ⟨h.mem_momentumRoutings, h.lineDeriv_loopRouting_eq_zero hT⟩
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

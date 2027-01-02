@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-import Mathlib.Algebra.MvPolynomial.Variables
 
 /-!
 # Euler's identity on a finite set of variables
@@ -21,18 +20,26 @@ open Finset
 
 namespace MvPolynomial.IsHomogeneous
 
-/-- Euler's evaluated identity can be summed over any finite set containing the polynomial's
-variables, even when the ambient type of variables is infinite. -/
-theorem sum_mul_eval_pderiv_eq_of_vars_subset {σ R : Type*} [CommSemiring R] {n : ℕ}
+/-- Euler's identity can be summed over any finite set containing the polynomial's variables,
+even when the ambient type of variables is infinite. -/
+theorem sum_X_mul_pderiv_eq_of_vars_subset {σ R : Type*} [CommSemiring R] {n : ℕ}
     {P : MvPolynomial σ R} (hP : P.IsHomogeneous n) {S : Set σ} [Fintype S]
-    (hvars : (↑P.vars : Set σ) ⊆ S) (x : σ → R) :
-    ∑ i : S, x i * eval x (pderiv i.val P) = n * eval x P := by
+    (hvars : (↑P.vars : Set σ) ⊆ S) :
+    ∑ i : S, X i.val * pderiv i.val P = n • P := by
   classical
   obtain ⟨P', hP'⟩ := exists_rename_eq_of_vars_subset_range P
     (Subtype.val : S → σ) Subtype.val_injective (by simpa only [Subtype.range_coe] using hvars)
   have hhom := (rename_isHomogeneous_iff Subtype.val_injective).mp (hP'.symm ▸ hP)
-  have h := congrArg (fun p => eval x (rename (Subtype.val : S → σ) p)) hhom.sum_X_mul_pderiv
-  simpa only [map_sum, map_mul, rename_X, eval_X, ← pderiv_rename Subtype.val_injective,
-    hP', nsmul_eq_mul, map_natCast] using h
+  have h := congrArg (rename (Subtype.val : S → σ)) hhom.sum_X_mul_pderiv
+  simpa only [map_sum, map_mul, rename_X, ← pderiv_rename Subtype.val_injective,
+    hP', map_nsmul] using h
+
+/-- Evaluating Euler's identity over a finite set containing the polynomial's variables. -/
+theorem sum_mul_eval_pderiv_eq_of_vars_subset {σ R : Type*} [CommSemiring R] {n : ℕ}
+    {P : MvPolynomial σ R} (hP : P.IsHomogeneous n) {S : Set σ} [Fintype S]
+    (hvars : (↑P.vars : Set σ) ⊆ S) (x : σ → R) :
+    ∑ i : S, x i * eval x (pderiv i.val P) = n * eval x P := by
+  simpa only [map_sum, map_mul, eval_X, map_nsmul, nsmul_eq_mul, map_natCast] using
+    congrArg (eval x) (hP.sum_X_mul_pderiv_eq_of_vars_subset hvars)
 
 end MvPolynomial.IsHomogeneous

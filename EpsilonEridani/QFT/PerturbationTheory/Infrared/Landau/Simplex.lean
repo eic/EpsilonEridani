@@ -47,19 +47,20 @@ theorem IsPhysicalLandauSolution.existsUnique_simplex_rescaling
 there is a unique physical momentum-form solution with the same weights. -/
 theorem isParametricLandauSolution_iff_existsUnique_isPhysicalLandauSolution
     (o : G.Orientation) (hG : G.Connected) (hp : ∑ l, p l = 0)
-    {m : β → ℝ} {y : E(G) → ℝ} (hy : y ∈ TauCeti.simplex E(G))
+    {m y : E(G) → ℝ} (hy : y ∈ TauCeti.simplex E(G))
     (hU : eval (Function.extend Subtype.val y 0) (symanzikU ℝ G) ≠ 0) :
-    IsParametricLandauSolution Q m a p (Function.extend Subtype.val y 0) ↔
-      ∃! q, IsPhysicalLandauSolution o Q (m ∘ Subtype.val) a p y q := by
-  have hrestrict : Function.extend Subtype.val y 0 ∘ (Subtype.val : E(G) → β) = y :=
-    funext fun e => Subtype.val_injective.extend_apply y 0 e
+    IsParametricLandauSolution Q (Function.extend Subtype.val m 0) a p
+        (Function.extend Subtype.val y 0) ↔
+      ∃! q, IsPhysicalLandauSolution o Q m a p y q := by
+  have hrestrict (w : E(G) → ℝ) :
+      Function.extend Subtype.val w 0 ∘ (Subtype.val : E(G) → β) = w :=
+    funext fun e => Subtype.val_injective.extend_apply w 0 e
   have hequiv := isParametricLandauSolution_iff_existsUnique_isLandauSolution
-    (Q := Q) (m := m) (a := a) o hG hp hU
-  rw [hrestrict] at hequiv
+    (Q := Q) (m := Function.extend Subtype.val m 0) (a := a) o hG hp hU
+  rw [hrestrict m, hrestrict y] at hequiv
   rw [hequiv]
   have hphysical (q : E(G) → M) :
-      IsLandauSolution o Q (m ∘ Subtype.val) a p y q ↔
-        IsPhysicalLandauSolution o Q (m ∘ Subtype.val) a p y q :=
+      IsLandauSolution o Q m a p y q ↔ IsPhysicalLandauSolution o Q m a p y q :=
     ⟨fun h => ⟨h, (TauCeti.mem_simplex_iff.mp hy).1⟩, fun h => h.toIsLandauSolution⟩
   simp only [hphysical]
 

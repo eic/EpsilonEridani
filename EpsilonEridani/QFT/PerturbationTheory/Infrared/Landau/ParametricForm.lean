@@ -34,7 +34,8 @@ variable {α β L M : Type*} {G : Graph α β}
 /-- The projective parametric Landau equations on a finite edge set for the convention `Q`
 (`q² - m²` in the inverse propagator). The second Symanzik polynomial uses `-Q` so that
 the kinetic term changes sign, giving `m² - Q(q)`, the negative of the momentum-form denominator.
-The complementarity equations are stated before simplex normalization. -/
+The complementarity equations are stated before simplex normalization. The weights and masses
+are specified on the label type for polynomial evaluation and enter only through the edges. -/
 structure IsParametricLandauSolution (Q : QuadraticForm ℝ M) (m : β → ℝ)
     (a : L → V(G)) (p : L → M) (x : β → ℝ) : Prop where
   /-- The graph has finitely many edges. -/

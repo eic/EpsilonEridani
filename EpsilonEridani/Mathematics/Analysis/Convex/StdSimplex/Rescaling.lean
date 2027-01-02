@@ -21,7 +21,7 @@ namespace EpsilonEridani
 
 /-- A nonzero nonnegative weight vector has positive total weight, and its multiples lie on
 the probability simplex exactly at the scale given by the inverse total weight. -/
-theorem sum_pos_and_smul_mem_simplex_iff {ι K : Type*} [Fintype ι] [Field K]
+theorem sum_pos_and_smul_mem_simplex_iff {ι K : Type*} [Fintype ι] [DivisionSemiring K]
     [LinearOrder K] [IsStrictOrderedRing K] {w : ι → K}
     (hw : 0 ≤ w) (hne : w ≠ 0) :
     0 < (∑ i, w i) ∧ ∀ t : K,
@@ -33,10 +33,8 @@ theorem sum_pos_and_smul_mem_simplex_iff {ι K : Type*} [Fintype ι] [Field K]
     rw [← one_div, eq_div_iff hpos.ne']
     exact hsum
   · subst t
-    have hnorm : TauCeti.normalizeWeights w = (∑ i, w i)⁻¹ • w := by
-      funext i
-      rw [TauCeti.normalizeWeights_apply, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
-    exact ⟨StdSimplex.normalize w hw hpos.ne',
-      (StdSimplex.coe_weights_normalize w hw hpos.ne').trans hnorm⟩
+    refine StdSimplex.mem_range_toFun_comp_weights_iff.mpr ⟨fun i => ?_, ?_⟩
+    · exact mul_nonneg (inv_nonneg.mpr hpos.le) (hw i)
+    · simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, inv_mul_cancel₀ hpos.ne']
 
 end EpsilonEridani
