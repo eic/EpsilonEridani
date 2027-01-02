@@ -17,7 +17,7 @@ then vanishes at every scale for almost every `x ∈ (0, 1]`, if the Mellin tran
 generator with a matrix at every moment `n ≥ 1`.
 
 The moments `n ≥ 1` of a solution satisfy linear ordinary differential equations, whose solution
-with zero initial value is zero (`sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero`). They are the
+with zero initial value is zero (`IsMomentSolutionOn.eqOn`). They are the
 moments of the integrable function `x f_i(x)`, and determine it for almost every `x`
 (`ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero`). The moment `n = 0` is not available,
 because `P_gq` and `P_gg` behave as `1 / z` at small `z`.
@@ -62,10 +62,10 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     have h0 : momentVector f n τ₀ = 0 := funext fun j => Complex.ofReal_eq_zero.2 <| by
       rw [PDF.mellinMoment, integral_Icc_eq_integral_Ioc]
       exact integral_eq_zero_of_ae ((h₀ j).mono fun x hx => mul_eq_zero_of_right _ hx)
-    simpa using sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero (H := Unit) hTo hTc
-      (hα.div_const (2 * Real.pi)) (F := fun _ => momentVector f n)
-      (fun _ s hs => hreg.hasDerivAt_momentVector hf hn (hTo.mem_nhds hs) (hγ n hn s hs))
-      (Matrix.mulVec_zero _) hτ₀ hτ (by simpa using h0)
+    have hsol : IsMomentSolutionOn (γ n) (fun s => αs (Real.exp s)) T (momentVector f n) :=
+      isMomentSolutionOn_iff.2 fun s hs =>
+        (hreg.hasDerivAt_momentVector hf hn (hTo.mem_nhds hs) (hγ n hn s hs)).hasDerivWithinAt
+    exact hsol.eqOn (isMomentSolutionOn_zero _ _ _) hTc.ordConnected hα hτ₀ h0 hτ
   have hae := ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (μ := volume) (a := 0) (b := 1)
     (f := fun x => x * f i x (Real.exp τ))
     ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn i τ hτ)) fun n => by

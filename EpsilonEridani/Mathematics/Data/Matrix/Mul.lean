@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Star.Basic
 
 /-!
 # Matrix powers and sums of dot products
@@ -71,6 +72,26 @@ theorem mulVec_comp_of_injective {m n l o R : Type*} [Fintype n] [Fintype o]
 theorem star_mulVec_eq_map_mulVec {m n R : Type*} [Fintype n] [CommSemiring R] [StarRing R]
     (A : Matrix m n R) (v : n → R) : star (A *ᵥ v) = A.map (starRingEnd R) *ᵥ star v :=
   funext (RingHom.map_mulVec (starRingEnd R) A v)
+
+section Algebra
+
+variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- Transpose reverses a product whose left factor comes from the base semiring. -/
+theorem transpose_map_algebraMap_mul [Fintype κ] (U : Matrix ι κ R)
+    (X : Matrix κ η A) :
+    (U.map (algebraMap R A) * X)ᵀ = Xᵀ * Uᵀ.map (algebraMap R A) := by
+  ext i j
+  simp only [transpose_apply, Matrix.mul_apply, Matrix.map_apply, Algebra.commutes]
+
+/-- Transpose reverses a product whose right factor comes from the base semiring. -/
+theorem transpose_mul_map_algebraMap [Fintype κ] (U : Matrix κ η R)
+    (X : Matrix ι κ A) :
+    (X * U.map (algebraMap R A))ᵀ = Uᵀ.map (algebraMap R A) * Xᵀ := by
+  have h := congrArg Matrix.transpose (transpose_map_algebraMap_mul Uᵀ Xᵀ)
+  simpa only [transpose_transpose, ← Matrix.transpose_map] using h.symm
+
+end Algebra
 
 end Matrix
 

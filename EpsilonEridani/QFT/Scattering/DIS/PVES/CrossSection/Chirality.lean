@@ -20,11 +20,16 @@ opposite helicity for the same field chirality, hence their weights are intercha
 
 `neutralCurrentChiralTermLO` allows the same target-mass kinematic term as the inclusive
 cross-section bracket. This gives an algebraic identity also when that term is retained with
-Callan–Gross structure functions. No dynamical target-mass correction to the parton densities
-is included.
+Callan–Gross structure functions. The weighted sum of the quark and antiquark densities of one
+flavour is `chiralWeightedDensityLO`, with the weights `Inclusive.partonAngularWeight`. No
+dynamical target-mass correction to the parton densities is included.
 
 The sum over quark chiralities at fixed beam helicity reproduces the three-exchange
 structure-function formula evaluated using `neutralCurrentStructureFunctionsLO`.
+
+For a beam without electric charge only `Z` exchange contributes to the channels
+(`neutralCurrentChiralTermLO_charge_zero_zPhotonRatio`). The neutrino and antineutrino cross
+sections built from them are in `CrossSection.Neutrino.PartonModel`.
 
 ## References
 
@@ -62,6 +67,37 @@ lemma chiralNeutralCurrentAmplitudeFactor_eta_zero (q e : ℝ) (ℓ c : VectorAx
     (h r : Bool) : chiralNeutralCurrentAmplitudeFactor q e 0 ℓ c h r = q * e := by
   simp [chiralNeutralCurrentAmplitudeFactor_def]
 
+/-- At zero beam charge, the chiral amplitude factor reduces to the `Z` coupling. -/
+@[simp]
+lemma chiralNeutralCurrentAmplitudeFactor_charge_zero (e η : ℝ) (ℓ c : VectorAxialCouplings)
+    (h r : Bool) : chiralNeutralCurrentAmplitudeFactor 0 e η ℓ c h r =
+      η * ℓ.helicityCoupling h * c.helicityCoupling r := by
+  simp [chiralNeutralCurrentAmplitudeFactor_def]
+
+/-- The quark and antiquark densities of flavour `i`, each multiplied by its kinematic weight, for
+beam helicity `h` and quark field chirality `r`. The weight is `Inclusive.partonAngularWeight`. The
+helicity of a quark is its chirality `r`, and that of an antiquark is the opposite one. -/
+def chiralWeightedDensityLO {Flavor : Type} (M x Q2 y : ℝ) (f : Pdf (Species Flavor)) (h r : Bool)
+    (i : Flavor) : ℝ :=
+  partonAngularWeight M x Q2 y (h == r) * f (quark i) x Q2 +
+    partonAngularWeight M x Q2 y (h != r) * f (antiquark i) x Q2
+
+/-- The weighted quark and antiquark densities unfolded. -/
+lemma chiralWeightedDensityLO_def {Flavor : Type} (M x Q2 y : ℝ) (f : Pdf (Species Flavor))
+    (h r : Bool) (i : Flavor) :
+    chiralWeightedDensityLO M x Q2 y f h r i =
+      partonAngularWeight M x Q2 y (h == r) * f (quark i) x Q2 +
+        partonAngularWeight M x Q2 y (h != r) * f (antiquark i) x Q2 :=
+  (rfl)
+
+/-- The kinematic weights are unchanged when the beam helicity and the quark chirality are both
+reversed. -/
+@[simp]
+lemma chiralWeightedDensityLO_not_not {Flavor : Type} (M x Q2 y : ℝ) (f : Pdf (Species Flavor))
+    (h r : Bool) (i : Flavor) :
+    chiralWeightedDensityLO M x Q2 y f (!h) (!r) i = chiralWeightedDensityLO M x Q2 y f h r i := by
+  cases h <;> cases r <;> simp [chiralWeightedDensityLO_def]
+
 variable {Flavor : Type} [Fintype Flavor]
 
 /-- The contribution to `d²σ/dx dQ²` from beam helicity `h` and quark field chirality `r`
@@ -72,8 +108,7 @@ def neutralCurrentChiralTermLO (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplin
     (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
     (h r : Bool) : ℝ :=
   K / (x * Q2) * (x * ∑ i, (chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h r) ^ 2 *
-    (((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-      ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2))
+    chiralWeightedDensityLO M x Q2 y f h r i)
 
 /-- The angular-weighted flavour sum defining the chiral channel. -/
 lemma neutralCurrentChiralTermLO_def (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplings)
@@ -81,9 +116,7 @@ lemma neutralCurrentChiralTermLO_def (K M x Q2 y q η : ℝ) (ℓ : VectorAxialC
     (h r : Bool) :
     neutralCurrentChiralTermLO K M x Q2 y q η ℓ e c f h r =
       K / (x * Q2) * (x * ∑ i, (chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h r) ^ 2 *
-        (((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-          ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
-            f (antiquark i) x Q2)) := (rfl)
+        chiralWeightedDensityLO M x Q2 y f h r i) := (rfl)
 
 /-- Summing the two quark field chiralities at fixed beam helicity recovers the neutral-current
 cross section evaluated on the leading-order parton-model structure functions. -/
@@ -105,8 +138,8 @@ theorem neutralCurrent_eq_sum_chiralTermLO (K M x Q2 y q η : ℝ)
     neutralCurrentStructureFunctionsLO_photonF2,
     neutralCurrentStructureFunctionsLO_gammaZF1_eq, neutralCurrentStructureFunctionsLO_gammaZF2_eq,
     neutralCurrentStructureFunctionsLO_zBosonF1_eq, neutralCurrentStructureFunctionsLO_zBosonF2_eq,
-    chiralNeutralCurrentAmplitudeFactor_def, f1LO_def, f2LO_def, xf3NCLO_def,
-    quarkAddAntiquark_apply]
+    chiralNeutralCurrentAmplitudeFactor_def, chiralWeightedDensityLO_def, f1LO_def, f2LO_def,
+    xf3NCLO_def, quarkAddAntiquark_apply]
   simp only [div_eq_mul_inv, mul_add, mul_sub, sub_mul, Finset.mul_sum, Finset.sum_mul,
     ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
@@ -143,5 +176,33 @@ theorem sum_chiralTermLO_true_sub_false :
     neutralCurrent_true_sub_false]
 
 end
+
+/-!
+## Beams without electric charge
+-/
+
+section NeutralBeam
+
+variable (α GF mZ M x Q2 y : ℝ) (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings)
+  (f : Pdf (Species Flavor))
+
+/-- **A chiral channel of a neutral beam.** At zero beam charge, the photon flux factor `2π α² / Q²`
+and the tree-level ratio `Electroweak.zPhotonRatio`, with `α`, `x` and `Q²` nonzero, the
+fine-structure constant and the quark charges `e` drop out of a chiral channel. -/
+theorem neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (ℓ : VectorAxialCouplings) (h r : Bool)
+    (hα : α ≠ 0) (hx : x ≠ 0) (hQ : Q2 ≠ 0) :
+    neutralCurrentChiralTermLO (2 * Real.pi * α ^ 2 / Q2) M x Q2 y 0 (zPhotonRatio α GF mZ Q2)
+        ℓ e c f h r =
+      GF ^ 2 / (4 * Real.pi) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 * ℓ.helicityCoupling h ^ 2 *
+        ∑ i, (c i).helicityCoupling r ^ 2 * chiralWeightedDensityLO M x Q2 y f h r i := by
+  have hflux : 2 * Real.pi * α ^ 2 / Q2 / (x * Q2) * x = 2 * Real.pi * α ^ 2 / Q2 ^ 2 := by
+    field_simp
+  rw [neutralCurrentChiralTermLO_def, ← mul_assoc, hflux,
+    ← two_mul_pi_mul_sq_div_sq_mul_zPhotonRatio_sq α GF mZ Q2 hα hQ]
+  simp only [chiralNeutralCurrentAmplitudeFactor_charge_zero, mul_pow, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+end NeutralBeam
+
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection

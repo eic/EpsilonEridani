@@ -33,7 +33,8 @@ The leading-order consequences proved here are the following.
   (`isCallanGross_f1LO_f2LO`) and `F₁ ≥ 0` for non-negative densities (`f1LO_nonneg`).
 * *Charge conjugation.* `x F₃` changes sign under charge conjugation of the target
   (`xf3NCLO_chargeConj`), and vanishes for a charge-conjugation invariant target
-  (`xf3NCLO_eq_zero_of_chargeConj_eq`).
+  (`xf3NCLO_eq_zero_of_chargeConj_eq`). It also changes sign with the axial couplings
+  (`xf3NCLO_neg_axial`).
 * *Positivity.* For `0 ≤ x`, non-negative densities and couplings with `|2 vᵢ aᵢ| ≤ eᵢ²` for every
   flavour, `|x F₃| ≤ F₂` (`abs_xf3NCLO_le_f2LO`) and hence `|F₃| ≤ 2 F₁` at `x > 0`
   (`abs_xf3NCLO_div_le_two_mul_f1LO`). The coupling hypothesis is a property of the electroweak
@@ -143,6 +144,19 @@ theorem xf3NCLO_chargeConj (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x 
     xf3NCLO v a (chargeConj f) x Q2 = -xf3NCLO v a f x Q2 := by
   simp only [xf3NCLO_def, chargeConj_apply, Species.conj_quark, Species.conj_antiquark,
     ← mul_neg, ← Finset.sum_neg_distrib, neg_sub]
+
+/-- `x F₃` changes sign with the axial couplings. -/
+@[simp]
+theorem xf3NCLO_neg_axial (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    xf3NCLO v (fun i => -a i) f x Q2 = -xf3NCLO v a f x Q2 := by
+  simp only [xf3NCLO_def, mul_neg, neg_mul, Finset.sum_neg_distrib]
+
+/-- Multiplying `F₃ = xF₃ / x` by `x` recovers `x F₃`, including at `x = 0`, where `x F₃`
+vanishes. -/
+@[simp]
+theorem mul_xf3NCLO_div_cancel (v a : Flavor → ℝ) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    x * (xf3NCLO v a f x Q2 / x) = xf3NCLO v a f x Q2 :=
+  mul_div_cancel_of_imp' fun hx => by simp [xf3NCLO_def, hx]
 
 /-- A target invariant under charge conjugation, with equal quark and antiquark densities, has
 vanishing `x F₃`. -/

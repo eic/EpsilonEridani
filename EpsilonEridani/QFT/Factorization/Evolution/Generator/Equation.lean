@@ -767,7 +767,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
         (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
       S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
     IsMomentSolution S n (momentVector f n) := by
-  intro i τ
+  refine isMomentSolution_iff.2 fun i τ => ?_
   rw [momentRhs_eq_smul_mulVec, hα]
   exact hasDerivAt_pi.1 (hf.hasDerivAt_momentVector Filter.univ_mem
     (fun j => .of_forall fun s => (hint j s).aestronglyMeasurable) (fun j => hint j τ)

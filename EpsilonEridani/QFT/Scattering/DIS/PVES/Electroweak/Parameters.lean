@@ -5,10 +5,7 @@ Authors: Joseph Tooby-Smith, The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Tactic.Linarith
-public import Mathlib.Tactic.NormNum
-public import Mathlib.Tactic.Ring
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 /-!
 
 # PVES Electroweak Parameters
@@ -34,6 +31,12 @@ Its chiral couplings are `chiralCoupling t3 q s2` and `-Q sin²θ_W`, the value
 `chiralCoupling 0 q s2` of a singlet (`VectorAxialCouplings.ofQuantumNumbers_gL`,
 `VectorAxialCouplings.ofQuantumNumbers_gR`), and
 `VectorAxialCouplings.eq_ofQuantumNumbers_iff` characterises it by these two values.
+
+`zPhotonRatio` is the tree-level ratio `η = G_F M_Z² / (2 √2 π α) · Q² / (Q² + M_Z²)` of `Z` to
+photon exchange in the normalisation of these couplings. For parameters that satisfy the tree-level
+relations, with nonzero `SU(2)` coupling `g` and nonzero `M_W`, its value at `α = e² / (4π)` and
+`G_F = √2 g² / (8 M_W²)` is `Q² / (4 sin²θ_W cos²θ_W (Q² + M_Z²))`
+(`zPhotonRatio_eq_one_div_four_mul_sin2ThetaW_mul_cos2ThetaW_mul`).
 
 -/
 
@@ -200,15 +203,13 @@ theorem chargeConj_gR : c.chargeConj.gR = -c.gL := by
 theorem chargeConj_chargeConj : c.chargeConj.chargeConj = c := by
   ext <;> simp
 
-/-- The charge-conjugate vertex at the opposite helicity has the opposite helicity coupling:
-`-g_V - (-λ) g_A = -(g_V - λ g_A)`. -/
+/-- The charge-conjugate vertex couples a fermion of helicity `λ` with the opposite of the coupling
+of the original vertex at helicity `-λ`: `-g_V - λ g_A = -(g_V + λ g_A)`. -/
 @[simp]
-theorem helicityCoupling_chargeConj_not (h : Bool) :
-    c.chargeConj.helicityCoupling (!h) = -c.helicityCoupling h := by
-  cases h <;>
-  · simp only [helicityCoupling_def, chargeConj_gV, chargeConj_gA, Bool.not_false, Bool.not_true,
-      helicitySign_false, helicitySign_true]
-    ring
+theorem helicityCoupling_chargeConj (h : Bool) :
+    c.chargeConj.helicityCoupling h = -c.helicityCoupling (!h) := by
+  rw [helicityCoupling_def, helicityCoupling_def, chargeConj_gV, chargeConj_gA, helicitySign_not]
+  ring
 
 /-- The parity-conjugate coupling pair `(g_V, -g_A)`: the vertex `γ^μ (g_V - g_A γ⁵)` reflected
 by parity, which preserves the vector current and reverses the sign of the axial current. -/
@@ -406,6 +407,13 @@ lemma electricCharge_sq_eq_gSU2_sq_mul_sin2ThetaW (P : Parameters)
 def rhoParameter (P : Parameters) : ℝ :=
   P.mW ^ 2 / (P.mZ ^ 2 * cos2ThetaW P)
 
+/-- The tree-level mass relation `m_W^2 = m_Z^2 cos^2(theta_W)`: the mass-ratio contract in terms
+of `cos2ThetaW`. -/
+lemma mW_sq_eq_mZ_sq_mul_cos2ThetaW {P : Parameters} (h : weakMassRatioConsistency P) :
+    P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := by
+  rw [weakMassRatioConsistency] at h
+  rw [cos2ThetaW, h]
+
 /-- The mass-ratio contract of `ConsistencyAssumptions` is exactly the tree-level statement
 `rho = 1`.  Recording this makes visible that `Parameters` describes a tree-level, on-shell
 parameter set: it cannot represent `rho ≠ 1` and therefore cannot carry the electroweak
@@ -413,8 +421,7 @@ radiative corrections that current PVES analyses apply. -/
 lemma rhoParameter_eq_one_of_weakMassRatio (P : Parameters)
     (h : weakMassRatioConsistency P) (hNe : P.mZ ^ 2 * cos2ThetaW P ≠ 0) :
     rhoParameter P = 1 := by
-  have hEq : P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := h
-  rw [rhoParameter, hEq, div_self hNe]
+  rw [rhoParameter, mW_sq_eq_mZ_sq_mul_cos2ThetaW h, div_self hNe]
 
 /-- Converse of `rhoParameter_eq_one_of_weakMassRatio`. -/
 lemma weakMassRatioConsistency_of_rhoParameter_eq_one (P : Parameters)
@@ -432,6 +439,66 @@ lemma sin2ThetaW_eq_one_sub_massSqRatio (P : Parameters)
     exact mul_div_cancel_left₀ _ hZ
   rw [hdiv]
   ring
+
+/-!
+
+## The tree-level ratio of `Z` to photon exchange
+
+-/
+
+/-- The tree-level ratio of the `Z`-exchange to the photon-exchange propagator-and-coupling factor,
+`η = G_F M_Z² / (2 √2 π α) · Q² / (Q² + M_Z²)`, for `Z` couplings in the normalisation
+`g_V = T³ - 2 Q sin²θ_W`, `g_A = T³`. -/
+@[no_expose] def zPhotonRatio (α GF mZ Q2 : ℝ) : ℝ :=
+  GF * mZ ^ 2 / (2 * √2 * Real.pi * α) * (Q2 / (Q2 + mZ ^ 2))
+
+/-- The tree-level `Z`-to-photon ratio unfolded. -/
+theorem zPhotonRatio_def (α GF mZ Q2 : ℝ) :
+    zPhotonRatio α GF mZ Q2 = GF * mZ ^ 2 / (2 * √2 * Real.pi * α) * (Q2 / (Q2 + mZ ^ 2)) :=
+  (rfl)
+
+/-- The `Z`-to-photon ratio vanishes at zero momentum transfer. -/
+@[simp]
+theorem zPhotonRatio_Q2_zero (α GF mZ : ℝ) : zPhotonRatio α GF mZ 0 = 0 := by
+  simp [zPhotonRatio_def]
+
+/-- At `α = 0` the `Z`-to-photon ratio is `0` under the totalised division. -/
+@[simp]
+theorem zPhotonRatio_alpha_zero (GF mZ Q2 : ℝ) : zPhotonRatio 0 GF mZ Q2 = 0 := by
+  simp [zPhotonRatio_def]
+
+/-- **The fine-structure constant cancels from pure-`Z` exchange.** For nonzero `α` and `Q²`, the
+photon-exchange factor `2π α² / Q⁴` times the square of the `Z`-to-photon ratio is
+`G_F² / (4π) (M_Z² / (M_Z² + Q²))²`. -/
+theorem two_mul_pi_mul_sq_div_sq_mul_zPhotonRatio_sq (α GF mZ Q2 : ℝ) (hα : α ≠ 0) (hQ : Q2 ≠ 0) :
+    2 * Real.pi * α ^ 2 / Q2 ^ 2 * zPhotonRatio α GF mZ Q2 ^ 2 =
+      GF ^ 2 / (4 * Real.pi) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 := by
+  rw [zPhotonRatio_def, add_comm Q2]
+  simp only [mul_pow, div_pow, Real.sq_sqrt (zero_le_two (α := ℝ))]
+  field_simp
+  ring
+
+/-- **The `Z`-to-photon ratio in the mixing angle.** Let the parameters satisfy the tree-level
+relations, with nonzero `SU(2)` coupling `g` and nonzero `M_W`. At `α = e² / (4π)` and
+`G_F = √2 g² / (8 M_W²)` the ratio is `Q² / (4 sin²θ_W cos²θ_W (Q² + M_Z²))`. At `sin²θ_W = 0` the
+electric charge vanishes, and both sides are `0` under the totalised division. -/
+theorem zPhotonRatio_eq_one_div_four_mul_sin2ThetaW_mul_cos2ThetaW_mul {P : Parameters}
+    (hP : ConsistencyAssumptions P) (hg : P.gSU2 ≠ 0) (hW : P.mW ≠ 0) (Q2 : ℝ) :
+    zPhotonRatio (P.electricCharge ^ 2 / (4 * Real.pi)) (√2 * P.gSU2 ^ 2 / (8 * P.mW ^ 2)) P.mZ Q2 =
+      1 / (4 * P.sin2ThetaW * cos2ThetaW P) * (Q2 / (Q2 + P.mZ ^ 2)) := by
+  have he : P.electricCharge ^ 2 = P.gSU2 ^ 2 * P.sin2ThetaW :=
+    electricCharge_sq_eq_gSU2_sq_mul_sin2ThetaW P hP.weakMixing hP.electricCharge (by positivity)
+  have hm := mW_sq_eq_mZ_sq_mul_cos2ThetaW hP.weakMassRatio
+  have hZc : P.mZ ^ 2 * cos2ThetaW P ≠ 0 := hm ▸ pow_ne_zero 2 hW
+  have hZ : P.mZ ≠ 0 := by simpa using left_ne_zero_of_mul hZc
+  have hc : cos2ThetaW P ≠ 0 := right_ne_zero_of_mul hZc
+  rw [he, hm]
+  by_cases hs : P.sin2ThetaW = 0
+  · simp [hs]
+  rw [zPhotonRatio_def]
+  congr 1
+  field_simp
+  norm_num
 
 /-!
 
