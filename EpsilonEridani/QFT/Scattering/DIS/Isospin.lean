@@ -5,7 +5,6 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.Flavor
 public import EpsilonEridani.Particles.Parton.PDF.Isospin
 public import EpsilonEridani.QFT.Scattering.DIS.CrossSection
 

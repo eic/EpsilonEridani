@@ -15,6 +15,9 @@ The DIS structure function is a flavour sum of Mellin convolutions with coeffici
 functionals. The explicit Bjorken variable in the coefficient allows for the kinematic
 prefactors of the individual structure functions, such as the factor of `x` in `F₂`.
 The convolution is extended by zero outside the physical interval `(0, 1]`.
+
+The electromagnetic Born coefficient and its evaluation are in
+`EpsilonEridani.QFT.Factorization.DIS.Born`.
 -/
 
 public section
@@ -25,7 +28,9 @@ namespace EpsilonEridani.QFT.Factorization.DIS
 
 open EpsilonEridani.Particles.Parton.PDF (Pdf)
 
-variable {Flavor : Type} [Fintype Flavor]
+variable {Flavor : Type}
+
+variable [Fintype Flavor]
 
 /-- The leading-order flavour sum of coefficient-functional convolutions, extended by
 zero outside the physical Bjorken interval. -/

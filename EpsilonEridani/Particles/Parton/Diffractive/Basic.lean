@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.FactorizationScheme
 
 /-!
@@ -54,6 +55,19 @@ theorem mem_diffractiveRegion_iff {p : ℝ × ℝ × ℝ} :
     p ∈ diffractiveRegion ↔ p.1 ∈ Ioc (0 : ℝ) 1 ∧ p.2.1 ∈ Ioc (0 : ℝ) 1 ∧ p.2.2 ≤ 0 := by
   simp [diffractiveRegion]
 
+/-- A fraction outside the physical interval puts the triple outside the diffractive region. -/
+theorem notMem_diffractiveRegion_of_notMem_Ioc {β ξ t : ℝ} (hβ : β ∉ Ioc (0 : ℝ) 1) :
+    (β, ξ, t) ∉ diffractiveRegion :=
+  fun hmem => hβ (mem_diffractiveRegion_iff.1 hmem).1
+
+/-- A fraction outside the closed unit interval puts the triple outside the diffractive region. -/
+theorem notMem_diffractiveRegion_of_neg_or_one_lt {β ξ t : ℝ} (hβ : β < 0 ∨ 1 < β) :
+    (β, ξ, t) ∉ diffractiveRegion := by
+  apply notMem_diffractiveRegion_of_notMem_Ioc
+  have hIcc : β ∉ Icc (0 : ℝ) 1 := by
+    simpa only [mem_Icc, not_and_or, not_le] using hβ
+  exact fun hmem => hIcc (mem_Icc_of_Ioc hmem)
+
 /-- For a positive lost fraction `ξ`, the parton fraction `β = x / ξ` is physical exactly when
 `0 < x ≤ ξ ≤ 1`, and the momentum transfer when `t ≤ 0`. -/
 theorem div_mem_diffractiveRegion_iff {x ξ : ℝ} (hξ : 0 < ξ) (t : ℝ) :
@@ -70,6 +84,17 @@ theorem mem_Ioc_of_div_mem_diffractiveRegion {x ξ t : ℝ}
 @[measurability]
 theorem measurableSet_diffractiveRegion : MeasurableSet diffractiveRegion :=
   measurableSet_Ioc.prod (measurableSet_Ioc.prod measurableSet_Iic)
+
+/-- At fixed `(ξ, t)`, changing scheme preserves vanishing outside the diffractive region. -/
+theorem transform_eq_zero_of_notMem_diffractiveRegion {Flavor : Type} [Fintype Flavor]
+    (Z : PDF.FactorizationScheme Flavor) (p : Z.domain) {β μ2 ξ t : ℝ}
+    (hs : ∀ i x, (x, ξ, t) ∉ diffractiveRegion → p.val i x μ2 = 0)
+    (f : Flavor) (h : (β, ξ, t) ∉ diffractiveRegion) : Z.transform p f β μ2 = 0 := by
+  refine Z.transform_eq_zero (fun i z hz hβz => hs i (β / z) fun hmem => h ?_) f
+  obtain ⟨hβ, hξt⟩ := mem_diffractiveRegion_iff.mp hmem
+  obtain ⟨hpos, _⟩ := mem_Ioc.mp hβ
+  exact mem_diffractiveRegion_iff.mpr
+    ⟨mem_Ioc.mpr ⟨(div_pos_iff_of_pos_right hz.1).mp hpos, hβz.trans hz.2⟩, hξt⟩
 
 /-- A family of diffractive parton distributions: a function of the flavour, the parton's fraction
 `β` of the momentum lost by the target, the factorisation scale `μ²`, the fraction `ξ` lost by the
@@ -91,6 +116,10 @@ structure DiffractivePartonDistributions (Flavor : Type) [Fintype Flavor] where
 
 namespace DiffractivePartonDistributions
 
+attribute [simp] support
+
+section
+
 variable {Flavor : Type} [Fintype Flavor] (D : DiffractivePartonDistributions Flavor)
 
 /-- **The support in `(x, ξ)`.** At the parton's fraction `x` of the target's momentum, that is at
@@ -110,6 +139,12 @@ theorem slice_def (ξ t : ℝ) : D.slice ξ t = fun f β μ2 => D.val f β μ2 �
 theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
     D.slice ξ t f β μ2 = D.val f β μ2 ξ t := (rfl)
 
+/-- At fixed `(ξ, t)`, the diffractive density vanishes unless `0 < β ≤ 1`. -/
+@[simp]
+theorem val_eq_zero_of_notMem_Ioc (ξ t : ℝ) (f : Flavor) {β : ℝ} (μ2 : ℝ)
+    (hβ : β ∉ Ioc (0 : ℝ) 1) : D.val f β μ2 ξ t = 0 :=
+  D.support f β μ2 ξ t (notMem_diffractiveRegion_of_notMem_Ioc hβ)
+
 /-- At fixed `(ξ, t)` there is exactly one member of the domain of the scheme from which the
 diffractive parton distributions are obtained by the change of scheme. -/
 theorem existsUnique_transform_eq_slice (ξ t : ℝ) :
@@ -124,12 +159,28 @@ diffractive distributions. -/
 theorem isPartonDensity_slice {ξ t : ℝ}
     (h : ∀ f β μ2, 0 ≤ β → β ≤ 1 → 0 ≤ D.val f β μ2 ξ t) :
     PDF.IsPartonDensity (D.slice ξ t) where
-  support f β μ2 hβ := D.support f β μ2 ξ t fun hmem => by
-    have := (mem_diffractiveRegion_iff.1 hmem).1
-    rcases hβ with hβ | hβ
-    · exact hβ.not_gt this.1
-    · exact hβ.not_ge this.2
-  nonneg := h
+  support f β μ2 hβ := by
+    rw [slice_apply]
+    exact D.support f β μ2 ξ t (notMem_diffractiveRegion_of_neg_or_one_lt hβ)
+  nonneg f β μ2 h₀ h₁ := by
+    rw [slice_apply]
+    exact h f β μ2 h₀ h₁
+
+end
+
+variable {Flavor : Type} [Fintype Flavor]
+
+/-- Every weighted sum of quark and antiquark densities on a diffractive slice vanishes
+outside the diffractive region. -/
+theorem sum_mul_quarkAddAntiquark_slice_eq_zero_of_notMem_diffractiveRegion
+    (D : DiffractivePartonDistributions (Species Flavor)) (c : Flavor → ℝ)
+    {β : ℝ} (μ2 : ℝ) {ξ t : ℝ} (h : (β, ξ, t) ∉ diffractiveRegion) :
+    ∑ i, c i * PDF.quarkAddAntiquark (D.slice ξ t) i β μ2 = 0 := by
+  have hval (f : Species Flavor) : D.slice ξ t f β μ2 = 0 := by
+    rw [slice_apply]
+    exact D.support f β μ2 ξ t h
+  exact PDF.sum_mul_quarkAddAntiquark_eq_zero (s := Finset.univ)
+    (fun i _ => ⟨hval (.quark i), hval (.antiquark i)⟩) c
 
 end DiffractivePartonDistributions
 

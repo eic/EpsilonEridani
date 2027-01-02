@@ -5,6 +5,7 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.DIS.Born
 public import EpsilonEridani.QFT.Scattering.DIS.NeutralCurrent
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ElasticOdd
 import EpsilonEridani.Mathematics.Algebra.Order.GroupWithZero.Indicator
@@ -20,7 +21,6 @@ and `F₂`, while spin zero gives the same `F₂` and vanishing `F₁`.
 
 The formulae are valid for `0 < x ≤ 1` and `p·q ≠ 0`. The indicator of `(0,1]` in the global
 factorization formula accounts for the physical support and the singular weight at `x = 0`.
-In particular `F₂` agrees everywhere with `f2LO` for densities supported on `[0,1]`.
 The vector/axial channel convoluted against the quark-minus-antiquark density gives the
 parity-odd neutral-current structure function.
 The elastic coefficients and normalization follow the convention of `Tensors.Longitudinal`
@@ -55,6 +55,18 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF1 (charge : Flavor �
     exact Finset.sum_congr rfl fun i _ => by ring
   · simp [hx]
 
+omit [Fintype Flavor] in
+/-- The spin-half channel with weight `elasticWeight pq` gives the inclusive Born
+coefficient when `pq ≠ 0`. -/
+@[simp]
+theorem spinHalfChannel_hardF2Coefficient_elasticWeight_eq_bornF2Coefficient (charge : Flavor → ℝ)
+    {pq : ℝ} (hpq : pq ≠ 0) :
+    (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient =
+      bornF2Coefficient charge := by
+  funext i x Q2
+  rw [bornF2Coefficient_def]
+  exact spinHalfChannel_hardF2Coefficient_elasticWeight _ hpq i x Q2
+
 /-- The normalized spin-half elastic coefficient convolution recovers the parton-model `F₂`
 on the physical interval and vanishes elsewhere. -/
 theorem loCoefficientStructureFunction_spinHalfChannel_hardF2 (charge : Flavor → ℝ) {pq : ℝ}
@@ -62,11 +74,8 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF2 (charge : Flavor �
     loCoefficientStructureFunction
       (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient
       f x Q2 = (Ioc 0 1).indicator (fun z => f2LO charge f z Q2) x := by
-  by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · simp only [loCoefficientStructureFunction_of_mem _ _ hx, indicator_of_mem hx, f2LO_def,
-      Finset.mul_sum, spinHalfChannel_hardF2Coefficient_elasticWeight _ hpq,
-      CoefficientFunctional.convolve_deltaAtOne _ _ hx.2, mul_assoc]
-  · simp [hx]
+  rw [spinHalfChannel_hardF2Coefficient_elasticWeight_eq_bornF2Coefficient charge hpq,
+    loCoefficientStructureFunction_bornF2Coefficient]
 
 /-- The physical-domain parton-model `F₁` is factorized by the normalized elastic coefficient. -/
 theorem isLOFactorizedByCoefficient_f1LO_indicator (charge : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0)
@@ -75,20 +84,6 @@ theorem isLOFactorizedByCoefficient_f1LO_indicator (charge : Flavor → ℝ) {pq
       (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF1Coefficient f :=
   (isLOFactorizedByCoefficient_iff _ _ _).mpr fun x Q2 =>
     (loCoefficientStructureFunction_spinHalfChannel_hardF1 charge hpq f x Q2).symm
-
-/-- For densities supported on the unit interval, the existing parton-model `f2LO` is
-leading-order factorized by the normalized elastic coefficient at every Bjorken fraction. -/
-theorem isLOFactorizedByCoefficient_f2LO (charge : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0)
-    (f : Pdf Flavor) (hs : ∀ i x Q2, x < 0 ∨ 1 < x → f i x Q2 = 0) :
-    IsLOFactorizedByCoefficient (f2LO charge f)
-      (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient f := by
-  apply (isLOFactorizedByCoefficient_iff _ _ _).mpr
-  intro x Q2
-  rw [loCoefficientStructureFunction_spinHalfChannel_hardF2 charge hpq]
-  simp only [f2LO_def]
-  apply mul_eq_indicator_Ioc_of_eq_zero
-  intro hx
-  simp [hs _ _ _ hx]
 
 /-- Spin zero has the same normalized `F₂` as spin half. -/
 theorem loCoefficientStructureFunction_scalarChannel_hardF2 (charge : Flavor → ℝ) {pq : ℝ}
