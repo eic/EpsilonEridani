@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Theorems.Framework.Collinear
-import EpsilonEridani.QFT.Factorization.Convolution.Matrix
 
 /-!
 # The coefficient functionals determine the parton densities
@@ -122,8 +121,7 @@ theorem leadingOrderInjective_deltaAtOne_iff (w : Matrix A Flavor ℝ) :
     LeadingOrderInjective (fun a i => deltaAtOne (w a i)) ↔ Function.Injective w.mulVec := by
   have hsum : ∀ (v : Flavor → ℝ → ℝ) {x : ℝ}, x ≤ 1 → ∀ a,
       ∑ i, convolve (deltaAtOne (w a i)) (v i) x = w.mulVec (fun i => v i x) a := fun v x hx a => by
-    simpa only [convolveKernelMatrix_apply, Matrix.map_apply] using
-      convolveKernelMatrix_map_deltaAtOne w v a hx
+    simp only [convolve_deltaAtOne _ _ hx, Matrix.mulVec, dotProduct]
   constructor
   · intro h u u' huu'
     funext i

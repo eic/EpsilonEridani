@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Basic
-public import EpsilonEridani.QFT.Factorization.Convolution.Matrix
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 
 /-!
 # Factorisation schemes of parton densities
@@ -88,13 +88,13 @@ theorem kernel_id [DecidableEq Flavor] (i j : Flavor) (μ2 : ℝ) :
 variable [Fintype Flavor] (Z : RenormalizationKernel Flavor)
 
 /-- The action `∑ⱼ Zᵢⱼ(μ²) ⊗ fⱼ(·, μ²)` of `Z` on the family of densities `f`. At each scale it is
-the action `convolveKernelMatrix` of the matrix of coefficient functionals `Z(μ²)`. -/
+the action `Evolution.dglapGenerator` of the matrix of coefficient functionals `Z(μ²)`. -/
 def transform (f : Pdf Flavor) : Pdf Flavor := fun i x μ2 =>
-  convolveKernelMatrix (fun i j => Z.kernel i j μ2) (fun j y => f j y μ2) i x
+  Evolution.dglapGenerator (fun i j => Z.kernel i j μ2) (fun j y => f j y μ2) i x
 
 theorem transform_apply (f : Pdf Flavor) (i : Flavor) (x μ2 : ℝ) :
     Z.transform f i x μ2 = ∑ j, convolve (Z.kernel i j μ2) (fun y => f j y μ2) x :=
-  convolveKernelMatrix_apply _ _ _ _
+  Evolution.dglapGenerator_apply _ _ _ _
 
 /-- **A renormalisation does not extend the support to larger `x`.** The transformed density
 vanishes at `x` if the original ones vanish at all fractions `x / z` with `0 < z ≤ 1` and

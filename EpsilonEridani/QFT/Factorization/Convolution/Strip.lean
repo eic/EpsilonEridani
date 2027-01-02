@@ -47,8 +47,6 @@ transforms agree, and converge at the same indices. For a density supported in `
 * `mellinDisConvergent_natCast_add_one_iff`: at `N = n + 1`, `n : ℕ`, convergence is
   integrability of the moment integrand `x ^ n * f x` on `(0, 1]`;
   `mellinDisConvergent_natCast_add_one_iff_intervalIntegrable`: the same as interval integrability.
-  `aestronglyMeasurable_cpow_natCast_add_one_mul_iff`, `ae_rpow_natCast_add_one_mul_abs_le_iff`:
-  measurability and domination of the Mellin integrand at `n + 1` are those of the moment integrand.
 * `MellinDisConvergent.of_re_le_re`, `isUpperSet_setOfPred_mellinDisConvergent`,
   `ordConnected_setOfPred_mellinDisConvergent`: convergence propagates to larger real parts, so the
   real points of convergence form an upper set, in particular an interval.
@@ -169,26 +167,6 @@ theorem mellinDisConvergent_natCast_add_one_iff_intervalIntegrable {n : ℕ} :
       IntervalIntegrable (fun x => x ^ n * f x) volume 0 1 := by
   rw [mellinDisConvergent_natCast_add_one_iff,
     intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-
-/-- At the Mellin index `n + 1`, `n : ℕ`, the Mellin integrand of `f` is almost everywhere strongly
-measurable exactly when the `n`-th moment integrand `x ^ n * f x` is. -/
-theorem aestronglyMeasurable_cpow_natCast_add_one_mul_iff {n : ℕ} {μ : Measure ℝ} :
-    AEStronglyMeasurable (fun x : ℝ => (x : ℂ) ^ ((n : ℂ) + 1 - 1) * (f x : ℂ)) μ ↔
-      AEStronglyMeasurable (fun x => x ^ n * f x) μ := by
-  rw [← Complex.isometry_ofReal.isEmbedding.aestronglyMeasurable_comp_iff]
-  simp only [add_sub_cancel_right, Complex.cpow_natCast, Complex.ofReal_mul, Complex.ofReal_pow]
-
-/-- At the Mellin index `n + 1`, `n : ℕ`, a bound on the weighted absolute values
-`x ^ (Re N - 1) * |g x s|` for almost every `x ∈ (0, 1]`, uniform in a parameter `s ∈ S`, is a bound
-on the absolute values of the `n`-th moment integrand `x ^ n * g x s`. -/
-theorem ae_rpow_natCast_add_one_mul_abs_le_iff {σ : Type*} {n : ℕ} {g : ℝ → σ → ℝ} {S : Set σ}
-    {bound : ℝ → ℝ} :
-    (∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ S,
-        x ^ (((n : ℂ) + 1).re - 1) * |g x s| ≤ bound x) ↔
-      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ S, |x ^ n * g x s| ≤ bound x := by
-  refine Filter.eventually_congr <| (ae_restrict_mem measurableSet_Ioc).mono fun x hx => ?_
-  simp only [Complex.add_re, Complex.natCast_re, Complex.one_re, add_sub_cancel_right,
-    Real.rpow_natCast, abs_mul, abs_pow, abs_of_pos hx.1]
 
 /-- The absolute value of a density with a convergent Mellin transform also converges. -/
 theorem MellinDisConvergent.abs {N : ℂ} (hf : MellinDisConvergent f N) :

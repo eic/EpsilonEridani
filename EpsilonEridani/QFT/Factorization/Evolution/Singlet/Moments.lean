@@ -93,7 +93,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_singletGluon_momentVector {T
   have hN : 1 < ((n : ℂ) + 1).re := by
     simpa using Nat.succ_le_iff.1 hn
   have h := hf.hasDerivAt_momentVector hT hmeas hint hbound
-    (mellinDis_convolveKernelMatrix_loKernelMatrix c hN
+    (mellinDis_dglapGenerator_loKernelMatrix c hN
       (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t)) hplus)
   rw [← singletGluon_flavorBlindMatrix_mulVec_eq_gammaS_mulVec c hnf, ← map_smul]
   exact ((LinearMap.toContinuousLinearMap (singletGluon (R := ℂ))).restrictScalars
@@ -119,7 +119,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_singletGluon_momentVec
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |x ^ n * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x) :
     IsMomentSolution S n fun τ => singletGluon (momentVector f n τ) := by
-  refine isMomentSolution_iff.2 fun i τ => ?_
+  intro i τ
   rw [momentRhs_eq_smul_mulVec, hα, hS]
   exact hasDerivAt_pi.1 (hf.hasDerivAt_singletGluon_momentVector hnf hn univ_mem
     (fun j => .of_forall fun s => (hint j s).aestronglyMeasurable) (fun j => hint j τ)
@@ -151,14 +151,13 @@ theorem IsDGLAPGeneratorLogScaleEquation.singletGluon_momentVector_eq_exp_mulVec
     {τ₀ τ : ℝ} (hτ₀ : τ₀ ∈ T) (hτ : τ ∈ T) :
     singletGluon (momentVector f n τ) =
       NormedSpace.exp ((integratedCouplingLogScale (fun s => αs (Real.exp s)) τ₀ τ : ℂ) •
-        gammaS c (n + 1)) *ᵥ singletGluon (momentVector f n τ₀) := by
-  rw [← momentFlow_def]
-  exact IsMomentSolutionOn.eq_momentFlow_mulVec (F := fun s => singletGluon (momentVector f n s))
-    (isMomentSolutionOn_iff.2 fun s hs => (hf.hasDerivAt_singletGluon_momentVector hnf hn
-      (hTo.mem_nhds hs)
+        gammaS c (n + 1)) *ᵥ singletGluon (momentVector f n τ₀) :=
+  eq_exp_mulVec_of_hasDerivAt_smul_mulVec hTo hTc hα
+    (F := fun s => singletGluon (momentVector f n s))
+    (fun s hs => hf.hasDerivAt_singletGluon_momentVector hnf hn (hTo.mem_nhds hs)
       (fun j => (hTo.eventually_mem hs).mono fun r hr => (hint j r hr).aestronglyMeasurable)
       (fun j => hint j s hs) (fun i j => (hplus i j).imp_right fun h => h s hs)
-      fun i => hbound i s hs).hasDerivWithinAt) hTc.ordConnected hα hτ₀ hτ
+      fun i => hbound i s hs) hτ₀ hτ
 
 /-- **The asymptotic momentum partition of a solution.** Let `f` solve the generator equation of
 `loKernelMatrix c` on an open interval `T` of log scales that contains `[τ₀, ∞)` and on which the

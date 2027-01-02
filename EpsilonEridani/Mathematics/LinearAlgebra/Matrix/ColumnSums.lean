@@ -13,21 +13,11 @@ import Mathlib.Algebra.BigOperators.Fin
 
 Mathlib's scoped `Matrix.Module` action combines the entries of a family using the rows of a
 matrix. Summing the resulting family weights the inputs by the column sums.
-
-The column sums of a matrix `A` are the entries of `1 ᵥ* A`, so they all vanish exactly when the
-constant vector one is a left null vector of `A` (`Matrix.one_vecMul_eq_zero_iff`).
 -/
 
 public section
 
 namespace Matrix
-
-/-- The constant vector one is a left null vector of a matrix exactly when every column of the
-matrix sums to zero. -/
-theorem one_vecMul_eq_zero_iff {m n R : Type*} [Fintype m] [NonAssocSemiring R]
-    {A : Matrix m n R} : 1 ᵥ* A = 0 ↔ ∀ j, ∑ i, A i j = 0 := by
-  -- `one_vecMul` gives a sum of rows typed as `Matrix`, which `Finset.sum_apply` does not rewrite.
-  simp only [funext_iff, vecMul_apply_eq_sum, Pi.one_apply, one_mul, Pi.zero_apply]
 
 namespace Module
 

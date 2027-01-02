@@ -144,7 +144,7 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flav
       dglapGeneratorRhsLogScale C αs f.perNucleus i xA τ =
         (nuc.massNumber : ℝ) ^ 2 * (αs (Real.exp τ) / (2 * Real.pi) *
           ∑ j, C i j fun z => f.perNucleon j (nuc.massNumber * xA / z) (Real.exp τ) / z) := by
-    simp only [dglapGeneratorRhsLogScale_def, convolveKernelMatrix_apply,
+    simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
       f.coefficientFunctional_convolve_perNucleus _ _ (hsmul i _) hxA, ← Finset.mul_sum]
     ring
   simp only [isDGLAPGeneratorLogScaleEquation_iff, ← forall_mem_Ioc_mul_massNumber_iff nuc]
