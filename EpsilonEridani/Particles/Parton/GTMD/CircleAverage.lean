@@ -5,7 +5,7 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.Integral.CircleAverage
+public import EpsilonEridani.Mathematics.MeasureTheory.Integral.Circle.Average
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 

@@ -44,6 +44,11 @@ order of the pole.
   differentiation.
 * `TauCeti.meromorphicGerms.polePart_laurentSeries`: the pole part of the Laurent expansion is
   the Laurent expansion of the principal part.
+* `TauCeti.meromorphicGerms.coeff_polePart_laurentSeries_neg`: the coefficient of degree `-k` of the
+  pole part of the expansion is the coefficient of degree `k` of the principal part.
+* `TauCeti.meromorphicGerms.eval_principalPart_eq_sum`: the value of the principal part at a point
+  is a finite sum of Laurent coefficients of negative degree, over any range that bounds the
+  degree of the principal part.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_mk_natCast_sub`: for
   `f(z) = ((z - a) ^ N)⁻¹ • g(z)` with `g` analytic, the Laurent coefficients of `f` are the Taylor
   coefficients of `g`, shifted by `N`; for `N = 1` the coefficient of `X⁻¹` is `g(a)`
@@ -83,6 +88,30 @@ theorem polePart_laurentSeries (φ : meromorphicGerms 𝕜 a) :
       rw [Nat.cast_zero, neg_zero, coeff_zero_principalPart] at h0
       rw [Nat.cast_zero, h0]
     · rw [coeff_laurentSeries_evalInvSub_of_pos _ (by exact_mod_cast hk)]
+
+/-- The coefficient of `X ^ (-k)` in the pole part of the Laurent expansion of a meromorphic germ is
+the coefficient of `(z - a)⁻¹ ^ k` in its principal part; for `k = 0` both vanish. -/
+-- The priority is above that of `LaurentSeries.coeff_polePart`, which matches the same terms and
+-- would leave a conditional on the sign of `-k`. For a degree that is not of the form `-k` that
+-- rule still applies.
+@[simp high]
+theorem coeff_polePart_laurentSeries_neg (φ : meromorphicGerms 𝕜 a) (k : ℕ) :
+    (LaurentSeries.polePart 𝕜 (laurentSeries a φ)).coeff (-(k : ℤ)) =
+      (principalPart φ).coeff k := by
+  rw [polePart_laurentSeries, coeff_laurentSeries_evalInvSub]
+
+/-- **The principal part as a sum of Laurent coefficients.** The value at `w` of the principal part
+of a meromorphic germ is a finite sum of the Laurent coefficients of negative degree: any `N`
+that bounds the degree of the principal part bounds the range of the sum. -/
+theorem eval_principalPart_eq_sum (φ : meromorphicGerms 𝕜 a) {N : ℕ}
+    (hN : (principalPart φ).natDegree ≤ N) (w : 𝕜) :
+    (principalPart φ).eval w =
+      ∑ i ∈ Finset.Icc 1 N, w ^ i • (laurentSeries a φ).coeff (-i) := by
+  rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hN) w,
+    Finset.sum_range_eq_add_Ico _ (Nat.succ_pos _), coeff_zero_principalPart, zero_mul, zero_add]
+  refine Finset.sum_congr (by ext; simp) fun i hi ↦ ?_
+  rw [coeff_laurentSeries_neg _ (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hi).1),
+    smul_eq_mul, mul_comm]
 
 section Representation
 
