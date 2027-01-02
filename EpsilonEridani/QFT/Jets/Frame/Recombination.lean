@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Frame.Basic
+public import EpsilonEridani.QFT.Jets.Frame.MassShell
 public import EpsilonEridani.QFT.Jets.Observable.Recombination
 
 /-!
@@ -17,7 +17,8 @@ do so they need a frame: relative to a frame `F` with energy `E` and spatial par
 `s = a + b` for the sum of the pair.
 
 * The **`p` scheme** `Frame.pScheme F` keeps the spatial part `s_s` and replaces the energy by the
-  spatial norm `|s_s|`.
+  spatial norm `|s_s|`: the merged pseudojet is `F.onShellMomentum 0 s`
+  (`Frame.pScheme_merge_eq_onShellMomentum`).
 * The **`E₀` scheme** `Frame.e0Scheme F` keeps the energy `E(s)` and rescales the spatial part to
   `(E(s) / |s_s|) • s_s`, so that its spatial norm is `|E(s)|` when `|s_s| ≠ 0` (the rescaling
   factor is `0` otherwise).
@@ -113,40 +114,44 @@ theorem sum_abs_energy_eScheme_merge_cons_le (a b : V) (r : Multiset V) :
 /-- The `p` scheme relative to the frame `F`: the merged pseudojet of `a` and `b` has the spatial
 part of `a + b` and energy equal to its spatial norm, so it is massless for a Minkowski form. -/
 def pScheme : RecombinationScheme V where
-  merge a b := (F.spatialNorm (a + b) / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart (a + b)
+  merge a b := F.onShellMomentum 0 (a + b)
   merge_comm a b := by rw [add_comm a b]
+
+/-- The `p`-scheme pseudojet is the case `m = 0` of `Frame.onShellMomentum`, applied to the
+sum. -/
+theorem pScheme_merge_eq_onShellMomentum (a b : V) :
+    F.pScheme.merge a b = F.onShellMomentum 0 (a + b) :=
+  (rfl)
 
 theorem pScheme_merge (a b : V) :
     F.pScheme.merge a b =
-      (F.spatialNorm (a + b) / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart (a + b) :=
-  (rfl)
+      (F.spatialNorm (a + b) / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart (a + b) := by
+  rw [pScheme_merge_eq_onShellMomentum, onShellMomentum_zero_left]
 
 /-- The `p` scheme gives the merged pseudojet the spatial norm of the sum as its energy. -/
 @[simp]
 theorem energy_pScheme_merge (a b : V) :
     F.energy (F.pScheme.merge a b) = F.spatialNorm (a + b) := by
-  simp [pScheme_merge, (Real.sqrt_pos.2 F.timelike).ne']
+  rw [pScheme_merge_eq_onShellMomentum, energy_onShellMomentum, zero_pow two_ne_zero, zero_add,
+    Real.sqrt_sq (F.spatialNorm_nonneg _)]
 
 /-- The `p` scheme keeps the spatial part of the sum. -/
 @[simp]
 theorem spatialPart_pScheme_merge (a b : V) :
     F.spatialPart (F.pScheme.merge a b) = F.spatialPart (a + b) := by
-  simp [pScheme_merge]
+  rw [pScheme_merge_eq_onShellMomentum, spatialPart_onShellMomentum]
 
 @[simp]
 theorem spatialNorm_pScheme_merge (a b : V) :
     F.spatialNorm (F.pScheme.merge a b) = F.spatialNorm (a + b) := by
-  rw [← spatialNorm_spatialPart, spatialPart_pScheme_merge, spatialNorm_spatialPart]
+  rw [pScheme_merge_eq_onShellMomentum, spatialNorm_onShellMomentum]
 
 /-- For a symmetric `g` that is nonpositive on the spatial part of the sum, as for a Minkowski
 form, the `p`-scheme pseudojet is massless. -/
 theorem apply_pScheme_merge_self_eq_zero (hg : g.IsSymm) {a b : V}
     (hs : g (F.spatialPart (a + b)) (F.spatialPart (a + b)) ≤ 0) :
     g (F.pScheme.merge a b) (F.pScheme.merge a b) = 0 := by
-  have h := F.spatialPart_pairing_spatialPart hg (F.pScheme.merge a b) (F.pScheme.merge a b)
-  rw [spatialPart_pScheme_merge, energy_pScheme_merge, spatialNorm_def,
-    Real.mul_self_sqrt (neg_nonneg.2 hs)] at h
-  linarith
+  rw [pScheme_merge_eq_onShellMomentum, F.apply_onShellMomentum_self hg hs, zero_pow two_ne_zero]
 
 /-- The `p` scheme returns the sum of the pair exactly when the spatial norm of the sum equals its
 energy. -/
@@ -401,10 +406,8 @@ private local instance : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ
 /-- On a finite-dimensional momentum space with its canonical topology, merging a fixed pseudojet
 by the `p` scheme is continuous in the other momentum. -/
 theorem continuous_pScheme_merge (a : V) : Continuous (F.pScheme.merge a) := by
-  rw [funext (F.pScheme_merge a)]
-  have ha : Continuous fun b : V => a + b := continuous_const_add a
-  exact (((F.continuous_spatialNorm.comp ha).div_const _).smul continuous_const).add
-    (F.continuous_spatialPart.comp ha)
+  rw [funext (F.pScheme_merge_eq_onShellMomentum a)]
+  exact (F.continuous_onShellMomentum 0).comp (continuous_const_add a)
 
 /-- On a finite-dimensional momentum space with its canonical topology, merging a fixed pseudojet
 `a` by the `E₀` scheme is continuous in the other momentum `b` wherever `a + b` has nonzero

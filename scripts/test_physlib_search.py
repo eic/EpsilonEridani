@@ -29,6 +29,7 @@ WORKFLOW = HERE.parent / ".github/workflows/physlib-search-index.yml"
 REF = "a" * 40
 COMMIT = "c" * 40
 TAUCETI = "7" * 40
+MATHLIB = "3" * 40
 REPOSITORY = "https://github.com/eic/EpsilonEridani"
 
 
@@ -64,7 +65,8 @@ class Index(unittest.TestCase):
     def manifest(self) -> pathlib.Path:
         manifest = self.dir / "lake-manifest.json"
         manifest.write_text(json.dumps({"packages": [{"name": "Physlib", "rev": REF},
-                                                     {"name": "TauCeti", "rev": TAUCETI}]}))
+                                                     {"name": "TauCeti", "rev": TAUCETI},
+                                                     {"name": "mathlib", "rev": MATHLIB}]}))
         return manifest
 
     def test_the_physlib_plan_is_one_index_per_physlib_commit(self):
@@ -115,8 +117,25 @@ class Index(unittest.TestCase):
                           chosen["TAUCETI_MODULES:"], chosen["TAUCETI_MIN_IMPORTERS:"])
         self.assertIn("physlib_ref", json.loads(plan["identity"]))
 
+    def test_the_mathlib_plan_is_mathlib_alone_named_by_its_commit(self):
+        plan = index.plan("mathlib", self.manifest(), COMMIT, REPOSITORY, "transitive", "1")
+        self.assertEqual((plan["name"], json.loads(plan["identity"])), (MATHLIB, {"mathlib_ref": MATHLIB}))
+        self.assertEqual(json.loads(plan["registry"])["packages"], [
+            {"name": "mathlib", "repo": "https://github.com/leanprover-community/mathlib4",
+             "ref": MATHLIB, "licence": "Apache-2.0", "module_prefixes": ["Mathlib"]}])
+        self.assertEqual(index.pinned(self.manifest(), "mathlib"), MATHLIB)
+        # A description of another scope's index, or of another Mathlib commit, is refused.
+        description = archive(self.dir / "a.tar.gz", GOOD)
+        for identity in ({"physlib_ref": MATHLIB}, {"mathlib_ref": REF}):
+            (self.dir / "d.json").write_text(json.dumps(description | identity))
+            with self.assertRaises(index.Refused):
+                index.unpack(self.dir / "d.json", "mathlib", MATHLIB, self.dir / "a.tar.gz", self.dir / "out")
+        (self.dir / "d.json").write_text(json.dumps(description | {"mathlib_ref": MATHLIB}))
+        index.unpack(self.dir / "d.json", "mathlib", MATHLIB, self.dir / "a.tar.gz", self.dir / "out")
+        self.assertTrue((self.dir / "out/lean_explore.db").is_file())
+
     def test_a_plan_is_refused_for_anything_but_a_scope_a_commit_and_a_github_repository(self):
-        for scope, commit, repository in (("mathlib", COMMIT, REPOSITORY), ("project", "main", REPOSITORY),
+        for scope, commit, repository in (("batteries", COMMIT, REPOSITORY), ("project", "main", REPOSITORY),
                                           ("project", COMMIT, "https://example.org/a/b"),
                                           ("project", COMMIT, REPOSITORY + "/../x")):
             with self.assertRaises(index.Refused):
@@ -186,6 +205,64 @@ class Index(unittest.TestCase):
             self.unpack([("./other", b"x")])
 
 
+class RestoreStep(unittest.TestCase):
+    """The step of the workflow that restores the published index, run on a local bucket."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = pathlib.Path(self.tmp.name)
+        self.bucket = self.dir / "bucket"
+        self.data = self.dir / "work/data"
+        self.data.mkdir(parents=True)
+        # The step calls `python`, which a runner has and a developer's machine may not.
+        (self.dir / "bin").mkdir()
+        (self.dir / "bin/python").symlink_to(sys.executable)
+        step = WORKFLOW.read_text().split("      - name: Restore the published index\n")[1]
+        self.script = textwrap.dedent(step.split("        run: |\n")[1].split("\n\n      #")[0])
+
+    def publish(self, prefix, name, pointer, members, **description):
+        (self.bucket / prefix).mkdir(parents=True)
+        described = archive(self.bucket / prefix / f"{name}.tar.gz", members) | description
+        (self.bucket / prefix / pointer).write_text(json.dumps(described))
+
+    def restore(self, scope):
+        env = os.environ | {"SCOPE": scope, "PUBLIC_ENDPOINT": self.bucket.as_uri(), "BUCKET_PREFIX": "physlib",
+                            "PROJECT_BUCKET_PREFIX": "project", "MATHLIB_BUCKET_PREFIX": "mathlib",
+                            "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}"}
+        proc = subprocess.run(["bash", "-e", "-c", self.script], cwd=self.data.parent, env=env,
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return {str(path.relative_to(self.data)): path.read_bytes()
+                for path in self.data.rglob("*") if path.is_file()}
+
+    def save(self):
+        """Put a saved unfinished run in place: its own extraction and the index it restored."""
+        for name, content in {"20260101_000000/lean_explore.db": b"unfinished",
+                              "00000000_000000/lean_explore.db": b"older index",
+                              "00000000_000000/older_file": b"x"}.items():
+            (self.data / name).parent.mkdir(exist_ok=True)
+            (self.data / name).write_bytes(content)
+
+    def test_the_published_index_is_restored_beside_an_unfinished_run(self):
+        for scope, name, pointer in (("project", "main", "main.json"), ("mathlib", MATHLIB, "latest.json")):
+            with self.subTest(scope=scope):
+                self.publish(scope, name, pointer, GOOD, mathlib_ref=MATHLIB)
+                self.save()
+                self.assertEqual(self.restore(scope), {
+                    "20260101_000000/lean_explore.db": b"unfinished",
+                    "00000000_000000/lean_explore.db": b"database",
+                    "00000000_000000/text_index/a.bin": b"x"})
+
+    def test_an_unfinished_run_is_kept_when_no_index_is_published(self):
+        self.save()
+        self.assertEqual(self.restore("mathlib")["20260101_000000/lean_explore.db"], b"unfinished")
+
+    def test_the_first_project_index_starts_from_the_physlib_one(self):
+        self.publish("physlib", REF, "latest.json", GOOD)
+        self.assertEqual(self.restore("project")["00000000_000000/lean_explore.db"], b"database")
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -197,16 +274,19 @@ class Setup(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = pathlib.Path(self.tmp.name)
         pins = dict(line.split()[:2] for line in WORKFLOW.read_text().splitlines()
-                    if line.startswith(("  LEAN_EXPLORE_REV:", "  BUCKET_PREFIX:", "  PROJECT_BUCKET_PREFIX:")))
+                    if line.startswith(("  LEAN_EXPLORE_REV:", "  BUCKET_PREFIX:", "  PROJECT_BUCKET_PREFIX:",
+                                        "  MATHLIB_BUCKET_PREFIX:")))
         self.rev, prefix = pins["LEAN_EXPLORE_REV:"], pins["BUCKET_PREFIX:"]
         self.objects = root / "bucket/artifacts" / prefix
         self.objects.mkdir(parents=True)
         self.project_objects = root / "bucket/artifacts" / pins["PROJECT_BUCKET_PREFIX:"]
         self.project_objects.mkdir(parents=True)
+        self.mathlib_objects = root / "bucket/artifacts" / pins["MATHLIB_BUCKET_PREFIX:"]
+        self.mathlib_objects.mkdir(parents=True)
         self.project = root / "project"
         self.project.mkdir()
         (self.project / "lake-manifest.json").write_text(
-            json.dumps({"packages": [{"name": "Physlib", "rev": REF}]}))
+            json.dumps({"packages": [{"name": "Physlib", "rev": REF}, {"name": "mathlib", "rev": MATHLIB}]}))
         # An install that is already there: a `python` that records how it was called.
         self.home = root / "home"
         venv = self.home / self.rev[:12]
@@ -237,6 +317,36 @@ class Setup(unittest.TestCase):
         description = {"commit": commit} | description | {"physlib_ref": physlib}
         edit(description)
         (self.project_objects / "main.json").write_text(json.dumps(description))
+
+    def publish_mathlib(self, ref=MATHLIB):
+        description = archive(self.mathlib_objects / f"{ref}.tar.gz", GOOD) | {"mathlib_ref": ref}
+        (self.mathlib_objects / f"{ref}.json").write_text(json.dumps(description))
+
+    def test_mathlib_is_an_index_and_a_server_of_its_own(self):
+        self.assertEqual(self.run_setup("--mathlib").returncode, 3)
+        self.publish()
+        self.publish_mathlib()
+        proc = self.run_setup("--mathlib")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        servers = json.loads(proc.stdout)["mcpServers"]
+        # Another name than the other indices' server, so that the two configs can be merged.
+        self.assertEqual(list(servers), ["lean-explore-mathlib"])
+        data = self.indices / f"mathlib-{MATHLIB}"
+        self.assertEqual(servers["lean-explore-mathlib"]["args"][-1], str(data))
+        self.assertTrue((data / "lean_explore.db").is_file())
+        # The Physlib index is fetched and kept beside it.
+        physlib = json.loads(self.run_setup().stdout)["mcpServers"]
+        self.assertEqual(list(physlib), ["lean-explore"])
+        self.assertTrue((self.indices / REF / "lean_explore.db").is_file())
+        # After two bumps the oldest Mathlib index is removed, and nothing else.
+        for bump in ("4" * 40, "5" * 40):
+            (self.project / "lake-manifest.json").write_text(json.dumps(
+                {"packages": [{"name": "Physlib", "rev": REF}, {"name": "mathlib", "rev": bump}]}))
+            self.publish_mathlib(bump)
+            os.utime(data, (1, 1))
+            self.assertEqual(self.run_setup("--mathlib").returncode, 0)
+        self.assertEqual(sorted(path.name for path in self.indices.iterdir()),
+                         sorted([REF, "mathlib-" + "4" * 40, "mathlib-" + "5" * 40]))
 
     def run_setup(self, *flags: str) -> subprocess.CompletedProcess:
         return subprocess.run(["bash", str(HERE / "physlib-search-setup.sh"), *flags, str(self.project)],
