@@ -66,54 +66,60 @@ theorem durhamY23_cons_le_four_mul_energy_sq_div {s : Multiset V} (h : s.card �
     F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 :=
   F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h a
 
-private theorem tendsto_soft_energy_bound [TopologicalSpace V] [IsModuleTopology ℝ V] :
+private theorem tendsto_soft_energy_bound [TopologicalSpace V]
+    (he : ContinuousAt F.energy 0) :
     Tendsto (fun x : V => 4 * F.energy x ^ 2 / Q2) (𝓝 0) (𝓝 0) := by
-  have he := F.continuous_energy.tendsto' 0 0 (map_zero _)
-  simpa using ((he.pow 2).const_mul 4).div_const Q2
+  have hlim : Tendsto F.energy (𝓝 0) (𝓝 0) := by
+    simpa only [map_zero] using he.tendsto
+  simpa using ((hlim.pow 2).const_mul 4).div_const Q2
 
 /-- Adding a soft momentum to a state of at most `k` particles sends the merge scale for `k`
-jets to its value on the original state. -/
-theorem tendsto_durhamMergeScale_cons [TopologicalSpace V] [IsModuleTopology ℝ V]
-    {s : Multiset V} {k : ℕ} (h : s.card ≤ k) :
+jets to its value on the original state when the frame energy is continuous at zero. -/
+theorem tendsto_durhamMergeScale_cons [TopologicalSpace V]
+    {s : Multiset V} {k : ℕ} (h : s.card ≤ k) (he : ContinuousAt F.energy 0) :
     Tendsto (fun a => F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamMergeScale hg hs Q2 hQ2 k s)) := by
   rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 h]
   exact squeeze_zero (fun a => F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
     (F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h)
-    (F.tendsto_soft_energy_bound Q2)
+    (F.tendsto_soft_energy_bound Q2 he)
 
 /-- Adding a soft momentum to a state of at most two particles sends `y₂₃` to its value
-on the original state. -/
-theorem tendsto_durhamY23_cons [TopologicalSpace V] [IsModuleTopology ℝ V]
-    {s : Multiset V} (h : s.card ≤ 2) :
+on the original state when the frame energy is continuous at zero. -/
+theorem tendsto_durhamY23_cons [TopologicalSpace V]
+    {s : Multiset V} (h : s.card ≤ 2) (he : ContinuousAt F.energy 0) :
     Tendsto (fun a => F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
-  F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 h
+  F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 h he
 
-variable [TopologicalSpace V] [IsModuleTopology ℝ V]
+variable [TopologicalSpace V]
 
 private theorem eventually_durhamDist_soft_lt {s : Multiset V}
+    (he : ContinuousAt F.energy 0)
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b) :
     ∀ᶠ x in 𝓝 (0 : V), ∀ a b r, a ::ₘ b ::ₘ r = s →
       4 * F.energy x ^ 2 / Q2 < F.durhamDist Q2 a b := by
   exact eventually_forall_multisetOffDiag.2 fun a b r hr =>
-    (F.tendsto_soft_energy_bound Q2).eventually_lt_const (hpos a b r hr)
+    (F.tendsto_soft_energy_bound Q2 he).eventually_lt_const (hpos a b r hr)
 
 include hg hs hQ2 in
 /-- Near zero, every minimizing pair in the event with an added soft momentum consists of
 that momentum and a hard partner, provided all hard pair distances are positive.
-Ties among soft–hard pairs are allowed. -/
+The frame energy must be continuous at zero. Ties among soft–hard pairs are allowed. -/
 theorem eventually_exists_soft_partner_of_durham_min {s : Multiset V}
+    (he : ContinuousAt F.energy 0)
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b) :
     ∀ᶠ x in 𝓝 (0 : V), ∀ a b r, a ::ₘ b ::ₘ r = x ::ₘ s →
       (∀ c d r', c ::ₘ d ::ₘ r' = x ::ₘ s → F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
       ∃ p R, p ::ₘ R = s ∧ s(a, b) = s(x, p) := by
-  filter_upwards [F.eventually_durhamDist_soft_lt Q2 hpos] with x hx a b r hr hmin
+  filter_upwards [F.eventually_durhamDist_soft_lt Q2 he hpos] with x hx a b r hr hmin
   rcases exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq hr with hsoft | ⟨t, ht⟩
   · exact hsoft
   have hle := (hmin x a (b ::ₘ t) (congrArg (x ::ₘ ·) ht)).trans
     (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 x a)
   exact ((hx a b t ht).not_ge hle).elim
+
+variable [ContinuousAdd V]
 
 -- The stability argument uses the history comparison in
 -- `ClusterHistory.eventually_dist_getElem_lt`.
@@ -140,7 +146,6 @@ private theorem eventually_dist_getElem_lt_after_soft_merge {s : Multiset V} {k 
           ⟨(x + p) ::ₘ s.erase p, J⟩ ys u →
         ∀ hys : n < ys.length, dist ys[n] (F.durhamMergeScales hg hs Q2 hQ2 s)[n] < ε := by
   classical
-  let : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
   have hcont (u : ClusterState V)
       (hu : ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 B) (eScheme V) (↑B))
         (.init s) u) (hku : k < u.pseudojets.card) :
@@ -185,8 +190,8 @@ private theorem eventually_dist_getElem_lt_after_soft_merge {s : Multiset V} {k 
 /-- A hard history realizing the Durham scales at one cut suffices for infrared safety of
 the merge scale to `k` jets. Initial hard pair distances must be positive, reachable states
 above `k` pseudojets must have nonzero spatial norms, and minimizing pairs above `k + 1`
-pseudojets must be separated. In finite dimensions the bilinear continuity hypothesis follows
-from `IsModuleTopology.continuous_bilinear_of_finite_left`. -/
+pseudojets must be separated. In finite dimensions with the canonical module topology, bilinear
+continuity follows from `IsModuleTopology.continuous_bilinear_of_finite_left`. -/
 theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k : ℕ}
     {B : ℝ} {t : ClusterState V}
     (hgcont : Continuous (fun p : V × V => g p.1 p.2))
@@ -204,8 +209,9 @@ theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k 
   classical
   rcases k.eq_zero_or_pos with rfl | hk
   · simpa only [durhamMergeScale_zero] using tendsto_const_nhds
+  have he := (F.continuous_energy_of_continuous_bilin hgcont).continuousAt (x := (0 : V))
   by_cases hs' : s.card ≤ k
-  · exact F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 hs'
+  · exact F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 hs' he
   have hc : k < s.card := Nat.lt_of_not_ge hs'
   let n := s.card - (k + 1)
   have hn : n < (F.durhamMergeScales hg hs Q2 hQ2 s).length := by
@@ -218,7 +224,7 @@ theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k 
     omega
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   have hnear := F.eventually_dist_getElem_lt_after_soft_merge hg hs Q2 hQ2 hgcont hB ht hn hcard hε
-  filter_upwards [F.eventually_exists_soft_partner_of_durham_min hg hs Q2 hQ2 hpos, hnear]
+  filter_upwards [F.eventually_exists_soft_partner_of_durham_min hg hs Q2 hQ2 he hpos, hnear]
     with x hx hnear'
   have hxcard : k < (x ::ₘ s).card := by simp; omega
   -- The extra merge shifts the index of the requested scale by one.
@@ -269,9 +275,9 @@ reachable hard state with more than `k` pseudojets must have nonzero spatial nor
 with more than `k + 1` must also have a unique minimizing pair whose endpoints are absent
 from the remainder.
 For at most `k` hard particles, use `Frame.tendsto_durhamMergeScale_cons`.
-In finite dimensions the bilinear continuity hypothesis follows from
+In finite dimensions with the canonical module topology, bilinear continuity follows from
 `IsModuleTopology.continuous_bilinear_of_finite_left`. -/
-theorem tendsto_durhamMergeScale_cons_of_frequently_isMinPairUnique {s : Multiset V} {k : ℕ}
+theorem tendsto_durhamMergeScale_cons_of_frequently_isMinPairSeparated {s : Multiset V} {k : ℕ}
     (hgcont : Continuous (fun p : V × V => g p.1 p.2))
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b)
     (hgood : ∃ᶠ B : ℝ in atTop, ∀ u,
@@ -292,7 +298,7 @@ at hard events with positive initial pair distances. At arbitrarily large cuts w
 distance equal to the cut, every reachable hard state with more than two pseudojets must
 have nonzero spatial norms. Each with more than three must have a unique minimizing pair
 whose endpoints are absent from the remainder. -/
-theorem tendsto_durhamY23_cons_of_frequently_isMinPairUnique {s : Multiset V}
+theorem tendsto_durhamY23_cons_of_frequently_isMinPairSeparated {s : Multiset V}
     (hgcont : Continuous (fun p : V × V => g p.1 p.2))
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b)
     (hgood : ∃ᶠ B : ℝ in atTop, ∀ u,
@@ -303,6 +309,6 @@ theorem tendsto_durhamY23_cons_of_frequently_isMinPairUnique {s : Multiset V}
             IsMinPairSeparated (F.durhamDist Q2) u.pseudojets)) :
     Tendsto (fun x => F.durhamY23 hg hs Q2 hQ2 (x ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
-  F.tendsto_durhamMergeScale_cons_of_frequently_isMinPairUnique hg hs Q2 hQ2 hgcont hpos hgood
+  F.tendsto_durhamMergeScale_cons_of_frequently_isMinPairSeparated hg hs Q2 hQ2 hgcont hpos hgood
 
 end EpsilonEridani.QFT.Jets.Frame

@@ -6,14 +6,15 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Order.MinPair
-public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Order.OrderClosed
 import EpsilonEridani.Mathematics.Order.Filter.Finite
 
 /-!
 # Stability of the minimizing pair
 
-A strictly minimizing unordered pair remains strictly minimizing under convergence of
-the pair costs on a finite multiset of trajectories.
+Under convergence of the pair costs on a finite multiset of trajectories, a unique minimizing
+pair at the limit eventually has strictly lower cost than every different unordered pair of
+trajectories, provided neither limiting endpoint occurs among the remaining limiting entries.
 -/
 
 public section
@@ -22,12 +23,12 @@ namespace EpsilonEridani
 
 open Filter Topology
 
-variable {V : Type*}
+variable {V C : Type*} [LinearOrder C] [TopologicalSpace C] [OrderClosedTopology C]
 
 /-- If every pair cost converges, a unique minimizing pair with separated endpoints at the
 limit is eventually strictly cheaper than every different unordered pair of trajectories. -/
 theorem IsMinPairUnique.eventually_lt_of_ne_map {X : Type*} {L : Filter X} {x₀ : X}
-    {a b : X → V} {r : Multiset (X → V)} {P : Multiset V} {d : V → V → ℝ}
+    {a b : X → V} {r : Multiset (X → V)} {P : Multiset V} {d : V → V → C}
     (huniq : IsMinPairUnique d P)
     (hP : (a ::ₘ b ::ₘ r).map (fun f => f x₀) = P)
     (ha : a x₀ ∉ r.map (fun f => f x₀)) (hb : b x₀ ∉ r.map (fun f => f x₀))

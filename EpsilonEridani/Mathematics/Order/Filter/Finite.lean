@@ -30,9 +30,9 @@ theorem eventually_forall_multisetOffDiag {α X : Type*} {l : Filter X} {s : Mul
       ∀ a b r, a ::ₘ b ::ₘ r = s → ∀ᶠ x in l, q x a b := by
   classical
   refine ⟨fun h a b r hr => h.mono fun x hx => hx a b r hr, fun h => ?_⟩
-  have hp := (Filter.eventually_all_finset (multisetOffDiagFinset s)
+  have hp := (Filter.eventually_all_finset s.offDiagFinset
     (p := fun p x => q x p.1 p.2)).2 fun (a, b) hp =>
-      (mem_multisetOffDiagFinset.1 hp).elim (h a b)
-  exact hp.mono fun x hx a b r hr => hx (a, b) (mem_multisetOffDiagFinset.2 ⟨r, hr⟩)
+      (Multiset.mem_offDiagFinset.1 hp).elim (h a b)
+  exact hp.mono fun x hx a b r hr => hx (a, b) (Multiset.mem_offDiagFinset.2 ⟨r, hr⟩)
 
 end EpsilonEridani

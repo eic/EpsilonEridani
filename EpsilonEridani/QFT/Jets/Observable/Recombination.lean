@@ -570,6 +570,19 @@ theorem RecombinationScheme.IsCollinearExact.isCollinearSafe (hR : R.IsCollinear
 
 end CollinearSafety
 
+/-- Replacing two convergent trajectories by their continuous recombination preserves
+convergence of each trajectory in the multiset. -/
+theorem RecombinationScheme.tendsto_mem_merge_cons [TopologicalSpace V]
+    {R : RecombinationScheme V} {L : Filter X}
+    {a b : X → V} {r : Multiset (X → V)} {x₀ : X}
+    (hR : ContinuousAt (fun p : V × V => R.merge p.1 p.2) (a x₀, b x₀))
+    (ht : ∀ c ∈ a ::ₘ b ::ₘ r, Tendsto c L (𝓝 (c x₀))) :
+    ∀ c ∈ (fun x => R.merge (a x) (b x)) ::ₘ r, Tendsto c L (𝓝 (c x₀)) := by
+  intro c hc
+  rcases Multiset.mem_cons.1 hc with rfl | hc
+  · exact hR.tendsto.comp ((ht a (by simp)).prodMk_nhds (ht b (by simp)))
+  · exact ht c (Multiset.mem_cons_of_mem (Multiset.mem_cons_of_mem hc))
+
 section InfraredSafety
 
 variable [Zero V] {R : RecombinationScheme V}

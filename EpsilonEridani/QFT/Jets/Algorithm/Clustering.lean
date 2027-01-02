@@ -221,12 +221,12 @@ theorem exists_clusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V)
   push Not at hp
   obtain ⟨c, d, r, hcd, hcb, hcc⟩ := hp
   -- some pair calls for a merge, so a pair of smallest pair distance does
-  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := (multisetOffDiagFinset (a ::ₘ rest)).exists_min_image
-    (fun p => m.pairDist p.1 p.2) ⟨(c, d), mem_multisetOffDiagFinset.2 ⟨r, hcd⟩⟩
+  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := (a ::ₘ rest).offDiagFinset.exists_min_image
+    (fun p => m.pairDist p.1 p.2) ⟨(c, d), Multiset.mem_offDiagFinset.2 ⟨r, hcd⟩⟩
   have hmem : ∀ (e f : V) (r'' : Multiset V), e ::ₘ f ::ₘ r'' = a ::ₘ rest →
       m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he =>
-    hmin (e, f) (mem_multisetOffDiagFinset.2 ⟨r'', he⟩)
-  obtain ⟨r', hx⟩ := mem_multisetOffDiagFinset.1 hx
+    hmin (e, f) (Multiset.mem_offDiagFinset.2 ⟨r'', he⟩)
+  obtain ⟨r', hx⟩ := Multiset.mem_offDiagFinset.1 hx
   have hle : m.pairDist a' b' ≤ m.pairDist c d := hmem c d r hcd
   rw [← hx]
   refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmem e f r'' (he.trans hx))
@@ -403,7 +403,8 @@ theorem isMinPairMergeUnique_def {P : Multiset V} :
         R.merge c d ::ₘ r' = R.merge a b ::ₘ r :=
   Iff.rfl
 
-/-- A unique minimizing pair gives a unique recombined state below the cut. -/
+/-- If the minimizing unordered pair is unique, all minimizing pairs below the cut produce the same
+recombined multiset. -/
 theorem isMinPairMergeUnique_of_isMinPairUnique {P : Multiset V}
     (h : IsMinPairUnique m.pairDist P) :
     IsMinPairMergeUnique m R yCut P :=

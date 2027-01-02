@@ -322,15 +322,22 @@ theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
   have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
   IsModuleTopology.continuous_of_linearMap F.spatialPart
 
+/-- A continuous pairing gives a continuous energy for every frame. -/
+theorem continuous_energy_of_continuous_bilin [TopologicalSpace V]
+    (hg : Continuous (fun p : V × V => g p.1 p.2)) : Continuous F.energy := by
+  rw [show (F.energy : V → ℝ) = _ from funext F.energy_apply]
+  exact (hg.comp (continuous_id.prodMk continuous_const)).div_const _
+
 /-- A continuous bilinear form gives a continuous pairing of spatial parts. -/
-theorem continuous_apply_spatialPart_of_continuous_bilin [TopologicalSpace V] [IsModuleTopology ℝ V]
+theorem continuous_apply_spatialPart_of_continuous_bilin [TopologicalSpace V]
     (hg : Continuous (fun p : V × V => g p.1 p.2)) :
-    Continuous fun x : V × V => g (F.spatialPart x.1) (F.spatialPart x.2) :=
-  hg.comp ((F.continuous_spatialPart.comp continuous_fst).prodMk
-    (F.continuous_spatialPart.comp continuous_snd))
+    Continuous fun x : V × V => g (F.spatialPart x.1) (F.spatialPart x.2) := by
+  simp_rw [spatialPart_def, g.orthogonalProjectionCompl_pairing]
+  exact hg.sub (((hg.comp (continuous_fst.prodMk continuous_const)).mul
+    (hg.comp (continuous_const.prodMk continuous_snd))).div_const _)
 
 /-- The spatial norm for a continuous bilinear form is continuous. -/
-theorem continuous_spatialNorm_of_continuous_bilin [TopologicalSpace V] [IsModuleTopology ℝ V]
+theorem continuous_spatialNorm_of_continuous_bilin [TopologicalSpace V]
     (hg : Continuous (fun p : V × V => g p.1 p.2)) : Continuous F.spatialNorm := by
   rw [funext F.spatialNorm_def]
   exact Real.continuous_sqrt.comp
@@ -509,7 +516,7 @@ theorem neg_one_le_cosAngle (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.
 
 /-- For a continuous bilinear form, `cos θ_ab` is continuous wherever both spatial norms are
 nonzero. -/
-theorem continuousAt_cosAngle_of_continuous_bilin [TopologicalSpace V] [IsModuleTopology ℝ V]
+theorem continuousAt_cosAngle_of_continuous_bilin [TopologicalSpace V]
     (hg : Continuous (fun p : V × V => g p.1 p.2))
     {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
     ContinuousAt (fun x : V × V => F.cosAngle x.1 x.2) (a, b) := by

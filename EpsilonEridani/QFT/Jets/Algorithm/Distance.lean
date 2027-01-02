@@ -470,13 +470,14 @@ theorem durhamMeasure_beamDist (hg : g.IsSymm)
 
 /-- If the pairing defined by `g` is continuous, the Durham distance is continuous in the
 pair wherever both spatial norms are nonzero. -/
-theorem continuousAt_durhamDist [TopologicalSpace V] [IsModuleTopology ℝ V]
+theorem continuousAt_durhamDist [TopologicalSpace V]
     (Q2 : ℝ) (hg : Continuous (fun p : V × V => g p.1 p.2))
     {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
     ContinuousAt (fun p : V × V => F.durhamDist Q2 p.1 p.2) (a, b) := by
   simp only [durhamDist_def]
-  have hleft := (F.continuous_energy.comp continuous_fst).continuousAt (x := (a, b))
-  have hright := (F.continuous_energy.comp continuous_snd).continuousAt (x := (a, b))
+  have hE := F.continuous_energy_of_continuous_bilin hg
+  have hleft := (hE.comp continuous_fst).continuousAt (x := (a, b))
+  have hright := (hE.comp continuous_snd).continuousAt (x := (a, b))
   exact ((((hleft.pow 2).min (hright.pow 2)).const_mul 2).mul
     (continuousAt_const.sub (F.continuousAt_cosAngle_of_continuous_bilin hg ha hb))).div_const Q2
 

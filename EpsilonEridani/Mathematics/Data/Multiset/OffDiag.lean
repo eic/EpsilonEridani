@@ -7,67 +7,84 @@ module
 
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.List.OffDiag
+import Mathlib.Data.Multiset.Replicate
 import EpsilonEridani.Mathematics.Data.Multiset.AddSub
 
 /-!
 # Off-diagonal pairs in a multiset
 
-`multisetOffDiagFinset` lists ordered pairs at distinct positions. Equal entries appear
+`Multiset.offDiagFinset` lists ordered pairs at distinct positions. Equal entries appear
 as a pair exactly when they occur at least twice. The finset indexes pairwise minima and
 lets us combine eventual properties over all pairs.
 -/
 
 public section
 
-namespace EpsilonEridani
+namespace Multiset
 
 variable {α β : Type*} [DecidableEq α]
 
 /-- The ordered pairs at two distinct positions of a multiset, with each pair listed once.
 Equal entries can form a pair if they occur at least twice. -/
-def multisetOffDiagFinset (s : Multiset α) : Finset (α × α) :=
+def offDiagFinset (s : Multiset α) : Finset (α × α) :=
   Quotient.liftOn s (fun l => l.offDiag.toFinset)
     (fun l l' h => List.toFinset_eq_of_perm l.offDiag l'.offDiag h.offDiag)
 
+/-- On a list representative, the multiset construction uses `List.offDiag`. -/
+theorem offDiagFinset_coe (l : List α) :
+    (l : Multiset α).offDiagFinset = l.offDiag.toFinset := by
+  unfold offDiagFinset
+  rfl
+
 /-- Membership in the off-diagonal finset is equivalent to being able to remove both entries. -/
 @[simp, grind =]
-theorem mem_multisetOffDiagFinset {s : Multiset α} {p : α × α} :
-    p ∈ multisetOffDiagFinset s ↔ ∃ r, p.1 ::ₘ p.2 ::ₘ r = s := by
+theorem mem_offDiagFinset {s : Multiset α} {p : α × α} :
+    p ∈ s.offDiagFinset ↔ ∃ r, p.1 ::ₘ p.2 ::ₘ r = s := by
   obtain ⟨a, b⟩ := p
-  constructor
-  · induction s using Quotient.inductionOn with
-    | _ l =>
-      change (a, b) ∈ l.offDiag.toFinset → _
-      rw [List.mem_toFinset]
-      induction l with
-      | nil => simp
-      | cons c l ih =>
-        rw [(List.offDiag_cons_perm c l).mem_iff]
-        simp only [List.mem_append, List.mem_map, Prod.mk.injEq]
-        rintro ((⟨d, hd, rfl, rfl⟩ | ⟨d, hd, rfl, rfl⟩) | hp)
-        · obtain ⟨r, hr⟩ := Multiset.exists_cons_of_mem (Multiset.mem_coe.2 hd)
-          exact ⟨r, congrArg (c ::ₘ ·) hr.symm⟩
-        · obtain ⟨r, hr⟩ := Multiset.exists_cons_of_mem (Multiset.mem_coe.2 hd)
-          exact ⟨r, (Multiset.cons_swap _ _ _).trans (congrArg (c ::ₘ ·) hr.symm)⟩
-        · obtain ⟨r, hr⟩ := ih hp
-          change a ::ₘ b ::ₘ r = (l : Multiset α) at hr
-          exact ⟨c ::ₘ r, by
-            change a ::ₘ b ::ₘ c ::ₘ r = c ::ₘ (l : Multiset α)
-            rw [← hr, Multiset.cons_swap b c, Multiset.cons_swap a c]⟩
-  · rintro ⟨r, rfl⟩
-    induction r using Quotient.inductionOn with
-    | _ l =>
-      change (a, b) ∈ (a :: b :: l).offDiag.toFinset
-      rw [List.mem_toFinset, (List.offDiag_cons_perm a (b :: l)).mem_iff]
-      exact List.mem_append_left _ (List.mem_append_left _ (List.mem_map_of_mem List.mem_cons_self))
+  induction s using Quotient.inductionOn with
+  | _ l =>
+    rw [quot_mk_to_coe, offDiagFinset_coe, List.mem_toFinset, ← List.count_pos_iff,
+      List.count_offDiag_eq_mul_sub_ite, exists_cons_cons_eq_iff]
+    by_cases hab : a = b
+    · subst b
+      have hcount : 0 < l.count a * l.count a - l.count a ↔ 2 ≤ l.count a := by
+        cases h : l.count a with
+        | zero => simp
+        | succ n =>
+          simp [Nat.succ_mul, Nat.pos_iff_ne_zero, Nat.mul_eq_zero, Nat.one_le_iff_ne_zero]
+      rw [ite_eq_left rfl, hcount, ← coe_count, le_count_iff_replicate_le]
+      simp only [replicate_succ, replicate_zero, cons_zero]
+    · simp only [ite_eq_right hab, Nat.sub_zero, Nat.pos_iff_ne_zero, ne_eq, Nat.mul_eq_zero,
+        not_or, List.count_eq_zero, not_not]
+      rw [cons_le_of_notMem (by simpa using hab), singleton_le, mem_coe, mem_coe]
+
+/-- Adding an entry adds the two ordered pairings of that entry with each entry of the tail. -/
+theorem offDiagFinset_cons (a : α) (s : Multiset α) :
+    (a ::ₘ s).offDiagFinset =
+      s.toFinset.image (a, ·) ∪ s.toFinset.image (·, a) ∪ s.offDiagFinset := by
+  induction s using Quotient.inductionOn with
+  | _ l =>
+    rw [quot_mk_to_coe, cons_coe, offDiagFinset_coe, offDiagFinset_coe, List.toFinset_coe,
+      List.toFinset_eq_of_perm _ _ (List.offDiag_cons_perm a l)]
+    simp only [List.toFinset_append, List.toFinset_map]
+
+/-- The empty multiset has no off-diagonal pairs. -/
+@[simp]
+theorem offDiagFinset_zero : (0 : Multiset α).offDiagFinset = ∅ := by
+  rw [← coe_nil, offDiagFinset_coe, List.offDiag_nil, List.toFinset_nil]
+
+/-- A singleton has no off-diagonal pairs. -/
+@[simp]
+theorem offDiagFinset_singleton (a : α) : ({a} : Multiset α).offDiagFinset = ∅ := by
+  rw [← coe_singleton, offDiagFinset_coe, List.offDiag_singleton, List.toFinset_nil]
 
 /-- A multiset has an off-diagonal pair exactly when it has at least two entries. -/
 @[simp]
-theorem multisetOffDiagFinset_nonempty {s : Multiset α} :
-    (multisetOffDiagFinset s).Nonempty ↔ 2 ≤ s.card := by
+theorem offDiagFinset_nonempty {s : Multiset α} :
+    s.offDiagFinset.Nonempty ↔ 2 ≤ s.card := by
   induction s using Quotient.inductionOn with
   | _ l =>
-    change l.offDiag.toFinset.Nonempty ↔ 2 ≤ l.length
+    rw [quot_mk_to_coe, offDiagFinset_coe, coe_card]
     have hne : l.offDiag.toFinset.Nonempty ↔ l.offDiag ≠ [] := by
       simp only [← Finset.ne_empty_iff_nonempty, ne_eq, List.toFinset_eq_empty_iff]
     rw [hne, ← List.length_pos_iff, List.length_offDiag', Nat.pos_iff_ne_zero,
@@ -76,16 +93,16 @@ theorem multisetOffDiagFinset_nonempty {s : Multiset α} :
 
 /-- The off-diagonal finset is empty exactly when the multiset has fewer than two entries. -/
 @[simp]
-theorem multisetOffDiagFinset_eq_empty {s : Multiset α} :
-    multisetOffDiagFinset s = ∅ ↔ s.card < 2 := by
-  rw [← Finset.not_nonempty_iff_eq_empty, multisetOffDiagFinset_nonempty, not_le]
+theorem offDiagFinset_eq_empty {s : Multiset α} :
+    s.offDiagFinset = ∅ ↔ s.card < 2 := by
+  rw [← Finset.not_nonempty_iff_eq_empty, offDiagFinset_nonempty, not_le]
 
 /-- Mapping an off-diagonal pair maps its entries and preserves their distinct positions. -/
-theorem multisetOffDiagFinset_map [DecidableEq β] (f : α → β) (s : Multiset α) :
-    multisetOffDiagFinset (s.map f) = (multisetOffDiagFinset s).image (Prod.map f f) := by
+theorem offDiagFinset_map [DecidableEq β] (f : α → β) (s : Multiset α) :
+    (s.map f).offDiagFinset = s.offDiagFinset.image (Prod.map f f) := by
   induction s using Quotient.inductionOn with
   | _ l =>
-    change (l.map f).offDiag.toFinset = l.offDiag.toFinset.image (Prod.map f f)
-    rw [← List.map_prodMap_offDiag, List.toFinset_map]
+    rw [quot_mk_to_coe, map_coe, offDiagFinset_coe, offDiagFinset_coe, ← List.map_prodMap_offDiag,
+      List.toFinset_map]
 
-end EpsilonEridani
+end Multiset
