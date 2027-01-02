@@ -47,6 +47,16 @@ theorem weightedRowPairingPolynomial_def (A : Matrix ι κ R)
   unfold weightedRowPairingPolynomial
   rfl
 
+/-- The row-pairing polynomial is a sum over all pairs of columns, with each pair contributing
+the product of its two labeled variables times the bilinear pairing of the scaled vectors. -/
+theorem weightedRowPairingPolynomial_eq_sum (A : Matrix ι κ R)
+    (label : κ → β) (B : LinearMap.BilinForm R M) (q : κ → M) (i j : ι) :
+    A.weightedRowPairingPolynomial label B q i j =
+      ∑ e, ∑ f, C (B (A i e • q e) (A j f • q f)) * X (label e) * X (label f) := by
+  simp only [weightedRowPairingPolynomial_def, map_sum, LinearMap.sum_apply,
+    LinearMap.BilinForm.baseChange_tmul, MvPolynomial.smul_eq_C_mul, mul_assoc]
+  rw [sum_comm]
+
 /-- Evaluating the row-pairing polynomial pairs the weighted row sums at the supplied weights. -/
 @[simp]
 theorem eval_weightedRowPairingPolynomial (A : Matrix ι κ R)

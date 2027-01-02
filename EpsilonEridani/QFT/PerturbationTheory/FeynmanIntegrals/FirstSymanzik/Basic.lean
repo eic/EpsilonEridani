@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.EvalExtensions
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The first Symanzik polynomial
@@ -228,15 +227,6 @@ theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   simpa only [hT.ncard_sdiff_eq_loopNumber] using
     (symanzikU_isHomogeneous_of_isSpanningForest (R := R) hT)
-
-/-- Over a coefficient ring without zero divisors, the zero locus of the first Symanzik
-polynomial is invariant under a common nonzero rescaling of the edge weights. -/
-@[simp]
-theorem eval_symanzikU_smul_eq_zero_iff [NoZeroDivisors R] [Finite E(G)] {t : R}
-    {x : β → R} (ht : t ≠ 0) : eval (t • x) (symanzikU R G) = 0 ↔
-      eval x (symanzikU R G) = 0 := by
-  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
-  exact not_iff_not.mp ((symanzikU_isHomogeneous_of_isSpanningForest hT).eval_smul_ne_zero_iff ht x)
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by

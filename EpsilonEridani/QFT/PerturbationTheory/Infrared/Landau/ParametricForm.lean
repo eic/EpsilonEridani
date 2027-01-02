@@ -5,9 +5,8 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
-import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Derivatives
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.EulerIdentityExtensions
 
 /-!
 # The parametric Landau equations
@@ -68,14 +67,9 @@ theorem IsParametricLandauSolution.eval_symanzikF_eq_zero {Q : QuadraticForm ℝ
   let := Fintype.ofFinite E(G)
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   have hhom := symanzikF_isHomogeneous_of_isSpanningForest hT (-Q) a p m
-  obtain ⟨P, hP⟩ := exists_rename_eq_of_vars_subset_range (symanzikF G (-Q) a p m)
-    (Subtype.val : E(G) → β) Subtype.val_injective
-    (by simpa only [Subtype.range_coe] using vars_symanzikF_subset_edgeSet (-Q) a p m)
-  have hdeg := (IsHomogeneous.rename_isHomogeneous_iff Subtype.val_injective).mp (hP.symm ▸ hhom)
-  have heuler := congrArg (fun P => eval x (rename (Subtype.val : E(G) → β) P))
-    hdeg.sum_X_mul_pderiv
-  simp only [map_sum, map_mul, rename_X, eval_X, ← pderiv_rename Subtype.val_injective,
-    hP, nsmul_eq_mul, map_natCast, h.mul_eval_pderiv_eq_zero, sum_const_zero] at heuler
+  have heuler := hhom.sum_mul_eval_pderiv_eq_of_vars_subset
+    (vars_symanzikF_subset_edgeSet (-Q) a p m) x
+  simp only [h.mul_eval_pderiv_eq_zero, sum_const_zero] at heuler
   have hpos : (((E(G) \ T).ncard + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   exact (mul_eq_zero_iff_left hpos).mp heuler.symm
 
@@ -121,23 +115,5 @@ theorem isParametricLandauSolution_congr {m' x' : β → ℝ}
   simp only [hxE, symanzikF_congr_mass (-Q) a p hm,
     fun e : E(G) => eval_pderiv_symanzikF_congr (-Q) a p m' e hx,
     fun e : E(G) => hx e.property]
-
-/-- The projective equations are invariant under a common nonzero rescaling
-of the multipliers. A nonnegative solution can be normalized to the simplex by dividing
-by the positive sum of its edge weights. -/
-@[simp]
-theorem isParametricLandauSolution_smul_iff {t : ℝ} (ht : t ≠ 0) :
-    IsParametricLandauSolution Q m a p (t • x) ↔ IsParametricLandauSolution Q m a p x := by
-  by_cases hfin : Finite E(G)
-  · let := hfin
-    obtain ⟨T, hT⟩ := G.exists_isSpanningForest
-    have hF := symanzikF_isHomogeneous_of_isSpanningForest hT (-Q) a p m
-    have hd (e : β) := hF.pderiv (i := e)
-    have hderiv (e : E(G)) : eval (t • x) (pderiv e.val (symanzikF G (-Q) a p m)) = 0 ↔
-        eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 :=
-      not_iff_not.mp ((hd e.val).eval_smul_ne_zero_iff ht x)
-    simp only [isParametricLandauSolution_iff, Pi.smul_comp, smul_ne_zero_iff_right ht,
-      hderiv, Pi.smul_apply, smul_eq_mul, mul_ne_zero_iff_left ht]
-  · simp only [isParametricLandauSolution_def, hfin, false_and]
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

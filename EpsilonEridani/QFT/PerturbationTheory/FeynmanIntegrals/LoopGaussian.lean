@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.EuclideanIn
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Determinant
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gaussian.PosDef
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.BilinearForm
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.QuadraticForm
 
 /-!
@@ -84,9 +85,9 @@ theorem sum_mul_norm_sq_sum_smul_add {ι : Type*} [Fintype ι] (C : Matrix ι E(
       rw [real_inner_comm]
       ring
   have hlin : ∑ e, x e * ⟪∑ i, C i e • ℓ i, q e⟫ = ∑ i, ⟪∑ e, (C i e * x e) • q e, ℓ i⟫ := by
-    simp only [sum_inner, mul_sum, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_left]
-    rw [sum_comm]
-    exact sum_congr rfl fun i _ => sum_congr rfl fun e _ => by rw [real_inner_comm]; ring
+    simpa only [Matrix.map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul,
+      innerₗ_apply_apply, fun e => real_inner_comm (q e) (∑ i, C i e • ℓ i)] using
+      (C.map (Int.castRingHom ℝ)).sum_mul_bilinForm_sum_smul (innerₗ M) x q ℓ
   simp only [norm_add_sq_real, mul_add, sum_add_distrib, hquad, ← hlin, mul_sum]
   congr 2
   exact sum_congr rfl fun e _ => by ring

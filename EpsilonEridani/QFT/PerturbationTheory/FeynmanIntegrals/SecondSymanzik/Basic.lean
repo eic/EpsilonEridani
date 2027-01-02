@@ -11,8 +11,6 @@ public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
-public import Mathlib.Algebra.MvPolynomial.PDeriv
-import TauCeti.Algebra.MvPolynomial.PDeriv
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.EvalExtensions
 import Mathlib.Algebra.MvPolynomial.Supported
 
@@ -306,14 +304,6 @@ theorem eval_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L �
     (m : β → ℝ) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
     eval x (symanzikF G Q a p m) = eval x' (symanzikF G Q a p m) :=
   (symanzikF G Q a p m).eval_congr_vars fun _ hi => hx (vars_symanzikF_subset_edgeSet Q a p m hi)
-
-/-- Evaluation of any partial derivative of the second Symanzik polynomial depends only
-on the graph's edge weights. -/
-theorem eval_pderiv_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
-    (m : β → ℝ) (e : β) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
-    eval x (pderiv e (symanzikF G Q a p m)) = eval x' (pderiv e (symanzikF G Q a p m)) :=
-  (pderiv e (symanzikF G Q a p m)).eval_congr_vars fun _ hi =>
-    hx (vars_symanzikF_subset_edgeSet Q a p m (vars_pderiv_subset _ _ hi))
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the size of the complement of any spanning forest. -/

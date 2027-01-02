@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.QuadraticForm
 public import TauCeti.RingTheory.MvPolynomial.FirstJet
-import EpsilonEridani.Mathematics.Algebra.Module.LinearMap.Polynomial
+import Mathlib.Algebra.MvPolynomial.PDeriv
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.WeightedRowPairing.FirstJet
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
@@ -35,24 +35,30 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 variable {α β L M : Type*} {G : Graph α β} [Fintype E(G)] [DecidableEq V(G)] {T : Set β}
   {o : G.Orientation} [AddCommGroup M]
 
-variable [Fintype L] [Module ℝ M]
+section Correction
+
+variable {R : Type*} [CommRing R] [Module R M]
 
 /-- The completed-square correction and its first parameter derivatives vanish when all
 weighted fundamental-cycle sums vanish at the supplied weights. -/
 theorem jetAlgebra_completedSquareCorrection_eq_zero (hT : G.IsSpanningForest T)
-    (Q : QuadraticForm ℝ M) (q : E(G) → M) (x : β → ℝ) [DecidableEq β]
-    (hloop : ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : ℝ) • q e = 0) :
-    TauCeti.jetAlgebra x (completedSquareCorrection o hT Q q) = 0 := by
+    (B : LinearMap.BilinForm R M) (q : E(G) → M) (x : β → R) [DecidableEq β]
+    (hloop : ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : R) • q e = 0) :
+    TauCeti.jetAlgebra x (completedSquareCorrection o hT B q) = 0 := by
   classical
   let := Fintype.ofFinite (E(G) \ T : Set β)
-  let A := (fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)
+  let A := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
   have hcycle (i : (E(G) \ T : Set β)) : ∑ e : E(G), (A i e * x e) • q e = 0 := by
     simpa only [A, Matrix.map_apply, Int.coe_castRingHom] using hloop i
   have hpair (i j : (E(G) \ T : Set β)) :=
     A.jetAlgebra_weightedRowPairingPolynomial_eq_zero Subtype.val
-      (QuadraticMap.associated Q) q x i j (hcycle i) (hcycle j)
+      B q x i j (hcycle i) (hcycle j)
   dsimp only [A] at hpair
   simp only [completedSquareCorrection_eq_sum, map_sum, map_mul, hpair, mul_zero, sum_const_zero]
+
+end Correction
+
+variable [Fintype L] [Module ℝ M]
 
 /-- On a connected graph, at a fixed routing with vanishing weighted fundamental-cycle sums,
 the value and first parameter derivatives of `F` agree with those of `U` times the sum
@@ -70,15 +76,15 @@ theorem eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
   let P := rename Subtype.val
     (Matrix.toMvPolynomial (replicateRow Unit fun e : E(G) => Q (q e) + m e ^ 2) ())
   have hP : eval x P = ∑ e : E(G), x e * (Q (q e) + m e ^ 2) := by
-    simp only [P, eval_rename_toMvPolynomial, replicateRow_mulVec_eq_const,
+    simp only [P, eval_rename, toMvPolynomial_eval_eq_apply, replicateRow_mulVec_eq_const,
       Function.const_apply, dotProduct, Function.comp_apply, mul_comm]
   have hPd (e : E(G)) : eval x (pderiv e.val P) = Q (q e) + m e ^ 2 := by
     dsimp only [P]
     rw [pderiv_rename Subtype.val_injective, pderiv_toMvPolynomial, rename_C,
       eval_C, replicateRow_apply]
-  let R := completedSquareCorrection o hT Q q
+  let R := completedSquareCorrection o hT (QuadraticMap.associated Q) q
   obtain ⟨hR, hRd⟩ := (TauCeti.jetAlgebra_eq_zero_iff x R).mp
-    (jetAlgebra_completedSquareCorrection_eq_zero hT Q q x hloop)
+    (jetAlgebra_completedSquareCorrection_eq_zero hT (QuadraticMap.associated Q) q x hloop)
   have hF : symanzikF G Q a p m =
       symanzikU ℝ G * P - R := by
     dsimp only [P, R]
@@ -90,7 +96,8 @@ theorem eval_symanzikF_and_eval_pderiv_eq_of_sum_smul_eq_zero (hG : G.Connected)
     have hmass : rename Subtype.val
         (Matrix.toMvPolynomial (replicateRow Unit fun e : E(G) => m e ^ 2) ()) =
         ∑ e : E(G), C (m e ^ 2) * X e.val := by
-      simp only [rename_toMvPolynomial_eq_sum, replicateRow_apply]
+      simp only [toMvPolynomial_eq_sum_smul_X, MvPolynomial.smul_eq_C_mul, map_sum, map_mul,
+        rename_C, rename_X, replicateRow_apply]
     simp only [Pi.add_apply, map_add, hmass]
   simp only [hF, map_sub, hR, hRd, sub_zero, pderiv_mul, map_add, map_mul, hP, hPd,
     true_and, implies_true]

@@ -157,6 +157,18 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
     h₁, h₂]
   abel
 
+/-- Minus twice a symmetric pairing on vectors assembled from conserved external vectors
+and rows of `C` is the pairing on differences of the external coefficient rows, provided
+the form annihilates the rows of `C` on both sides. -/
+theorem IsSymm.two_smul_sum_smul {C : Matrix ι κ R}
+    {K : Matrix κ κ R} (hK : K.IsSymm) (hKC : K * Cᵀ = 0) (hCK : C * K = 0)
+    (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
+    (hq : ∀ e, q e = ∑ l, D l e • p l + ∑ i, C i e • ℓ i) :
+    2 • (∑ e, ∑ f, K e f • B (q e) (q f)) =
+      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) • B (p l) (p l') := by
+  rw [hK.sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
+  simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B hKC hCK]
+
 /-- Assume symmetric weights `W`, an invertible loop block `C * W * Cᵀ`, and external
 vectors `p l` summing to zero. For vectors `q e` assembled from these external vectors and
 the rows of `C`, minus twice the Schur-complement form at `q` is the sum of its values on the
@@ -166,10 +178,9 @@ theorem two_smul_sum_rowSpanSchurCompl_smul [DecidableEq ι] (C : Matrix ι κ R
     (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
     (hq : ∀ e, q e = ∑ l, D l e • p l + ∑ i, C i e • ℓ i) :
     2 • (∑ e, ∑ f, rowSpanSchurCompl C W e f • B (q e) (q f)) =
-      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanSchurCompl C W *ᵥ (D l' - D l)) • B (p l) (p l') := by
-  rw [(hW.rowSpanSchurCompl C).sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
-  simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B
-    (rowSpanSchurCompl_mul_transpose hC) (mul_rowSpanSchurCompl hC)]
+      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanSchurCompl C W *ᵥ (D l' - D l)) • B (p l) (p l') :=
+  (hW.rowSpanSchurCompl C).two_smul_sum_smul B (rowSpanSchurCompl_mul_transpose hC)
+    (mul_rowSpanSchurCompl hC) D hp hq
 
 end Form
 

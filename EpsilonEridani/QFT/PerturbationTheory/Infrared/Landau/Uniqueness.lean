@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
+import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Rescaling
 
 /-!
 # Uniqueness for the momentum-form Landau equations

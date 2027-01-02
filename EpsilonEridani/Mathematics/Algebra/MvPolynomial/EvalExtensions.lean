@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Eval
-public import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 /-!

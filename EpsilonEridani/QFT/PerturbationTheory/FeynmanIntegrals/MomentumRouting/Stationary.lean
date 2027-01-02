@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Analysis.Calculus.LineDeriv.QuadraticMap
 import Mathlib.LinearAlgebra.QuadraticForm.Prod
 
@@ -49,10 +50,9 @@ theorem lineDeriv_loopRouting (hT : G.IsSpanningForest T) (y : E(G) → 𝕜)
   rw [hquad, (QuadraticMap.hasLineDerivAt _ _ _).lineDeriv, QuadraticMap.Ring.polar_pi]
   simp only [FunLike.coe_smul, QuadraticMap.polar_smul, ← QuadraticMap.polarBilin_apply_apply,
     smul_eq_mul]
-  simp only [loopRouting_apply, ← Int.cast_smul_eq_zsmul 𝕜, map_sum, map_smul, mul_sum,
-    LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
-  rw [sum_comm]
-  exact sum_congr rfl fun i _ => sum_congr rfl fun e _ => by ring
+  simpa only [loopRouting_apply, Matrix.map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
+    using ((fundamentalCycleMatrix o hT).map (Int.castRingHom 𝕜)).sum_mul_bilinForm_sum_smul
+      Q.polarBilin y q δ
 
 /-- Vanishing weighted cycle sums force stationarity in every loop-routing direction. -/
 theorem lineDeriv_loopRouting_eq_zero_of_sum_smul_eq_zero (hT : G.IsSpanningForest T)
