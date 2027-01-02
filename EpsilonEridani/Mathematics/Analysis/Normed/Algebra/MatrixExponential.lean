@@ -13,6 +13,7 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Basic
@@ -167,10 +168,6 @@ theorem exp_mulVec_of_mulVec_eq_smul {𝔸 : Type*} [NormedCommRing 𝔸] [Norme
     NormedSpace.exp A *ᵥ v = NormedSpace.exp μ • v := by
   -- TauCeti's theorem of this name cannot be imported: its module declares `Matrix.det_exp`, as
   -- does Physlib.
-  have hpow (k : ℕ) : A ^ k *ᵥ v = μ ^ k • v := by
-    induction k with
-    | zero => rw [pow_zero, pow_zero, one_mulVec, one_smul]
-    | succ k ih => rw [pow_succ, ← mulVec_mulVec, h, mulVec_smul, ih, smul_smul, pow_succ']
   have hs : HasSum (fun k : ℕ => (k.factorial⁻¹ : ℚ) • (A ^ k *ᵥ v)) (NormedSpace.exp A *ᵥ v) := by
     -- As in `exp_apply_of_row_apply_eq_zero_of_ne`, the norm of this scope induces the product
     -- topology of the statement.
@@ -180,7 +177,7 @@ theorem exp_mulVec_of_mulVec_eq_smul {𝔸 : Type*} [NormedCommRing 𝔸] [Norme
     simp only [Function.comp_def, mulVec.addMonoidHomLeft, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
       smul_mulVec] at hs
     exact hs
-  simp only [hpow, ← smul_assoc] at hs
+  simp only [pow_mulVec_eq_pow_smul h, ← smul_assoc] at hs
   exact hs.unique ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) μ).smul_const v)
 
 /-- **The exponential of an unmixed row.** If the off-diagonal entries of row `i` of `A` vanish,
