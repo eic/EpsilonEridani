@@ -47,6 +47,9 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.conj_involutive`: charge conjugation is an involution.
 * `Species.conj_map`: relabelling the flavours commutes with charge conjugation.
 * `Species.map_injective`: an injective flavour relabelling acts injectively on the species.
+* `Species.quark_mem_range_map_iff`, `Species.antiquark_mem_range_map_iff`: a quark or antiquark
+  is in the range of the species map exactly when its flavour is in the range of the flavour map.
+  `Species.gluon_mem_range_map`: the gluon always is.
 * `Species.image_conj_flavorPair`: charge conjugation permutes the two species of a flavour.
 * `Species.image_map_flavorPair`: a flavour relabelling carries the two species of a flavour to
   those of the relabelled flavour.
@@ -206,6 +209,35 @@ theorem map_injective {σ : Flavor → Flavor'} (hσ : Function.Injective σ) :
     Function.Injective (map σ) := by
   intro s t hst
   cases s <;> cases t <;> simp_all [hσ.eq_iff]
+
+-- The three lemmas below are `simp↓` so that they fire before `Set.mem_range` unfolds the
+-- membership.
+
+/-- The quark of a flavour is in the range of the species map exactly when the flavour is in the
+range of the flavour map. -/
+@[simp↓]
+theorem quark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
+    quark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ :=
+  ⟨fun ⟨t, ht⟩ => by
+    cases t with
+    | quark i => exact ⟨i, quark.inj ht⟩
+    | antiquark | gluon => exact absurd ht (by simp),
+    fun ⟨i, hi⟩ => ⟨quark i, by rw [map_quark, hi]⟩⟩
+
+/-- The antiquark of a flavour is in the range of the species map exactly when the flavour is in
+the range of the flavour map. -/
+@[simp↓]
+theorem antiquark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
+    antiquark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ := by
+  -- Conjugation commutes with the species map, so it preserves the range.
+  have hc : Function.Semiconj (map σ) conj conj := fun s => (conj_map σ s).symm
+  exact Iff.trans ⟨fun hs => by simpa only [conj_antiquark] using hc.mapsTo_range hs,
+    fun hs => by simpa only [conj_quark] using hc.mapsTo_range hs⟩ quark_mem_range_map_iff
+
+/-- The gluon is in the range of every species map. -/
+@[simp↓]
+theorem gluon_mem_range_map (σ : Flavor → Flavor') : gluon ∈ Set.range (map σ) :=
+  ⟨gluon, map_gluon σ⟩
 
 end Map
 
