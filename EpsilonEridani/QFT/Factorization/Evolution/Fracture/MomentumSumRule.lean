@@ -351,7 +351,7 @@ theorem momentumDefect_eq_zero_of_ae_eq_zero (i : Species Flavor) {x : ℝ} (hx 
     (intervalIntegrable_plusOneMinus_momentumDefect hx (hreg.integrableOn · i x hx τ hτ)
       (hreg.integrable_plusOneMinus · i x hx τ hτ) (hfp i x hx τ hτ) (hM.support τ hτ))
   exact (isDGLAPGeneratorLogScaleEquation_momentumDefect hTo hf hfp hM hreg
-    hS).ae_eq_zero_of_ae_eq_zero_of_loKernelMatrix hTo hTc hα hreg' hplus hτ₀ hτ h₀ i
+    hS).ae_eq_zero_of_ae_eq_zero_of_loKernelMatrix hTc.ordConnected hα hreg' hplus hτ₀ hτ h₀ i
 
 /-- **The evolution with such a source preserves the momentum sum rule**, with the integrability of
 its integrands, under the hypotheses of `momentumDefect_eq_zero_of_ae_eq_zero`. -/

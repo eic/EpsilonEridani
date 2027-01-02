@@ -5,6 +5,7 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 public import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
@@ -87,6 +88,8 @@ here.
   (`sum_eq_one_of_isMomentSolution_of_sum_eq_zero`).
 - `sum_eq_of_isMomentSolutionOn_of_mulVec_eq_zero` is the corresponding statement on an interval of
   log scales on which the coupling is continuous, for any right null vector.
+- `momentVector_eq_mellinDis`: the integer moments of the densities are their Mellin transforms at
+  the index `n + 1`.
 - `isMomentSolution_momentVector` reduces an `x`-space solution to a moment-space one,
   under the assumption bundle `MomentReductionAssumptions`.
 
@@ -825,6 +828,13 @@ theorem momentVector_apply (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) 
     momentVector f n τ i =
       ((EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp τ) : ℝ) : ℂ) :=
   (rfl)
+
+/-- The moment vector at the index `n` is the vector of Mellin transforms at `N = n + 1`. -/
+theorem momentVector_eq_mellinDis (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) :
+    momentVector f n =
+      fun τ i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) ((n : ℂ) + 1) := by
+  funext τ i
+  rw [momentVector_apply, Convolution.mellinDis_eq_mellinMoment]
 
 /-- Assumptions reducing an `x`-space DGLAP solution to the moment-space linear system at
 index `n`, with real anomalous dimensions `γ`.

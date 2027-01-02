@@ -5,13 +5,14 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Moments
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
+import EpsilonEridani.Mathematics.Topology.MetricSpace.OrdConnected
 
 /-!
 # Uniqueness of solutions of the evolution equation, almost everywhere on `(0, 1]`
 
-On an open interval of log scales with a continuous coupling, let a solution of the evolution
+On an interval of log scales on which the coupling is continuous, let a solution of the evolution
 equation be regular (`IsMomentRegular`) and vanish at one scale for almost every `x ∈ (0, 1]`. It
 then vanishes at every scale for almost every `x ∈ (0, 1]`, if the Mellin transform intertwines the
 generator with a matrix at every moment `n ≥ 1`.
@@ -43,12 +44,12 @@ variable {αs : RunningCoupling} {T : Set ℝ} {ι : Type} [Fintype ι]
   {C : Matrix ι ι CoefficientFunctional} {f : PDF.Pdf ι}
 
 /-- **A moment-regular solution that vanishes at one scale for almost every `x ∈ (0, 1]` does so at
-every scale.** The set `T` of log scales is an open interval, stated as an open preconnected set, on
-which the coupling is continuous, the solution satisfies the regularity hypotheses
-`IsMomentRegular`, and at every `n ≥ 1` the Mellin transform at `n + 1` intertwines the generator
-with a matrix `γ n` that does not depend on the scale. -/
+every scale.** The set `T` of log scales is an interval, stated as an order-connected set, on which
+the coupling is continuous, the solution satisfies the regularity hypotheses `IsMomentRegular`, and
+at every `n ≥ 1` the Mellin transform at `n + 1` intertwines the generator with a matrix `γ n` that
+does not depend on the scale. -/
 theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
-    (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) (hTo : IsOpen T) (hTc : IsPreconnected T)
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) (hT : T.OrdConnected)
     (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T) (hreg : IsMomentRegular C αs T f)
     {γ : ℕ → Matrix ι ι ℂ}
     (hγ : ∀ n : ℕ, 1 ≤ n → ∀ τ ∈ T,
@@ -62,10 +63,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
     have h0 : momentVector f n τ₀ = 0 := funext fun j => Complex.ofReal_eq_zero.2 <| by
       rw [PDF.mellinMoment, integral_Icc_eq_integral_Ioc]
       exact integral_eq_zero_of_ae ((h₀ j).mono fun x hx => mul_eq_zero_of_right _ hx)
-    have hsol : IsMomentSolutionOn (γ n) (fun s => αs (Real.exp s)) T (momentVector f n) :=
-      isMomentSolutionOn_iff.2 fun s hs =>
-        (hreg.hasDerivAt_momentVector hf hn (hTo.mem_nhds hs) (hγ n hn s hs)).hasDerivWithinAt
-    exact hsol.eqOn (isMomentSolutionOn_zero _ _ _) hTc.ordConnected hα hτ₀ h0 hτ
+    exact (hreg.isMomentSolutionOn_momentVector hf
+      (fun s _ => hT.exists_ordConnected_inter_ball s) hn (hγ n hn)).eqOn
+        (isMomentSolutionOn_zero _ _ _) hT hα hτ₀ h0 hτ
   have hae := ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (μ := volume) (a := 0) (b := 1)
     (f := fun x => x * f i x (Real.exp τ))
     ((integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).2 (hreg.integrableOn i τ hτ)) fun n => by
@@ -76,13 +76,13 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero
   exact (mul_eq_zero.1 hx).resolve_left hx01.1.ne'
 
 /-- **A leading-order solution that vanishes at one scale for almost every `x ∈ (0, 1]` does so at
-every scale**, on an open interval `T` of log scales on which the coupling is continuous. The
+every scale**, on an interval `T` of log scales on which the coupling is continuous. The
 solution satisfies the regularity hypotheses `IsMomentRegular`, and the Mellin integrand of
 `[1 / (1 - z)]₊ ⊗ f_j` at index two is integrable on the unit square at every scale in `T`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMatrix
     {c : ColorFactors} {Flavor : Type} [DecidableEq Flavor] [Fintype Flavor]
     {f : PDF.Pdf (Species Flavor)} (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
-    (hTo : IsOpen T) (hTc : IsPreconnected T) (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T)
+    (hT : T.OrdConnected) (hα : ContinuousOn (fun τ => αs (Real.exp τ)) T)
     (hreg : IsMomentRegular (loKernelMatrix c) αs T f)
     (hplus : ∀ j, ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
       (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
@@ -93,7 +93,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMat
     have hn' : (1 : ℝ) ≤ n := Nat.one_le_cast.2 hn
     simp only [Complex.add_re, Complex.natCast_re, Complex.one_re, Complex.re_ofNat]
     constructor <;> linarith
-  exact hf.ae_eq_zero_of_ae_eq_zero hTo hTc hα hreg (fun n hn s hs =>
+  exact hf.ae_eq_zero_of_ae_eq_zero hT hα hreg (fun n hn s hs =>
     mellinDis_dglapGenerator_loKernelMatrix c (hre hn).1
       (fun j => mellinDisConvergent_natCast_add_one_iff.2 (hreg.integrableOn_pow_mul hn j hs))
       fun _ j => Or.inr (CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re
