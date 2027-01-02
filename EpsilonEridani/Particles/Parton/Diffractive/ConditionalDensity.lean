@@ -10,7 +10,7 @@ public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.BasicExtensi
 public import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Lebesgue.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.WithDensity
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import EpsilonEridani.Mathematics.Probability.Kernel.ProductDensity
 import EpsilonEridani.Mathematics.Probability.ImportanceSampling
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -254,10 +254,9 @@ theorem isProbabilityMeasure_conditionalBetaKernel_iff (q : ℝ × ℝ) :
 @[simp]
 theorem integral_conditionalBetaDensity_eq_one_iff (q : ℝ × ℝ) :
     (∫ β, conditionalBetaDensity n a T q β) = 1 ↔ 0 < targetSurvivalDensity n a T q := by
-  rw [← setIntegral_univ, ← TauCeti.MeasureTheory.measureReal_withDensity_ofReal
-    (.of_forall (conditionalBetaDensity_nonneg n a T q)) MeasurableSet.univ.nullMeasurableSet
-    (measurable_conditionalBetaDensity n a T q).aemeasurable,
-    ← isProbabilityMeasure_iff_real, ← conditionalBetaKernel_apply]
+  rw [← isProbabilityMeasure_withDensity_ofReal_iff
+    (.of_forall (conditionalBetaDensity_nonneg n a T q))
+    (measurable_conditionalBetaDensity n a T q).aemeasurable, ← conditionalBetaKernel_apply]
   exact isProbabilityMeasure_conditionalBetaKernel_iff n a T q
 
 /-- The conditional β kernel has uniformly bounded slice mass. -/
@@ -622,22 +621,20 @@ restricted spectrum of finite, nonzero mass. -/
 theorem integral_diffractiveDensityDivRestrictedMass_eq_one [IsFiniteMeasure ρ]
     (hac : ρ ≪ volume) (h0 : ρ univ ≠ 0) :
     ∫ r, diffractiveDensityDivRestrictedMass n a T r = 1 := by
-  have := isProbabilityMeasure_withDensity_diffractiveDensityDivRestrictedMass n a T hac h0
-  rw [← setIntegral_univ, ← TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+  exact (isProbabilityMeasure_withDensity_ofReal_iff
     (.of_forall (diffractiveDensityDivRestrictedMass_nonneg n a T))
-    MeasurableSet.univ.nullMeasurableSet
-    (measurable_diffractiveDensityDivRestrictedMass n a T).aemeasurable, probReal_univ]
+    (measurable_diffractiveDensityDivRestrictedMass n a T).aemeasurable).mp
+    (isProbabilityMeasure_withDensity_diffractiveDensityDivRestrictedMass n a T hac h0)
 
 /-- The normalized marginal density integrates to one for an absolutely continuous
 restricted spectrum of finite, nonzero mass. -/
 theorem integral_targetSurvivalDensityDivRestrictedMass_eq_one [IsFiniteMeasure ρ]
     (hac : ρ ≪ volume) (h0 : ρ univ ≠ 0) :
     ∫ q, targetSurvivalDensityDivRestrictedMass n a T q = 1 := by
-  have := isProbabilityMeasure_withDensity_targetSurvivalDensityDivRestrictedMass n a T hac h0
-  rw [← setIntegral_univ, ← TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+  exact (isProbabilityMeasure_withDensity_ofReal_iff
     (.of_forall (targetSurvivalDensityDivRestrictedMass_nonneg n a T))
-    MeasurableSet.univ.nullMeasurableSet
-    (measurable_targetSurvivalDensityDivRestrictedMass n a T).aemeasurable, probReal_univ]
+    (measurable_targetSurvivalDensityDivRestrictedMass n a T).aemeasurable).mp
+    (isProbabilityMeasure_withDensity_targetSurvivalDensityDivRestrictedMass n a T hac h0)
 
 /-- For finite, nonzero restricted mass, the common normalization factor cancels in the
 quotient and recovers the conditional β density. The normalized functions represent probability

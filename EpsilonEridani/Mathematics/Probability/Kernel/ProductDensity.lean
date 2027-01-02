@@ -8,8 +8,8 @@ module
 public import Mathlib.Probability.Kernel.Composition.WithDensity
 public import Mathlib.Probability.Kernel.Disintegration.Basic
 public import TauCeti.MeasureTheory.Measure.Weighted
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.BasicExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Lebesgue.BasicExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
@@ -72,6 +72,18 @@ theorem normalizedSliceKernel_apply_toNNReal [SFinite ν] {g : α × β → ℝ}
     simp [hz]
   · rw [withDensity_ofReal_div_eq_inv_smul hz, Measure.weighted_def]
     simp only [mass, ENNReal.ofReal]
+
+/-- Multiplying the normalized density by the slice mass recovers the joint density
+almost everywhere when slice mass is finite almost everywhere. -/
+theorem ae_mul_div_lintegral_prod_right [SFinite ν] {w : α × β → ℝ≥0∞} (hw : Measurable w)
+    (hfin : ∀ᵐ x ∂m, (∫⁻ y, w (x, y) ∂ν) ≠ ∞) :
+    (fun p => (∫⁻ y, w (p.1, y) ∂ν) * (w p / ∫⁻ y, w (p.1, y) ∂ν)) =ᵐ[m.prod ν] w := by
+  have hfst : Measurable (fun p : α × β => ∫⁻ y, w (p.1, y) ∂ν) :=
+    hw.lintegral_prod_right'.comp measurable_fst
+  have hEq := measurableSet_eq_fun (hfst.mul (hw.div hfst)) hw
+  refine (Measure.ae_prod_iff_ae_ae hEq).2 ?_
+  exact hfin.mono fun x hx =>
+    ae_mul_div_lintegral_of_ne_top (hw.comp measurable_prodMk_left).aemeasurable hx
 
 /-- Composing the first marginal with the normalized slices of a measurable density
 recovers the joint measure when the slice mass is finite almost everywhere for the

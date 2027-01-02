@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors, witeg4, Codex
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Lebesgue.BasicExtensions
 
 /-!
 # Product measure extensions
@@ -17,9 +16,7 @@ has the property for almost every parameter `φ`. This is Fubini's theorem on th
 space with the parameter space.
 
 Swapping the coordinates of a joint measure transfers σ-finiteness from the original second
-marginal to the swapped first marginal. Multiplying a normalized product density
-by its slice integral recovers the original density almost everywhere when the integral is
-finite almost everywhere.
+marginal to the swapped first marginal.
 -/
 
 public section
@@ -59,27 +56,3 @@ theorem AbsolutelyContinuous.snd_of_prod {β : Type*} [MeasurableSpace β]
   (quasiMeasurePreserving_snd.mono_left h).absolutelyContinuous
 
 end MeasureTheory.Measure
-
-namespace EpsilonEridani
-
-open MeasureTheory
-open scoped ENNReal
-
-variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-  {m : Measure α} {ν : Measure β} {w : α × β → ℝ≥0∞}
-
-local notation "Z" => fun x => ∫⁻ y, w (x, y) ∂ν
-
-/-- Multiplying the normalized density by the slice mass recovers the joint density
-almost everywhere when slice mass is finite almost everywhere. -/
-theorem ae_mul_div_lintegral_prod_right [SFinite ν] (hw : Measurable w)
-    (hfin : ∀ᵐ x ∂m, Z x ≠ ∞) :
-    (fun p => Z p.1 * (w p / Z p.1)) =ᵐ[m.prod ν] w := by
-  have hfst : Measurable (fun p : α × β => Z p.1) :=
-    hw.lintegral_prod_right'.comp measurable_fst
-  have hEq := measurableSet_eq_fun (hfst.mul (hw.div hfst)) hw
-  refine (Measure.ae_prod_iff_ae_ae hEq).2 ?_
-  exact hfin.mono fun x hx =>
-    ae_mul_div_lintegral_of_ne_top (hw.comp measurable_prodMk_left).aemeasurable hx
-
-end EpsilonEridani
