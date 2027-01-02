@@ -9,7 +9,7 @@ public import EpsilonEridani.QFT.Jets.Algorithm.Partition
 public import EpsilonEridani.QFT.Jets.Frame.ReflectionInvariant
 public import Mathlib.MeasureTheory.Constructions.Pi
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.BasicExtensions
 import EpsilonEridani.QFT.Jets.Frame.Measurable
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic

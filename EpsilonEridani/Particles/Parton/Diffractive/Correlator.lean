@@ -306,6 +306,20 @@ theorem diffractiveDensity_nonneg (q : ℝ × ℝ × ℝ) : 0 ≤ diffractiveDen
 theorem measurable_diffractiveDensity : Measurable (diffractiveDensity n a T) :=
   Measure.measurable_realDensityOn _ _ measurableSet_diffractiveRegion
 
+/-- The joint density is measurable in the parton fraction for fixed `(ξ, t)`. -/
+@[fun_prop]
+theorem measurable_diffractiveDensity_slice (q : ℝ × ℝ) :
+    Measurable (fun β => diffractiveDensity n a T (β, q)) :=
+  (measurable_diffractiveDensity n a T).comp measurable_prodMk_right
+
+/-- Finite restricted mass makes the joint density integrable, even with a singular part. -/
+theorem integrable_diffractiveDensity
+    (h : ((diffractiveSpectrum n a T).restrict diffractiveRegion) univ ≠ ∞) :
+    Integrable (diffractiveDensity n a T) := by
+  rw [diffractiveDensity_def]
+  exact Measure.integrable_realDensityOn _ measurableSet_diffractiveRegion.nullMeasurableSet
+    (by simpa using h)
+
 /-- In the product with the diffractive density, the absolute value of the Jacobian `1 / ξ` between
 `x` and `β` may be dropped, since the density vanishes unless `ξ > 0`. -/
 private theorem abs_inv_mul_diffractiveDensity (x : ℝ) (q : ℝ × ℝ) :
@@ -330,6 +344,15 @@ theorem withDensity_diffractiveDensity
   rw [diffractiveDensity_def]
   exact Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion.nullMeasurableSet
     (Measure.rnDeriv_lt_top _ _) hac
+
+/-- Absolute continuity of the physical-region spectrum implies absolute continuity
+of its target-survival marginal. -/
+theorem snd_restrict_diffractiveSpectrum_absolutelyContinuous
+    (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).snd ≪ volume := by
+  rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hac
+  simpa only [Measure.snd] using
+    (Measure.quasiMeasurePreserving_snd.mono_left hac).absolutelyContinuous
 
 variable {n a T} in
 /-- A non-negative density of the diffractive spectrum on the physical region agrees almost

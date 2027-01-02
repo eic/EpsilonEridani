@@ -28,11 +28,14 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
   almost everywhere finite and the set is null-measurable.
 * `MeasureTheory.Measure.withDensity_ofReal_realDensityOn_le`: the embedded density defines
   a measure bounded by the restriction.
+* `MeasureTheory.Measure.integrable_realDensityOn`: the real density is integrable on sets
+  of finite `ν`-mass that are null-measurable for `μ`.
 -/
 
 public section
 
 open Set
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -126,5 +129,15 @@ theorem realDensityOn_ae_eq_indicator {ν : Measure α} {s : Set α} (hs : Measu
   · rw [realDensityOn_def, indicator_of_mem hxs, hx, indicator_of_mem hxs, indicator_of_mem hxs,
       ENNReal.toReal_ofReal (hx0 hxs)]
   · rw [realDensityOn_of_notMem _ _ hxs, indicator_of_notMem hxs]
+
+/-- If `s` is null-measurable for `μ` and has finite `ν`-mass, its real density is integrable
+against `μ` even when the restriction has a singular part. -/
+theorem integrable_realDensityOn (ν : Measure α)
+    {s : Set α} (hs : NullMeasurableSet s μ) (h : ν s ≠ ∞) :
+    Integrable (ν.realDensityOn μ s) μ := by
+  have hfin : ν.restrict s univ ≠ ∞ := by simpa using h
+  have hint := integrableOn_univ.mp (Measure.integrableOn_toReal_rnDeriv (ν := μ) hfin)
+  rw [Measure.realDensityOn_def]
+  exact hint.indicator₀ hs
 
 end MeasureTheory.Measure

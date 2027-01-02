@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors, witeg4
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.BasicExtensions
 
 /-!
 # Null sets for Lebesgue and Haar measures
