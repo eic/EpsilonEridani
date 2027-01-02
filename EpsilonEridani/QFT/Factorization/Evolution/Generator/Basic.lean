@@ -5,7 +5,7 @@ Authors: witeg4, Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 
 /-!
@@ -46,6 +46,10 @@ delta term, the conditions on the kernels and the densities are in
   theorems assemble into `M[C ⊗ f](N) = m *ᵥ M[f](N)`.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
   `dglapGenerator_sub`: linearity in the matrix.
+* `dglapGenerator_const_mul`, `dglapGenerator_eq_zero_of_forall_mem_Icc`: homogeneity in the
+  densities, and vanishing at `x > 0` on densities that vanish on `[x, 1]`.
+* `integral_dglapGenerator`: the generator commutes with the integral of a family of density
+  vectors, when the entries of its row do.
 
 ## References
 
@@ -121,6 +125,50 @@ theorem dglapGenerator_sub (C D : Matrix ρ ι CoefficientFunctional) (f : ι �
   funext s x
   simp only [dglapGenerator_apply, Matrix.sub_apply, CoefficientFunctional.convolve_sub,
     Finset.sum_sub_distrib, Pi.sub_apply]
+
+/-- The generator is homogeneous in the densities, when the entries of the matrix are homogeneous in
+the test function. -/
+theorem dglapGenerator_const_mul {C : Matrix ρ ι CoefficientFunctional} {s : ρ} {a : ℝ}
+    (hC : ∀ t φ, C s t (a • φ) = a * C s t φ) (f : ι → ℝ → ℝ) (x : ℝ) :
+    dglapGenerator C (fun t y => a * f t y) s x = a * dglapGenerator C f s x := by
+  simp only [dglapGenerator_apply, Finset.mul_sum,
+    CoefficientFunctional.convolve_const_mul_right (hC _)]
+
+section Integral
+
+variable {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} {C : Matrix ρ ι CoefficientFunctional}
+  {g : κ → ι → ℝ → ℝ} {i : ρ} {x : ℝ} (h : ∀ j, CoefficientFunctional.CommutesWithIntegral (C i j) ν
+    fun a => Convolution.mellinTestFunction (g a j) x)
+
+include h
+
+/-- The component `i` of the generator of a family `gₐ` of density vectors is integrable in `a`,
+when the entries of its row commute with the integral of the test functions. -/
+theorem integrable_dglapGenerator : Integrable (fun a => dglapGenerator C (g a) i x) ν := by
+  simp only [dglapGenerator_apply]
+  exact integrable_finsetSum _ fun j _ => (h j).integrable_convolve
+
+/-- The generator commutes with the integral of a family of density vectors, when the entries of its
+row commute with the integral of the test functions. -/
+theorem integral_dglapGenerator : ∫ a, dglapGenerator C (g a) i x ∂ν =
+    dglapGenerator C (fun j y => ∫ a, g a j y ∂ν) i x := by
+  simp only [dglapGenerator_apply]
+  rw [integral_finsetSum _ fun j _ => (h j).integrable_convolve]
+  exact Finset.sum_congr rfl fun j _ => (h j).convolve_integral_right.symm
+
+end Integral
+
+/-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of its
+row depend only on the test function on `(0, 1]` and send the zero test function to zero. -/
+theorem dglapGenerator_eq_zero_of_forall_mem_Icc {C : Matrix ρ ι CoefficientFunctional} {s : ρ}
+    (hC : ∀ t, DependsOn (C s t) (Ioc 0 1)) (hC0 : ∀ t, C s t 0 = 0) {f : ι → ℝ → ℝ} {x : ℝ}
+    (hx : 0 < x) (hf : ∀ t, ∀ y ∈ Icc x 1, f t y = 0) : dglapGenerator C f s x = 0 := by
+  rw [dglapGenerator_apply]
+  refine Finset.sum_eq_zero fun t _ => ?_
+  rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (g := fun _ => 0) (hC t) hx (hf t),
+    CoefficientFunctional.convolve_def]
+  refine (congrArg (C s t) (funext fun z => ?_)).trans (hC0 t)
+  simp [Convolution.mellinTestFunction_eq_ite]
 
 /-- If every entry `C_st ⊗ f_t` of the row `s` has a convergent Mellin transform at `N`, so does
 the component `(C ⊗ f)_s`. -/

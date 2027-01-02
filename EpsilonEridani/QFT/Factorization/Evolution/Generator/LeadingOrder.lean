@@ -50,6 +50,9 @@ in `CoefficientFunctional`.
 * `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
   `dglapGenerator_loKernelMatrix_gluon`: the rows of the leading-order generator, as convolutions
   with the four kernels.
+* `dglapGenerator_loKernelMatrix_const_mul`: homogeneity in the densities.
+* `dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc`: vanishing at `x > 0` on densities that
+  vanish on `[x, 1]`.
 
 ## References
 
@@ -109,6 +112,22 @@ theorem dglapGenerator_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ)
 end Rows
 
 variable [Fintype Flavor]
+
+/-- The leading-order generator is homogeneous in the densities. -/
+theorem dglapGenerator_loKernelMatrix_const_mul (a : ℝ)
+    (g : Species Flavor → ℝ → ℝ) (i : Species Flavor) (x : ℝ) :
+    dglapGenerator (loKernelMatrix c) (fun j y => a * g j y) i x =
+      a * dglapGenerator (loKernelMatrix c) g i x :=
+  dglapGenerator_const_mul (fun j => loKernelMatrix_apply_smul c i j a) g x
+
+/-- At `0 < x` the leading-order generator vanishes on densities that vanish on `[x, 1]`; at `x = 1`
+this needs only that the densities vanish there. -/
+theorem dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc
+    {g : Species Flavor → ℝ → ℝ} {x : ℝ} (hx : 0 < x) (hg : ∀ j, ∀ y ∈ Icc x 1, g j y = 0)
+    (i : Species Flavor) : dglapGenerator (loKernelMatrix c) g i x = 0 :=
+  dglapGenerator_eq_zero_of_forall_mem_Icc (dependsOn_loKernelMatrix c i)
+    (fun j => CoefficientFunctional.apply_zero_of_smul fun a _ => loKernelMatrix_apply_smul c i j a)
+    hx hg
 
 /-- At an index `N` with `0 < Re N`, and `1 < Re N` for the gluon row, at which the transforms of
 the densities converge and the Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_t` converge absolutely for

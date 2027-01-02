@@ -34,6 +34,10 @@ where the defining integrals converge.
   `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
   kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
   subtractive where the defining integrals converge.
+* `convolve_flavorBlindMatrix_pairing_dotProduct`, `commutesWithIntegral_flavorBlindMatrix_pairing`:
+  the convolution with such an entry commutes with linear combinations and convergent integrals of
+  densities.
+* `one_sub_mul_convolve_flavorBlindMatrix_pairing_sub`: the momentum balance of such an entry.
 -/
 
 public section
@@ -41,6 +45,7 @@ public section
 namespace EpsilonEridani.QFT.Factorization.Evolution
 
 open MeasureTheory Set Matrix Particles.Parton Particles.Parton.Species
+open EpsilonEridani.QFT.Factorization.Convolution
 
 variable {Flavor : Type} [DecidableEq Flavor]
 
@@ -130,5 +135,73 @@ theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t 
   rw [← flavorBlindMatrix_plusCoeff] at hplus
   rw [← map_flavorBlindMatrix _ _ _ _ KernelForm.pairing_zero, map_apply]
   exact KernelForm.pairing_apply_sub _ hφ hψ hplus
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form is a kernel in normal
+form, whose regular part and plus coefficient are the same entries of the matrices of these. -/
+theorem exists_pairing_eq_flavorBlindMatrix (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
+    ∃ P : KernelForm,
+      P.regular = flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t ∧
+      P.plusCoeff = flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t ∧
+      P.pairing = flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t :=
+  flavorBlindMatrix_induction₃ (p := fun (r : ℝ → ℝ) (a : ℝ) (C : CoefficientFunctional) =>
+      ∃ P : KernelForm, P.regular = r ∧ P.plusCoeff = a ∧ P.pairing = C)
+    ⟨⟨0, 0, 0⟩, rfl, rfl, funext fun φ => by simp [KernelForm.pairing_def]⟩ ⟨Pqq, rfl, rfl, rfl⟩
+    ⟨Pqg, rfl, rfl, rfl⟩ ⟨Pgq, rfl, rfl, rfl⟩ ⟨Pgg, rfl, rfl, rfl⟩ s t
+
+/-- `KernelForm.convolve_pairing_dotProduct` for an entry of a flavour-blind matrix of kernels. -/
+theorem convolve_flavorBlindMatrix_pairing_dotProduct {Pqq Pqg Pgq Pgg : KernelForm}
+    (s t : Species Flavor) {ι : Type*} [Fintype ι] (w : ι → ℝ) (f : ι → ℝ → ℝ) {x : ℝ} (hx : x ≤ 1)
+    (hreg : ∀ r, w r ≠ 0 → x < 1 → IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z *
+        mellinTestFunction (f r) x z) volume 0 1)
+    (hplus : ∀ r, w r ≠ 0 → x < 1 →
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction (f r) x z - f r x)) volume 0 1) :
+    CoefficientFunctional.convolve
+        (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
+        (fun y => w ⬝ᵥ fun r => f r y) x =
+      w ⬝ᵥ fun r => CoefficientFunctional.convolve
+        (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t) (f r) x := by
+  obtain ⟨P, hr, ha, hC⟩ := exists_pairing_eq_flavorBlindMatrix Pqq Pqg Pgq Pgg s t
+  exact hC ▸ P.convolve_pairing_dotProduct w f hx (hr ▸ hreg) (ha ▸ hplus)
+
+/-- `KernelForm.commutesWithIntegral_pairing` for an entry of a flavour-blind matrix of kernels. -/
+theorem commutesWithIntegral_flavorBlindMatrix_pairing {Pqq Pqg Pgq Pgg : KernelForm}
+    (s t : Species Flavor) {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
+    {g : κ → ℝ → ℝ} {x : ℝ} (hx : x ≤ 1) (h1 : Integrable (fun a => g a x) ν)
+    (hreg : x < 1 → Integrable (fun p : κ × ℝ =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t p.2 *
+        mellinTestFunction (g p.1) x p.2) (ν.prod (volume.restrict (Ioc 0 1))))
+    (hplus : x < 1 →
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction (g p.1) x p.2 - g p.1 x))
+        (ν.prod (volume.restrict (Ioc 0 1)))) :
+    CoefficientFunctional.CommutesWithIntegral
+      (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t) ν
+      fun a => mellinTestFunction (g a) x := by
+  obtain ⟨P, hr, ha, hC⟩ := exists_pairing_eq_flavorBlindMatrix Pqq Pqg Pgq Pgg s t
+  exact hC ▸ P.commutesWithIntegral_pairing hx h1 (hr ▸ hreg) (ha ▸ hplus)
+
+/-- `KernelForm.one_sub_mul_convolve_pairing_sub`, the momentum balance, for an entry of a
+flavour-blind matrix of kernels. -/
+theorem one_sub_mul_convolve_flavorBlindMatrix_pairing_sub {Pqq Pqg Pgq Pgg : KernelForm}
+    (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
+    (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1)
+    (hreg : IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z *
+        mellinTestFunction f x z) volume 0 1)
+    (hplus : x < 1 →
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
+    (1 - x) * CoefficientFunctional.convolve
+          (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t) f x -
+        CoefficientFunctional.convolve
+          (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
+          (fun y => (1 - y) * f y) x =
+      ∫ z in (0 : ℝ)..1, (flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z +
+        flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t *
+          (1 - z)⁻¹) * mellinTestFunction (fun y => (y - x) * f y) x z := by
+  obtain ⟨P, hr, ha, hC⟩ := exists_pairing_eq_flavorBlindMatrix Pqq Pqg Pgq Pgg s t
+  exact hC ▸ hr ▸ ha ▸ P.one_sub_mul_convolve_pairing_sub hx hf (hr ▸ hreg) (ha ▸ hplus)
 
 end EpsilonEridani.QFT.Factorization.Evolution

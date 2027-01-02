@@ -64,13 +64,17 @@ what makes the second momentum identity hold.
 * `intervalIntegrable_pqq_regular_mul`, `intervalIntegrable_pgq_regular_mul`,
   `intervalIntegrable_pqg_regular_mul`, `intervalIntegrable_pqgSinglet_regular_mul`,
   `intervalIntegrable_pgg_regular_mul`: the test functions against which the regular parts of
-  `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable.
+  `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable;
+  `intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul` for the matrix on the species.
+  `flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne`: only its diagonal entries have a plus part.
 * `loKernelMatrix_apply_sub`: the leading-order kernels are subtractive on test functions `φ` and
   `ψ` for which `φ z / z` and `ψ z / z` are integrable on `[0, 1]`, which controls the small-`z`
   singularities of the regular parts, and, in the entries with a plus part, the integrals of the
   plus distribution converge. `loKernelMatrix_apply_mellinTestFunction_sub` is its form for the test
   functions of two densities, where the convergence of the plus integrals implies the integrability
   of `φ z / z` and `ψ z / z`.
+* `commutesWithIntegral_loKernelMatrix`: the convolution with a leading-order kernel commutes with
+  the integral of a family of densities where its integrals converge jointly.
 * `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
   `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
   integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
@@ -297,6 +301,26 @@ theorem intervalIntegrable_pgg_regular_mul {φ : ℝ → ℝ}
     (hφz.continuousOn_mul (g := fun z => 2 * c.cA * (1 - z)) (by fun_prop))).congr
     fun z _ => by simp only [pgg_regular]; ring
 
+/-- The regular part of every entry of the leading-order kernel matrix on the parton species is
+integrable against every `φ` for which `φ z / z` is integrable on `[0, 1]`. -/
+theorem intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul {Flavor : Type}
+    [DecidableEq Flavor] (s t : Particles.Parton.Species Flavor) {φ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1) :
+    IntervalIntegrable (fun z => Particles.Parton.Species.flavorBlindMatrix (pqq c).regular
+      (pqg c).regular (pgq c).regular (pgg c).regular s t z * φ z) volume 0 1 :=
+  Particles.Parton.Species.flavorBlindMatrix_induction
+    (p := fun r : ℝ → ℝ => IntervalIntegrable (fun z => r z * φ z) volume 0 1) (by simp)
+    (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
+    (intervalIntegrable_pqg_regular_mul c hφ.of_div_id) (intervalIntegrable_pgq_regular_mul c hφ)
+    (intervalIntegrable_pgg_regular_mul c hφ) s t
+
+/-- An off-diagonal entry of the leading-order kernel matrix on the species has no plus part. -/
+theorem flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne {Flavor : Type} [DecidableEq Flavor]
+    {s t : Particles.Parton.Species Flavor} (h : s ≠ t) :
+    Particles.Parton.Species.flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff
+      (pgq c).plusCoeff (pgg c).plusCoeff s t = 0 := by
+  cases s <;> cases t <;> simp_all [pqg_plusCoeff, pgq_plusCoeff]
+
 /-- The regular part `-C_F (1 + z)` of `P_qq` is continuous, hence locally integrable on the
 whole real line. -/
 theorem locallyIntegrable_pqq_regular : LocallyIntegrable (pqq c).regular := by
@@ -325,6 +349,7 @@ theorem locallyIntegrableOn_pgg_regular : LocallyIntegrableOn (pgg c).regular (S
 section Species
 
 open Matrix Particles.Parton Particles.Parton.Species
+open EpsilonEridani.QFT.Factorization.Convolution
 
 variable {Flavor : Type} [DecidableEq Flavor]
 
@@ -394,17 +419,10 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
       IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
         IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
-  -- The regular part of every channel is integrable against `χ` when `χ z / z` is integrable.
-  have hreg {χ : ℝ → ℝ} (hχ : IntervalIntegrable (fun z => χ z / z) volume 0 1) :
-      IntervalIntegrable (fun z => flavorBlindMatrix (pqq c).regular (pqg c).regular
-        (pgq c).regular (pgg c).regular s t z * χ z) volume 0 1 :=
-    flavorBlindMatrix_induction
-      (p := fun r : ℝ → ℝ => IntervalIntegrable (fun z => r z * χ z) volume 0 1)
-      (by simp) (intervalIntegrable_pqq_regular_mul c hχ.of_div_id)
-      (intervalIntegrable_pqg_regular_mul c hχ.of_div_id) (intervalIntegrable_pgq_regular_mul c hχ)
-      (intervalIntegrable_pgg_regular_mul c hχ) s t
   rw [loKernelMatrix_eq_flavorBlindMatrix]
-  exact flavorBlindMatrix_pairing_apply_sub s t (hreg hφ) (hreg hψ) hplus
+  exact flavorBlindMatrix_pairing_apply_sub s t
+    (intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c s t hφ)
+    (intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c s t hψ) hplus
 
 /-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
 `0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
@@ -426,6 +444,39 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
       (intervalIntegrable_of_plusOneMinus_integrand hf))
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
+
+/-- The leading-order kernels in the row `i` commute with the integral over `a` of the test
+functions at `0 < x ≤ 1` of a family `gₐ` of density vectors, when `gₐ x` is integrable in `a` and,
+for `x < 1`, the test functions of the other components and the integrand of `[1 / (1 - z)]₊` for
+the component `i` are integrable in `(a, z)`. -/
+theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {ν : Measure κ}
+    [SFinite ν] {g : κ → Species Flavor → ℝ → ℝ} {i : Species Flavor} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (h1 : ∀ j, Integrable (fun a => g a j x) ν)
+    (hg : ∀ j ≠ i, x < 1 → Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1 j) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))))
+    (hplus : x < 1 → Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ *
+      (mellinTestFunction (g p.1 i) x p.2 - g p.1 i x)) (ν.prod (volume.restrict (Ioc 0 1))))
+    (j : Species Flavor) : CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c i j) ν
+      fun a => mellinTestFunction (g a j) x := by
+  have hne : ∀ z ∈ Icc x 1, z ≠ 0 := fun z hz => (hx.1.trans_le hz.1).ne'
+  have hj (hx1 : x < 1) : Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1 j) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))) := by
+    rcases eq_or_ne j i with rfl | h
+    · exact integrable_of_integrable_plusOneMinus_integrand
+        (φ := fun a => mellinTestFunction (g a j) x)
+        (by simpa only [mellinTestFunction_one _ hx.2] using h1 j)
+        (by simpa only [mellinTestFunction_one _ hx.2] using hplus hx1)
+    · exact hg j h hx1
+  have hc : ContinuousOn (flavorBlindMatrix (pqq c).regular (pqg c).regular (pgq c).regular
+      (pgg c).regular i j) (Icc x 1) := by
+    refine flavorBlindMatrix_induction (p := fun r : ℝ → ℝ => ContinuousOn r (Icc x 1))
+      continuousOn_const ?_ (continuous_pqg_regular c).continuousOn ?_ ?_ i j <;>
+      simp only [pqq_regular, pgq_regular, pgg_regular] <;> fun_prop (disch := assumption)
+  rw [loKernelMatrix_eq_flavorBlindMatrix]
+  exact commutesWithIntegral_flavorBlindMatrix_pairing i j hx.2 (h1 j)
+    (fun hx1 => integrable_mul_mellinTestFunction_of_continuousOn (g := (g · j)) hx.2 hc (hj hx1))
+    fun hx1 => (eq_or_ne i j).elim (fun h => .inr (h ▸ hplus hx1))
+      fun h => .inl (flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne c h)
 
 end Species
 

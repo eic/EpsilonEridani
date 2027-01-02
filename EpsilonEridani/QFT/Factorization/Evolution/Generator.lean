@@ -73,6 +73,7 @@ differentiation hypotheses above at every scale at which a moment is differentia
   the generator with a matrix at a log scale of which `T` is a neighbourhood, the vector of moments
   of a solution has as its derivative there `αs / 2π` times that matrix applied to itself.
   This needs the differentiation hypotheses at that scale.
+  `IsMomentRegular.hasDerivAt_momentVector` is the case `n ≥ 1`, under `IsMomentRegular`.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   at all log scales (`T = Set.univ`) solve that system.
@@ -105,6 +106,7 @@ namespace Factorization
 namespace Evolution
 
 open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
+open EpsilonEridani.QFT.Factorization.Convolution
 
 /-! ### The evolution equation of a generator -/
 
@@ -315,9 +317,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
     IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs T
       fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2 :=
   hf.dotProduct_of_mem_nonSingletSector_of_pairing hw
-    (fun s hs x hx τ hτ => intervalIntegrable_pqq_regular_mul c <|
-      intervalIntegrable_of_plusOneMinus_integrand <| by
-        simpa only [Convolution.mellinTestFunction_one _ hx.2.le] using hplus s hs x hx τ hτ)
+    (fun s hs x hx τ hτ => intervalIntegrable_pqq_regular_mul c
+      (Convolution.intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le
+        fun _ => hplus s hs x hx τ hτ))
     fun s hs x hx τ hτ => Or.inr (hplus s hs x hx τ hτ)
 
 /-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
@@ -506,6 +508,54 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector
   simp only [Convolution.mellinDis_eq_mellinMoment] at hgen
   simpa only [momentVector_apply, Pi.smul_apply, smul_eq_mul, hgen, Matrix.mulVec, dotProduct]
     using hA
+
+/-- The regularity under which the first and higher moments of a family `f` of densities can be
+differentiated in the scale under the integral, on the set `T` of log scales, when `f` solves the
+evolution equation with the matrix `C` of coefficient functionals. -/
+structure IsMomentRegular (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling) (T : Set ℝ)
+    (f : ι → ℝ → ℝ → ℝ) : Prop where
+  /-- The first-moment integrands are integrable on `(0, 1]`. -/
+  integrableOn : ∀ j, ∀ τ ∈ T, IntegrableOn (fun x => x * f j x (Real.exp τ)) (Ioc 0 1)
+  /-- The first-moment integrand of the right-hand side is dominated by an integrable function,
+  locally uniformly in the scales of `T`. -/
+  dominated : ∀ i, ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+    ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε ∩ T,
+      |x * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x
+
+/-- For a moment-regular family all the moment integrands with `n ≥ 1` are integrable. -/
+theorem IsMomentRegular.integrableOn_pow_mul {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {T : Set ℝ} {f : ι → ℝ → ℝ → ℝ} (hreg : IsMomentRegular C αs T f) {n : ℕ}
+    (hn : 1 ≤ n) (j : ι) {τ : ℝ} (hτ : τ ∈ T) :
+    IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h := hreg.integrableOn j τ hτ
+  rw [← integrableOn_Icc_iff_integrableOn_Ioc] at h ⊢
+  simpa only [pow_succ, mul_assoc] using h.continuousOn_mul (continuousOn_pow m) isCompact_Icc
+
+/-- **The moments `n ≥ 1` of a moment-regular solution follow the moment equation** at a log scale
+`τ` of which `T` is a neighbourhood, with a matrix `γ` with which the Mellin transform at `n + 1`
+intertwines the generator at `τ`. -/
+theorem IsMomentRegular.hasDerivAt_momentVector {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {T : Set ℝ} {f : ι → ℝ → ℝ → ℝ} (hreg : IsMomentRegular C αs T f)
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ} (hn : 1 ≤ n)
+    {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : T ∈ nhds τ)
+    (hγ : (fun i => mellinDis (dglapGenerator C (fun j y => f j y (Real.exp τ)) i) ((n : ℂ) + 1)) =
+      γ *ᵥ fun j => mellinDis (fun y => f j y (Real.exp τ)) ((n : ℂ) + 1)) :
+    HasDerivAt (momentVector f n)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) τ := by
+  have hτ := mem_of_mem_nhds hT
+  refine hf.hasDerivAt_momentVector hT
+    (fun j => Filter.eventually_of_mem hT fun s hs =>
+      (hreg.integrableOn_pow_mul hn j hs).aestronglyMeasurable)
+    (fun j => hreg.integrableOn_pow_mul hn j hτ) (fun j => ?_) hγ
+  obtain ⟨ε, hε, bound, hb, hbd⟩ := hreg.dominated j τ hτ
+  obtain ⟨δ, hδ, hδT⟩ := Metric.mem_nhds_iff.1 hT
+  refine ⟨min ε δ, lt_min hε hδ, bound, hb, ?_⟩
+  filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
+  refine le_trans ?_ (hx s ⟨Metric.ball_subset_ball (min_le_left _ _) hs,
+    hδT (Metric.ball_subset_ball (min_le_right _ _) hs)⟩)
+  rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n), abs_of_pos hx01.1]
+  exact mul_le_mul_of_nonneg_right (pow_le_of_le_one hx01.1.le hx01.2 (by lia)) (abs_nonneg _)
 
 /-- **The moments of a solution of the generator equation solve the moment-space system.** Let
 `f` solve the generator equation of `C` with running coupling `αs` at all log scales, and let `S` be
