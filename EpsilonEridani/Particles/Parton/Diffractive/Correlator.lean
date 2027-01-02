@@ -9,7 +9,7 @@ public import EpsilonEridani.Particles.Parton.Diffractive.Basic
 public import EpsilonEridani.Particles.Parton.PDF.FinalStateSum
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.TargetLike
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.BasicExtensions
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 
 /-!
@@ -334,9 +334,10 @@ theorem withDensity_diffractiveDensity
 of its target-survival marginal. -/
 theorem snd_restrict_diffractiveSpectrum_absolutelyContinuous
     (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
-    ((diffractiveSpectrum n a T).restrict diffractiveRegion).snd ≪ volume :=
-  Measure.AbsolutelyContinuous.snd_of_prod
-    (by simpa only [Measure.volume_eq_prod ℝ (ℝ × ℝ)] using hac)
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).snd ≪ volume := by
+  rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hac
+  simpa only [Measure.snd] using
+    (Measure.quasiMeasurePreserving_snd.mono_left hac).absolutelyContinuous
 
 variable {n a T} in
 /-- A non-negative density of the diffractive spectrum on the physical region agrees almost

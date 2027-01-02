@@ -10,7 +10,6 @@ import EpsilonEridani.Mathematics.MeasureTheory.Integral.Lebesgue.BasicExtension
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Weighted product measures
@@ -35,11 +34,11 @@ reference measures and precomposes the density with `Prod.swap`. This specialize
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  have hsymm : ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap :=
-    funext fun p => MeasurableEquiv.symm_apply_eq _ |>.2
-      (by simp only [MeasurableEquiv.coe_prodComm, Prod.swap_swap])
-  simpa only [MeasurableEquiv.coe_prodComm, hsymm, Measure.prod_swap] using
-    (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).map_withDensity (μ.prod ν) f
+  have h := (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).map_withDensity (μ.prod ν) f
+  -- The inverse-swap rewrite applies to the underlying `Equiv` coercion.
+  change ((μ.prod ν).withDensity f).map (Equiv.prodComm α β) =
+    ((μ.prod ν).map (Equiv.prodComm α β)).withDensity (f ∘ (Equiv.prodComm α β).symm) at h
+  simpa only [Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap, Function.comp_def] using h
 
 /-- For s-finite reference measures, integrating the joint density over the first coordinate
 gives the density of the second marginal. This is Tau Ceti's `Measure.fst_withDensity_prod`
@@ -77,22 +76,11 @@ almost everywhere when slice mass is finite almost everywhere. -/
 theorem ae_mul_div_lintegral_prod_right [SFinite ν] {w : α × β → ℝ≥0∞}
     (hw : AEMeasurable w (m.prod ν)) (hfin : ∀ᵐ x ∂m, (∫⁻ y, w (x, y) ∂ν) ≠ ∞) :
     (fun p => (∫⁻ y, w (p.1, y) ∂ν) * (w p / ∫⁻ y, w (p.1, y) ∂ν)) =ᵐ[m.prod ν] w := by
-  let g := hw.mk w
-  have hg : Measurable g := hw.measurable_mk
-  have hmass : (fun x => ∫⁻ y, w (x, y) ∂ν) =ᵐ[m] (fun x => ∫⁻ y, g (x, y) ∂ν) :=
-    (Measure.ae_ae_of_ae_prod hw.ae_eq_mk).mono fun _ h => lintegral_congr_ae h
-  have hfin' : ∀ᵐ x ∂m, (∫⁻ y, g (x, y) ∂ν) ≠ ∞ := by
-    filter_upwards [hfin, hmass] with x hx h using h ▸ hx
-  have hfst : Measurable (fun p : α × β => ∫⁻ y, g (p.1, y) ∂ν) :=
-    hg.lintegral_prod_right'.comp measurable_fst
-  have hEq := measurableSet_eq_fun (hfst.mul (hg.div hfst)) hg
-  have hnorm := (Measure.ae_prod_iff_ae_ae hEq).2 <|
-    hfin'.mono fun _ hx =>
-      ae_mul_div_lintegral_of_ne_top (hg.comp measurable_prodMk_left).aemeasurable hx
-  filter_upwards [hnorm, hw.ae_eq_mk, Measure.quasiMeasurePreserving_fst.ae_eq_comp hmass]
-    with p hg' hw' h
-  simp only [Function.comp_apply] at h
-  rw [hw', h]
-  exact hg'
+  have hfst : AEMeasurable (fun p : α × β => ∫⁻ y, w (p.1, y) ∂ν) (m.prod ν) :=
+    hw.lintegral_prod_right'.comp_fst
+  refine (Measure.ae_prod_iff_ae_ae₀ (nullMeasurableSet_eq_fun
+    (hfst.mul (hw.div hfst)) hw)).2 ?_
+  filter_upwards [hw.prodMk_left, hfin] with x hx hfin'
+  exact ae_mul_div_lintegral_of_ne_top hx hfin'
 
 end EpsilonEridani

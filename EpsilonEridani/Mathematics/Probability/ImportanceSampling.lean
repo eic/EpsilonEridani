@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
+public import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensity.Normalization
 public import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 public import EpsilonEridani.Mathematics.Probability.MonteCarloAverage
 public import Mathlib.Basic.Real.Sign
