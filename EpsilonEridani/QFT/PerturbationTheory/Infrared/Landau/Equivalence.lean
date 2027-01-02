@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.MomentumForm
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.ParametricForm
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Stationary
-import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
+import EpsilonEridani.QFT.PerturbationTheory.Infrared.Landau.Uniqueness
 
 /-!
 # First-type Landau equivalence
@@ -16,7 +16,7 @@ import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.We
 On a connected graph, the loop matrix is invertible at weights where the first Symanzik
 polynomial evaluates to a nonzero value, so conserved external momenta have a unique routing
 with vanishing weighted cycle sums. For a separating polar form,
-`existsUnique_mem_momentumRoutings_and_lineDeriv_loopRouting_eq_zero` in
+`existsUnique_mem_momentumRoutings_and_forall_lineDeriv_along_loopRouting_eq_zero` in
 `MomentumRouting.Stationary` characterizes this routing by critical-point uniqueness.
 At this routing, completing
 the square identifies the parameter equations with the mass-shell equations of the momentum form.
@@ -123,11 +123,10 @@ theorem isParametricLandauSolution_iff_existsUnique_isLandauSolution (o : G.Orie
     obtain ⟨T, hT⟩ := G.exists_isSpanningForest
     have hconserved : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty :=
       (nonempty_momentumRoutings_iff_of_connected hG).mpr hp
-    obtain ⟨q, ⟨hq, hc⟩, huniq⟩ :=
-      existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero hT hconserved hU.isUnit
+    obtain ⟨q, ⟨hq, hc⟩, _⟩ :=
+      existsUnique_mem_momentumRoutings_and_forall_sum_smul_eq_zero hT hconserved hU.isUnit
     have hsol := (isParametricLandauSolution_iff_isLandauSolution hG hT hU hq hc).mp h
-    refine ⟨q, hsol, fun r hr => ?_⟩
-    exact huniq r ⟨hr.mem_momentumRoutings, hr.sum_smul_fundamentalCycleMatrix_eq_zero hT⟩
+    exact ⟨q, hsol, fun r hr => hr.eq_of_eval_symanzikU_ne_zero hsol hU⟩
   · rintro ⟨q, hq, _⟩
     exact hq.isParametricLandauSolution hG
 

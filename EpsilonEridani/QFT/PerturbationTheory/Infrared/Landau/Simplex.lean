@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 /-!
 # Landau solutions on the edge simplex
 
-Physical momentum-form solutions have a unique positive representative on the edge simplex.
-The representative is given by TauCeti's `normalizeWeights`.
+Positive rescaling gives a unique representative of each physical momentum-form solution
+on the closed edge simplex and preserves zero multipliers. TauCeti's `normalizeWeights` gives
+this representative.
 -/
 
 public section

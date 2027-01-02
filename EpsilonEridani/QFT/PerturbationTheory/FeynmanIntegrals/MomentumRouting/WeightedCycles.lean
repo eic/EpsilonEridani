@@ -32,14 +32,14 @@ variable {R : Type*} [CommRing R] [Module R M]
 /-- The weighted sum of a loop routing around a fundamental cycle is the corresponding
 row of the loop matrix acting on the loop momenta. -/
 theorem sum_smul_loopRouting_eq [Fintype (E(G) \ T : Set β)]
-    (hT : G.IsSpanningForest T) (x : β → R)
+    (hT : G.IsSpanningForest T) (y : E(G) → R)
     (ℓ : (E(G) \ T : Set β) → M) (i : (E(G) \ T : Set β)) :
-    ∑ e, (fundamentalCycleMatrix o hT i e * x e : R) • loopRouting R M o hT ℓ e =
-      ∑ j, loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val) i j • ℓ j := by
+    ∑ e, (fundamentalCycleMatrix o hT i e * y e : R) • loopRouting R M o hT ℓ e =
+      ∑ j, loopMatrix (fundamentalCycleMatrix o hT) y i j • ℓ j := by
   classical
   rw [loopMatrix_def, Matrix.sum_mul_apply_smul]
   simp only [Matrix.mul_diagonal, Matrix.transpose_apply, Matrix.map_apply, Int.coe_castRingHom,
-    Function.comp_apply, loopRouting_apply, Int.cast_smul_eq_zsmul]
+    loopRouting_apply, Int.cast_smul_eq_zsmul]
 
 variable [Fintype L] {a : L → V(G)} {p : L → M} {x : β → R}
 
@@ -48,7 +48,7 @@ open scoped Matrix.Module in
 supplied weights, there is exactly one routing satisfying the weighted cycle conditions.
 The external momenta must admit a routing, equivalently they must sum to zero in each
 connected component. -/
-theorem existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero (hT : G.IsSpanningForest T)
+theorem existsUnique_mem_momentumRoutings_and_forall_sum_smul_eq_zero (hT : G.IsSpanningForest T)
     (hp : (momentumRoutings R o a p : Set (E(G) → M)).Nonempty)
     (hU : IsUnit (eval x (symanzikU R G))) :
     ∃! q : E(G) → M, q ∈ momentumRoutings R o a p ∧
@@ -65,8 +65,9 @@ theorem existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero (hT : G.IsSpannin
   have hb (v : (E(G) \ T : Set β) → M) (i : (E(G) \ T : Set β)) :
       ∑ e, (fundamentalCycleMatrix o hT i e * x e : R) •
         (loopRouting R M o hT v + q₀) e = (A • v) i + b i := by
-    simp only [Pi.add_apply, smul_add, sum_add_distrib, sum_smul_loopRouting_eq,
-      Matrix.Module.smul_apply, A, b]
+    have hloop := sum_smul_loopRouting_eq (o := o) hT (x ∘ Subtype.val) v i
+    simp only [Function.comp_apply] at hloop
+    simp only [Pi.add_apply, smul_add, sum_add_distrib, hloop, Matrix.Module.smul_apply, A, b]
   refine ⟨loopRouting R M o hT ℓ + q₀,
     ⟨loopRouting_add_treeRouting_mem_momentumRoutings hT hp ℓ, fun i => ?_⟩, ?_⟩
   · rw [hb]

@@ -36,7 +36,7 @@ theorem IsLandauSolution.eq_of_eval_symanzikU_ne_zero
     (hr : IsLandauSolution o Q' m' a p (x ∘ Subtype.val) r)
     (hU : eval x (symanzikU ℝ G) ≠ 0) : q = r := by
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
-  have huniq := existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero hT
+  have huniq := existsUnique_mem_momentumRoutings_and_forall_sum_smul_eq_zero hT
     ⟨q, hq.mem_momentumRoutings⟩ hU.isUnit
   exact huniq.unique
     ⟨hq.mem_momentumRoutings, hq.sum_smul_fundamentalCycleMatrix_eq_zero hT⟩

@@ -11,9 +11,9 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 /-!
 # Scaling the first Symanzik polynomial
 
-The vanishing of the first Symanzik polynomial is invariant under nonzero rescaling
-of the weights. This lets one recognize first-type Landau solutions at any projective
-representative.
+For finite edge sets and coefficients in a commutative semiring without zero divisors,
+the vanishing of the first Symanzik polynomial is invariant under nonzero rescaling of the
+weights. This lets one recognize first-type Landau solutions at any projective representative.
 -/
 
 public section
@@ -24,8 +24,8 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
 variable {α β R : Type*} [CommSemiring R] {G : Graph α β}
 
-/-- Over a coefficient ring without zero divisors, the zero locus of the first Symanzik
-polynomial is invariant under a common nonzero rescaling of the edge weights. -/
+/-- For a finite edge set over a commutative semiring without zero divisors, the zero locus of
+the first Symanzik polynomial is invariant under a common nonzero rescaling of the weights. -/
 @[simp]
 theorem eval_symanzikU_smul_eq_zero_iff [NoZeroDivisors R] [Finite E(G)] {t : R}
     {x : β → R} (ht : t ≠ 0) : eval (t • x) (symanzikU R G) = 0 ↔

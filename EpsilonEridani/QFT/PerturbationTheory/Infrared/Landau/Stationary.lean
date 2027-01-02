@@ -30,12 +30,12 @@ variable {α β L M : Type*} {G : Graph α β} {T : Set β} {o : G.Orientation}
 
 /-- The weighted momentum quadratic has zero line derivative in every loop-routing
 direction at a momentum-form Landau solution. -/
-theorem IsLandauSolution.lineDeriv_loopRouting_eq_zero {q : E(G) → M}
+theorem IsLandauSolution.lineDeriv_along_loopRouting_eq_zero {q : E(G) → M}
     {y n : E(G) → ℝ} (h : IsLandauSolution o Q n a p y q)
     (hT : G.IsSpanningForest T) (δ : (E(G) \ T : Set β) → M) :
     lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
       (loopRouting ℝ M o hT δ) = 0 :=
-  lineDeriv_loopRouting_eq_zero_of_sum_smul_eq_zero hT
+  lineDeriv_along_loopRouting_eq_zero_of_sum_smul_eq_zero hT
     (h.sum_smul_fundamentalCycleMatrix_eq_zero hT) δ
 
 /-- Where the first Symanzik polynomial is nonzero and the polar form separates points,
@@ -48,12 +48,13 @@ theorem IsLandauSolution.mem_momentumRoutings_and_forall_lineDeriv_eq_zero_iff
     (r ∈ momentumRoutings ℝ o a p ∧
       ∀ δ, lineDeriv ℝ (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) r
         (loopRouting ℝ M o hT δ) = 0) ↔ r = q := by
-  have huniq := existsUnique_mem_momentumRoutings_and_lineDeriv_loopRouting_eq_zero hT hQ
+  have huniq := existsUnique_mem_momentumRoutings_and_forall_lineDeriv_along_loopRouting_eq_zero
+    hT hQ
     ⟨q, h.mem_momentumRoutings⟩ hU
   constructor
   · intro hr
-    exact huniq.unique hr ⟨h.mem_momentumRoutings, h.lineDeriv_loopRouting_eq_zero hT⟩
+    exact huniq.unique hr ⟨h.mem_momentumRoutings, h.lineDeriv_along_loopRouting_eq_zero hT⟩
   · rintro rfl
-    exact ⟨h.mem_momentumRoutings, h.lineDeriv_loopRouting_eq_zero hT⟩
+    exact ⟨h.mem_momentumRoutings, h.lineDeriv_along_loopRouting_eq_zero hT⟩
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

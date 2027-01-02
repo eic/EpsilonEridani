@@ -175,9 +175,10 @@ private theorem sum_rowSpanSchurCompl_mul_eq [Fintype L] [DecidableEq L]
     rw [Pi.add_apply, treeRouting_apply_eq_sum_smul, loopRouting_apply]
     simp only [D, of_apply, map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
   rw [loopMatrix_def] at hA
-  have h := two_smul_sum_rowSpanSchurCompl_smul
-    ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (QuadraticMap.associated (R := ℝ) Q)
-    (isSymm_diagonal x) hA D hp hDq
+  have hW := (isSymm_diagonal x).rowSpanSchurCompl
+    ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ))
+  have h := hW.two_smul_sum_smul_eq_neg_sum_dotProduct_mulVec_sub_smul
+    (QuadraticMap.associated (R := ℝ) Q) (rowSpanSchurCompl_mul_transpose hA) D hp hDq
   rw [nsmul_eq_mul, Nat.cast_ofNat, mul_comm, ← eq_div_iff two_ne_zero] at h
   simpa only [hD, smul_eq_mul] using h
 
@@ -217,11 +218,9 @@ private theorem eval_symanzikF₀_div_eval_symanzikU_of_weights_ne_zero
   simp only [eval_X, ← sum_mul]
   ring
 
-variable [AddCommGroup M]
-
 section Correction
 
-variable {R : Type*} [CommRing R] [Module R M]
+variable {R : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
 
 omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
 /-- The polynomial correction from completing the loop square, with the denominator
@@ -274,7 +273,7 @@ theorem eval_completedSquareCorrection (hT : G.IsSpanningForest T)
 
 end Correction
 
-variable [Module ℝ M]
+variable [AddCommGroup M] [Module ℝ M]
 
 private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M)
     (Q : QuadraticForm ℝ M) {x : β → ℝ} (hU : eval x (symanzikU ℝ G) ≠ 0)

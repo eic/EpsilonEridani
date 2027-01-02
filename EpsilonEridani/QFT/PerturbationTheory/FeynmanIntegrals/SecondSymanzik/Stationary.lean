@@ -32,11 +32,11 @@ open Finset Graph Matrix MvPolynomial
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
 variable {α β L M : Type*} {G : Graph α β} [Fintype E(G)] [DecidableEq V(G)] {T : Set β}
-  {o : G.Orientation} [AddCommGroup M]
+  {o : G.Orientation}
 
 section Correction
 
-variable {R : Type*} [CommRing R] [Module R M]
+variable {R : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
 
 /-- The completed-square correction and its first parameter derivatives vanish when all
 weighted fundamental-cycle sums vanish at the supplied weights. -/
@@ -57,7 +57,7 @@ theorem jetAlgebra_completedSquareCorrection_eq_zero (hT : G.IsSpanningForest T)
 
 end Correction
 
-variable [Fintype L] [Module ℝ M]
+variable [Fintype L] [AddCommGroup M] [Module ℝ M]
 
 /-- On a connected graph, at a fixed routing with vanishing weighted fundamental-cycle sums,
 the value and first parameter derivatives of `F` agree with those of `U` times the sum
