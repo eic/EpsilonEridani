@@ -91,29 +91,30 @@ Lebesgue-almost everywhere. The diffractive kinematic map must be almost everywh
 the amplitude-weighted measure on the selected states, and the missing-fraction map for the full
 weighted measure. The inclusive spectrum restricted to `(0, 1]` must admit a Lebesgue decomposition
 with respect to Lebesgue measure, with an almost everywhere finite Radon–Nikodym derivative. -/
-theorem ae_diffractiveDensityMarginal_le_ofReal_quarkDensity
+theorem ae_diffractiveDensityMarginalInX_le_ofReal_quarkDensity
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
       ((finalStateMeasure μ a).restrict T.states))
     (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) (finalStateMeasure μ a))
     [((partonSpectrum P n μ p a).restrict (Ioc 0 1)).HaveLebesgueDecomposition volume]
     (hfin : ∀ᵐ x, ((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume x < ∞) :
-    ∀ᵐ x, diffractiveDensityMarginal n a T x ≤ ENNReal.ofReal (quarkDensity P n μ p a x) := by
+    ∀ᵐ x, diffractiveDensityMarginalInX n a T x ≤ ENNReal.ofReal (quarkDensity P n μ p a x) := by
   let I := (partonSpectrum P n μ p a).restrict (Ioc 0 1)
   have htag : volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) ≤
       (diffractiveSpectrum n a T).restrict diffractiveRegion := by
     rw [diffractiveDensity_def]
     exact Measure.withDensity_ofReal_realDensityOn_le
-  have hleMarginal : volume.withDensity (diffractiveDensityMarginal n a T) ≤ I := by
+  have hleMarginal : volume.withDensity (diffractiveDensityMarginalInX n a T) ≤ I := by
     rw [← map_withDensity_diffractiveDensity]
     exact (Measure.map_mono htag (by fun_prop)).trans
       (map_restrict_diffractiveSpectrum_le_restrict_partonSpectrum hv hx)
   have hleAC := Measure.le_withDensity_rnDeriv_of_le_of_absolutelyContinuous hleMarginal
-    (withDensity_absolutelyContinuous volume (diffractiveDensityMarginal n a T))
+    (withDensity_absolutelyContinuous volume (diffractiveDensityMarginalInX n a T))
   -- Compare the densities using `withDensity_le_withDensity_iff` from TauCeti.
   calc
-    diffractiveDensityMarginal n a T ≤ᵐ[volume] I.rnDeriv volume :=
+    diffractiveDensityMarginalInX n a T ≤ᵐ[volume] I.rnDeriv volume :=
       (withDensity_le_withDensity_iff
-        measurable_diffractiveDensityMarginal.aestronglyMeasurable.aefinStronglyMeasurable).mp hleAC
+        measurable_diffractiveDensityMarginalInX.aestronglyMeasurable.aefinStronglyMeasurable).mp
+          hleAC
     _ =ᵐ[volume] (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) := by
       rw [quarkDensity_def]
       exact (Measure.ofReal_realDensityOn_ae_eq_rnDeriv
@@ -121,11 +122,11 @@ theorem ae_diffractiveDensityMarginal_le_ofReal_quarkDensity
 
 /-- **The parton-model inclusive bound in the physical scheme.** Under the kinematic measurability,
 inclusive Lebesgue decomposition, and almost-everywhere finiteness hypotheses of
-`ae_diffractiveDensityMarginal_le_ofReal_quarkDensity`, take any real density `d` that agrees
+`ae_diffractiveDensityMarginalInX_le_ofReal_quarkDensity`, take any real density `d` that agrees
 Lebesgue-almost everywhere with `diffractiveDensity n a T`. For Lebesgue-almost every `x`, `d`
 evaluated at `β = x / ξ` and weighted by `1 / ξ` is integrable in `(ξ, t)`, with integral at most
 the inclusive quark density. -/
-theorem ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
+theorem ae_integrable_and_integral_inv_mul_le_quarkDensity_of_ae_eq_diffractiveDensity
     (d : ℝ × ℝ × ℝ → ℝ) (hd : d =ᵐ[volume] diffractiveDensity n a T)
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
       ((finalStateMeasure μ a).restrict T.states))
@@ -135,18 +136,15 @@ theorem ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
     ∀ᵐ x, Integrable (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) ∧
       (∫ q : ℝ × ℝ, q.1⁻¹ * d (x / q.1, q)) ≤ quarkDensity P n μ p a x := by
   rw [Measure.volume_eq_prod] at hd
-  have hscaled := ae_ae_eq_comp_div_prod measurable_fst.aemeasurable
+  have hscaled := ae_ae_eq_inv_mul_comp_div_prod measurable_fst.aemeasurable
     (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ))) hd
-  filter_upwards [ae_diffractiveDensityMarginal_le_ofReal_quarkDensity hv hx hfin,
+  filter_upwards [ae_diffractiveDensityMarginalInX_le_ofReal_quarkDensity hv hx hfin,
     hscaled] with x hxle heq
   rw [← Measure.volume_eq_prod] at heq
-  have hweighted : (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) =ᵐ[volume]
-      (fun q => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) :=
-    heq.mono fun q hq => congrArg (q.1⁻¹ * ·) hq
   have hfinite := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hxle
-  refine ⟨((integrable_inv_mul_diffractiveDensity_iff x).2 hfinite).congr hweighted.symm, ?_⟩
-  rw [integral_congr_ae hweighted,
-    integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal]
+  refine ⟨((integrable_inv_mul_diffractiveDensity_iff x).2 hfinite).congr heq.symm, ?_⟩
+  rw [integral_congr_ae heq,
+    integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginalInX]
   simpa only [ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] using
     ENNReal.toReal_mono ENNReal.ofReal_ne_top hxle
 
@@ -155,7 +153,7 @@ namespace DiffractivePartonDistributions
 /-- The parton-model inclusive bound for any version of the physical-scheme distributions
 constructed by `ofFinalStates`. For the chosen flavour and scale, assume the kinematic
 measurability and inclusive Lebesgue decomposition hypotheses of
-`ae_diffractiveDensityMarginal_le_ofReal_quarkDensity`, including an almost everywhere finite
+`ae_diffractiveDensityMarginalInX_le_ofReal_quarkDensity`, including an almost everywhere finite
 inclusive Radon–Nikodym derivative. Then the Jacobian-weighted density is integrable over
 `(ξ, t)` with integral at most the inclusive quark density for Lebesgue-almost every `x`. -/
 theorem ae_integrable_and_integral_ofFinalStates_physical_le_quarkDensity
@@ -172,7 +170,7 @@ theorem ae_integrable_and_integral_ofFinalStates_physical_le_quarkDensity
       (∫ q : ℝ × ℝ, q.1⁻¹ * F.val f (x / q.1) μ2 q.1 q.2) ≤
         quarkDensity P n μ p (A f μ2) x := by
   simp only [val_ofFinalStates_physical]
-  exact ae_integrable_and_integral_diffractiveDensity_le_quarkDensity
+  exact ae_integrable_and_integral_inv_mul_le_quarkDensity_of_ae_eq_diffractiveDensity
     (D.val f μ2) (D.ae_eq f μ2) hv hx hfin
 
 end DiffractivePartonDistributions

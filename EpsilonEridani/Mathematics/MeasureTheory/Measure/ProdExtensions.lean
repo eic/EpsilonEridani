@@ -5,7 +5,6 @@ Authors: witeg4
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Prod
@@ -13,12 +12,15 @@ import TauCeti.MeasureTheory.Measure.Prod
 /-!
 # Changes of variable on product measures
 
-* `quasiMeasurePreserving_prod_fiberwise`: a map changing the first coordinate that is
-  quasi-measure-preserving on almost every fiber pulls back product null sets to null sets.
-* `quasiMeasurePreserving_div_prod`: division of the real coordinate by an almost everywhere
-  nonzero factor depending on the second coordinate is such a change of variable.
-* `ae_ae_eq_comp_div_prod`: product-almost everywhere equality survives this division and
-  gives almost everywhere equality in the second coordinate for almost every real coordinate.
+* `quasiMeasurePreserving_prod_fiberwise`: a jointly almost everywhere measurable map
+  changing the first coordinate pulls back product null sets to null sets if it is
+  quasi-measure-preserving on almost every fiber.
+* `quasiMeasurePreserving_div_prod`: for an s-finite measure `μ`, division of the real
+  coordinate by a `μ`-almost everywhere measurable and nonzero factor is such a change
+  of variable.
+* `ae_ae_eq_comp_div_prod` and `ae_ae_eq_inv_mul_comp_div_prod`: under the same hypotheses,
+  product-almost everywhere equality survives division of the real coordinate, with or
+  without the inverse factor as a weight.
 -/
 
 public section
@@ -62,11 +64,20 @@ theorem quasiMeasurePreserving_div_prod [SFinite μ] {c : α → ℝ} (hc : AEMe
   simpa only [div_eq_inv_mul, smul_eq_mul] using
     Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero ha)
 
-/-- Almost everywhere equal functions on `ℝ × α` agree after division of the real coordinate by
-`c a`, for Lebesgue-almost every real coordinate and `μ`-almost every `a`. -/
+/-- If `μ` is s-finite and `c` is `μ`-almost everywhere measurable and nonzero, functions equal
+almost everywhere for `volume.prod μ` agree after division of the real coordinate by `c a`, for
+Lebesgue-almost every real coordinate and `μ`-almost every `a`. -/
 theorem ae_ae_eq_comp_div_prod [SFinite μ] {β : Type*} {c : α → ℝ} (hc : AEMeasurable c μ)
     (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) {f g : ℝ × α → β} (h : f =ᵐ[volume.prod μ] g) :
     ∀ᵐ x : ℝ, (fun a => f (x / c a, a)) =ᵐ[μ] fun a => g (x / c a, a) :=
   Measure.ae_ae_of_ae_prod ((quasiMeasurePreserving_div_prod hc hc0).ae_eq_comp h)
+
+/-- Under the hypotheses of `ae_ae_eq_comp_div_prod`, the section equality also holds
+after weighting both functions by the inverse of the divisor. -/
+theorem ae_ae_eq_inv_mul_comp_div_prod [SFinite μ] {c : α → ℝ} (hc : AEMeasurable c μ)
+    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) {f g : ℝ × α → ℝ} (h : f =ᵐ[volume.prod μ] g) :
+    ∀ᵐ x : ℝ, (fun a => (c a)⁻¹ * f (x / c a, a)) =ᵐ[μ] fun a => (c a)⁻¹ * g (x / c a, a) := by
+  filter_upwards [ae_ae_eq_comp_div_prod hc hc0 h] with x hx
+  exact hx.mono fun a ha => congrArg ((c a)⁻¹ * ·) ha
 
 end EpsilonEridani

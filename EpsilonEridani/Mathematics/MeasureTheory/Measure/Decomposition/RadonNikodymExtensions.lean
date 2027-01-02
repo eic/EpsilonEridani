@@ -21,6 +21,8 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
   `μ`, a non-negative, almost everywhere measurable density of `ν.restrict s` with respect to
   `μ.restrict s` agrees with it `μ`-almost everywhere after extension by zero
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
+* `MeasureTheory.Measure.ofReal_realDensityOn_eq_indicator`: the embedded density is the
+  indicator of the embedded real-valued derivative of the restriction.
 * `MeasureTheory.Measure.ofReal_realDensityOn_ae_eq_rnDeriv`: embedding the real density in
   `ℝ≥0∞` recovers the derivative of the restriction almost everywhere if it is almost
   everywhere finite and the set is null-measurable.
@@ -67,7 +69,8 @@ section
 
 variable {ν : Measure α} {s : Set α}
 
-private theorem ofReal_realDensityOn_eq_indicator :
+/-- Embedding `realDensityOn` in `ℝ≥0∞` commutes with its extension by zero outside `s`. -/
+theorem ofReal_realDensityOn_eq_indicator :
     (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =
       s.indicator (fun x => ENNReal.ofReal ((ν.restrict s).rnDeriv μ x).toReal) := by
   rw [Measure.realDensityOn_def, ← Function.comp_def ENNReal.ofReal,
