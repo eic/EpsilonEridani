@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.Particles.Fragmentation.Fracture
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+
+/-!
+# The evolution equation of fracture functions
+
+The fracture functions `M_h^i(x, ζ, Q²)` evolve in the log scale `τ = log Q²` by the inhomogeneous
+equation of Trentadue and Veneziano,
+
+`∂_τ M_h^i(x, ζ) = (α_s / 2π) (∑_j (P_ij ⊗ M_h^j(·, ζ))(x) + S_h^i(x, ζ))`,
+
+on `x, ζ > 0`, `x + ζ < 1`: the spacelike evolution of the parton `i` at a fixed hadron, and a
+source `S` of hadrons from the partons emitted in the evolution. This file states the equation for
+any matrix of coefficient functionals and any source. A functional given by an integral is zero
+where the integral diverges; only `IsLOFractureEvolutionLogScaleEquation`, the leading-order
+equation of `Evolution/Fracture/Source.lean`, excludes this.
+
+## Main definitions
+
+* `fractureRhsLogScale C αs S M`: the right-hand side of the equation.
+* `IsFractureEvolutionLogScaleEquation C αs T S M`: the fracture functions `M` have the coupled
+  support and solve the equation with kernel matrix `C` and source `S` on the set `T` of log scales.
+
+## References
+
+* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of inclusive hard
+  processes in QCD*, Phys. Lett. B323 (1994) 201.
+-/
+
+public section
+
+namespace EpsilonEridani.QFT.Factorization.Evolution
+
+open MeasureTheory Set QCD Particles.Parton Particles.Fragmentation
+open EpsilonEridani.QFT.Factorization.Convolution
+
+variable {Hadron ι : Type} [Fintype ι]
+
+/-- The right-hand side `(α_s(e^τ) / 2π) (∑_j (C_ij ⊗ M_h^j(·, ζ, e^τ))(x) + S_h^i(x, ζ, e^τ))` of
+the evolution equation of the fracture functions `M` with kernel matrix `C` and source `S`. -/
+noncomputable def fractureRhsLogScale (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling)
+    (S M : Fracture Hadron ι) (h : Hadron) (i : ι) (x ζ τ : ℝ) : ℝ :=
+  dglapGeneratorRhsLogScale C αs (fun j y Q2 => M h j y ζ Q2) i x τ +
+    αs (Real.exp τ) / (2 * Real.pi) * S h i x ζ (Real.exp τ)
+
+/-- The right-hand side of the fracture evolution equation with the coupling factored out. -/
+theorem fractureRhsLogScale_eq_mul_add (C : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling)
+    (S M : Fracture Hadron ι) (h : Hadron) (i : ι) (x ζ τ : ℝ) :
+    fractureRhsLogScale C αs S M h i x ζ τ = αs (Real.exp τ) / (2 * Real.pi) *
+      (dglapGenerator C (fun j y => M h j y ζ (Real.exp τ)) i x + S h i x ζ (Real.exp τ)) := by
+  rw [fractureRhsLogScale, dglapGeneratorRhsLogScale_def, mul_add]
+
+/-- The fracture functions `M` solve the evolution equation with kernel matrix `C`, coupling `αs`
+and source `S` at the log scales in `T`. They vanish outside the unit triangle, so that at the
+hadron momentum `ζ` the generator only involves partons of momentum at most `1 - ζ`. -/
+structure IsFractureEvolutionLogScaleEquation (C : Matrix ι ι CoefficientFunctional)
+    (αs : RunningCoupling) (T : Set ℝ) (S M : Fracture Hadron ι) : Prop where
+  /-- The coupled support, as in the field `support` of `Fracture.Assumptions`. -/
+  support : ∀ τ ∈ T, ∀ h i x ζ, (x, ζ) ∉ unitTriangle → M h i x ζ (Real.exp τ) = 0
+  /-- The equation holds at every interior point `x, ζ > 0`, `x + ζ < 1` of the triangle. -/
+  hasDerivWithinAt : ∀ h i x ζ, 0 < x → 0 < ζ → x + ζ < 1 → ∀ τ ∈ T,
+    HasDerivWithinAt (fun s => M h i x ζ (Real.exp s)) (fractureRhsLogScale C αs S M h i x ζ τ) T τ
+
+variable {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+  {S M : Fracture Hadron ι}
+
+/-- A solution has the derivative `fractureRhsLogScale` at every log scale of which `T` is a
+neighbourhood, at every interior point of the unit triangle. -/
+theorem IsFractureEvolutionLogScaleEquation.hasDerivAt
+    (hM : IsFractureEvolutionLogScaleEquation C αs T S M) (h : Hadron) (i : ι) {x ζ τ : ℝ}
+    (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ < 1) (hT : T ∈ nhds τ) :
+    HasDerivAt (fun s => M h i x ζ (Real.exp s)) (fractureRhsLogScale C αs S M h i x ζ τ) τ :=
+  (hM.hasDerivWithinAt h i x ζ hx hζ hxζ τ (mem_of_mem_nhds hT)).hasDerivAt hT
+
+end EpsilonEridani.QFT.Factorization.Evolution

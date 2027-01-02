@@ -35,7 +35,7 @@ It is the predicate `Fracture.MomentumSumRule`, stated here rather than derived 
 definition of `M`. It has the shape of the momentum sum rule
 `Parton.DoubleParton.MomentumSumRule` of double parton distributions, with the observed
 target-region hadron in place of the second parton. Its usable consequence is a bound on each
-species by the parton density at the same `x` (`Fracture.MomentumSumRule.integral_mul_le`).
+species by the parton density at the same `x` (`Fracture.MomentumSumRuleAt.integral_mul_le`).
 
 The model `Fracture.ofRemnant f D` respects the coupled support: the parton density `f_i(x)` is
 multiplied by a fragmentation family `D_h^i(u)` of the remnant, evaluated at the fraction
@@ -50,7 +50,9 @@ not derived from an operator definition of the target correlator.
 
 * `Fracture Hadron Flavor`: the type of fracture-function families `M h i x ζ Q2`.
 * `Fracture.Assumptions M`: support in the unit triangle and non-negativity there.
-* `Fracture.MomentumSumRule M f`: the momentum sum rule of `M` against the parton densities `f`.
+* `Fracture.MomentumSumRule M f`: the momentum sum rule of `M` against the parton densities `f`, at
+  every scale; `Fracture.MomentumSumRuleAt M f Q2` is the sum rule at the scale `Q2`.
+* `Fracture.momentumDefect M f`: the momentum of the observed hadrons minus that of the remnant.
 * `Fracture.ofRemnant f D`: the fracture function `f_i(x) D_h^i(ζ / (1 - x)) / (1 - x)`.
 
 ## Main statements
@@ -60,20 +62,21 @@ not derived from an operator definition of the target correlator.
 * `Fracture.not_assumptions_mul_of_one_sub_lt`, `Fracture.not_assumptions_mul`: a density in `x`
   times a profile in `ζ` that is non-zero at one point with `x + ζ > 1`, in particular one whose
   factors do not vanish on the open unit interval, violates the coupled support.
-* `Fracture.MomentumSumRule.integral_mul_le`: under the momentum sum rule and non-negativity of `M`
-  on `[0, 1 - x]`, each species carries at most the momentum `(1 - x) f_i(x)` of the remnant.
+* `Fracture.MomentumSumRuleAt.integral_mul_le`: under the sum rule and non-negativity of `M` on
+  `[0, 1 - x]`, each species carries at most the momentum `(1 - x) f_i(x)` of the remnant.
+* `Fracture.momentumDefect_eq_zero_iff`: the momentum defect vanishes where the identity holds.
 * `Fracture.assumptions_ofRemnant`, `Fracture.integral_pow_mul_ofRemnant`,
-  `Fracture.momentumSumRule_ofRemnant`: the remnant model satisfies the structural assumptions, its
-  `n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and it satisfies the
-  momentum sum rule when `D` does.
+  `Fracture.momentumSumRuleAt_ofRemnant`: the remnant model satisfies the structural assumptions,
+  its `n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and it satisfies
+  the momentum sum rule when `D` does.
 * `Fracture.exists_assumptions_momentumSumRule`: every parton density admits a fracture function
   with the coupled support that satisfies the momentum sum rule against it, for a single
   target-region hadron species (`Hadron = Unit`).
 
 ## References
 
-* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of target
-  fragmentation in hard processes*, Phys. Lett. B323 (1994) 201.
+* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of inclusive
+  hard processes in QCD*, Phys. Lett. B323 (1994) 201.
 * M. Grazzini, L. Trentadue and G. Veneziano, *Fracture functions from cut vertices*,
   Nucl. Phys. B519 (1998) 394.
 -/
@@ -166,34 +169,85 @@ theorem not_assumptions_mul {f : Pdf Flavor} {p : Hadron → ℝ → ℝ} {h : H
 
 /-! ### The momentum sum rule -/
 
-/-- **The momentum sum rule** of the fracture functions `M` against the parton densities `f`: for
-every flavour `i`, every `0 < x < 1` and every scale `Q2`, each momentum integrand
+/-- **The momentum sum rule at the scale `Q2`** of the fracture functions `M` against the parton
+densities `f`: for every flavour `i` and every `0 < x < 1`, each momentum integrand
 `ζ M_h^i(x, ζ, Q²)` is integrable on `[0, 1 - x]` and
 `∑_h ∫_0^{1-x} dζ ζ M_h^i(x, ζ, Q²) = (1 - x) f_i(x, Q²)`. -/
-def MomentumSumRule [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor) : Prop :=
-  ∀ (i : Flavor) (x Q2 : ℝ), 0 < x → x < 1 →
+def MomentumSumRuleAt [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor) (Q2 : ℝ) :
+    Prop :=
+  ∀ (i : Flavor) (x : ℝ), 0 < x → x < 1 →
     (∀ h, IntervalIntegrable (fun ζ => ζ * M h i x ζ Q2) volume 0 (1 - x)) ∧
       ∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 = (1 - x) * f i x Q2
 
-/-- Unfolding lemma for `MomentumSumRule`. -/
-theorem momentumSumRule_iff [Fintype Hadron] {M : Fracture Hadron Flavor} {f : Pdf Flavor} :
-    MomentumSumRule M f ↔ ∀ (i : Flavor) (x Q2 : ℝ), 0 < x → x < 1 →
+/-- Unfolding lemma for `MomentumSumRuleAt`. -/
+theorem momentumSumRuleAt_iff [Fintype Hadron] {M : Fracture Hadron Flavor} {f : Pdf Flavor}
+    {Q2 : ℝ} : MomentumSumRuleAt M f Q2 ↔ ∀ (i : Flavor) (x : ℝ), 0 < x → x < 1 →
       (∀ h, IntervalIntegrable (fun ζ => ζ * M h i x ζ Q2) volume 0 (1 - x)) ∧
         ∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 = (1 - x) * f i x Q2 :=
   Iff.rfl
 
-/-- **Each species is bounded by the remnant's momentum.** Under the momentum sum rule, for a
-fracture function non-negative on `[0, 1 - x]` at the flavour `i`, the fraction `x` and the scale
-`Q²` (as the `nonneg` field of `Assumptions` provides), the momentum carried by each species is at
-most `(1 - x) f_i(x, Q²)`. -/
-theorem MomentumSumRule.integral_mul_le [Fintype Hadron] {M : Fracture Hadron Flavor}
-    {f : Pdf Flavor} (hM : MomentumSumRule M f) {i : Flavor} {x Q2 : ℝ} (hx₀ : 0 < x)
-    (hx₁ : x < 1) (hnonneg : ∀ h ζ, ζ ∈ Icc 0 (1 - x) → 0 ≤ M h i x ζ Q2) (h : Hadron) :
-    ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 ≤ (1 - x) * f i x Q2 := by
-  rw [← (momentumSumRule_iff.1 hM i x Q2 hx₀ hx₁).2]
+/-- **The momentum sum rule** of the fracture functions `M` against the parton densities `f`, at
+every scale. -/
+def MomentumSumRule [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor) : Prop :=
+  ∀ Q2, MomentumSumRuleAt M f Q2
+
+/-- Unfolding lemma for `MomentumSumRule`. -/
+theorem momentumSumRule_iff [Fintype Hadron] {M : Fracture Hadron Flavor} {f : Pdf Flavor} :
+    MomentumSumRule M f ↔ ∀ Q2, MomentumSumRuleAt M f Q2 :=
+  Iff.rfl
+
+/-- **Each species is bounded by the remnant's momentum.** Under the sum rule at `Q²`, for a
+fracture function non-negative almost everywhere on `[0, 1 - x]` at the flavour `i`, the fraction
+`x` and the scale `Q²` (the `nonneg` field of `Assumptions` gives it everywhere), the momentum
+carried by each species is at most `(1 - x) f_i(x, Q²)`. -/
+theorem MomentumSumRuleAt.integral_mul_le [Fintype Hadron] {M : Fracture Hadron Flavor}
+    {f : Pdf Flavor} {Q2 : ℝ} (hM : MomentumSumRuleAt M f Q2) {i : Flavor} {x : ℝ} (hx₀ : 0 < x)
+    (hx₁ : x < 1) (hnonneg : ∀ h, ∀ᵐ ζ ∂volume.restrict (Icc 0 (1 - x)), 0 ≤ M h i x ζ Q2)
+    (h : Hadron) : ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 ≤ (1 - x) * f i x Q2 := by
+  rw [← (hM i x hx₀ hx₁).2]
   refine Finset.single_le_sum (f := fun h => ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2)
-    (fun h' _ => intervalIntegral.integral_nonneg (by linarith) fun ζ hζ => ?_) (Finset.mem_univ h)
-  exact mul_nonneg hζ.1 (hnonneg h' ζ hζ)
+    (fun h' _ => intervalIntegral.integral_nonneg_of_ae_restrict (by linarith) ?_)
+    (Finset.mem_univ h)
+  filter_upwards [hnonneg h', ae_restrict_mem measurableSet_Icc] with ζ h0 hζ
+  exact mul_nonneg hζ.1 h0
+
+/-- The momentum defect of the fracture functions `M` against the parton densities `f`: the
+momentum of the observed hadrons minus that of the remnant,
+`∑_h ∫_0^{1-x} dζ ζ M_h^i(x, ζ, Q²) - (1 - x) f_i(x, Q²)`. Under the momentum sum rule it vanishes
+for `0 < x < 1`. -/
+def momentumDefect [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor) : Pdf Flavor :=
+  fun i x Q2 => (∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2) - (1 - x) * f i x Q2
+
+/-- Unfolding lemma for `momentumDefect`. -/
+theorem momentumDefect_apply [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor)
+    (i : Flavor) (x Q2 : ℝ) : momentumDefect M f i x Q2 =
+      (∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2) - (1 - x) * f i x Q2 :=
+  (rfl)
+
+/-- At `x = 1` the momentum defect vanishes. -/
+@[simp]
+theorem momentumDefect_one [Fintype Hadron] (M : Fracture Hadron Flavor) (f : Pdf Flavor)
+    (i : Flavor) (Q2 : ℝ) : momentumDefect M f i 1 Q2 = 0 := by
+  simp [momentumDefect_apply]
+
+/-- The momentum defect vanishes at `x` if and only if the identity of the sum rule holds there. -/
+theorem momentumDefect_eq_zero_iff [Fintype Hadron] {M : Fracture Hadron Flavor} {f : Pdf Flavor}
+    {i : Flavor} {x Q2 : ℝ} : momentumDefect M f i x Q2 = 0 ↔
+      ∑ h, ∫ ζ in 0..1 - x, ζ * M h i x ζ Q2 = (1 - x) * f i x Q2 := by
+  rw [momentumDefect_apply, sub_eq_zero]
+
+/-- Under the momentum sum rule at a scale the momentum defect vanishes there, for `0 < x < 1`. -/
+theorem MomentumSumRuleAt.momentumDefect_eq_zero [Fintype Hadron] {M : Fracture Hadron Flavor}
+    {f : Pdf Flavor} {Q2 : ℝ} (hM : MomentumSumRuleAt M f Q2) (i : Flavor) {x : ℝ} (hx₀ : 0 < x)
+    (hx₁ : x < 1) : momentumDefect M f i x Q2 = 0 :=
+  momentumDefect_eq_zero_iff.2 (hM i x hx₀ hx₁).2
+
+/-- Under the sum rule at a scale the defect vanishes there almost everywhere on `(0, 1]`. -/
+theorem MomentumSumRuleAt.ae_momentumDefect_eq_zero [Fintype Hadron] {M : Fracture Hadron Flavor}
+    {f : Pdf Flavor} {Q2 : ℝ} (hM : MomentumSumRuleAt M f Q2) (i : Flavor) :
+    ∀ᵐ x ∂volume.restrict (Ioc 0 1), momentumDefect M f i x Q2 = 0 :=
+  (ae_restrict_mem measurableSet_Ioc).mono fun _ hx =>
+    hx.2.lt_or_eq.elim (hM.momentumDefect_eq_zero i hx.1) fun h => h ▸ momentumDefect_one M f i Q2
 
 /-! ### The remnant model -/
 
@@ -279,12 +333,13 @@ theorem intervalIntegrable_pow_mul_ofRemnant (f : Pdf Flavor) {D : Frag Hadron F
     (c := (1 - x)⁻¹)
   simpa only [div_eq_mul_inv, zero_mul, one_mul, inv_inv] using hu
 
-/-- **The remnant model satisfies the momentum sum rule** whenever the remnant fragmentation family
-satisfies the fragmentation momentum sum rule: the hadrons share the remnant's momentum `1 - x`. -/
-theorem momentumSumRule_ofRemnant [Fintype Hadron] (f : Pdf Flavor) {D : Frag Hadron Flavor}
-    (hD : Fragmentation.MomentumSumRule D) : MomentumSumRule (ofRemnant f D) f := by
-  refine momentumSumRule_iff.2 fun i x Q2 _ hx₁ => ?_
-  obtain ⟨hint, hsum⟩ := (Fragmentation.momentumSumRule_iff D).1 hD i Q2
+/-- **The remnant model satisfies the momentum sum rule** at every scale at which the remnant
+fragmentation family does: the hadrons share the remnant's momentum `1 - x`. -/
+theorem momentumSumRuleAt_ofRemnant [Fintype Hadron] (f : Pdf Flavor) {D : Frag Hadron Flavor}
+    {Q2 : ℝ} (hD : Fragmentation.MomentumSumRuleAt D Q2) :
+    MomentumSumRuleAt (ofRemnant f D) f Q2 := by
+  intro i x _ hx₁
+  obtain ⟨hint, hsum⟩ := Fragmentation.momentumSumRuleAt_iff.1 hD i
   refine ⟨fun h => by
     simpa only [pow_one] using
       intervalIntegrable_pow_mul_ofRemnant f (n := 1)
@@ -301,7 +356,8 @@ theorem exists_assumptions_momentumSumRule {f : Pdf Flavor} (hf : IsPartonDensit
     ∃ M : Fracture Unit Flavor, Assumptions M ∧ MomentumSumRule M f := by
   exact ⟨ofRemnant f (comap id (fun _ => ()) (powerFrag 0)),
     assumptions_ofRemnant hf ((assumptions_powerFrag 0).comap _ _),
-    momentumSumRule_ofRemnant f ((momentumSumRule_powerFrag 0).comap Function.bijective_id _)⟩
+    fun Q2 => momentumSumRuleAt_ofRemnant f ((Fragmentation.momentumSumRule_iff.1
+      (momentumSumRule_powerFrag 0) Q2).comap Function.bijective_id _)⟩
 
 end Fracture
 end Fragmentation

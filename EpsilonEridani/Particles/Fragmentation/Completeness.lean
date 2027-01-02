@@ -570,7 +570,7 @@ theorem momentumSumRule_collinearDensity {H F : Type} [Fintype H] [DecidableEq H
     (hk : ∀ i Q2, ⟪k i Q2, n i Q2⟫ₘ ≠ 0)
     (hS : ∀ i Q2, ∀ᵐ y ∂ν i Q2, ⟪((S i Q2 y).map Prod.snd).sum, n i Q2⟫ₘ = ⟪k i Q2, n i Q2⟫ₘ) :
     MomentumSumRule fun h i z Q2 => (C h i Q2).collinearDensity (m h i Q2) (p h i Q2) B z := by
-  refine (momentumSumRule_iff _).2 fun i Q2 =>
+  refine momentumSumRule_iff.2 fun Q2 => momentumSumRuleAt_iff.2 fun i =>
     ⟨fun h => (hC i Q2).integrableOn_mul_collinearDensity (hS i Q2) (hac h i Q2), ?_⟩
   simpa only [zMoment, pow_one, probReal_univ] using
     (hC i Q2).sum_setIntegral_mul_collinearDensity (hac · i Q2) (hk i Q2) (hS i Q2)
