@@ -319,7 +319,7 @@ private lemma modificationRatio_regionPdf {i : Flavor} {x Q2 : ℝ} (hx : x ∈ 
   have hx' : x ∈ Ioc (0 : ℝ) 1 := Ioo_subset_Ioc_self hx
   have h1 : 1 - x ≠ 0 := sub_ne_zero.2 hx.2.ne'
   simp only [modificationRatio_def, regionPdf, regionReference, indicator_of_mem hx']
-  field_simp
+  exact same_add_div h1
 
 /-- **The four regions can be realised together.** For every nucleus there are a nuclear density
 and a free-nucleon reference whose modification ratio, for every flavour and scale, shows
@@ -349,7 +349,7 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
   · have hcont : Continuous regionCubic := by unfold regionCubic; fun_prop
     have hnum := hcont.continuousAt.tendsto.mono_left
       (nhdsWithin_le_nhds (a := (1 : ℝ)) (s := Iio 1))
-    have hlim := hnum.div_mul_sub_pow_nhdsLT_atTop (c := (1 : ℝ)) (n := 1)
+    have hlim := hnum.div_const_mul_sub_pow_nhdsLT_atTop (c := (1 : ℝ)) (n := 1)
       (by norm_num [regionCubic]) zero_lt_one one_ne_zero
     refine (tendsto_atTop_add_const_left _ 1 hlim).congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx

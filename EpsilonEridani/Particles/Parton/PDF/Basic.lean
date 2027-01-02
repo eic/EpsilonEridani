@@ -56,7 +56,7 @@ lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (
 
 /-- The moment of a PDF cut off to `(0, 1]` can be computed by integrating the cut-off density
 up to any endpoint at or above one. -/
-lemma intervalIntegral_pow_mul_indicator_eq_mellinMoment {a : ℝ} (ha : 1 ≤ a)
+lemma intervalIntegral_pow_mul_indicator_Ioc_eq_mellinMoment {a : ℝ} (ha : 1 ≤ a)
     (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..a, x ^ n * (Set.Ioc (0 : ℝ) 1).indicator (f i · Q2) x) =
       mellinMoment f n i Q2 := by

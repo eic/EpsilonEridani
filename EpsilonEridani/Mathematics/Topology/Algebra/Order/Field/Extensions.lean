@@ -22,7 +22,7 @@ open scoped Topology
 
 /-- A quotient with positive numerator limit and denominator `c * (a - x)^n`, where
 `c > 0` and `n ≠ 0`, tends to positive infinity as `x` approaches `a` from below. -/
-theorem Filter.Tendsto.div_mul_sub_pow_nhdsLT_atTop
+theorem Filter.Tendsto.div_const_mul_sub_pow_nhdsLT_atTop
     {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
     [OrderTopology 𝕜] {p : 𝕜 → 𝕜} {a L c : 𝕜} {n : ℕ}
     (hp : Tendsto p (𝓝[<] a) (𝓝 L)) (hL : 0 < L) (hc : 0 < c) (hn : n ≠ 0) :

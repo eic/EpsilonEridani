@@ -99,14 +99,21 @@ theorem setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt {k n : ℕ} (h : k < n) :
       (by rw [degree_X_pow]; exact_mod_cast h)
 
 /-- The polynomial `Pₙ(2x - 1)` is orthogonal on `(0, 1]` to every real polynomial of
-degree less than `n`. Its monomial instances give the real integrals in
-`QFT.Lattice.Moments.mellinDis_legendre_two_mul_sub_one_of_lt`. -/
+degree less than `n`. -/
 theorem setIntegral_Ioc_eval_mul_legendre_two_mul_sub_one_of_degree_lt {n : ℕ} {q : ℝ[X]}
     (hq : q.degree < n) :
     ∫ x in Ioc (0 : ℝ) 1, q.eval x * (legendre n).eval (2 * x - 1) = 0 := by
   simp_rw [legendre_eval_two_mul_sub_one_eq_neg_one_pow_mul_shiftedLegendre,
     mul_left_comm (q.eval _) ((-1 : ℝ) ^ n)]
   rw [integral_const_mul, setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt hq, mul_zero]
+
+/-- The moments of `Pₙ(2x - 1)` on `(0, 1]` vanish below degree `n`. This is the real-integral
+form of `QFT.Lattice.Moments.mellinDis_legendre_two_mul_sub_one_of_lt`. -/
+theorem setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt {k n : ℕ} (h : k < n) :
+    ∫ x in Ioc (0 : ℝ) 1, x ^ k * (legendre n).eval (2 * x - 1) = 0 := by
+  simpa only [eval_pow, eval_X] using
+    setIntegral_Ioc_eval_mul_legendre_two_mul_sub_one_of_degree_lt (q := X ^ k)
+      (by rw [degree_X_pow]; exact_mod_cast h)
 
 /-- **The shifted Legendre polynomial is not almost everywhere zero** on any nondegenerate
 interval `[a, b]`: `Pₙ (2x - 1)` is a nonzero polynomial in `x`, taking the value `1` at `x = 1`. -/

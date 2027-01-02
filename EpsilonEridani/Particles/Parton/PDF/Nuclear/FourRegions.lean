@@ -23,7 +23,7 @@ small multiple of `P₃(2x - 1)` to the normalized quadratic reference, followin
 cubic ratio in `NuclearPdf.exists_shadowing_antishadowing_emcDepletion_fermiRise`. The cubic's
 three roots delimit shadowing, antishadowing, and EMC depletion. Its positive value at the
 right endpoint gives a Fermi rise as the quadratic reference tends to zero from above, by
-`Filter.Tendsto.div_mul_sub_pow_nhdsLT_atTop`.
+`Filter.Tendsto.div_const_mul_sub_pow_nhdsLT_atTop`.
 
 The quadratic reference is built from `PDF.modelPdf` at exponents `0, 2`. Its normalization
 uses `PDF.mellinMoment_modelPdf_zero_two`, which follows from `PDF.integral_betaShape`.
@@ -44,7 +44,7 @@ open scoped ContDiff Topology
 open EpsilonEridani.Polynomial (legendre
   abs_eval_legendre_two_mul_sub_one_le_one eval_legendre_three_two_mul_sub_one_signs
   legendre_three_eval_two_mul_sub_one_eq_zero_at_three_ordered_points
-  setIntegral_Ioc_eval_mul_legendre_two_mul_sub_one_of_degree_lt)
+  setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt)
 
 variable {nuc : Nucleus}
 
@@ -123,8 +123,9 @@ private def perturbationPdf : Pdf (Species LightFlavor) :=
   fun _ x _ => (Ioc (0 : ℝ) 1).indicator perturbation x
 
 private lemma regularity_perturbationPdf : Regularity perturbationPdf where
-  measurable _ _ := (contDiff_perturbation.continuous.measurable.indicator
-    measurableSet_Ioc).aestronglyMeasurable
+  measurable _ _ := by
+    simpa only [perturbationPdf] using
+      (contDiff_perturbation.continuous.measurable.indicator measurableSet_Ioc).aestronglyMeasurable
   momentIntegrable k _ _ := by
     simp_rw [perturbationPdf, ← indicator_mul_right _ (fun x : ℝ => x ^ k)]
     exact ((continuous_id.pow k).mul contDiff_perturbation.continuous).integrableOn_Ioc
@@ -223,10 +224,7 @@ private lemma mellinMoment_regionDensity_of_lt (t : ℝ) (i : Species LightFlavo
   have hcubic : mellinMoment perturbationPdf k i Q2 = 0 := by
     unfold perturbationPdf
     rw [mellinMoment_indicator_Ioc, mellinMoment_eq_setIntegral_Ioc]
-    simpa only [perturbation, _root_.Polynomial.eval_pow, _root_.Polynomial.eval_X] using
-      setIntegral_Ioc_eval_mul_legendre_two_mul_sub_one_of_degree_lt
-        (q := (_root_.Polynomial.X : _root_.Polynomial ℝ) ^ k)
-        (by rw [_root_.Polynomial.degree_X_pow]; exact_mod_cast hk)
+    simpa only [perturbation] using setIntegral_Ioc_pow_mul_legendre_two_mul_sub_one_of_lt hk
   rw [mellinMoment_regionDensity, hcubic, mul_zero, add_zero]
 
 /-- The reference's Mellin moments are those of the weighted quadratic. -/
@@ -252,7 +250,7 @@ private lemma integral_pow_mul_regionDensity {a : ℝ} (ha : 1 ≤ a) (t : ℝ)
     _ = mellinMoment (regionDensity t) k i Q2 := by
       unfold regionDensity
       rw [mellinMoment_indicator_Ioc]
-      exact intervalIntegral_pow_mul_indicator_eq_mellinMoment ha
+      exact intervalIntegral_pow_mul_indicator_Ioc_eq_mellinMoment ha
         (weight fourRegionSpeciesWeight (regionShape t)) k i Q2
     _ = _ := mellinMoment_regionDensity_of_lt t i Q2 hk
 
@@ -373,12 +371,16 @@ theorem fourRegionReference_pos (i : Species LightFlavor) (Q2 : ℝ) {x : ℝ}
   exact mul_pos (fourRegionSpeciesWeight_pos i) (referenceShape_pos hx)
 
 /-- The reference satisfies the PDF support, nonnegativity, and regularity assumptions. -/
-theorem assumptions_fourRegionReference : PDF.Assumptions fourRegionReference where
-  support i _ Q2 hx := fourRegionReference_eq_zero_of_notMem i Q2
-    (fun h => hx.elim (fun hlt => h.1.not_gt hlt) (fun hlt => h.2.not_gt hlt))
-  nonneg i x Q2 _ _ := fourRegionReference_nonneg i x Q2
-  measurable := (regularity_regionDensity 0).measurable
-  momentIntegrable := (regularity_regionDensity 0).momentIntegrable
+theorem assumptions_fourRegionReference : PDF.Assumptions fourRegionReference := by
+  have hreg : Regularity fourRegionReference := by
+    rw [fourRegionReference]
+    exact regularity_regionDensity 0
+  exact
+    { support := fun i _ Q2 hx => fourRegionReference_eq_zero_of_notMem i Q2
+        (fun h => hx.elim (fun hlt => h.1.not_gt hlt) (fun hlt => h.2.not_gt hlt))
+      nonneg := fun i x Q2 _ _ => fourRegionReference_nonneg i x Q2
+      measurable := hreg.measurable
+      momentIntegrable := hreg.momentIntegrable }
 
 /-- The per-nucleon density satisfies the PDF support, nonnegativity, and regularity
 assumptions on the unit interval. -/
@@ -400,6 +402,27 @@ def fourRegionProtonWeight : Species LightFlavor → ℝ
   | .quark .d => 9 / 13
   | _ => 1
 
+/-- The up-quark rescaling in the proton model. -/
+@[simp] lemma fourRegionProtonWeight_quark_u : fourRegionProtonWeight (.quark .u) = 17 / 13 := by
+  simp only [fourRegionProtonWeight]
+
+/-- The down-quark rescaling in the proton model. -/
+@[simp] lemma fourRegionProtonWeight_quark_d : fourRegionProtonWeight (.quark .d) = 9 / 13 := by
+  simp only [fourRegionProtonWeight]
+
+/-- The proton keeps the reference's strange-quark density. -/
+@[simp] lemma fourRegionProtonWeight_quark_s : fourRegionProtonWeight (.quark .s) = 1 := by
+  simp only [fourRegionProtonWeight]
+
+/-- The proton keeps the reference's antiquark densities. -/
+@[simp] lemma fourRegionProtonWeight_antiquark (i : LightFlavor) :
+    fourRegionProtonWeight (.antiquark i) = 1 := by
+  simp only [fourRegionProtonWeight]
+
+/-- The proton keeps the reference's gluon density. -/
+@[simp] lemma fourRegionProtonWeight_gluon : fourRegionProtonWeight .gluon = 1 := by
+  simp only [fourRegionProtonWeight]
+
 /-- The free proton density underlying the four-region isoscalar reference. -/
 def fourRegionProton : Pdf (Species LightFlavor) :=
   weight fourRegionProtonWeight fourRegionReference
@@ -410,16 +433,10 @@ lemma fourRegionProton_eq_weight :
   unfold fourRegionProton
   rfl
 
-/-- The proton rescales the reference's up and down quarks and keeps its other species. -/
+/-- The proton density at a species is its weight times the reference density. -/
 lemma fourRegionProton_apply (i : Species LightFlavor) (x Q2 : ℝ) :
-    fourRegionProton i x Q2 =
-      (match i with | .quark .u => 17 / 13 | .quark .d => 9 / 13 | _ => 1) *
-        fourRegionReference i x Q2 := by
-  simp only [fourRegionProton_eq_weight, weight_apply]
-  cases i with
-  | quark q => cases q <;> rfl
-  | antiquark q => rfl
-  | gluon => rfl
+    fourRegionProton i x Q2 = fourRegionProtonWeight i * fourRegionReference i x Q2 := by
+  rw [fourRegionProton_eq_weight, weight_apply]
 
 /-- The free proton density satisfies the PDF support, nonnegativity, and regularity
 assumptions. -/
@@ -428,9 +445,9 @@ theorem assumptions_fourRegionProton : PDF.Assumptions fourRegionProton := by
   apply assumptions_fourRegionReference.weight
   intro i
   cases i with
-  | quark q => cases q <;> norm_num [fourRegionProtonWeight]
-  | antiquark q => norm_num [fourRegionProtonWeight]
-  | gluon => norm_num [fourRegionProtonWeight]
+  | quark q => cases q <;> norm_num
+  | antiquark q => norm_num
+  | gluon => norm_num
 
 /-- At every scale the proton carries unit total momentum, with up and down valence numbers
 two and one and zero strange valence. -/
@@ -443,9 +460,9 @@ theorem sumRules_fourRegionProton (Q2 : ℝ) :
   · rw [fourRegionProton_eq_weight]
     apply sum_mellinMoment_one_weight
     rw [Species.sum_univ, LightFlavor.sum_univ, LightFlavor.sum_univ]
-    norm_num [mellinMoment_fourRegionReference, fourRegionProtonWeight]
+    norm_num [mellinMoment_fourRegionReference]
   · norm_num [fourRegionProton_eq_weight, PDF.valenceNumber_def, mellinMoment_weight,
-      mellinMoment_fourRegionReference, fourRegionProtonWeight]
+      mellinMoment_fourRegionReference]
 
 /-- The neutron obtained by swapping up and down has one up and two down valence quarks
 and zero strange valence at every scale. -/
@@ -463,23 +480,24 @@ theorem fourRegionReference_eq_isoscalarAverage :
       isoscalarAverage fourRegionProton (speciesSwapFlavor .u .d fourRegionProton) := by
   funext i x Q2
   rw [isoscalarAverage_apply, speciesSwapFlavor_apply]
-  simp only [fourRegionProton_eq_weight, weight_apply, fourRegionReference_apply]
+  simp only [fourRegionProton_apply, fourRegionReference_apply]
   cases i with
   | quark q =>
-    cases q <;> simp [Equiv.swap_apply_def, fourRegionProtonWeight] <;> ring
+    cases q <;> simp [Equiv.swap_apply_def] <;> ring
   | antiquark q =>
-    cases q <;> simp [Equiv.swap_apply_def, fourRegionProtonWeight]
-  | gluon => simp [fourRegionProtonWeight]
+    cases q <;> simp [Equiv.swap_apply_def]
+  | gluon => simp
 
 /-- In the interior of the unit interval the nuclear modification ratio against the isoscalar
 reference is one plus the shifted Legendre perturbation divided by the quadratic reference shape. -/
-theorem modificationRatio_fourRegionModel_isoscalarReference_apply
+theorem modificationRatio_fourRegionModel_fourRegionReference_apply
     (i : Species LightFlavor) (Q2 : ℝ) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     (fourRegionModel nuc).modificationRatio fourRegionReference i x Q2 =
       1 + (1 / 1000 : ℝ) * (legendre 3).eval (2 * x - 1) / (3 * (1 - x) ^ 2) := by
-  simp only [modificationRatio_def, fourRegionModel_perNucleon, regionDensity_apply, shape,
-    fourRegionReference_apply, indicator_of_mem (Ioo_subset_Ioc_self hx), perturbation]
-  field_simp [(fourRegionSpeciesWeight_pos i).ne', sub_ne_zero.mpr hx.2.ne']
+  simp only [modificationRatio_def, fourRegionModel_perNucleon_apply, fourRegionReference_apply,
+    indicator_of_mem (Ioo_subset_Ioc_self hx)]
+  rw [mul_div_mul_left _ _ (fourRegionSpeciesWeight_pos i).ne',
+    same_add_div (referenceShape_pos hx).ne']
 
 /-- The up–down flavour swap fixes the free isoscalar reference. -/
 @[simp] theorem speciesSwapFlavor_fourRegionReference :
@@ -490,7 +508,7 @@ theorem modificationRatio_fourRegionModel_isoscalarReference_apply
     (Species.map_involutive (Equiv.swap_apply_self .u .d)) fourRegionProton
 
 /-- The nuclear modification ratio is smooth in the interior of the unit interval. -/
-theorem contDiffOn_modificationRatio_fourRegionModel_isoscalarReference
+theorem contDiffOn_modificationRatio_fourRegionModel_fourRegionReference
     (i : Species LightFlavor) (Q2 : ℝ) :
     ContDiffOn ℝ ∞ ((fourRegionModel nuc).modificationRatio fourRegionReference i · Q2)
       (Ioo (0 : ℝ) 1) := by
@@ -502,11 +520,11 @@ theorem contDiffOn_modificationRatio_fourRegionModel_isoscalarReference
     (referenceShape_pos hx).ne')).congr ?_
   intro x hx
   simpa only [Pi.div_apply, perturbation] using
-    modificationRatio_fourRegionModel_isoscalarReference_apply i Q2 hx
+    modificationRatio_fourRegionModel_fourRegionReference_apply i Q2 hx
 
 /-- The nuclear modification ratio tends to positive infinity as `x` approaches `1`
 from below. -/
-theorem tendsto_modificationRatio_fourRegionModel_isoscalarReference_nhdsLT_one_atTop
+theorem tendsto_modificationRatio_fourRegionModel_fourRegionReference_nhdsLT_one_atTop
     (i : Species LightFlavor) (Q2 : ℝ) :
     Tendsto ((fourRegionModel nuc).modificationRatio fourRegionReference i · Q2)
       (𝓝[<] 1) atTop := by
@@ -516,17 +534,17 @@ theorem tendsto_modificationRatio_fourRegionModel_isoscalarReference_nhdsLT_one_
   have hnum : Tendsto (fun x => (1 / 1000 : ℝ) * perturbation x) (𝓝[<] 1) (𝓝 (1 / 1000)) := by
     simpa only [hp₁, mul_one] using hp.continuousAt.tendsto.mono_left
       (nhdsWithin_le_nhds (a := (1 : ℝ)) (s := Iio 1))
-  have hlim := hnum.div_mul_sub_pow_nhdsLT_atTop (c := 3) (n := 2)
+  have hlim := hnum.div_const_mul_sub_pow_nhdsLT_atTop (c := 3) (n := 2)
     (by norm_num) (by norm_num) (by decide)
   refine (tendsto_atTop_add_const_left _ 1 hlim).congr' ?_
   filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx
   simpa only [perturbation] using
-    (modificationRatio_fourRegionModel_isoscalarReference_apply i Q2 hx).symm
+    (modificationRatio_fourRegionModel_fourRegionReference_apply i Q2 hx).symm
 
 /-- The ratio exhibits shadowing, antishadowing, EMC depletion, and a Fermi rise for the gluon
 and the up, down, and strange quarks and antiquarks at every scale. The boundaries are
 `(1 - √(3/5))/2`, `1/2`, and `(1 + √(3/5))/2`. -/
-theorem shadowing_antishadowing_emcDepletion_fermiRise_fourRegionModel_isoscalarReference
+theorem shadowing_antishadowing_emcDepletion_fermiRise_fourRegionModel_fourRegionReference
     (i : Species LightFlavor) (Q2 : ℝ) :
     let a := (1 - Real.sqrt (3 / 5)) / 2
     let c := (1 + Real.sqrt (3 / 5)) / 2
@@ -538,9 +556,9 @@ theorem shadowing_antishadowing_emcDepletion_fermiRise_fourRegionModel_isoscalar
   obtain ⟨hshadow, hanti, hemc, hfermi⟩ := eval_legendre_three_two_mul_sub_one_signs
   refine ⟨⟨ha, hab, hbc, hc⟩,
     shadowing_antishadowing_emcDepletion_fermiRise_of_eq_one_add_div ha hab hbc hc
-    (fun _ hx => modificationRatio_fourRegionModel_isoscalarReference_apply i Q2 hx)
+    (fun _ hx => modificationRatio_fourRegionModel_fourRegionReference_apply i Q2 hx)
     (fun _ hx => referenceShape_pos hx) ?_ ?_ ?_ ?_
-    (tendsto_modificationRatio_fourRegionModel_isoscalarReference_nhdsLT_one_atTop i Q2)⟩
+    (tendsto_modificationRatio_fourRegionModel_fourRegionReference_nhdsLT_one_atTop i Q2)⟩
   · exact fun x hx => mul_neg_of_pos_of_neg (by norm_num) (hshadow x hx.2)
   · exact fun x hx => mul_pos (by norm_num) (hanti x hx)
   · exact fun x hx => mul_neg_of_pos_of_neg (by norm_num) (hemc x hx)
@@ -549,7 +567,7 @@ theorem shadowing_antishadowing_emcDepletion_fermiRise_fourRegionModel_isoscalar
 /-- The carbon-12 model satisfies the nuclear sum rules at every scale. Relative to the
 isoscalar reference, its ratio is smooth on `(0, 1)` and exhibits all four modification
 regions for every species. -/
-theorem sumRules_and_shadowing_antishadowing_emcDepletion_fermiRise_carbon12_isoscalarReference
+theorem sumRules_and_shadowing_antishadowing_emcDepletion_fermiRise_carbon12_fourRegionReference
     (Q2 : ℝ) :
     let f := fourRegionModel Nucleus.carbon12
     let a := (1 - Real.sqrt (3 / 5)) / 2
@@ -565,8 +583,8 @@ theorem sumRules_and_shadowing_antishadowing_emcDepletion_fermiRise_carbon12_iso
           EMCDepletion R (1 / 2) c ∧ FermiRise R c := by
   obtain ⟨hu, hd, hs, hm⟩ := sumRules_fourRegionModel Nucleus.isIsoscalar_carbon12 Q2
   refine ⟨hu, hd, hs, hm, ?_, legendre_three_eval_two_mul_sub_one_eq_zero_at_three_ordered_points.1,
-    fun i => ⟨contDiffOn_modificationRatio_fourRegionModel_isoscalarReference i Q2,
-      (shadowing_antishadowing_emcDepletion_fermiRise_fourRegionModel_isoscalarReference i Q2).2⟩⟩
+    fun i => ⟨contDiffOn_modificationRatio_fourRegionModel_fourRegionReference i Q2,
+      (shadowing_antishadowing_emcDepletion_fermiRise_fourRegionModel_fourRegionReference i Q2).2⟩⟩
   intro x
   constructor
   · have h := congrFun (congrFun speciesSwapFlavor_fourRegionReference (.quark .d)) x
