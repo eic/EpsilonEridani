@@ -7,11 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # Trace identities for matrices
@@ -63,10 +62,11 @@ theorem trace_transpose_mul_mul {m n p R : Type*} [Fintype m] [Fintype n] [Finty
     (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
   rw [Matrix.mul_assoc, ← transpose_mul Z Y, trace_transpose_mul]
 
-variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+variable {ι κ η R A : Type*} [CommSemiring R]
 
 /-- A factor coming from the base semiring commutes with the other factor under the trace. -/
-theorem trace_map_algebraMap_mul_comm [Fintype ι] [Fintype κ] (U : Matrix ι κ R)
+theorem trace_map_algebraMap_mul_comm [Semiring A] [Algebra R A] [Fintype ι] [Fintype κ]
+    (U : Matrix ι κ R)
     (X : Matrix κ ι A) :
     (U.map (algebraMap R A) * X).trace = (X * U.map (algebraMap R A)).trace := by
   rw [← trace_transpose (U.map (algebraMap R A) * X), transpose_map_algebraMap_mul,
@@ -75,11 +75,12 @@ theorem trace_map_algebraMap_mul_comm [Fintype ι] [Fintype κ] (U : Matrix ι �
 /-- The trace of three matrices weighted entrywise by algebra elements factors through the
 trace over the base semiring and preserves the order of the algebra elements. -/
 theorem trace_map_smul_mul_map_smul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
+    [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
     (X : Matrix ι κ R) (Y : Matrix κ η R) (Z : Matrix η ι R) (a b d : A) :
     (X.map (· • a) * Y.map (· • b) * Z.map (· • d)).trace =
       (X * Y * Z).trace • (a * b * d) := by
-  simp only [Matrix.map_smul_mul_map_smul, Matrix.trace, Matrix.diag_apply, Matrix.map_apply,
-    Finset.sum_smul]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.map_apply,
+    Finset.sum_mul, smul_mul_smul_comm, Finset.sum_smul]
 
 end Matrix
 
@@ -87,23 +88,24 @@ namespace LinearMap
 
 open Matrix
 
-variable {ι R A : Type*} [Fintype ι] [CommSemiring R] [NonUnitalNonAssocSemiring A]
-  [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+variable {ι κ η R A : Type*} [Fintype ι] [Fintype κ] [Fintype η] [CommSemiring R]
+  [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
 
 /-- The curried trilinear map `trace ((f X * g Y) * h Z)`. The first two mapped factors
 are multiplied before the third. -/
-def traceTrilinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
-    Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] A :=
-  let mulMap := LinearMap.mul R (A := Matrix ι ι A)
-  let traceMul := (mulMap.compr₂ (Matrix.traceLinearMap ι R A)).compl₂ h
-  (mulMap.compl₁₂ f g).compr₂ traceMul
+def traceTrilinearMap (f : Matrix ι κ A →ₗ[R] Matrix ι κ A)
+    (g : Matrix κ η A →ₗ[R] Matrix κ η A) (h : Matrix η ι A →ₗ[R] Matrix η ι A) :
+    Matrix ι κ A →ₗ[R] Matrix κ η A →ₗ[R] Matrix η ι A →ₗ[R] A :=
+  let traceMul := ((mulLinearMap R).compr₂ (Matrix.traceLinearMap ι R A)).compl₂ h
+  ((mulLinearMap R).compl₁₂ f g).compr₂ traceMul
 
 /-- Evaluating the curried trace multiplies the first two mapped factors before the third. -/
 @[simp]
-theorem traceTrilinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A)
-    (X Y Z : Matrix ι ι A) :
+theorem traceTrilinearMap_apply (f : Matrix ι κ A →ₗ[R] Matrix ι κ A)
+    (g : Matrix κ η A →ₗ[R] Matrix κ η A) (h : Matrix η ι A →ₗ[R] Matrix η ι A)
+    (X : Matrix ι κ A) (Y : Matrix κ η A) (Z : Matrix η ι A) :
     traceTrilinearMap f g h X Y Z = (f X * g Y * h Z).trace := by
   simp only [traceTrilinearMap, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
-    LinearMap.compl₂_apply, LinearMap.mul_apply', Matrix.traceLinearMap_apply]
+    LinearMap.compl₂_apply, mulLinearMap_apply_apply, Matrix.traceLinearMap_apply]
 
 end LinearMap

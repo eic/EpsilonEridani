@@ -44,7 +44,7 @@ standard QCD weights `dᵃᵇᶜ` and `i fᵃᵇᶜ` in the defining representat
 normalized by `Tr(Tᵃ Tᵇ) = δᵃᵇ / 2`. -/
 def CubicColorChannel.contract (c : CubicColorChannel) :
     Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] A :=
-  let forward := LinearMap.traceTrilinearMap (ι := ι) (A := A) (R := ℂ)
+  let forward := LinearMap.traceTrilinearMap (ι := ι) (κ := ι) (η := ι) (A := A) (R := ℂ)
     LinearMap.id LinearMap.id LinearMap.id
   let transposeMap := (Matrix.transposeLinearEquiv ι ι ℂ A).toLinearMap
   let transposed := LinearMap.traceTrilinearMap transposeMap transposeMap transposeMap
@@ -97,12 +97,11 @@ theorem CubicColorChannel.star_contract (c : CubicColorChannel) (X Y Z : Matrix 
 
 end Star
 
-variable [Ring A] [Algebra ℂ A]
-
 /-- On a product of complex-valued generator matrices and operator coefficients, the colour
 weight multiplies the ordered product of the coefficients. -/
 @[simp]
-theorem CubicColorChannel.contract_map_smul (c : CubicColorChannel) (X Y Z : Matrix ι ι ℂ)
+theorem CubicColorChannel.contract_map_smul [NonUnitalNonAssocRing A] [Module ℂ A]
+    [SMulCommClass ℂ A A] [IsScalarTower ℂ A A] (c : CubicColorChannel) (X Y Z : Matrix ι ι ℂ)
     (a b d : A) :
     c.contract (X.map (· • a)) (Y.map (· • b)) (Z.map (· • d)) =
       c.contract X Y Z • (a * b * d) := by
@@ -152,7 +151,7 @@ theorem CubicColorChannel.contract_antisymmetric_genM (N : ℕ) (a b c : SUNGen.
     SUNGen.genCommM, ← mul_assoc, mul_left_comm Complex.I (-2 : ℂ) Complex.I, Complex.I_mul_I]
   simp
 
-variable [DecidableEq ι]
+variable [DecidableEq ι] [Ring A] [Algebra ℂ A]
 
 /-- Both contractions are invariant under simultaneous conjugation by an invertible complex
 colour matrix. -/

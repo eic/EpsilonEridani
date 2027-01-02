@@ -318,6 +318,14 @@ theorem pathLink_smul (Ω : V → G) (W : GaugeLink V G) (x : V) (l : List V) :
       smul_apply]
     group
 
+/-- Transporting a transformed endpoint by a represented path leaves only the gauge
+transformation at the first corner. -/
+theorem map_pathLink_smul_mul (W : GaugeLink V G) {H : Type*} [Monoid H] (ρ : G →* H)
+    (Ω : V → G) (x : V) (l : List V) :
+    ρ ((Ω • W).pathLink (x :: l)) * ρ (Ω ((x :: l).getLast (List.cons_ne_nil x l))) =
+      ρ (Ω x) * ρ (W.pathLink (x :: l)) := by
+  rw [← map_mul, pathLink_smul, inv_mul_cancel_right, map_mul]
+
 /-- **Independence of the subdivision**: inserting a corner anywhere on the line through a
 segment of a path does not change the link along it. In particular a corner followed by a later
 corner may be repeated (take `m = x`). -/

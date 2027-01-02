@@ -262,7 +262,8 @@ theorem map_pathLink_cutoffPath_smul_mul (L : LinkPath) {H : Type*} [Monoid H]
     (ρ : G →* H) (Ω : V → G) (W : GaugeLink V G) (n : V) (Λ : ℝ) (x y : V) :
     ρ ((Ω • W).pathLink (L.cutoffPath n Λ x y)) * ρ (Ω y) =
       ρ (Ω x) * ρ (W.pathLink (L.cutoffPath n Λ x y)) := by
-  rw [← map_mul, pathLink_cutoffPath_smul, inv_mul_cancel_right, map_mul]
+  cases L <;> simp only [cutoffPath_stapleFuture, cutoffPath_staplePast, cutoffPath_straight,
+    staplePath_def] <;> exact W.map_pathLink_smul_mul ρ Ω x _
 
 /-! ### Separation along the legs -/
 
