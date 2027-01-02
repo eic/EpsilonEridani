@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
-import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Space-time reflection of gluon correlators
@@ -90,7 +89,6 @@ theorem integrable_gluonLightFrontProfile_spaceTimeReflection {i j : Fin 2}
     (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) :
     Integrable (gluonLightFrontProfile W' ρ F' L.reverse Λ (v.mapAntilinear Θ hΘ)
       (u.mapAntilinear Θ hΘ) i j) := by
-  have : (volume : Measure (ℝ × Transverse)).IsNegInvariant := TauCeti.isNegInvariant_volume_prod
   exact h.of_eq_conj_neg
     (gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u i j)
 

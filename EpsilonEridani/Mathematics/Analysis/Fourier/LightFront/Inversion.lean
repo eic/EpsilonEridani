@@ -5,8 +5,8 @@ Authors: witeg4, wdconinc
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic
-public import EpsilonEridani.Mathematics.MeasureTheory.Covering.DensityTheoremExtensions
+public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Longitudinal
+public import EpsilonEridani.Mathematics.MeasureTheory.Covering.LebesguePoint
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
@@ -15,8 +15,8 @@ import TauCeti.Analysis.Fourier.L1Inversion
 # Transverse inversion of the light-front Fourier transform
 
 For an integrable profile, the light-front Fourier transform is the transverse transform of
-the longitudinal slice, by Tau Ceti's `Real.fourier_comp_addEquiv_symm_apply`. Fourier inversion
-at a Lebesgue point uses TauCeti's
+the longitudinal Fourier transform `lightFrontLongitudinalFourier`, by TauCeti's
+`Real.fourier_comp_addEquiv_symm_apply`. Fourier inversion at a Lebesgue point uses TauCeti's
 `MeasureTheory.Integrable.fourierInv_fourier_eq_of_tendsto_average_norm_sub`. It evaluates
 the transverse momentum integral at zero transverse separation when the transverse
 Fourier slice is integrable and zero is a Lebesgue point of the longitudinal transform.
@@ -62,14 +62,15 @@ theorem isLebesguePoint_lightFrontLongitudinalFourier_of_continuousAt (kPlus : �
     {φ : ℝ × D → F} (hφ : Integrable φ)
     (hc : ContinuousAt (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :
     IsLebesguePoint volume (lightFrontLongitudinalFourier kPlus φ) 0 := by
-  apply isLebesguePoint_of_continuousAt hc
+  apply hc.isLebesguePoint
   filter_upwards [self_mem_nhdsWithin] with r hr
   refine ⟨?_, measure_ball_pos volume _ hr, measure_ball_lt_top⟩
   exact (integrable_lightFrontLongitudinalFourier volume kPlus
     (by simpa [Measure.volume_eq_prod] using hφ)).integrableOn
 
-/-- For an integrable profile and an integrable transverse Fourier slice, continuity of the
-longitudinal transform at zero supplies the Lebesgue-point hypothesis for transverse inversion. -/
+/-- If the profile and transverse Fourier slice are integrable and the longitudinal transform
+is continuous at zero, integrating over transverse momentum gives the longitudinal transform at
+zero transverse separation multiplied by `(2π) ^ finrank ℝ D`. -/
 theorem integral_lightFrontFourier_of_continuousAt [CompleteSpace F] (kPlus : ℝ) {φ : ℝ × D → F}
     (hφ : Integrable φ) (hFourier : Integrable (fun kT => lightFrontFourier kPlus kT φ))
     (hc : ContinuousAt (lightFrontLongitudinalFourier kPlus φ) (0 : D)) :

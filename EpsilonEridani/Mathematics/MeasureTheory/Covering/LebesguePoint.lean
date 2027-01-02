@@ -5,15 +5,14 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Covering.DensityTheorem
+public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
 /-!
 # Lebesgue points and mean oscillation
 
-Mathlib's `IsUnifLocDoublingMeasure.ae_tendsto_average_norm_sub` treats shrinking closed balls.
-The open-ball criterion here includes integrability and positive finite mass on small balls.
+The open-ball criterion includes integrability and positive finite mass on small balls.
 TauCeti's `ContinuousAt.tendsto_setAverage_ball_norm_sub` gives the mean-deviation limit at
 points of continuity.
 -/
@@ -24,7 +23,7 @@ open Filter Metric MeasureTheory
 open scoped ENNReal Topology
 
 /-- At a point of continuity the normalized closed-ball lower integral of the norm deviation
-tends to zero. See `isLebesguePoint_of_continuousAt` for the open-ball criterion with local
+tends to zero. See `ContinuousAt.isLebesguePoint` for the open-ball criterion with local
 integrability and positive finite mass. -/
 theorem ContinuousAt.tendsto_lintegral_closedBall_eNorm_sub_div {α E : Type*}
     [PseudoMetricSpace α] [MeasurableSpace α] [SeminormedAddCommGroup E]
@@ -74,7 +73,7 @@ theorem isLebesguePoint_congr_ae {A F : Type*}
 
 /-- A point of continuity is a Lebesgue point when the function is integrable on sufficiently
 small balls of positive finite measure. -/
-theorem isLebesguePoint_of_continuousAt {A F : Type*}
+theorem _root_.ContinuousAt.isLebesguePoint {A F : Type*}
     [PseudoMetricSpace A] [MeasurableSpace A] [SeminormedAddCommGroup F]
     {μ : Measure A} {g : A → F} {x : A} (hg : ContinuousAt g x)
     (hlocal : ∀ᶠ r in 𝓝[>] 0,
@@ -88,7 +87,7 @@ theorem isLebesguePoint_of_continuousAt {A F : Type*}
 
 /-- An isometry equivalence preserves Lebesgue points under pullback when its pushforward
 measure differs by a positive finite factor. The corresponding ball averages agree. -/
-theorem isLebesguePoint_comp_isometryEquiv_iff {A B F : Type*}
+theorem _root_.IsometryEquiv.isLebesguePoint_comp_iff {A B F : Type*}
     [PseudoMetricSpace A] [MeasurableSpace A] [BorelSpace A]
     [PseudoMetricSpace B] [MeasurableSpace B] [BorelSpace B] [SeminormedAddCommGroup F]
     {μ : Measure A} {ν : Measure B} {c : ℝ≥0∞}

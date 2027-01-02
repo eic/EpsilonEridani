@@ -25,9 +25,10 @@ open scoped ComplexOrder
 variable {D : Type*} [NormedAddCommGroup D] [InnerProductSpace ℝ D]
   [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
 
-/-- The light-front Fourier transform of a continuous positive-definite profile is non-negative. -/
+/-- The light-front Fourier transform of a positive-definite profile continuous at the origin
+is nonnegative. -/
 theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × D → ℂ}
-    (hc : Continuous φ) (hφ : TauCeti.IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : D) :
+    (hc : ContinuousAt φ 0) (hφ : TauCeti.IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : D) :
     0 ≤ lightFrontFourier kPlus kT φ := by
   -- `ℝ × D` carries the sup norm; the Fourier theory lives on the `L²` product.
   have hpd := (TauCeti.IsPositiveDefiniteSub.comp_addEquiv_iff
@@ -35,6 +36,6 @@ theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × D → ℂ
   simp only [WithLp.coe_addEquiv] at hpd
   rw [lightFrontFourier_eq_fourier_withLp, WithLp.coe_addEquiv]
   exact TauCeti.fourier_nonneg_of_isPositiveDefiniteSub
-    (hc.comp (WithLp.prod_continuous_ofLp 2 ℝ D)) hpd _
+    ((hφ.continuous_of_continuousAt_zero hc).comp (WithLp.prod_continuous_ofLp 2 ℝ D)) hpd _
 
 end EpsilonEridani

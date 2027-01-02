@@ -9,7 +9,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Exclusive.Deconvolution.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Poisson.FunctionExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Covering.DensityTheoremExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Covering.LebesguePoint
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric

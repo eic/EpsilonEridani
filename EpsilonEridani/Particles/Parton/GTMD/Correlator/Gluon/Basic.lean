@@ -10,7 +10,6 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Gluon correlators with two staple links
@@ -229,7 +228,6 @@ theorem gluonLightFrontProfile_swap (i j : Fin 2) (z : ℝ × Transverse) :
 theorem integrable_gluonLightFrontProfile_swap {i j : Fin 2}
     (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) :
     Integrable (gluonLightFrontProfile W ρ F L Λ u v j i) := by
-  have : (volume : Measure (ℝ × Transverse)).IsNegInvariant := TauCeti.isNegInvariant_volume_prod
   exact h.of_eq_conj_neg (gluonLightFrontProfile_swap W ρ F L Λ v u i j)
 
 /-- The regular finite-cutoff gluon correlator with the specified link topology, in the

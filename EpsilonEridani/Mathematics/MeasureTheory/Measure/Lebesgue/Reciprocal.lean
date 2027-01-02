@@ -48,8 +48,8 @@ theorem map_inv_volume_withDensity (f : ℝ → ℝ≥0∞) :
 /-- For an absolutely continuous real measure with a Lebesgue decomposition, the reciprocal
 pushforward has density given by evaluating the original density at the reciprocal and weighting
 by the inverse square. -/
-theorem map_inv_eq_withDensity {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
-    (hac : ν ≪ volume) :
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.map_inv_eq_withDensity
+    {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume] (hac : ν ≪ volume) :
     ν.map (fun ω : ℝ => ω⁻¹) = volume.withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
   convert map_inv_volume_withDensity (ν.rnDeriv volume) using 2
@@ -68,8 +68,10 @@ theorem quasiMeasurePreserving_inv_volume :
   Measure.quasiMeasurePreserving_of_map_eq_withDensity measurable_inv.aemeasurable
     map_inv_volume_eq_withDensity
 
-/-- The reciprocal decomposition relative to restricted Lebesgue measure combines the
-transported singular part and the density outside the restriction set in its singular part. -/
+/-- Relative to `volume.restrict s`, the reciprocal pushforward has the original density
+evaluated at the reciprocal and weighted by the inverse-square Jacobian on `s`. Its singular
+part combines the transported singular part with the transported density off `s`.
+TauCeti's `MeasurableEquiv.haveLebesgueDecomposition_map_spec` supplies the transport. -/
 theorem haveLebesgueDecomposition_map_inv_volume_restrict_spec {ν : Measure ℝ}
     [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
     let f : ℝ → ℝ≥0∞ := fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹
@@ -97,18 +99,6 @@ theorem haveLebesgueDecomposition_map_inv_volume_restrict_spec {ν : Measure ℝ
   rw [← restrict_withDensity hs, add_assoc, Measure.restrict_compl_add_restrict hs]
   exact hmap
 
-/-- The reciprocal singular part relative to restricted Lebesgue measure is the transported
-singular part plus the transported density outside the restriction set. -/
-theorem singularPart_map_inv_volume_restrict {ν : Measure ℝ}
-    [ν.HaveLebesgueDecomposition volume] {s : Set ℝ} (hs : MeasurableSet s) :
-    (ν.map Inv.inv).singularPart (volume.restrict s) =
-      (ν.singularPart volume).map (Inv.inv : ℝ → ℝ) +
-        (volume.withDensity fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹).restrict
-          sᶜ := by
-  obtain ⟨hσ, hmap⟩ :=
-    haveLebesgueDecomposition_map_inv_volume_restrict_spec (ν := ν) hs
-  exact (Measure.eq_singularPart (by fun_prop) hσ hmap).symm
-
 /-- On a measurable set, the reciprocal Radon–Nikodym derivative is the original derivative
 evaluated at the reciprocal and weighted by the inverse square, almost everywhere. -/
 theorem rnDeriv_map_inv_volume_restrict {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
@@ -121,11 +111,12 @@ theorem rnDeriv_map_inv_volume_restrict {ν : Measure ℝ} [ν.HaveLebesgueDecom
 
 /-- For an absolutely continuous measure concentrated on `[a, ∞)` with positive `a`, the
 reciprocal change-of-variables density is relative to Lebesgue measure on `(0, a⁻¹]`. -/
-theorem map_inv_eq_withDensity_of_ae_le {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume]
-    (hac : ν ≪ volume) {a : ℝ} (ha : 0 < a) (hν : ∀ᵐ ω ∂ν, a ≤ ω) :
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.map_inv_eq_withDensity_of_ae_le
+    {ν : Measure ℝ} [ν.HaveLebesgueDecomposition volume] (hac : ν ≪ volume)
+    {a : ℝ} (ha : 0 < a) (hν : ∀ᵐ ω ∂ν, a ≤ ω) :
     ν.map (fun ω : ℝ => ω⁻¹) = (volume.restrict (Ioc 0 a⁻¹)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
-  rw [← restrict_withDensity measurableSet_Ioc, ← map_inv_eq_withDensity hac,
+  rw [← restrict_withDensity measurableSet_Ioc, ← hac.map_inv_eq_withDensity,
     Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_le ha hν)]
 
 end EpsilonEridani

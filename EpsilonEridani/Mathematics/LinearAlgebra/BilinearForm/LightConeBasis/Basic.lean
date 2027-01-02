@@ -63,8 +63,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 ## Main definitions
 
 * `LinearMap.BilinForm.LightConeBasis B`: a light-cone basis `(n₊, n₋)` for `B`.
-* `EpsilonEridani.lightConeBasisOfNull`: complete a null vector using a companion with unit
-  pairing in both orders.
+* `EpsilonEridani.lightConeBasisOfNull`: complete a null vector using a companion whose
+  pairings agree and are invertible. Normalization makes both pairings equal to one.
 * `LightConeBasis.plus`, `LightConeBasis.minus`: the light-cone components `v⁺`, `v⁻`.
 * `LightConeBasis.swap`: the light-cone basis `(n₋, n₊)` with the two vectors exchanged, which
   exchanges `v⁺` and `v⁻` and has the same transverse projector.
@@ -266,43 +266,53 @@ theorem mem_transverse_iff {v : V} : v ∈ L.transverse ↔ L.plus v = 0 ∧ L.m
 section OfNull
 
 variable [Invertible (2 : R)] (n P : V) (hn : B n n = 0)
-  (hnP : B n P = 1) (hPn : B P n = 1)
+  (hnP : IsUnit (B n P)) (hPn : B P n = B n P)
 
-/-- Complete a null vector `n` to a light-cone basis using a companion `P` with unit pairing
-in both orders. Subtracting `(⅟2 * B P P) • n` from `P` gives the second null vector. -/
-def _root_.EpsilonEridani.lightConeBasisOfNull : LightConeBasis B where
-  nPlus := n
-  nMinus := P - (⅟2 * B P P) • n
-  nPlus_nPlus_eq_zero := hn
-  nMinus_nMinus_eq_zero := by
-    have hnull : B.toQuadraticMap n = 0 := by
-      rwa [LinearMap.BilinMap.toQuadraticMap_apply]
-    have hpolar : QuadraticMap.polar B.toQuadraticMap P n = 2 := by
-      rw [LinearMap.BilinMap.polar_toQuadraticMap, hPn, hnP, one_add_one_eq_two]
-    rw [← LinearMap.BilinMap.toQuadraticMap_apply,
-      QuadraticMap.apply_sub_smul_of_apply_eq_zero hnull, hpolar,
-      LinearMap.BilinMap.toQuadraticMap_apply, smul_eq_mul, mul_right_comm, invOf_mul_self,
-      one_mul, sub_self]
-  nPlus_nMinus_eq_one := by simp [hnP, hn]
-  nMinus_nPlus_eq_one := by simp [hPn, hn]
+/-- Complete a null vector `n` using a companion `P` whose pairing with `n` is a unit and is
+symmetric. Normalize the companion to unit pairing and subtract a multiple of `n` to make
+the normalized companion null. -/
+noncomputable def _root_.EpsilonEridani.lightConeBasisOfNull : LightConeBasis B := by
+  let Q := Ring.inverse (B n P) • P
+  have hnQ : B n Q = 1 := by simp [Q, Ring.inverse_mul_cancel _ hnP]
+  have hQn : B Q n = 1 := by simp [Q, hPn, Ring.inverse_mul_cancel _ hnP]
+  exact
+    { nPlus := n
+      nMinus := Q - (⅟2 * B Q Q) • n
+      nPlus_nPlus_eq_zero := hn
+      nMinus_nMinus_eq_zero := by
+        have hnull : B.toQuadraticMap n = 0 := by
+          rwa [LinearMap.BilinMap.toQuadraticMap_apply]
+        have hpolar : QuadraticMap.polar B.toQuadraticMap Q n = 2 := by
+          rw [LinearMap.BilinMap.polar_toQuadraticMap, hQn, hnQ, one_add_one_eq_two]
+        rw [← LinearMap.BilinMap.toQuadraticMap_apply,
+          QuadraticMap.apply_sub_smul_of_apply_eq_zero hnull, hpolar,
+          LinearMap.BilinMap.toQuadraticMap_apply, smul_eq_mul, mul_right_comm, invOf_mul_self,
+          one_mul, sub_self]
+      nPlus_nMinus_eq_one := by simp [hnQ, hn]
+      nMinus_nPlus_eq_one := by simp [hQn, hn] }
 
 /-- The first null vector is the supplied null direction. -/
 @[simp]
 theorem _root_.EpsilonEridani.nPlus_lightConeBasisOfNull :
     (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).nPlus = n := (rfl)
 
-/-- The second null vector is the null projection of the companion along the supplied direction. -/
+/-- For the normalized companion `Q`, the second null vector is `Q - (⅟2 * B Q Q) • n`. -/
 @[simp]
 theorem _root_.EpsilonEridani.nMinus_lightConeBasisOfNull :
-    (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).nMinus = P - (⅟2 * B P P) • n := (rfl)
+    let Q := Ring.inverse (B n P) • P
+    (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).nMinus = Q - (⅟2 * B Q Q) • n := (rfl)
 
 /-- The longitudinal subspace of the completed null basis is spanned by the input vectors. -/
 @[simp]
 theorem _root_.EpsilonEridani.longitudinal_lightConeBasisOfNull :
     (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).longitudinal =
       Submodule.span R {n, P} := by
+  have hunit : IsUnit (Ring.inverse (B n P)) := by
+    rw [Ring.inverse_of_isUnit hnP]
+    exact Units.isUnit _
   rw [longitudinal_def, EpsilonEridani.nPlus_lightConeBasisOfNull,
-    EpsilonEridani.nMinus_lightConeBasisOfNull, Submodule.span_insert, Submodule.span_insert]
+    EpsilonEridani.nMinus_lightConeBasisOfNull, Submodule.span_insert, Submodule.span_insert,
+    ← Submodule.span_singleton_smul_eq hunit P]
   apply Submodule.sup_span_singleton_eq_of_sub_mem
   rw [sub_right_comm, sub_self, zero_sub]
   exact Submodule.neg_mem _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self n))
@@ -925,16 +935,12 @@ theorem exists_nMinus_eq_and_forall_mem_transverse [NeZero (2 : K)] (hB : B.IsSy
         (by simp), div_mul_cancel₀ _ (he0 j)]
     simp [y, h]
   have hny : B n y = 1 := by rw [hB.eq, hyn]
-  let L : LightConeBasis B :=
-    { nPlus := y - (B y y / 2) • n
-      nMinus := n
-      nPlus_nPlus_eq_zero := by simp [hn, hyn, hny, sub_sub]
-      nMinus_nMinus_eq_zero := hn
-      nPlus_nMinus_eq_one := by simp [hn, hyn]
-      nMinus_nPlus_eq_one := by simp [hn, hny] }
-  refine ⟨L, rfl, fun i => ?_⟩
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  let L := EpsilonEridani.lightConeBasisOfNull n y hn (hny ▸ isUnit_one) (hyn.trans hny.symm)
+  refine ⟨L.swap, L.nMinus_swap.trans (EpsilonEridani.nPlus_lightConeBasisOfNull ..),
+    fun i => ?_⟩
   have hni : B n (e i) = 0 := by rw [hB.eq, hne]
-  rw [L.mem_transverse_iff, plus_apply, minus_apply]
+  rw [L.transverse_swap, L.mem_transverse_iff, plus_apply, minus_apply]
   simp [L, hye, hni]
 
 end Field

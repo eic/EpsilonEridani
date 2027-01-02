@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Bochner.CharFun.Inversion
+public import EpsilonEridani.Mathematics.MeasureTheory.Measure.CharacteristicFunction.Inversion
 public import EpsilonEridani.Particles.Fragmentation.Collinear.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.Reciprocal
 
@@ -38,7 +38,7 @@ theorem collinearDensity_ae_eq_mul_charFunDensity
     K.collinearDensity μ r A =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun z => z * (K.spectralMeasure μ r A).charFunDensity z⁻¹ := by
   have hrnInv := quasiMeasurePreserving_inv_volume.ae_eq_comp
-    (rnDeriv_ae_eq_ofReal_charFunDensity hchar)
+    (Measure.rnDeriv_ae_eq_ofReal_charFunDensity hchar)
   have hD := K.collinearDensity_ae_eq_mul μ r A
   filter_upwards [hD, ae_restrict_of_ae hrnInv] with z hDz hrnz
   simp only [Function.comp_apply] at hrnz

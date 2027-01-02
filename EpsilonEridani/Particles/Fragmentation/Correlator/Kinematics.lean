@@ -24,8 +24,6 @@ namespace EpsilonEridani.Particles.Fragmentation.FragCorrelator
 open Lorentz.Vector
 open scoped InnerProductSpace
 
-local notation "Transverse" => EuclideanSpace ℝ (Fin 2)
-
 /-- Choose orthonormal coordinates on the physical transverse plane using the normalized
 light-cone direction and the hadron momentum. -/
 def transverseFrame {Hadron Flavor : Type*} (K : FragCorrelator Hadron Flavor) :
@@ -39,7 +37,8 @@ open LightFront in
 example : ∃ (L : FragCorrelator Unit Unit)
     (e : TransverseFrame L.lightConeDirection L.momentum),
     L.momentum = ofLightFront 1 1 0 ∧ L.lightConeDirection = ofLightFront 0 1 0 ∧
-      ∀ b : Transverse, (e.toLinearEquiv b : Lorentz.Vector) = ofLightFront 0 0 b := by
+      ∀ b : EuclideanSpace ℝ (Fin 2), (e.toLinearEquiv b : Lorentz.Vector) =
+        ofLightFront 0 0 b := by
   have htime (a b : ℝ) : (ofLightFront a b 0).timeComponent = (a + b) / √2 :=
     ofLightFront_inl a b 0 0
   let L : FragCorrelator Unit Unit :=
@@ -60,9 +59,9 @@ example : ∃ (L : FragCorrelator Unit Unit)
       lightConeDirection_normalized := by
         norm_num only [minkowskiProduct_ofLightFront_left, plusComponent_ofLightFront,
           minusComponent_ofLightFront, transversePart_ofLightFront, inner_zero_left] }
-  refine ⟨L, TransverseFrame.ofLightFront one_ne_zero 1, rfl, rfl, ?_⟩
+  refine ⟨L, TransverseFrame.ofLightFront one_ne_zero one_ne_zero 1, rfl, rfl, ?_⟩
   intro b
   simpa only [TransverseFrame.toLinearEquiv_ofLightFront] using
-    lightFrontTransverseEquiv_apply (a := 1) one_ne_zero 1 b
+    lightFrontTransverseEquiv_apply (a := 1) (c := 1) one_ne_zero one_ne_zero 1 b
 
 end EpsilonEridani.Particles.Fragmentation.FragCorrelator

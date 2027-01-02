@@ -8,8 +8,6 @@ module
 public import EpsilonEridani.Particles.Fragmentation.Collinear.Fourier
 public import EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Inversion
 public import EpsilonEridani.Particles.Fragmentation.Correlator.Transverse
-import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -44,8 +42,6 @@ namespace FragCorrelator
 
 open Lorentz.Vector
 
-local notation "Transverse" => EuclideanSpace ℝ (Fin 2)
-
 variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   (K : FragCorrelator Hadron Flavor) (μ : Measure X)
@@ -59,9 +55,10 @@ variable (hphase : ∀ᵐ s ∂(volume : Measure ℝ), ∀ᵐ x ∂μ, ψ K (s �
   Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • ψ K 0 (u x))
 
 include hr hphase in
-/-- For an integrable profile and Fourier slice with the stated Lebesgue point, transverse
-inversion gives `z` times the spectral inversion density, using the light-cone phase law and
-almost-everywhere measurable frequency and state weights. -/
+/-- Transverse inversion gives `z` times the totalized `Measure.charFunDensity` at `1/z` under
+the stated integrability, Lebesgue-point, and phase-law hypotheses. The inversion function
+represents the spectrum as a Lebesgue density when the spectrum is finite and its characteristic
+function is integrable. -/
 theorem transverseIntegratedDensity_eq_mul_charFunDensity
     (hA : AEMeasurable (K.stateWeight (amplitudeOfField ψ u)) μ) (z : ℝ)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
@@ -78,7 +75,8 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity
     _ = _ := by
       rw [lightFrontLongitudinalFourier_eq_fourier,
         Real.fourier_congr_ae (K.transverseProfile_mk_zero_ae_eq_charFun μ e ψ u r hr hphase hA),
-        charFunDensity_eq_inv_two_pi_mul_re_fourier_charFun_comp_neg, div_eq_mul_inv, mul_assoc]
+        Measure.charFunDensity_eq_inv_two_pi_mul_re_fourier_charFun_comp_neg,
+        div_eq_mul_inv, mul_assoc]
 
 include hr hphase in
 private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity
@@ -93,7 +91,8 @@ private theorem transverseIntegratedDensity_eq_zero_or_eq_mul_charFunDensity
   · by_cases hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)
     · exact Or.inr (K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hphase
         hA z hφ hF (hLebesgue hφ hF))
-    · exact Or.inl (K.transverseIntegratedDensity_eq_zero_of_not_integrable_slice μ e ψ u z hF)
+    · exact Or.inl
+        (K.transverseIntegratedDensity_eq_zero_of_not_integrable_fourier_slice μ e ψ u z hF)
   · exact Or.inl (K.transverseIntegratedDensity_eq_zero_of_not_integrable μ e ψ u z hφ)
 
 include hr hphase in
@@ -126,12 +125,11 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
       hA z hLebesgue with hzero | hdensity
   · exact hzero
   simp only [mem_Icc, not_and_or, not_le] at hz
-  have hnull : K.spectralMeasure μ r (amplitudeOfField ψ u) (Iio (1 : ℝ)) = 0 := by
-    simpa only [ae_iff, not_le, Iio_def] using hspectrum
   have hzero : (K.spectralMeasure μ r (amplitudeOfField ψ u)).charFunDensity z⁻¹ = 0 := by
     by_contra hne
-    exact Measure.subset_compl_support_of_isOpen isOpen_Iio hnull
-      (inv_lt_one_iff₀.mpr (hz.imp le_of_lt id)) (support_charFunDensity_subset hne)
+    have hsupport := Measure.support_subset_of_isClosed isClosed_Ici hspectrum
+      (Measure.support_charFunDensity_subset hne)
+    exact (not_lt_of_ge hsupport) (inv_lt_one_iff₀.mpr (hz.imp le_of_lt id))
   rw [hdensity, hzero, mul_zero]
 
 include hr hstate hphase in

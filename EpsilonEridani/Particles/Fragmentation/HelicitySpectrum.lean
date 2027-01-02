@@ -126,7 +126,7 @@ theorem integrable_fraction_pow_three_mul_inner (hr : Measurable fun x => K.freq
     (hb : MemLp (A b K 0) 2 μ) :
     Integrable (fun x => (K.fraction (r x) : ℂ) ^ 3 * ⟪A a K 0 x, A b K 0 x⟫_ℂ) μ := by
   simpa only [Complex.real_smul, Complex.ofReal_pow] using
-    K.integrable_fraction_pow_smul μ r hr.aemeasurable hX (ha.integrable_inner (𝕜 := ℂ) hb) 3
+    K.integrable_fraction_pow_smul μ r hr hX (ha.integrable_inner (𝕜 := ℂ) hb) 3
 
 /-- **The final-state sum makes the helicity matrix positive semidefinite.** For square-integrable
 origin helicity amplitudes, measurable frequency and almost-everywhere
@@ -183,7 +183,7 @@ theorem ae_eq_collinearDensity_of_setIntegral_eq_helicityFractionMatrix
       ∫ z in t ∩ Ioc 0 1, ρ z a a = K.helicityFractionMatrix μ r A t a a) :
     (fun z => ρ z a a) =ᵐ[volume.restrict (Ioc 0 1)]
       fun z => (K.collinearDensity μ r (A a) z : ℂ) :=
-  K.ae_eq_collinearDensity_of_setIntegral_eq μ r (A a) hr.aemeasurable hX ha hρ fun t ht =>
+  K.ae_eq_collinearDensity_of_setIntegral_eq μ r (A a) hr hX ha hρ fun t ht =>
     (hdens t ht).trans (K.helicityFractionMatrix_apply_self μ r A t a)
 
 end FragCorrelator

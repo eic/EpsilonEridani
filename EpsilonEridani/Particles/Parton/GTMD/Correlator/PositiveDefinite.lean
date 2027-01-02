@@ -241,7 +241,7 @@ theorem posSemidef_lightFrontFourier [Finite ι] (hcov : IsNullPlaneCovariant W 
   simp only [Matrix.dot_mulVec_eq_sum_sum, mul_right_comm _ (F _ _ _)] at hpd
   have hc := hpd.continuous_of_continuousAt_zero (tendsto_finsetSum _ fun b _ =>
     tendsto_finsetSum _ fun a _ => (h.continuousAt_zero a b).const_mul _)
-  have hnonneg := lightFrontFourier_nonneg_of_isPositiveDefiniteSub hc hpd kPlus kT
+  have hnonneg := lightFrontFourier_nonneg_of_isPositiveDefiniteSub hc.continuousAt hpd kPlus kT
   rw [lightFrontFourier_finsetSum _ _ _ _ fun b _ => integrable_finsetSum _ fun a _ =>
     (h.integrable_limit a b).const_mul _] at hnonneg
   simp only [lightFrontFourier_finsetSum _ _ _ _ fun a _ => (h.integrable_limit a _).const_mul _]

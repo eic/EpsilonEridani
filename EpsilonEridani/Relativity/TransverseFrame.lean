@@ -87,26 +87,25 @@ theorem TransverseFrame.toLinearEquiv_changeFrame (e e' : TransverseFrame n P)
 @[simp]
 theorem TransverseFrame.changeFrame_self (e : TransverseFrame n P) :
     e.changeFrame e = LinearIsometryEquiv.refl ℝ (EuclideanSpace ℝ (Fin d)) := by
-  refine LinearIsometryEquiv.ext fun b => ?_
-  apply e.toLinearEquiv.injective
-  simp
+  apply LinearIsometryEquiv.toLinearEquiv_injective
+  simp [TransverseFrame.changeFrame]
 
 /-- The inverse coordinate change exchanges the two frames. -/
 @[simp]
 theorem TransverseFrame.changeFrame_symm (e e' : TransverseFrame n P) :
     (e.changeFrame e').symm = e'.changeFrame e := by
-  refine LinearIsometryEquiv.ext fun b => ?_
-  apply e'.toLinearEquiv.injective
-  rw [toLinearEquiv_changeFrame, ← e.toLinearEquiv_changeFrame e' ((e.changeFrame e').symm b),
-    LinearIsometryEquiv.apply_symm_apply]
+  apply LinearIsometryEquiv.toLinearEquiv_injective
+  simp [TransverseFrame.changeFrame, LinearIsometryEquiv.toLinearEquiv_symm,
+    LinearEquiv.trans_symm]
 
 /-- Successive coordinate changes compose to a direct change between the endpoint frames. -/
 @[simp]
 theorem TransverseFrame.changeFrame_trans (e e' e'' : TransverseFrame n P) :
     (e'.changeFrame e'').trans (e.changeFrame e') = e.changeFrame e'' := by
-  refine LinearIsometryEquiv.ext fun b => ?_
-  apply e.toLinearEquiv.injective
-  simp
+  apply LinearIsometryEquiv.toLinearEquiv_injective
+  simp only [TransverseFrame.changeFrame, LinearIsometryEquiv.toLinearEquiv_trans,
+    LinearEquiv.isometryOfInner_toLinearEquiv]
+  rw [← LinearEquiv.trans_assoc, LinearEquiv.symm_trans_cancel_right]
 
 /-- Choose orthonormal coordinates on the common orthogonal complement of a null vector
 and a companion with nonzero Minkowski pairing, using TauCeti's
@@ -116,12 +115,8 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector (d + 1)) (hn : �
   letI : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
   have hn' : minkowskiProduct.toBilinForm n n = 0 := by
     simpa only [ContinuousLinearMap.toBilinForm_apply] using hn
-  let P' := ⟪n, P⟫ₘ⁻¹ • P
-  have hnP' : minkowskiProduct.toBilinForm n P' = 1 := by
-    simp only [P', map_smul, smul_eq_mul, ContinuousLinearMap.toBilinForm_apply,
-      inv_mul_cancel₀ hnP]
-  have hPn := (isSymm_toBilinForm_minkowskiProduct.eq P' n).trans hnP'
-  let L := lightConeBasisOfNull n P' hn' hnP' hPn
+  have hunit : IsUnit (minkowskiProduct.toBilinForm n P) := isUnit_iff_ne_zero.mpr hnP
+  let L := lightConeBasisOfNull n P hn' hunit (isSymm_toBilinForm_minkowskiProduct.eq P n)
   let B := -(minkowskiProduct.toBilinForm.restrict L.transverse)
   have hdim :
       Module.finrank ℝ L.transverse = Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
@@ -139,11 +134,8 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector (d + 1)) (hn : �
   have hex := TauCeti.exists_linearEquiv_inner_eq_of_posDef hdim hpos hsymm
   let φ := hex.choose
   have hφ := hex.choose_spec
-  have hspan : Submodule.span ℝ {n, P'} = Submodule.span ℝ {n, P} := by
-    simp only [Submodule.span_insert, P',
-      Submodule.span_singleton_smul_eq (isUnit_iff_ne_zero.mpr (inv_ne_zero hnP))]
-  have htransverse := (transverse_lightConeBasisOfNull n P' hn' hnP' hPn).trans
-    (congrArg minkowskiProduct.toBilinForm.orthogonal hspan)
+  have htransverse :=
+    transverse_lightConeBasisOfNull n P hn' hunit (isSymm_toBilinForm_minkowskiProduct.eq P n)
   refine ⟨φ.symm.trans (LinearEquiv.ofEq _ _ htransverse), ?_⟩
   intro x y
   rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
@@ -153,23 +145,23 @@ noncomputable def TransverseFrame.ofNull (n P : Lorentz.Vector (d + 1)) (hn : �
   rw [hB] at h
   exact neg_eq_iff_eq_neg.mp h.symm
 
-/-- The Cartesian transverse frame of the standard light-front null direction and a
+/-- The Cartesian transverse frame of the nonzero light-front null direction and a
 longitudinal momentum with nonzero plus component. -/
-noncomputable def TransverseFrame.ofLightFront {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
-    TransverseFrame (LightFront.ofLightFront 0 1 0) (LightFront.ofLightFront a b 0) where
-  toLinearEquiv := LightFront.lightFrontTransverseEquiv ha b
+noncomputable def TransverseFrame.ofLightFront {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b : ℝ) :
+    TransverseFrame (LightFront.ofLightFront 0 c 0) (LightFront.ofLightFront a b 0) where
+  toLinearEquiv := LightFront.lightFrontTransverseEquiv ha hc b
   minkowskiProduct_eq k l := by
     -- State the assigned equivalence explicitly to use the Cartesian computation lemma.
-    change ⟪(LightFront.lightFrontTransverseEquiv ha b k : Lorentz.Vector 3),
-      (LightFront.lightFrontTransverseEquiv ha b l : Lorentz.Vector 3)⟫ₘ = -⟪k, l⟫_ℝ
+    change ⟪(LightFront.lightFrontTransverseEquiv ha hc b k : Lorentz.Vector 3),
+      (LightFront.lightFrontTransverseEquiv ha hc b l : Lorentz.Vector 3)⟫ₘ = -⟪k, l⟫_ℝ
     simp only [LightFront.lightFrontTransverseEquiv_apply,
       LightFront.minkowskiProduct_ofLightFront_left, LightFront.transversePart_ofLightFront,
       zero_mul, zero_add, zero_sub]
 
 /-- The Cartesian frame uses the standard light-front transverse linear equivalence. -/
 @[simp]
-theorem TransverseFrame.toLinearEquiv_ofLightFront {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
-    (TransverseFrame.ofLightFront ha b).toLinearEquiv = LightFront.lightFrontTransverseEquiv ha b :=
-  (rfl)
+theorem TransverseFrame.toLinearEquiv_ofLightFront {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b : ℝ) :
+    (TransverseFrame.ofLightFront ha hc b).toLinearEquiv =
+      LightFront.lightFrontTransverseEquiv ha hc b := (rfl)
 
 end EpsilonEridani

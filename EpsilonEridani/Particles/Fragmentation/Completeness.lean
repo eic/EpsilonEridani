@@ -359,8 +359,7 @@ theorem numberMeasure_eq (hK : IsHadronComplete i Q2 K μ r A ν S n)
     filter_upwards [hsingle, ae_fst_of_map_eq hσ
       (hK.aemeasurable_sum_map_dirac_hadronMomenta h) hmap hS] with x hx hSx
     rw [hx.fraction_eq, hSx, Function.comp_apply]
-  rw [(K h).numberMeasure_eq_map _ _ _ (hK.measurable_frequency h).aemeasurable
-      (hK.aemeasurable_stateWeight h),
+  rw [(K h).numberMeasure_eq_map _ _ _ (hK.measurable_frequency h) (hK.aemeasurable_stateWeight h),
     Measure.map_congr hfrac, ← Measure.map_map hg hσ, hmap,
     Measure.map_bind (hK.aemeasurable_sum_map_dirac_hadronMomenta h) hg.aemeasurable]
   simp only [map_sum_map_dirac_hadronMomenta]
@@ -386,8 +385,7 @@ theorem numberMeasure_univ (hK : IsHadronComplete i Q2 K μ r A ν S n) (h : Had
     (K h).numberMeasure (μ h) (r h) A univ =
       ∫⁻ y, ((S y).countP fun p => p.1 = h : ℕ) ∂ν := by
   obtain ⟨σ, hσ, -, hmap⟩ := hK.exists_singlesOut h
-  rw [(K h).numberMeasure_eq_map _ _ _ (hK.measurable_frequency h).aemeasurable
-      (hK.aemeasurable_stateWeight h),
+  rw [(K h).numberMeasure_eq_map _ _ _ (hK.measurable_frequency h) (hK.aemeasurable_stateWeight h),
     Measure.map_apply ((K h).measurable_fraction_comp (hK.measurable_frequency h)) .univ,
     preimage_univ, ← preimage_univ (f := σ), ← Measure.map_apply hσ .univ, hmap,
     Measure.bind_apply .univ (hK.aemeasurable_sum_map_dirac_hadronMomenta h)]
@@ -683,7 +681,7 @@ private theorem stateNumberMeasure_eq (Q2 : ℝ) (h : Fin 2) :
 private theorem numberMeasure_eq (Q2 : ℝ) (h : Fin 2) :
     (twoHadronCorrelator Q2 h).numberMeasure (twoHadronMeasure h) recoil twoHadronAmplitude =
       twoHadronMeasure h := by
-  rw [FragCorrelator.numberMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h).aemeasurable
+  rw [FragCorrelator.numberMeasure_eq_map _ _ _ _ (measurable_frequency_recoil Q2 h)
     (measurable_stateWeight Q2 h).aemeasurable, stateNumberMeasure_eq]
   simp only [fraction_recoil, Measure.map_id']
 

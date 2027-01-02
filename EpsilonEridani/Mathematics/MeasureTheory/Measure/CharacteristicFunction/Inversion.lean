@@ -13,10 +13,11 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 /-!
 # The characteristic function inversion density
 
-TauCeti's continuous inversion density vanishes outside the support of the measure
-(`EpsilonEridani.support_charFunDensity_subset`). For a finite measure with integrable
-characteristic function, TauCeti's `Measure.eq_withDensity_charFunDensity` identifies both
-the Radon–Nikodym derivative and the support of the measure.
+For a finite measure with integrable characteristic function, TauCeti's
+`Measure.eq_withDensity_charFunDensity` represents the measure by its continuous inversion density.
+The lemmas `Measure.rnDeriv_ae_eq_ofReal_charFunDensity` and `Measure.tsupport_charFunDensity`
+identify the Radon–Nikodym derivative and the support, respectively.
+`Measure.support_charFunDensity_subset` gives vanishing outside the measure support.
 -/
 
 public section
@@ -24,13 +25,13 @@ public section
 open MeasureTheory Set
 open scoped FourierTransform
 
-namespace EpsilonEridani
+namespace MeasureTheory.Measure
 
 /-- The characteristic function inversion density in angular-frequency normalization is the
 scaled real part of the Fourier transform of the reflected characteristic function. This follows
 from TauCeti's `Measure.charFunDensity_eq_re_fourierInv` by rescaling the frequency. -/
 theorem charFunDensity_eq_inv_two_pi_mul_re_fourier_charFun_comp_neg
-    {ν : Measure ℝ} (ω : ℝ) :
+    (ν : Measure ℝ) (ω : ℝ) :
     ν.charFunDensity ω =
       (2 * Real.pi)⁻¹ * (𝓕 (fun s : ℝ => charFun ν (-s)) (-(ω / (2 * Real.pi)))).re := by
   rw [Measure.charFunDensity_eq_re_fourierInv]
@@ -69,4 +70,4 @@ theorem support_charFunDensity_subset {ν : Measure ℝ} :
     · simp [Measure.charFunDensity_of_not_integrable h]
   · simp [Measure.charFunDensity_of_not_isFiniteMeasure hfinite]
 
-end EpsilonEridani
+end MeasureTheory.Measure

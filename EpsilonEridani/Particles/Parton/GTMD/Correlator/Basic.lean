@@ -10,7 +10,7 @@ public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -38,8 +38,10 @@ direction `ofLightFront 0 1 0`, the direction of `z⁻`. The transverse momentum
 transverse momentum of the parton in that frame; when the average hadron momentum has no
 transverse part it is the GTMD variable `GTMD.Kinematics.kT` of `GTMD.Kinematics.ofMomenta`
 (`GTMD.Kinematics.kT_ofMomenta`, `LightFront.relativeTransverse_of_transversePart_eq_zero`).
-The integral is a Bochner integral over `(z⁻, z_T) ∈ ℝ × Transverse`, and the integrability
-of the profile is an explicit argument of the correlator, as for `GPD.regularQuarkCorrelator`;
+The correlator uses `EpsilonEridani.lightFrontFourier` from
+`EpsilonEridani.Mathematics.Analysis.Fourier.LightFront.Basic`, a Bochner integral over
+`(z⁻, z_T) ∈ ℝ × Transverse`. The integrability of the profile is an explicit argument
+of the correlator, as for `GPD.regularQuarkCorrelator`;
 rescaling, exchanging the hadrons and gauge transformations preserve it
 (`GTMD.integrable_quarkLightFrontProfile_swap` and its siblings).
 
@@ -53,8 +55,6 @@ helicities gives the correlator as a matrix in the helicity indices,
 * `GTMD.quarkBilocalOfLinkPath`: the quark bilocal `GPD.quarkBilocalOfLink` with the gauge link
   along a link path.
 * `GTMD.quarkLightFrontProfile`: the bilocal at the light-front separation `(z⁻, z_T)`.
-* `lightFrontFourier`: the Fourier transform on light-front separations shared by the
-  quark and gluon correlators.
 * `GTMD.regularQuarkCorrelator`: the unintegrated off-forward quark correlator.
 * `GTMD.regularQuarkCorrelatorMatrix`: the correlator as a matrix in the hadron helicities.
 
@@ -317,6 +317,21 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
 
 /-! ### The correlator -/
 
+/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is invariant under `z ↦ -z`, as the
+product of negation-invariant measures (`MeasureTheory.Measure.prod.instIsNegInvariantVolume`).
+The instance is spelled out for this product because the term instance search builds for it
+exceeds the synthesis size limit, so the general instance is not found automatically. -/
+instance instIsNegInvariantVolumeProdTransverse :
+    (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
+  Measure.prod.instIsNegInvariantVolume
+
+/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is a Haar measure, as the product of
+Haar measures (`MeasureTheory.Measure.prod.instIsAddHaarMeasure`). The instance is spelled out for
+the same reason as `instIsNegInvariantVolumeProdTransverse`. -/
+instance instIsAddHaarMeasureVolumeProdTransverse :
+    (volume : Measure (ℝ × Transverse)).IsAddHaarMeasure :=
+  Measure.prod.instIsAddHaarMeasure _ _
+
 /-- At zero average transverse hadron momentum, the GTMD variables give the light-front
 Fourier arguments, with `x = k⁺ / P⁺` and `kT` the transverse part of `k`. -/
 theorem lightFrontFourier_ofMomenta (p p' k : Lorentz.Vector)
@@ -341,7 +356,6 @@ theorem integrable_quarkLightFrontProfile_smul_spin
 theorem integrable_quarkLightFrontProfile_swap
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
     Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) := by
-  have : (volume : Measure (ℝ × Transverse)).IsNegInvariant := TauCeti.isNegInvariant_volume_prod
   exact h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
 
 /-- Exchanging the bra and ket preserves integrability of all spin projections. -/
