@@ -257,27 +257,29 @@ theorem loMatchingKernelMatrix_apply (s : Species Flavor') (t : Species Flavor) 
   rw [loMatchingKernelMatrix_def, Matrix.map_apply, loMatchingMatrix_apply, apply_ite deltaAtOne,
     deltaAtOne_zero]
 
--- The convolution theorems below are not `simp` lemmas: `loMatchingKernelMatrix_apply` rewrites
--- the kernels inside their left-hand sides first.
+-- The evaluations of a matched density below are `simp↓` lemmas: they have to fire before `simp`
+-- visits the summands, where `loMatchingKernelMatrix_apply` rewrites the kernels.
 
 variable [Fintype Flavor]
 
 /-- **Matching by convolution is the matching matrix at each momentum fraction.** For `x ≤ 1`, the
 convolution of the matching kernels with the densities `f` below the threshold is
 `loMatchingMatrix e` applied to the vector of the values of `f` at `x`. -/
+@[simp↓]
 theorem sum_convolve_loMatchingKernelMatrix (f : Species Flavor → ℝ → ℝ) (s : Species Flavor')
     {x : ℝ} (hx : x ≤ 1) :
     ∑ t, convolve (loMatchingKernelMatrix e s t) (f t) x =
       (loMatchingMatrix e *ᵥ fun t => f t x) s := by
-  simp only [loMatchingKernelMatrix_def, Matrix.map_apply, convolve_deltaAtOne _ _ hx,
-    mulVec_apply_eq_sum]
+  simpa only [loMatchingKernelMatrix_def, Matrix.map_apply] using
+    sum_convolve_deltaAtOne (loMatchingMatrix e) f s hx
 
 /-- The matched densities vanish above `x = 1`. -/
+@[simp↓]
 theorem sum_convolve_loMatchingKernelMatrix_of_one_lt (f : Species Flavor → ℝ → ℝ)
     (s : Species Flavor') {x : ℝ} (hx : 1 < x) :
     ∑ t, convolve (loMatchingKernelMatrix e s t) (f t) x = 0 := by
-  simp only [loMatchingKernelMatrix_def, Matrix.map_apply, convolve_deltaAtOne_of_one_lt _ _ hx,
-    Finset.sum_const_zero]
+  simpa only [loMatchingKernelMatrix_def, Matrix.map_apply] using
+    sum_convolve_deltaAtOne_of_one_lt (loMatchingMatrix e) f s hx
 
 /-- **The light densities and the gluon density are continuous across the threshold.** For `x ≤ 1`,
 the matched density of the image `t.map e` of a species `t` is the density of `t`. -/
@@ -288,6 +290,7 @@ theorem sum_convolve_loMatchingKernelMatrix_map (f : Species Flavor → ℝ → 
 
 /-- **The matched density of a heavy species vanishes** at every `x`, for a species outside the
 image of `Species.map e`. -/
+@[simp↓]
 theorem sum_convolve_loMatchingKernelMatrix_of_notMem_range (f : Species Flavor → ℝ → ℝ)
     {s : Species Flavor'} (hs : s ∉ Set.range (Species.map e)) (x : ℝ) :
     ∑ t, convolve (loMatchingKernelMatrix e s t) (f t) x = 0 := by

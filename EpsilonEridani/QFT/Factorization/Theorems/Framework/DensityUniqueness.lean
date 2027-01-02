@@ -119,19 +119,16 @@ theorem leadingOrderInjective_iff {C₀ : A → Flavor → CoefficientFunctional
 Born weights is injective on flavour vectors. -/
 theorem leadingOrderInjective_deltaAtOne_iff (w : Matrix A Flavor ℝ) :
     LeadingOrderInjective (fun a i => deltaAtOne (w a i)) ↔ Function.Injective w.mulVec := by
-  have hsum : ∀ (v : Flavor → ℝ → ℝ) {x : ℝ}, x ≤ 1 → ∀ a,
-      ∑ i, convolve (deltaAtOne (w a i)) (v i) x = w.mulVec (fun i => v i x) a := fun v x hx a => by
-    simp only [convolve_deltaAtOne _ _ hx, Matrix.mulVec, dotProduct]
   constructor
   · intro h u u' huu'
     funext i
     refine h (fun i _ => u i) (fun i _ => u' i) (fun a x hx => ?_) i
       (right_mem_Ioc.mpr zero_lt_one)
-    rw [hsum _ hx.2, hsum _ hx.2]
+    rw [sum_convolve_deltaAtOne w _ a hx.2, sum_convolve_deltaAtOne w _ a hx.2]
     exact congrFun huu' a
   · intro hw v v' hv i x hx
     have hvx : w.mulVec (fun j => v j x) = w.mulVec (fun j => v' j x) := funext fun a => by
-      rw [← hsum _ hx.2, ← hsum _ hx.2]
+      rw [← sum_convolve_deltaAtOne w v a hx.2, ← sum_convolve_deltaAtOne w v' a hx.2]
       exact hv a x hx
     exact congrFun (hw hvx) i
 
