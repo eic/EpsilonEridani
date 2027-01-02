@@ -27,6 +27,9 @@ made at the other real points, nor on the growth of `F`.
   (`continuousOn_of_tendsto_upperHalfPlaneSet`).
 * The boundary values on an arbitrarily short interval determine `F`: two such functions whose
   boundary values agree near one real point are equal (`eqOn_upperHalfPlaneSet_of_tendsto_sub`).
+* If `F (conj z) = conj (F z)`, the difference `F z - F (conj z)` of the values on the two sides of
+  the real line tends to `2 i` times the imaginary part of the boundary value
+  (`tendsto_sub_apply_conj`).
 * On a box `[a, b] × [0, h]` standing on the real line, Cauchy's formula expresses `F w` through the
   boundary value `A` on `[a, b]` and the integral of `F z / (z - w)` over the three other sides,
   `upperBoxIntegral F a b h w`. The same integral at the conjugate point, which lies outside the
@@ -97,6 +100,19 @@ theorem differentiableOn_extendFrom_upperHalfPlaneSet
     (hF : DifferentiableOn ℂ F upperHalfPlaneSet) :
     DifferentiableOn ℂ (extendFrom upperHalfPlaneSet F) upperHalfPlaneSet :=
   hF.congr (extendFrom_extends hF.continuousOn)
+
+/-! ### The discontinuity across the real line -/
+
+/-- If `F` tends to `a`, and takes conjugate values at conjugate points, then `F z - F (conj z)`
+tends to `2 i Im a`. -/
+theorem tendsto_sub_apply_conj {l : Filter ℂ} {a : ℂ} (h : Tendsto F l (𝓝 a))
+    (hconj : ∀ᶠ z in l, F (conj z) = conj (F z)) :
+    Tendsto (fun z ↦ F z - F (conj z)) l (𝓝 (2 * I * a.im)) := by
+  have hlim := h.sub ((continuous_conj.tendsto _).comp h)
+  rw [sub_conj, ofReal_mul, ofReal_ofNat, mul_right_comm] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hconj] with z hz
+  rw [hz, Function.comp_apply]
 
 /-! ### Uniqueness -/
 

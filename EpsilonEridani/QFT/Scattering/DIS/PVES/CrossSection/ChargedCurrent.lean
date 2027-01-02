@@ -43,6 +43,10 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   target mass `M` and `p·k ≠ 0`, the charged-current cross section is
   `G_F²/(16π x) (M_W²/(M_W² + Q²))² (g_V - λ g_A)²` times the inclusive bracket
   `Inclusive.crossSectionBracket` at helicity sign `λ`.
+* `CrossSection.zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection_two_mul_couplings`: under
+  the same hypotheses and for `α ≠ 0`, the pure-`Z` term of the tree-level neutral-current cross
+  section, for any beam couplings, is this cross section at the mass of the `Z` and twice the
+  couplings.
 * **The helicity theorem.** `CrossSection.chargedCurrentCrossSection_true_eq_zero_of_gR_eq_zero`:
   for a purely left-handed vertex (`g_R = 0`), the cross section of a right-handed beam vanishes
   identically, at every kinematic point and for all structure functions `F₁`, `F₂`, `F₃`. The
@@ -63,7 +67,8 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w u_i + w' dbar_j)` and
   `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w d_j + w' ubar_i)`, with weights
   `(w, w') = (1 - μ, (1-y)² - μ)` for a left-handed beam and `((1-y)² - μ, 1 - μ)` for a
-  right-handed one, where `μ = M² x² y² / Q²` is the target-mass term
+  right-handed one, where `μ = M² x² y² / Q²` is the target-mass term. These are the weights
+  `Inclusive.partonAngularWeight`
   (`CrossSection.chargedCurrentMinusLO_eq`, `CrossSection.chargedCurrentPlusLO_eq`). The
   electron, antineutrino, neutrino and positron cross sections on a massless target are their
   specialisations (`CrossSection.chargedCurrentMinusLO_lepton_false`,
@@ -168,6 +173,26 @@ theorem chargedCurrentCrossSection_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ
   · simp [chargedCurrentCrossSection_def, DisKinematics.xBj_def, hpq]
   rw [chargedCurrentCrossSection_def, mul_assoc _ (K.yInel g ^ 2 / _),
     yInel_sq_div_mul_helicityLeptonicContraction K h ℓ ℓ M F1 F2 F3 hk hk' hp hpk hpq]
+  ring
+
+/-- **One formula for `W` and `Z` exchange.** For massless leptons, target mass `M`, `p·k ≠ 0` and
+`α ≠ 0`, the pure-`Z` term of a beam with any couplings `(g_V, g_A)`, at the photon flux factor
+`2π α² / Q²` and the tree-level ratio `Electroweak.zPhotonRatio`, is the charged-current cross
+section with vertex `(2 g_V, 2 g_A)`, at the mass of the `Z` and the same structure functions. The
+factor `2` appears because the `W` vertex `γ^μ (1 - γ⁵)` has twice the normalisation of the `Z`
+vertex `γ^μ (g_V - g_A γ⁵)` of a neutrino, where `g_V = g_A = T³ = 1/2`. -/
+theorem zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection_two_mul_couplings (α GF mZ : ℝ)
+    (ℓ : VectorAxialCouplings) (h : Bool) (M F1 F2 F3 : ℝ) (hk : g K.k K.k = 0)
+    (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0) (hα : α ≠ 0) :
+    zBosonTerm (2 * Real.pi * α ^ 2 / K.Q2 g) M (K.xBj g) (K.Q2 g) (K.yInel g)
+        (zPhotonRatio α GF mZ (K.Q2 g)) ℓ h F1 F2 F3 =
+      chargedCurrentCrossSection K GF mZ { gV := 2 * ℓ.gV, gA := 2 * ℓ.gA } h F1 F2 F3 := by
+  rw [chargedCurrentCrossSection_eq_mul_crossSectionBracket K GF mZ _ h M _ _ _ hk hk' hp hpk]
+  by_cases hQ : K.Q2 g = 0
+  · -- At `Q² = 0` also `x = 0`, and both prefactors vanish under the totalised division.
+    simp [DisKinematics.xBj_def, hQ]
+  rw [zBosonTerm_zPhotonRatio (hα := hα) (hQ := hQ), VectorAxialCouplings.helicityCoupling_def,
+    VectorAxialCouplings.helicityCoupling_def]
   ring
 
 /-- **The helicity theorem, general form.** If the vertex annihilates the chiral component of
@@ -403,7 +428,7 @@ theorem chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_chargeConj_
   simp only [chargedCurrentCrossSection_def]
   congr 1
   exact helicityLeptonicContraction_congr K
-    (by rw [VectorAxialCouplings.helicityCoupling_chargeConj_not, neg_mul_neg])
+    (by rw [VectorAxialCouplings.helicityCoupling_chargeConj, Bool.not_not, neg_mul_neg])
     (by cases h <;> simp) F1 F2
 
 /-- **The `W⁺` cross section is the `W⁻` cross section of the charge-conjugate target.** The
@@ -422,6 +447,14 @@ theorem chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj :
 ### The closed forms at leading order
 -/
 
+/-- The angular weight at the helicity label `!h` minus the one at `h` is `-λ Y₋`, with
+`λ = helicitySign h`: the coefficient of `x F₃` in the inclusive bracket at the sign `λ`. -/
+lemma partonAngularWeight_not_sub_self (M x Q2 y : ℝ) (h : Bool) :
+    partonAngularWeight M x Q2 y (!h) - partonAngularWeight M x Q2 y h =
+      -helicitySign h * Yminus y := by
+  rw [← partonAngularWeight_true_sub_false M x Q2]
+  cases h <;> simp
+
 /-- **The leading-order `W⁻` cross section.** For any vertex `ℓ` and helicity, massless leptons,
 target mass `M`, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is
 `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w u_i + w' dbar_j)`, with weights
@@ -432,11 +465,9 @@ theorem chargedCurrentMinusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrim
     chargedCurrentMinusLO K GF mW ℓ h V up down f =
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 *
-          (((bif h then (1 - K.yInel g) ^ 2 else 1) -
-              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
+          (partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h) *
               f (quark (up i)) (K.xBj g) (K.Q2 g) +
-            ((bif h then 1 else (1 - K.yInel g) ^ 2) -
-              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
+            partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h *
               f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentMinusLO_def, chargedCurrentCrossSection_eq_mul_crossSectionBracket K GF mW ℓ h
     M _ _ _ hk hk' hp hpk, f2CCMinusLO_def, xf3CCMinusLO_def]
@@ -449,14 +480,12 @@ theorem chargedCurrentMinusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrim
           (f (quark (up i)) (K.xBj g) (K.Q2 g) - f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-  rw [hterm]
-  cases h <;>
-  · simp only [crossSectionBracket_def, VectorAxialCouplings.helicityCoupling_def,
-      helicitySign_false, helicitySign_true, Bool.cond_false, Bool.cond_true, Yminus_def]
-    -- The target-mass term enters both sides only as the common shift `μ` of the two weights.
-    generalize M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g = μ
-    field_simp
-    ring
+  -- The sum and the difference of the two weights are the coefficients of `F₂` and `x F₃`.
+  rw [hterm, partonAngularWeight_not_add_self, partonAngularWeight_not_sub_self,
+    crossSectionBracket_of_isCallanGross
+      ((Tensors.Longitudinal.isCallanGross_iff _ _ _).2 (by field_simp))]
+  field_simp
+  ring
 
 /-- **The leading-order `W⁺` cross section.** For any vertex `ℓ` and helicity, massless leptons,
 target mass `M`, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁺` cross section is
@@ -468,21 +497,19 @@ theorem chargedCurrentPlusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime
     chargedCurrentPlusLO K GF mW ℓ h V up down f =
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 *
-          (((bif h then (1 - K.yInel g) ^ 2 else 1) -
-              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
+          (partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h) *
               f (quark (down j)) (K.xBj g) (K.Q2 g) +
-            ((bif h then 1 else (1 - K.yInel g) ^ 2) -
-              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
+            partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h *
               f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
     chargedCurrentMinusLO_eq K GF mW _ _ V up down _ M hk hk' hp hpk hx,
-    VectorAxialCouplings.helicityCoupling_chargeConj_not,
+    VectorAxialCouplings.helicityCoupling_chargeConj, Bool.not_not,
     neg_div, neg_sq]
   congr 1
   refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => ?_
   cases h <;>
   · simp only [chargeConj_apply, Species.conj_quark, Species.conj_antiquark, Bool.not_false,
-      Bool.not_true, Bool.cond_false, Bool.cond_true]
+      Bool.not_true]
     ring
 
 section ThroughWeight
@@ -501,8 +528,8 @@ theorem chargedCurrentMinusLO_eq_mul_dotProduct (M : ℝ) (hk : g K.k K.k = 0)
     chargedCurrentMinusLO K GF mW ℓ h V up down f =
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
         (chargedCurrentMinusWeight
-            ((bif h then (1 - K.yInel g) ^ 2 else 1) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
-            ((bif h then 1 else (1 - K.yInel g) ^ 2) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
+            (partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h))
+            (partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h)
             V up down ⬝ᵥ fun s => f s (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentMinusLO_eq K GF mW ℓ h V up down f M hk hk' hp hpk hx,
     chargedCurrentMinusWeight_dotProduct]
@@ -519,8 +546,8 @@ theorem chargedCurrentPlusLO_eq_mul_dotProduct (M : ℝ) (hk : g K.k K.k = 0)
     chargedCurrentPlusLO K GF mW ℓ h V up down f =
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
         (chargedCurrentMinusWeight
-            ((bif h then 1 else (1 - K.yInel g) ^ 2) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
-            ((bif h then (1 - K.yInel g) ^ 2 else 1) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
+            (partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h)
+            (partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h))
             V up down ∘ Species.conj ⬝ᵥ fun s => f s (K.xBj g) (K.Q2 g)) := by
   -- Charge conjugation of the species moves from the weight onto the densities.
   rw [chargedCurrentPlusLO_eq K GF mW ℓ h V up down f M hk hk' hp hpk hx,
@@ -630,9 +657,8 @@ variable {K GF mW ℓ h V up down}
 variable {M : ℝ} (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
   (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) (hGF : GF ≠ 0) (hmW : mW ≠ 0)
   (hW : mW ^ 2 + K.Q2 g ≠ 0)
-  (hwq : (bif h then (1 - K.yInel g) ^ 2 else 1) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g ≠ 0)
-  (hwqbar :
-    (bif h then 1 else (1 - K.yInel g) ^ 2) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g ≠ 0)
+  (hwq : partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h) ≠ 0)
+  (hwqbar : partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h ≠ 0)
   (hrow : ∀ i, ∃ j, V i j ≠ 0) (hcol : ∀ j, ∃ i, V i j ≠ 0) (hℓ : ℓ.helicityCoupling h ≠ 0)
 include hk hk' hp hpk hx hGF hmW hW hwq hwqbar hrow hcol hℓ
 
@@ -671,10 +697,9 @@ by the densities on a set `S` of species exactly when `S` contains every up-type
 down-type antiquark. So `wMinusSpecies` is the smallest such set. The hypotheses are the
 nondegeneracy conditions under which each of these species contributes: massless leptons, target
 mass `M`, `p·k ≠ 0`, `x ≠ 0`, `G_F ≠ 0`, `M_W ≠ 0`, `M_W² + Q² ≠ 0`, nonzero weights
-`w = (bif λ then (1-y)² else 1) - μ` of the quark channel and `w' = (bif λ then 1 else (1-y)²) - μ`
-of the antiquark channel of `chargedCurrentMinusLO_eq`, with `μ = M² x² y² / Q²` (for a massless
-target both reduce to `y ≠ 1`: at `y = 1` one of the two channels drops out), and no vanishing row
-or column of the mixing matrix. -/
+`Inclusive.partonAngularWeight` of the quark and antiquark channels of `chargedCurrentMinusLO_eq`
+(for a massless target both reduce to `y ≠ 1`: at `y = 1` one of the two channels drops out), and
+no vanishing row or column of the mixing matrix. -/
 theorem dependsOn_chargedCurrentMinusLO_iff {S : Set (Species Flavor)} :
     DependsOn (fun f : Pdf (Species Flavor) => chargedCurrentMinusLO K GF mW ℓ h V up down f) S ↔
       wMinusSpecies up down ⊆ S := by
@@ -706,11 +731,11 @@ theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
     rw [comp_apply, chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
       chargeConj_chargeConj]
   have hℓ' : ℓ.chargeConj.helicityCoupling (!h) ≠ 0 := by
-    rw [VectorAxialCouplings.helicityCoupling_chargeConj_not]
+    rw [VectorAxialCouplings.helicityCoupling_chargeConj, Bool.not_not]
     exact neg_ne_zero.2 hℓ
   -- The conjugate helicity `!h` exchanges the two channel weights.
   have hs' := (dependsOn_chargedCurrentMinusLO_iff hk hk' hp hpk hx hGF hmW hW
-    (by rwa [Bool.cond_not]) (by rwa [Bool.cond_not]) hrow hcol hℓ').1 hS'
+    (by rwa [Bool.not_not]) hwq hrow hcol hℓ').1 hS'
     ((conj_mem_wMinusSpecies_iff up down s).2 hs)
   rwa [Set.mem_preimage, Species.conj_conj] at hs'
 

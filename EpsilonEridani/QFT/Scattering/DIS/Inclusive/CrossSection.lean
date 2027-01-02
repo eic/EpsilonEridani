@@ -23,7 +23,8 @@ pure photon exchange) and
   `Y₊ := 1 + (1 - y)²`,  `Y₋ := 1 - (1 - y)²`.
 
 This file defines the bracket (`crossSectionBracket`), the cross section built from it
-(`dSigmaDxDQ2`) and the reduced cross section `σ_r := bracket / Y₊` (`reducedCrossSection`),
+(`dSigmaDxDQ2`), the angular weight of a parton density in it at fixed helicities
+(`partonAngularWeight`) and the reduced cross section `σ_r := bracket / Y₊` (`reducedCrossSection`),
 and proves the algebraic facts about the inelasticity dependence on which the extraction of
 structure functions from measured cross sections rests. The bracket and the cross section are
 linear in the structure functions (`crossSectionBracket_add`, `crossSectionBracket_const_mul`),
@@ -289,6 +290,46 @@ theorem crossSectionBracket_of_isCallanGross {M s x Q2 y F1 F2 F3 : ℝ}
     crossSectionBracket M s x Q2 y F1 F2 F3 =
       (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) * F2 - s * Yminus y * (x * F3) := by
   rw [crossSectionBracket_def, Yplus_def, (Tensors.Longitudinal.isCallanGross_iff x F1 F2).1 h]
+  ring
+
+/-- The angular weight of a massless quark or antiquark density in the leading-order cross section,
+for a beam lepton of definite helicity: `1 - μ` when the lepton and the struck parton have equal
+helicities (`same = true`) and `(1 - y)² - μ` when they have opposite helicities. The term
+`μ = M² x² y² / Q²` is the target-mass term of `crossSectionBracket`. -/
+def partonAngularWeight (M x Q2 y : ℝ) (same : Bool) : ℝ :=
+  (if same then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2
+
+/-- The angular weight of a parton density unfolded. -/
+lemma partonAngularWeight_def (M x Q2 y : ℝ) (same : Bool) :
+    partonAngularWeight M x Q2 y same =
+      (if same then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := (rfl)
+
+/-- For equal helicities the angular weight is `1 - μ`. -/
+@[simp] lemma partonAngularWeight_true (M x Q2 y : ℝ) :
+    partonAngularWeight M x Q2 y true = 1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
+  simp [partonAngularWeight_def]
+
+/-- For opposite helicities the angular weight is `(1 - y)² - μ`. -/
+@[simp] lemma partonAngularWeight_false (M x Q2 y : ℝ) :
+    partonAngularWeight M x Q2 y false = (1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
+  simp [partonAngularWeight_def]
+
+/-- For either value of the helicity label `h`, the angular weights at `!h` and at `h` add up to the
+coefficient `Y₊ - 2 M² x² y² / Q²` of `F₂` in the bracket of a Callan-Gross pair
+(`crossSectionBracket_of_isCallanGross`). -/
+lemma partonAngularWeight_not_add_self (M x Q2 y : ℝ) (h : Bool) :
+    partonAngularWeight M x Q2 y (!h) + partonAngularWeight M x Q2 y h =
+      Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
+  cases h <;>
+  · simp only [Bool.not_false, Bool.not_true, partonAngularWeight_true, partonAngularWeight_false,
+      Yplus_def]
+    ring
+
+/-- The difference of the two angular weights is the parity-odd inelasticity factor `Y₋`, without a
+target-mass term. -/
+lemma partonAngularWeight_true_sub_false (M x Q2 y : ℝ) :
+    partonAngularWeight M x Q2 y true - partonAngularWeight M x Q2 y false = Yminus y := by
+  rw [partonAngularWeight_true, partonAngularWeight_false, Yminus_def]
   ring
 
 /-- The inclusive cross section `d²σ/dx dQ² = (K / (x Q²)) · bracket` for an exchange with flux

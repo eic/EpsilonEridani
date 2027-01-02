@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 
 /-!
@@ -43,6 +44,10 @@ module proves it for the three generators and shows that it is preserved by the 
   satisfies a one-sided Lipschitz condition at `z = 1` with a constant integrable in `a`.
 * `CoefficientFunctional.CommutesWithIntegral.convolve_integral_right`: the convolution with an
   integral of densities is the integral of the convolutions.
+* `Convolution.intervalIntegrable_plusOneMinus_integrand_integral`: joint integrability of the
+  integrand of `[1 / (1 - z)]₊` for a family of densities gives convergence for their integral.
+* `Convolution.integrable_mul_mellinTestFunction_of_continuousOn`: joint integrability of the test
+  functions is preserved by a kernel that is continuous on `[x, 1]`.
 
 ## References
 
@@ -141,15 +146,8 @@ theorem commutesWithIntegral_plusFunctional (h1 : Integrable (fun a => φ a 1) �
   apply_integral := by
     simp only [plusFunctional_def, smul_eq_mul, intervalIntegral.integral_of_le zero_le_one]
     rw [integral_integral_swap h]
-    refine integral_congr_ae (h.prod_left_ae.mono fun z hz => ?_)
-    simp only [integral_const_mul]
-    rcases eq_or_ne (K z) 0 with hKz | hKz
-    · simp only [hKz, zero_mul]
-    · -- Where `K z ≠ 0`, the subtracted integrand and `φ a 1` control `φ a z`.
-      have hd := (integrable_const_mul_iff (IsUnit.mk0 _ hKz) _).mp hz
-      have hφz : Integrable (fun a => φ a z) ν := by
-        simpa only [Pi.add_def, sub_add_cancel] using hd.add h1
-      rw [integral_sub hφz h1]
+    exact integral_congr_ae (h.prod_left_ae.mono fun z hz =>
+      (integral_const_smul_sub (K z) h1 hz).symm)
 
 /-- **The exchange for a plus distribution under a Lipschitz condition at the endpoint.** Let
 `K z (1 - z)` be integrable on `(0, 1]`. The plus distribution `[K]₊` commutes with the integral of
@@ -194,5 +192,41 @@ theorem CommutesWithIntegral.convolve_integral_right {g : κ → ℝ → ℝ} {x
   exact h.apply_integral
 
 end CoefficientFunctional
+
+namespace Convolution
+
+/-- The integral of `[1 / (1 - z)]₊` in the convolution with `∫ gₐ dν(a)` at `x` converges when
+its integrand for `gₐ` is integrable in `(a, z)` and `gₐ x` is integrable in `a`. -/
+theorem intervalIntegrable_plusOneMinus_integrand_integral [SFinite ν] {g : κ → ℝ → ℝ} {x : ℝ}
+    (h1 : Integrable (fun a => g a x) ν)
+    (h : Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction (g p.1) x p.2 - g p.1 x))
+      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => ∫ a, g a y ∂ν) x z - ∫ a, g a x ∂ν)) volume 0 1 := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  refine h.integral_prod_right.congr (h.prod_left_ae.mono fun z hz => ?_)
+  simpa only [mellinTestFunction_integral, smul_eq_mul] using
+    integral_const_smul_sub (1 - z)⁻¹ h1 hz
+
+/-- If the test functions at `x ≤ 1` of a family of densities are jointly integrable, then so are
+their products with a kernel that is continuous on `[x, 1]`: the test functions vanish below `x`. -/
+theorem integrable_mul_mellinTestFunction_of_continuousOn {K : ℝ → ℝ}
+    {g : κ → ℝ → ℝ} {x : ℝ} (hx : x ≤ 1) (hK : ContinuousOn K (Icc x 1))
+    (hφ : Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1)))) :
+    Integrable (fun p : κ × ℝ => K p.2 * mellinTestFunction (g p.1) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))) := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hK
+  refine (hφ.bdd_mul (c := C) (f := fun p => IccExtend hx ((Icc x 1).domRestrict K) p.2)
+    ((continuous_IccExtend_iff.2 hK.domRestrict).measurable.comp
+      measurable_snd).aestronglyMeasurable
+    (.of_forall fun p => hC _ (projIcc x 1 hx p.2).property)).congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae
+    (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))] with p hp
+  rcases le_or_gt x p.2 with hxz | hzx
+  · rw [IccExtend_of_mem _ _ ⟨hxz, hp.2⟩, domRestrict_apply]
+  · simp only [mellinTestFunction_of_lt _ hzx, mul_zero]
+
+end Convolution
 
 end EpsilonEridani.QFT.Factorization

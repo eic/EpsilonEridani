@@ -5,7 +5,6 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.Species
 public import EpsilonEridani.QFT.Factorization.DIS.Coefficient
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Calculus.IntegralRpow

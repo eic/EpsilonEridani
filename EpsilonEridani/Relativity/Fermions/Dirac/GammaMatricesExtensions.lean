@@ -49,7 +49,8 @@ Chirality acts by opposite signs on the two Weyl summands
 (`commute_rep_gamma5`).
 
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
-`v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian. Consequently `γ⁰` is self-adjoint
+`v ↦ γ⁰ /v`, whose matrix in the chiral basis is block diagonal
+(`EpsilonEridani.toMatrix_vectorSpinInsertion`) and Hermitian. Consequently `γ⁰` is self-adjoint
 and the Dirac conjugate `γ⁰ /v† γ⁰` of Clifford multiplication is `/v`
 (`EpsilonEridani.chiralAdjoint_gammaMatrix`). Likewise `γ⁵` is self-adjoint
 (`EpsilonEridani.chiralAdjoint_gamma5`), and real in the chiral basis
@@ -279,12 +280,20 @@ theorem toMatrix_gamma_inl_zero_mul_self :
       LinearMap.toMatrix chiralBasis chiralBasis (gamma (Sum.inl 0)) = 1 := by
   rw [← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self, LinearMap.toMatrix_one]
 
+/-- The chiral matrix of `γ⁰ γ·v` is block diagonal, with blocks `v^μ σ^μ` and `v_μ σ^μ`. -/
+theorem toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
+    LinearMap.toMatrix chiralBasis chiralBasis (vectorSpinInsertion v) =
+      (fromBlocks (∑ μ, v μ • PauliMatrix.pauliMatrix μ) 0 0
+        (∑ μ, (minkowskiMatrix μ μ * v μ) • PauliMatrix.pauliMatrix μ)).submatrix
+          finSumFinEquiv.symm finSumFinEquiv.symm := by
+  rw [vectorSpinInsertion_apply, LinearMap.toMatrix_mul, gamma_inl_zero_toMatrix,
+    gammaMatrix_toMatrix, submatrix_mul_equiv, fromBlocks_multiply]
+  simp
+
 /-- The chiral matrix of `γ⁰ γ·v` is Hermitian for every real Lorentz vector `v`. -/
 theorem isHermitian_vectorSpinInsertion (v : Lorentz.Vector) :
     (LinearMap.toMatrix chiralBasis chiralBasis (vectorSpinInsertion v)).IsHermitian := by
-  rw [vectorSpinInsertion_apply, LinearMap.toMatrix_mul, gamma_inl_zero_toMatrix,
-    gammaMatrix_toMatrix, submatrix_mul_equiv, fromBlocks_multiply]
-  simp only [zero_mul, one_mul, zero_add, add_zero]
+  rw [toMatrix_vectorSpinInsertion]
   apply IsHermitian.submatrix
   simp [IsHermitian, fromBlocks_conjTranspose, conjTranspose_sum, conjTranspose_smul,
     PauliMatrix.pauliMatrix_selfAdjoint]

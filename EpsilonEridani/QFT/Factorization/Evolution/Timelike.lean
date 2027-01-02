@@ -287,7 +287,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelik
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs f i z s| ≤ bound z) :
     IsMomentSolution S n (momentVector f n) := by
-  intro i τ
+  refine isMomentSolution_iff.2 fun i τ => ?_
   rw [momentRhs_eq_smul_mulVec, hα, hS]
   exact hasDerivAt_pi.1 (hf.hasDerivAt_momentVector_loTimelikeKernelMatrix hn univ_mem
     (fun j => .of_forall fun s => (hint j s).aestronglyMeasurable) (fun j => hint j τ)
@@ -322,8 +322,9 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
   set γ := flavorBlindMatrix (Flavor := Flavor) (gammaQQ c 2) (gammaGQ c 2) (gammaQG c 2)
     (gammaGG c 2) with hγ
   -- The first moments of the fragmentation functions into one hadron evolve by `γ = γ(2)ᵀ`.
-  have hd (h : Hadron) (τ : ℝ) (hτ : τ ∈ T) : HasDerivAt (momentVector (D h) 1)
-      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector (D h) 1 τ)) τ := by
+  have hd (h : Hadron) :
+      IsMomentSolutionOn γ (fun τ => αs (Real.exp τ)) T (momentVector (D h) 1) := by
+    refine isMomentSolutionOn_iff.2 fun τ hτ => ?_
     have hmoment := (hD.isDGLAPGeneratorLogScaleEquation h)
       |>.hasDerivAt_momentVector_loTimelikeKernelMatrix le_rfl (hTo.mem_nhds hτ)
         (fun j => eventually_of_mem (hTo.mem_nhds hτ) fun s hs => by
@@ -331,12 +332,13 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
         (fun j => by simpa only [pow_one] using hint h j τ hτ)
         (fun j => by simpa only [h2] using hplus h j τ hτ)
         (fun j => by simpa only [pow_one] using hbound h j τ hτ)
-    rwa [h2] at hmoment
+    rw [h2] at hmoment
+    exact hmoment.hasDerivWithinAt
   -- The constant vector one is in the kernel of `γ`, whose rows sum to zero.
   have hone : γ *ᵥ (1 : Species Flavor → ℂ) = 0 := by
     rw [hγ, ← transpose_flavorBlindMatrix, mulVec_transpose,
       one_vecMul_flavorBlindMatrix_two_eq_zero c hnf]
-  have key := sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero hTo hTc (hα.div_const _) hd hone
+  have key := sum_eq_of_isMomentSolutionOn_of_mulVec_eq_zero hd hTc.ordConnected hα hone
     hT₀ hT (funext fun j => by
       simpa [Real.exp_log hQ2₀, zMoment_eq_mellinMoment] using congrArg Complex.ofReal (h₀ j))
   have hi := congrFun key i

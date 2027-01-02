@@ -54,10 +54,10 @@ integrability. When `D₁` satisfies `Assumptions`, `G₁L` and `H₁` vanish of
 (`helicityFragOfSpinDensityC_eq_zero_of_not_mem_unitInterval`,
 `transversityOfSpinDensityC_eq_zero_of_not_mem_unitInterval`). Under the momentum sum rule for
 `D₁`, the first moment of `G₁L` of each hadron species is at most one in absolute value
-(`MomentumSumRule.abs_zMoment_one_helicityFrag_le_one`), and so is the first moment of `‖H₁‖`
-(`normTransversityFragOfSpinDensityC`, `MomentumSumRule.zMoment_one_normTransversityFrag_le_one`),
+(`MomentumSumRuleAt.abs_zMoment_one_helicityFrag_le_one`), and so is the first moment of `‖H₁‖`
+(`normTransversityFragOfSpinDensityC`, `MomentumSumRuleAt.zMoment_one_normTransversityFrag_le_one`),
 both instances of the general
-`MomentumSumRule.abs_zMoment_one_le_one`.
+`MomentumSumRuleAt.abs_zMoment_one_le_one`.
 
 Every statement is at fixed `(z, Q²)` or, for the moments, at fixed `Q²`, and nothing here claims
 that the bounds survive evolution.
@@ -236,20 +236,20 @@ theorem transversityOfSpinDensityC_eq_zero_of_not_mem_unitInterval
 
 /-- **The first moment of the longitudinal spin transfer is bounded by one.** Under the momentum
 sum rule for `D₁`, the first `z`-moment of `G₁L` of each hadron species lies in `[-1, 1]`: by
-spin-transfer dominance it is an instance of `MomentumSumRule.abs_zMoment_one_le_one`, the first
+spin-transfer dominance it is an instance of `MomentumSumRuleAt.abs_zMoment_one_le_one`, the first
 moment of `G₁L` being dominated by that of `D₁`, which is at most the total momentum of the
 fragmenting parton. -/
-theorem MomentumSumRule.abs_zMoment_one_helicityFrag_le_one [Fintype Hadron]
-    (hsum : MomentumSumRule (fragOfSpinDensityC ρ)) (h : Hadron) (i : Flavor) (Q2 : ℝ) :
+theorem MomentumSumRuleAt.abs_zMoment_one_helicityFrag_le_one [Fintype Hadron]
+    {Q2 : ℝ} (hsum : MomentumSumRuleAt (fragOfSpinDensityC ρ) Q2) (h : Hadron) (i : Flavor) :
     |zMoment (helicityFragOfSpinDensityC ρ) 1 h i Q2| ≤ 1 :=
   hsum.abs_zMoment_one_le_one (fun h' z _ => abs_helicityFrag_le_frag ρ h' i z Q2) h
 
 /-- **The first moment of the modulus of the transverse spin transfer is bounded by one.** Under
 the momentum sum rule for `D₁`, the first `z`-moment of `‖H₁‖` of each hadron species is at most
-one: by `norm_transversity_le_frag` it is an instance of `MomentumSumRule.abs_zMoment_one_le_one`,
+one: by `norm_transversity_le_frag` it is an instance of `MomentumSumRuleAt.abs_zMoment_one_le_one`,
 `‖H₁‖` being non-negative. -/
-theorem MomentumSumRule.zMoment_one_normTransversityFrag_le_one [Fintype Hadron]
-    (hsum : MomentumSumRule (fragOfSpinDensityC ρ)) (h : Hadron) (i : Flavor) (Q2 : ℝ) :
+theorem MomentumSumRuleAt.zMoment_one_normTransversityFrag_le_one [Fintype Hadron]
+    {Q2 : ℝ} (hsum : MomentumSumRuleAt (fragOfSpinDensityC ρ) Q2) (h : Hadron) (i : Flavor) :
     zMoment (normTransversityFragOfSpinDensityC ρ) 1 h i Q2 ≤ 1 :=
   le_of_abs_le (hsum.abs_zMoment_one_le_one (fun h' z _ => by
     rw [normTransversityFragOfSpinDensityC_apply, abs_norm]

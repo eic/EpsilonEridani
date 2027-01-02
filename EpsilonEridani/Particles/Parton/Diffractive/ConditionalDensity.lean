@@ -310,7 +310,7 @@ theorem ae_integrable_diffractiveDensity_slice [SigmaFinite (ρ).snd] :
   have hle :
       (volume.withDensity fun r => ENNReal.ofReal (diffractiveDensity n a T r)) ≤ ρ := by
     simp only [diffractiveDensity_def]
-    exact (diffractiveSpectrum n a T).withDensity_ofReal_realDensityOn_le volume diffractiveRegion
+    exact Measure.withDensity_ofReal_realDensityOn_le
   have : SigmaFinite ((volume : Measure (ℝ × ℝ)).withDensity Z) :=
     Measure.sigmaFinite_of_le (ρ).snd (by
       have hsnd := Measure.snd_mono hle

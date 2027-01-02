@@ -78,7 +78,7 @@ never paired with itself.
   function of the input; `jets_congr`: two final states whose clusterings reach the same terminal
   states have the same jets.
 * `jetMultiplicity m R yCut s` is the number of jets, at most the number of particles of `s`
-  (`jetMultiplicity_le`).
+  (`jetMultiplicity_le`) and zero only when `s` is empty (`jetMultiplicity_eq_zero_iff`).
 
 ## References
 
@@ -191,6 +191,12 @@ produces more jets than its input has particles. -/
 theorem card_add_card_le (h : ClusterStep m R yCut s t) :
     t.pseudojets.card + t.jets.card ≤ s.pseudojets.card + s.jets.card := by
   cases h <;> grind [Multiset.card_cons]
+
+/-- A step always leaves a pseudojet or a jet, since a merge leaves the merged pseudojet and every
+other step completes a jet. -/
+theorem card_add_card_pos (h : ClusterStep m R yCut s t) :
+    0 < t.pseudojets.card + t.jets.card := by
+  cases h <;> simp
 
 /-- In the `E` scheme a step conserves the total momentum of the pseudojets and jets together. -/
 theorem sum_add_sum_eScheme [AddCommMonoid V]
@@ -643,6 +649,15 @@ theorem jetMultiplicity_def (m : ClusteringMeasure V) (R : RecombinationScheme V
 theorem jetMultiplicity_zero (m : ClusteringMeasure V) (R : RecombinationScheme V)
     (yCut : WithTop ℝ) : jetMultiplicity m R yCut 0 = 0 := by
   rw [jetMultiplicity_def, jets_zero, Multiset.card_zero]
+
+/-- A clustering has no jet exactly on the empty final state. -/
+@[simp]
+theorem jetMultiplicity_eq_zero_iff {s : Multiset V} : jetMultiplicity m R yCut s = 0 ↔ s = 0 := by
+  refine ⟨fun h => ?_, fun h => by rw [h, jetMultiplicity_zero]⟩
+  rw [jetMultiplicity_def] at h
+  rcases (reflTransGen_clusterStep_init_jets m R yCut s).cases_tail with hs | ⟨_, _, hstep⟩
+  · simpa using (congrArg ClusterState.pseudojets hs).symm
+  · simpa [h] using hstep.card_add_card_pos
 
 /-- The jet multiplicity of a clustering of `s` is at most the number of particles of `s`. -/
 theorem jetMultiplicity_le (m : ClusteringMeasure V) (R : RecombinationScheme V)

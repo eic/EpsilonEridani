@@ -36,13 +36,34 @@ abbrev Pdf (Flavor : Type) : Type := Flavor → ℝ → ℝ → ℝ
 def mellinMoment (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) : ℝ :=
   ∫ x in Set.Icc (0 : ℝ) 1, x ^ n * f i x Q2
 
-/-- A Mellin moment is the interval integral of its integrand from `0` to `1`: the closed
-interval of the definition and the half-open one of the interval integral differ by the null set
-`{0}`. -/
+/-- The Mellin moment is the set integral over `(0, 1]` since the endpoint `0` is null. -/
+lemma mellinMoment_eq_setIntegral_Ioc (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment f n i Q2 = ∫ x in Set.Ioc (0 : ℝ) 1, x ^ n * f i x Q2 := by
+  rw [mellinMoment, MeasureTheory.integral_Icc_eq_integral_Ioc]
+
+/-- A Mellin moment is the interval integral of its integrand from `0` to `1`. -/
 lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
     mellinMoment f n i Q2 = ∫ x in (0 : ℝ)..1, x ^ n * f i x Q2 := by
-  rw [mellinMoment, intervalIntegral.integral_of_le zero_le_one,
-    MeasureTheory.integral_Icc_eq_integral_Ioc]
+  rw [mellinMoment_eq_setIntegral_Ioc, intervalIntegral.integral_of_le zero_le_one]
+
+/-- Cutting a PDF off to `(0, 1]` preserves its Mellin moments. -/
+@[simp] lemma mellinMoment_indicator_Ioc (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment (fun j x q => (Set.Ioc (0 : ℝ) 1).indicator (f j · q) x) n i Q2 =
+      mellinMoment f n i Q2 := by
+  rw [mellinMoment_eq_setIntegral_Ioc, mellinMoment_eq_setIntegral_Ioc]
+  exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by
+    simp only [Set.indicator_of_mem hx]
+
+/-- The moment of a PDF cut off to `(0, 1]` can be computed by integrating the cut-off density
+up to any endpoint at or above one. -/
+lemma intervalIntegral_pow_mul_indicator_Ioc_eq_mellinMoment {a : ℝ} (ha : 1 ≤ a)
+    (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    (∫ x in (0 : ℝ)..a, x ^ n * (Set.Ioc (0 : ℝ) 1).indicator (f i · Q2) x) =
+      mellinMoment f n i Q2 := by
+  rw [mellinMoment_eq_setIntegral_Ioc, intervalIntegral.integral_of_le (zero_le_one.trans ha)]
+  simp_rw [← Set.indicator_mul_right _ (fun x : ℝ => x ^ n)]
+  rw [MeasureTheory.setIntegral_indicator measurableSet_Ioc,
+    Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc_right ha)]
 
 /-- The difference of two moments of the same order, of two densities at two flavours, is the
 interval integral of the difference of the moment integrands, when both are integrable on the unit
@@ -404,6 +425,14 @@ lemma Regularity.weight {f : Pdf ι} (h : Regularity f) (w : ι → ℝ) :
       ring
     rw [hrw]
     exact (h.momentIntegrable n i Q2).const_mul _
+
+/-- Restricting a PDF to a measurable set preserves measurability and moment integrability. -/
+lemma Regularity.indicator {f : Pdf ι} (h : Regularity f) {s : Set ℝ} (hs : MeasurableSet s) :
+    Regularity (fun i x Q2 => s.indicator (f i · Q2) x) where
+  measurable i Q2 := (h.measurable i Q2).indicator hs
+  momentIntegrable n i Q2 := by
+    simp_rw [← Set.indicator_mul_right _ (fun x : ℝ => x ^ n)]
+    exact (h.momentIntegrable n i Q2).indicator hs
 
 /-- A nonnegative weight preserves the density assumptions. -/
 lemma Assumptions.weight {f : Pdf ι} (h : Assumptions f) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :

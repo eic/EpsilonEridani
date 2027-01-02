@@ -72,7 +72,8 @@ theorem withDensity_ofReal_realDensityOn_div_eq_cond {ν μ : Measure Ω} [Sigma
   · simp [ht]
   have : IsFiniteMeasure (ν.restrict s) :=
     ⟨by simpa only [Measure.restrict_apply_univ, lt_top_iff_ne_top] using ht⟩
-  rw [Measure.withDensity_ofReal_realDensityOn hs (cond_absolutelyContinuous_iff_restrict.1 hac)]
+  rw [Measure.withDensity_ofReal_realDensityOn hs.nullMeasurableSet (Measure.rnDeriv_lt_top _ _)
+    (cond_absolutelyContinuous_iff_restrict.1 hac)]
 
 /-- The density of a restriction divided by the real value of its mass is integrable.
 This includes the zero density at zero or infinite mass. -/

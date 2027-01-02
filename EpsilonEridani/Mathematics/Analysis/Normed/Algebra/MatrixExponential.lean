@@ -16,6 +16,8 @@ import TauCeti.Analysis.Normed.Operator.Exponential
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Basic
+import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Matrix exponentials: operators, derivatives and closed forms
@@ -60,8 +62,10 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
   by `exp A` is the exponential of the operator of multiplication by `A`.
 - `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
   from omitted columns commutes with the action of the matrix exponential.
-- `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
-  `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
+- `Matrix.vecMul_exp_of_vecMul_eq_smul`: a left eigenvector of `A` with eigenvalue `μ` is a left
+  eigenvector of `exp A` with eigenvalue `exp μ`.
+- `HasDerivWithinAt.matrix_exp_smul_const'`, `HasDerivAt.matrix_exp_smul_const'`: along a scalar
+  path `f` with derivative `f'` at `t`, `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
   vanish, row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere.
 - `Matrix.exp_smul_eq_of_sub_mul_sub_eq_zero`: if `(A - a) (A - b) = 0` with `a ≠ b`, then
@@ -119,6 +123,21 @@ theorem exp_mulVec_comp_of_injective {n : Type*} [Fintype m] [DecidableEq m]
   simpa only [ContinuousLinearMap.comp_apply, hrestrict, mulVecLin_toContinuousLinearMap_apply]
     using congr($(h) v)
 
+/-- A left eigenvector `w` of a matrix `A` with eigenvalue `μ` is a left eigenvector of `exp A` with
+eigenvalue `exp μ`. For `μ = 0`, left null vectors of `A` are fixed by `exp A`. -/
+theorem vecMul_exp_of_vecMul_eq_smul [Fintype m] [DecidableEq m] [RCLike 𝕂] {A : Matrix m m 𝕂}
+    {w : m → 𝕂} {μ : 𝕂} (hw : w ᵥ* A = μ • w) :
+    w ᵥ* NormedSpace.exp A = NormedSpace.exp μ • w := by
+  -- The functional `w ⬝ᵥ ·` turns multiplication by `A` into multiplication by `μ`.
+  -- TauCeti has the case `μ = 0`, `Matrix.vecMul_exp_eq_self_of_vecMul_eq_zero`, in a module that
+  -- cannot be imported beside Physlib: both declare `Matrix.det_exp`.
+  have h (x : m → 𝕂) : TauCeti.dotProductCLM w (A.mulVecLin.toContinuousLinearMap x) =
+      μ * TauCeti.dotProductCLM w x := by
+    simp [dotProduct_mulVec, hw]
+  refine dotProduct_eq _ _ fun x => ?_
+  simpa [exp_mulVecLin_toContinuousLinearMap, dotProduct_mulVec] using
+    ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (TauCeti.dotProductCLM w) h x
+
 end Matrix
 
 section RCLike
@@ -141,13 +160,21 @@ end Matrix
 
 variable [NormedAlgebra 𝕜 𝕂] [NormedSpace 𝕜 𝔸] [IsScalarTower 𝕜 𝕂 𝔸]
 
+/-- The matrix exponential along a scalar path `f` differentiable within a set `T`: the derivative
+of `s ↦ exp (f s • A)` within `T` at `t` is `f' • (A * exp (f t • A))`. -/
+theorem HasDerivWithinAt.matrix_exp_smul_const' {f : 𝕜 → 𝕂} {f' : 𝕂} {T : Set 𝕜} {t : 𝕜}
+    (hf : HasDerivWithinAt f f' T t) (A : Matrix m m 𝔸) :
+    HasDerivWithinAt (fun s => NormedSpace.exp (f s • A)) (f' • (A * NormedSpace.exp (f t • A)))
+      T t :=
+  open scoped Matrix.Norms.Operator in
+  HasDerivAt.scomp_hasDerivWithinAt t (Matrix.hasDerivAt_exp_smul_const' A (f t)) hf
+
 /-- The matrix exponential along a differentiable scalar path `f`: the derivative of
 `s ↦ exp (f s • A)` at `t` is `f' • (A * exp (f t • A))`. -/
 theorem HasDerivAt.matrix_exp_smul_const' {f : 𝕜 → 𝕂} {f' : 𝕂} {t : 𝕜}
     (hf : HasDerivAt f f' t) (A : Matrix m m 𝔸) :
     HasDerivAt (fun s => NormedSpace.exp (f s • A)) (f' • (A * NormedSpace.exp (f t • A))) t :=
-  open scoped Matrix.Norms.Operator in
-  HasDerivAt.scomp t (Matrix.hasDerivAt_exp_smul_const' A (f t)) hf
+  hasDerivWithinAt_univ.1 (hf.hasDerivWithinAt.matrix_exp_smul_const' A)
 
 end RCLike
 
