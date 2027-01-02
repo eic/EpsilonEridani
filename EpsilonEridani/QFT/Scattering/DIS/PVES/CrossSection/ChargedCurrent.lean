@@ -472,15 +472,23 @@ theorem chargedCurrentMinusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrim
           (f (quark (up i)) (K.xBj g) (K.Q2 g) - f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-  rw [hterm]
-  cases h <;>
-  · simp only [crossSectionBracket_def, VectorAxialCouplings.helicityCoupling_def,
-      helicitySign_false, helicitySign_true, Bool.not_false, Bool.not_true,
-      partonAngularWeight_true, partonAngularWeight_false, Yminus_def]
-    -- The target-mass term enters both sides only as the common shift `μ` of the two weights.
-    generalize M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g = μ
-    field_simp
-    ring
+  -- The sum and the difference of the two weights are the coefficients of `F₂` and `x F₃`.
+  have hadd : partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h) +
+      partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h =
+        Yplus (K.yInel g) - 2 * M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g := by
+    rw [← partonAngularWeight_true_add_false]
+    cases h
+    · rfl
+    · exact add_comm _ _
+  have hsub : partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) (!h) -
+      partonAngularWeight M (K.xBj g) (K.Q2 g) (K.yInel g) h =
+        -helicitySign h * Yminus (K.yInel g) := by
+    rw [← partonAngularWeight_true_sub_false M (K.xBj g) (K.Q2 g)]
+    cases h <;> simp
+  rw [hterm, hadd, hsub, crossSectionBracket_of_isCallanGross
+    ((Tensors.Longitudinal.isCallanGross_iff _ _ _).2 (by field_simp))]
+  field_simp
+  ring
 
 /-- **The leading-order `W⁺` cross section.** For any vertex `ℓ` and helicity, massless leptons,
 target mass `M`, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁺` cross section is

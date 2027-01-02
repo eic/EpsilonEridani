@@ -314,6 +314,21 @@ lemma partonAngularWeight_def (M x Q2 y : ℝ) (same : Bool) :
     partonAngularWeight M x Q2 y false = (1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
   simp [partonAngularWeight_def]
 
+/-- The sum of the two angular weights is the coefficient `Y₊ - 2 M² x² y² / Q²` of `F₂` in the
+bracket of a Callan-Gross pair (`crossSectionBracket_of_isCallanGross`). -/
+lemma partonAngularWeight_true_add_false (M x Q2 y : ℝ) :
+    partonAngularWeight M x Q2 y true + partonAngularWeight M x Q2 y false =
+      Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 := by
+  rw [partonAngularWeight_true, partonAngularWeight_false, Yplus_def]
+  ring
+
+/-- The difference of the two angular weights is the parity-odd inelasticity factor `Y₋`, without a
+target-mass term. -/
+lemma partonAngularWeight_true_sub_false (M x Q2 y : ℝ) :
+    partonAngularWeight M x Q2 y true - partonAngularWeight M x Q2 y false = Yminus y := by
+  rw [partonAngularWeight_true, partonAngularWeight_false, Yminus_def]
+  ring
+
 /-- The inclusive cross section `d²σ/dx dQ² = (K / (x Q²)) · bracket` for an exchange with flux
 factor `K`; for pure photon exchange `K = 2π α² / Q²`. In terms of `F_L` see
 `dSigmaDxDQ2_eq_FL`. -/
