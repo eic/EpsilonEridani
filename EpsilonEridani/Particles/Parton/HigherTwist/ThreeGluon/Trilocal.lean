@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.QCD.CubicColor
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath.Basic
 
 /-!
 # Gauge-linked twist-three three-gluon operators

@@ -619,13 +619,26 @@ lemma ofLightFront_zero_left_zero_right_eq_smul (b : ℝ) :
     ofLightFront 0 b (0 : E²) = b • ofLightFront 0 1 0 := by
   simpa using ofLightFront_smul b 0 1 0
 
+/-- Shifting along the minus direction to `Λ` replaces only the minus component. -/
+lemma ofLightFront_add_smul_minus (a t Λ : ℝ) (kT : E²) :
+    ofLightFront a t kT + (Λ - t) • ofLightFront 0 1 0 = ofLightFront a Λ kT := by
+  rw [← ofLightFront_zero_left_zero_right_eq_smul, ← ofLightFront_add]
+  simp
+
 /-- The separation of two points with equal plus and transverse components lies in the span
 of the light-like minus direction. -/
 lemma ofLightFront_sub_mem_span_singleton (a b b' : ℝ) (kT : E²) :
     ofLightFront a b' kT - ofLightFront a b kT ∈ ℝ ∙ ofLightFront 0 1 0 := by
   refine Submodule.mem_span_singleton.mpr ⟨b' - b, ?_⟩
-  rw [← ofLightFront_zero_left_zero_right_eq_smul, eq_sub_iff_add_eq, ← ofLightFront_add,
-    zero_add, sub_add_cancel, zero_add]
+  exact (sub_eq_iff_eq_add').2 (ofLightFront_add_smul_minus a b b' kT).symm |>.symm
+
+/-- The transverse separation of centered light-front points equals their transverse
+displacement. -/
+theorem transversePart_ofLightFront_sub_half (s : ℝ) (zT : E²) :
+    transversePart (ofLightFront 0 (s / 2) ((2 : ℝ)⁻¹ • zT) -
+      ofLightFront 0 (-(s / 2)) (-((2 : ℝ)⁻¹ • zT))) = zT := by
+  simpa only [transversePart_sub, transversePart_ofLightFront, sub_neg_eq_add, invOf_eq_inv]
+    using invOf_two_smul_add_invOf_two_smul ℝ zT
 
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
 `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector

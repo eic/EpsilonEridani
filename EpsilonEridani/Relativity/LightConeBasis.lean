@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.Dual.CutoffEndpoint
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
@@ -268,6 +269,16 @@ theorem minkowskiAxis_two_plus_eq_plusComponent (v : Vector 3) :
 theorem minkowskiAxis_two_minus_eq_minusComponent (v : Vector 3) :
     (minkowskiAxis (2 : Fin 3)).minus v = minusComponent v := by
   rw [minkowskiAxis_minus_apply, minusComponent_def]
+
+open EpsilonEridani.LightFront in
+/-- Moving along the light-front minus direction to cutoff `Λ` replaces only the minus
+component. -/
+@[simp]
+theorem cutoffEndpoint_ofLightFront_minus (a t Λ : ℝ) (kT : EuclideanSpace ℝ (Fin 2)) :
+    Module.Dual.cutoffEndpoint (minus (minkowskiAxis 2)) (ofLightFront 0 1 0) Λ
+        (ofLightFront a t kT) = ofLightFront a Λ kT := by
+  simp only [Module.Dual.cutoffEndpoint_def, minkowskiAxis_two_minus_eq_minusComponent,
+    minusComponent_ofLightFront, div_one, ofLightFront_add_smul_minus]
 
 /-- The plus component of a time-longitudinal vector along its spatial axis. -/
 theorem minkowskiAxis_plus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :

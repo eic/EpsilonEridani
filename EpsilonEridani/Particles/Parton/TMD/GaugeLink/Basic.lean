@@ -254,6 +254,12 @@ theorem pathLink_cons_cons (W : GaugeLink V G) (x y : V) (l : List V) :
     W.pathLink (x :: y :: l) = W x y * W.pathLink (y :: l) := by
   rw [pathLink]
 
+/-- A path with four collinear corners has the straight link between its endpoints. -/
+theorem pathLink_four_collinear (W : GaugeLink V G) (x n : V) (a b c : ℝ) :
+    W.pathLink [x, x + a • n, x + b • n, x + c • n] = W x (x + c • n) := by
+  simp only [pathLink_cons_cons, pathLink_singleton, mul_one, W.apply_add_smul_add_smul x n]
+  group
+
 /-- A map of the corners whose segment links are the images of the original segment links under
 a group homomorphism `θ` maps the link along the whole path by `θ`. An antiunitary symmetry such as
 time reversal acts on the gauge group by a non-identity `θ` (complex conjugation of the colour

@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.MomentumEigenstate
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath.Basic
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap

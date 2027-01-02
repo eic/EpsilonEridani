@@ -45,8 +45,8 @@ matrix and the Dirac matrix converge as well, by
 `GTMD.IsCutoffLimit.tendsto_regularQuarkCorrelator`,
 `GTMD.IsCutoffLimit.tendsto_regularQuarkSpinMatrix` and
 `GTMD.IsCutoffLimit.tendsto_regularQuarkDiracMatrix`. The model of
-`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel` satisfies all three, with a staple
-that differs from the identity in the limit when its parameter `q` is non-zero.
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel.Basic` satisfies all three, with a
+limiting staple link that differs from the identity at some separations whenever `q ≠ 0`.
 
 ## Main definitions
 
@@ -118,7 +118,7 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   {τ : ℝ × Transverse → C →ₗᵢ[ℂ] C} {p : Lorentz.Vector}
 
 local notation "E[" i "," j "]" =>
-  Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
+  chiralBasis.end (i, j)
 
 variable {ι : Type*} {L : TMD.LinkPath} {v : ι → MomentumEigenstate T p}
   {F : ℝ × Transverse → Matrix (ι × Fin 4) (ι × Fin 4) ℂ}
@@ -268,12 +268,20 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
       atTop (𝓝 ((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
         ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
           lightFrontFourier (x * plusComponent p) kT fun z => F z (α, i) (β, j))) := by
-  have hsum (Λ : ℝ) := regularQuarkCorrelator_eq_sum_single W ρ ψ A f L Λ (v α) (v β)
-    (h.integrable Λ α β) x kT
-  simp only [regularQuarkCorrelator_forward] at hsum ⊢
-  simp only [hsum, mul_left_comm _ (16 * (Real.pi : ℂ) ^ 3)⁻¹, ← Finset.mul_sum]
-  exact (tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
-    (h.tendsto_lightFrontFourier (α, i) (β, j) _ kT).const_mul _).const_mul _
+  simp only [regularQuarkCorrelator_forward, quarkLightFrontProfile_eq_quarkLightFrontProfileOfLink]
+  rw [← sum_mul_quarkCorrelatorFourier (x * plusComponent p) kT
+    (fun i j : Fin 4 => LinearMap.toMatrix chiralBasis chiralBasis A i j)
+    (fun i j z => F z (α, i) (β, j))]
+  refine tendsto_quarkCorrelatorFourier_quarkLightFrontProfileOfLink ρ ψ A f
+    (fun Λ a b => W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ a b)) (v α).val (v β).val
+    (fun _ => x * plusComponent p) (fun _ => kT) (.of_forall fun Λ i j _ => ?_) ?_
+  · simpa only [quarkLightFrontProfile_eq_quarkLightFrontProfileOfLink]
+      using h.integrable Λ α β E[i,j]
+  · intro i j _
+    simpa only [quarkLightFrontProfile_eq_quarkLightFrontProfileOfLink,
+      quarkCorrelatorFourier_def] using
+      (h.tendsto_lightFrontFourier (α, i) (β, j) (x * plusComponent p) kT).const_mul
+        ((16 * (Real.pi : ℂ) ^ 3)⁻¹)
 
 /-- The spin matrix converges as the cutoff is removed. It has its ket index first, so the limit is
 `(8 π³)⁻¹` times the transpose, in the Dirac indices, of the light-front Fourier transform of `F` at
@@ -283,8 +291,8 @@ theorem tendsto_regularQuarkSpinMatrix (α β : ι) (x : ℝ) (kT : Transverse) 
       atTop (𝓝 ((8 * Real.pi ^ 3)⁻¹ • Matrix.of fun i j =>
         lightFrontFourier (x * plusComponent p) kT fun z => F z (α, j) (β, i))) := by
   refine tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => ?_
-  simp only [regularQuarkSpinMatrix_apply, regularQuarkCorrelator_forward, Matrix.smul_apply,
-    Matrix.of_apply, Complex.real_smul]
+  simp only [regularQuarkSpinMatrix_apply, regularQuarkCorrelator_forward,
+    quarkCorrelatorFourier_def, Matrix.smul_apply, Matrix.of_apply, Complex.real_smul]
   convert (h.tendsto_lightFrontFourier (α, j) (β, i) (x * plusComponent p) kT).const_mul
     (((8 * Real.pi ^ 3)⁻¹ : ℝ) : ℂ) using 2 with Λ
   push_cast

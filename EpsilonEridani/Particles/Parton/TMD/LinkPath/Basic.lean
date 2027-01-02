@@ -54,6 +54,9 @@ strength is integrable over the strip swept by the staple. A linear abelian gaug
 straight link, only when `F(n, y - x) = 0` (`LinkPath.tendsto_pathLink_cutoffPath_ofBilin_iff`
 and `Circle.tendsto_exp_mul_atTop_iff`).
 
+The common-coordinate realization in `TMD.LinkPath.AtCutoff` ends both legs at the same
+linear level when the direction is transverse to that level set.
+
 ## Main definitions
 
 * `TMD.LinkPath`: the future-pointing staple, the past-pointing staple and the straight line.
@@ -278,9 +281,8 @@ theorem pathLink_cutoffPath_of_sub_mem_span_singleton (W : GaugeLink V G) (L : L
   have key (c : ℝ) : W.pathLink (staplePath (c • n) (x + s • n - x) x (x + s • n)) =
       W x (x + s • n) := by
     have e₁ : x + c • n + (x + s • n - x) = x + (c + s) • n := by module
-    simp only [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, e₁,
-      W.apply_add_smul_add_smul x n]
-    group
+    rw [staplePath_def, e₁]
+    exact W.pathLink_four_collinear x n c (c + s) s
   cases L
   · exact key Λ
   · exact key (-Λ)

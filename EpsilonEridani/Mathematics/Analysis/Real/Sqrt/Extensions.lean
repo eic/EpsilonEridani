@@ -6,7 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Extensions of the real square root
@@ -16,7 +18,8 @@ and the ratio of square roots: `√(x y) (√x / √y) = x` (`Real.sqrt_mul_mul_
 the step that writes a light-cone component of a four-vector as its transverse mass times the
 exponential of its rapidity.
 
-The function `t / √(1 + t²)` tends to `1` at `+∞` (`Real.tendsto_div_sqrt_one_add_sq_atTop`).
+The function `t / √(1 + t²)` is smooth (`EpsilonEridani.contDiff_div_sqrt_one_add_sq`)
+and tends to `1` at `+∞` (`Real.tendsto_div_sqrt_one_add_sq_atTop`).
 -/
 
 public section
@@ -38,3 +41,13 @@ theorem tendsto_div_sqrt_one_add_sq_atTop :
   exact h.congr sin_arctan
 
 end Real
+
+namespace EpsilonEridani
+
+/-- The scalar profile `t / √(1 + t²)` is smooth on the real line. -/
+theorem contDiff_div_sqrt_one_add_sq {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun t : ℝ => t / √(1 + t ^ 2)) := by
+  simpa only [div_eq_mul_inv, id_eq] using
+    (contDiff_id : ContDiff ℝ n (fun t : ℝ => t)).mul contDiff_id.inv_sqrt_one_add_sq
+
+end EpsilonEridani
