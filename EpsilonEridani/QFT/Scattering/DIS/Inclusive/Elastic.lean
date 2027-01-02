@@ -5,6 +5,7 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.DIS.Born
 public import EpsilonEridani.QFT.Scattering.DIS.NeutralCurrent
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ElasticOdd
 import EpsilonEridani.Mathematics.Algebra.Order.GroupWithZero.Indicator
@@ -53,6 +54,17 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF1 (charge : Flavor �
       CoefficientFunctional.convolve_deltaAtOne _ _ hx.2]
     exact Finset.sum_congr rfl fun i _ => by ring
   · simp [hx]
+
+omit [Fintype Flavor] in
+/-- The spin-half elastic realization gives the inclusive Born coefficient for every nonzero
+normalization parameter. -/
+theorem spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient (charge : Flavor → ℝ)
+    {pq : ℝ} (hpq : pq ≠ 0) :
+    (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient =
+      bornF2Coefficient charge := by
+  funext i x Q2
+  rw [bornF2Coefficient_def]
+  exact spinHalfChannel_hardF2Coefficient_elasticWeight _ hpq i x Q2
 
 /-- The normalized spin-half elastic coefficient convolution recovers the parton-model `F₂`
 on the physical interval and vanishes elsewhere. -/

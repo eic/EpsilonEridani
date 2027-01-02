@@ -48,10 +48,6 @@ theorem bornF2Coefficient_apply (charge : Flavor → ℝ) (i : Flavor) (x Q2 : �
     (φ : ℝ → ℝ) : bornF2Coefficient charge i x Q2 φ = x * charge i ^ 2 * φ 1 := by
   rw [bornF2Coefficient_def, CoefficientFunctional.deltaAtOne_apply]
 
-/-- Fixing the hard scale leaves the Born coefficient family unchanged. -/
-theorem bornF2Coefficient_const_scale (charge : Flavor → ℝ) (Q2 : ℝ) :
-    (fun i x (_ : ℝ) => bornF2Coefficient charge i x Q2) = bornF2Coefficient charge := (rfl)
-
 /-- At a convolution fraction at most one, the Born coefficient multiplies the density there. -/
 @[simp]
 theorem convolve_bornF2Coefficient (charge : Flavor → ℝ) (i : Flavor) (x Q2 : ℝ)
@@ -69,6 +65,14 @@ theorem convolve_bornF2Coefficient_of_one_lt (charge : Flavor → ℝ) (i : Flav
 
 variable [Fintype Flavor]
 
+/-- Fixing the hard scale of the Born coefficient leaves the flavour-summed convolution
+unchanged. -/
+@[simp]
+theorem loCoefficientStructureFunction_bornF2Coefficient_const_scale (charge : Flavor → ℝ)
+    (f : Pdf Flavor) (x Q2 μ2 : ℝ) :
+    loCoefficientStructureFunction (fun i z _ => bornF2Coefficient charge i z Q2) f x μ2 =
+      loCoefficientStructureFunction (bornF2Coefficient charge) f x μ2 := (rfl)
+
 /-- The Born coefficient convolution recovers the parton-model `F₂` on the physical
 Bjorken interval and vanishes elsewhere. -/
 theorem loCoefficientStructureFunction_bornF2Coefficient (charge : Flavor → ℝ)
@@ -81,38 +85,33 @@ theorem loCoefficientStructureFunction_bornF2Coefficient (charge : Flavor → �
       mul_assoc]
   · simp [hx]
 
-/-- The Born convolution equals the parton-model `F₂` when the density vanishes at fractions
-outside `[0, 1]`. The separate hard scale `Q²` does not affect the coefficient. -/
+/-- At a given fraction and density scale, the Born convolution gives the parton-model `F₂`
+provided the charge-weighted density sum vanishes if the fraction is outside `[0, 1]`. -/
 theorem loCoefficientStructureFunction_bornF2Coefficient_eq_f2LO (charge : Flavor → ℝ)
-    (f : Pdf Flavor) (x Q2 μ2 : ℝ) (hs : ∀ i, x < 0 ∨ 1 < x → f i x μ2 = 0) :
-    loCoefficientStructureFunction (fun i z _ => bornF2Coefficient charge i z Q2) f x μ2 =
-      f2LO charge f x μ2 := by
-  rw [bornF2Coefficient_const_scale, loCoefficientStructureFunction_bornF2Coefficient]
+    (f : Pdf Flavor) (x μ2 : ℝ)
+    (hs : x < 0 ∨ 1 < x → (∑ i, charge i ^ 2 * f i x μ2) = 0) :
+    loCoefficientStructureFunction (bornF2Coefficient charge) f x μ2 = f2LO charge f x μ2 := by
+  rw [loCoefficientStructureFunction_bornF2Coefficient]
   simp only [f2LO_def]
-  symm
-  apply mul_eq_indicator_Ioc_of_eq_zero
-  intro hx
-  simp [hs _ hx]
+  exact (mul_eq_indicator_Ioc_of_eq_zero _ x hs).symm
 
 /-- The Born convolution is the fraction times the squared-charge-weighted sum of the quark
-and antiquark densities, assuming their sums vanish at fractions outside `[0, 1]`. -/
+and antiquark densities, assuming this sum vanishes at fractions outside `[0, 1]`. -/
 theorem loCoefficientStructureFunction_bornF2Coefficient_quarkAddAntiquark
-    (charge : Flavor → ℝ) (d : Pdf (Species Flavor)) (x Q2 μ2 : ℝ)
-    (hd : ∀ i, x < 0 ∨ 1 < x → quarkAddAntiquark d i x μ2 = 0) :
-    loCoefficientStructureFunction (fun i z _ => bornF2Coefficient charge i z Q2)
-        (quarkAddAntiquark d) x μ2 =
+    (charge : Flavor → ℝ) (d : Pdf (Species Flavor)) (x μ2 : ℝ)
+    (hd : x < 0 ∨ 1 < x → (∑ i, charge i ^ 2 * quarkAddAntiquark d i x μ2) = 0) :
+    loCoefficientStructureFunction (bornF2Coefficient charge) (quarkAddAntiquark d) x μ2 =
       x * ∑ i, charge i ^ 2 * (d (.quark i) x μ2 + d (.antiquark i) x μ2) := by
-  rw [loCoefficientStructureFunction_bornF2Coefficient_eq_f2LO _ _ _ _ _ hd]
+  rw [loCoefficientStructureFunction_bornF2Coefficient_eq_f2LO _ _ _ _ hd]
   simp only [f2LO_def, quarkAddAntiquark_apply]
 
-/-- For densities supported on the unit interval, the parton-model `F₂` is factorized by
-the Born coefficient at every Bjorken fraction. -/
+/-- When the charge-weighted sum is supported on the unit interval, the parton-model `F₂`
+is factorized by the Born coefficient at every Bjorken fraction. -/
 theorem isLOFactorizedByCoefficient_f2LO (charge : Flavor → ℝ)
-    (f : Pdf Flavor) (hs : ∀ i x Q2, x < 0 ∨ 1 < x → f i x Q2 = 0) :
+    (f : Pdf Flavor) (hs : ∀ x μ2, x < 0 ∨ 1 < x → (∑ i, charge i ^ 2 * f i x μ2) = 0) :
     IsLOFactorizedByCoefficient (f2LO charge f) (bornF2Coefficient charge) f := by
   apply (isLOFactorizedByCoefficient_iff _ _ _).mpr
-  intro x Q2
-  rw [← loCoefficientStructureFunction_bornF2Coefficient_eq_f2LO charge f x Q2 Q2
-    (fun i => hs i x Q2), bornF2Coefficient_const_scale]
+  intro x μ2
+  exact (loCoefficientStructureFunction_bornF2Coefficient_eq_f2LO charge f x μ2 (hs x μ2)).symm
 
 end EpsilonEridani.QFT.Factorization.DIS
