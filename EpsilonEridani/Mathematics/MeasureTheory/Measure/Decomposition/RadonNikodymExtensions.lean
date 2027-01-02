@@ -102,8 +102,8 @@ namespace EpsilonEridani
 open MeasureTheory
 open scoped ENNReal
 
-/-- The real density on a null-measurable set of finite mass is integrable against the reference
-measure, even when the restricted measure has a singular part. -/
+/-- If `s` is null-measurable for `μ` and has finite `ν`-mass, its real density is integrable
+against `μ` even when the restriction has a singular part. -/
 theorem integrable_realDensityOn {α : Type*} [MeasurableSpace α] {ν μ : Measure α}
     {s : Set α} (hs : NullMeasurableSet s μ) (h : ν s ≠ ∞) :
     Integrable (ν.realDensityOn μ s) μ := by

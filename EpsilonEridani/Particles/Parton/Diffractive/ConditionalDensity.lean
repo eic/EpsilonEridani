@@ -9,8 +9,8 @@ public import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 public import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
 public import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.ProdExtensions
-import Mathlib.Probability.ConditionalProbability
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.WithDensity
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
 import EpsilonEridani.Mathematics.Probability.Kernel.ProductDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Statistics.Experiments.Density
@@ -40,12 +40,12 @@ Each β-slice on the rectangle has infinite mass, so the real Bochner integral a
 quotient kernel vanish there while the extended marginal gives the rectangle infinite mass.
 
 For an absolutely continuous physical-region spectrum with σ-finite marginal, the quotient
-agrees marginal-almost everywhere with Tau Ceti's `Measure.sigmaFiniteCondKernel`. The real
-quotient of the bundled physical-scheme `ofFinalStates` density is also almost everywhere
-nonnegative and integrates to one for marginal-almost every conditioning pair. When the
-physical-region spectrum is finite and absolutely continuous, the β-slices are integrable
-Lebesgue-almost everywhere and the quotient agrees marginal-almost everywhere with Mathlib's
-`Measure.condKernel`.
+is the Lebesgue density of Tau Ceti's `Measure.sigmaFiniteCondKernel` of the swapped spectrum,
+almost everywhere for the target-survival marginal. `Prod.swap` puts (ξ, t) first. The real
+quotient of the bundled physical-scheme `ofFinalStates` density is almost everywhere
+nonnegative and integrates to one for marginal-almost every conditioning pair. In the finite,
+absolutely continuous case the β-slices are integrable Lebesgue-almost everywhere, and the same
+density formula holds for Mathlib's `Measure.condKernel` of the swapped spectrum.
 Global probability normalization requires an absolutely continuous restricted spectrum of
 finite nonzero mass. The joint and marginal densities then share a normalization factor,
 which cancels in the conditional quotient.
@@ -139,12 +139,14 @@ theorem measurable_conditionalBetaDensity (q : ℝ × ℝ) :
     Measurable (conditionalBetaDensity n a T q) :=
   (measurable_uncurry_conditionalBetaDensity n a T).comp measurable_prodMk_left
 
-/-- At positive target-survival density, the conditional density integrates to one. -/
-theorem integral_conditionalBetaDensity_eq_one {q : ℝ × ℝ}
-    (hq : 0 < targetSurvivalDensity n a T q) :
-    ∫ β, conditionalBetaDensity n a T q β = 1 := by
-  simp_rw [conditionalBetaDensity_apply]
-  rw [integral_div, ← targetSurvivalDensity_apply, div_self hq.ne']
+/-- The real conditional density integrates to one exactly at positive target-survival density. -/
+@[simp]
+theorem integral_conditionalBetaDensity_eq_one_iff (q : ℝ × ℝ) :
+    (∫ β, conditionalBetaDensity n a T q β) = 1 ↔ 0 < targetSurvivalDensity n a T q := by
+  simp_rw [conditionalBetaDensity_apply, integral_div, ← targetSurvivalDensity_apply]
+  by_cases hq : targetSurvivalDensity n a T q = 0
+  · simp [hq]
+  · simp [div_self hq, lt_of_le_of_ne (targetSurvivalDensity_nonneg n a T q) (Ne.symm hq)]
 
 /-- On an integrable β-slice, multiplying the real conditional density by the
 target-survival density recovers the joint density β-almost everywhere. -/
@@ -169,11 +171,9 @@ theorem conditionalBetaDensity_ae_ae_eq_div_integral {g : ℝ × ℝ × ℝ → 
     ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), conditionalBetaDensity n a T q =ᵐ[volume]
       fun β : ℝ => g (β, q) / ∫ b : ℝ, g (b, q) := by
   rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hg
-  filter_upwards [ae_ae_div_integral_congr (Measure.ae_ae_snd_of_ae_prod volume volume hg)]
-    with q hq
+  filter_upwards [Measure.ae_ae_snd_of_ae_prod volume volume hg] with q hq
   filter_upwards [hq] with β hβ
-  rw [conditionalBetaDensity_apply, targetSurvivalDensity_apply]
-  exact hβ
+  rw [conditionalBetaDensity_apply, targetSurvivalDensity_apply, integral_congr_ae hq, hβ]
 
 local notation "D" => fun r : (ℝ × ℝ) × ℝ => ENNReal.ofReal (diffractiveDensity n a T r.swap)
 local notation "Z" => fun q : ℝ × ℝ =>
@@ -271,12 +271,6 @@ section Spectrum
 
 local notation "ρ" => Measure.restrict (diffractiveSpectrum n a T) diffractiveRegion
 
-private theorem sigmaFinite_restrict_diffractiveSpectrum_of_snd [SigmaFinite (ρ).snd] :
-    SigmaFinite ρ := by
-  have hmap : SigmaFinite ((ρ).map Prod.snd) := by
-    simpa only [Measure.snd] using (inferInstance : SigmaFinite (ρ).snd)
-  exact SigmaFinite.of_map ρ measurable_snd.aemeasurable hmap
-
 private theorem map_swap_restrict_diffractiveSpectrum [SigmaFinite ρ] (hac : ρ ≪ volume) :
     (ρ).map Prod.swap = ((volume : Measure (ℝ × ℝ)).prod (volume : Measure ℝ)).withDensity D := by
   rw [← withDensity_diffractiveDensity n a T hac, Measure.volume_eq_prod ℝ (ℝ × ℝ),
@@ -344,6 +338,14 @@ theorem compProd_conditionalBetaKernel_eq_map_swap [SigmaFinite ρ] (hac : ρ �
     compProd_normalizedSliceKernel_eq_withDensity_prod (measurable_swapped_density n a T)
       (by simpa only [Prod.swap_prod_mk] using hfin)
 
+/-- The quotient kernel disintegrates the swapped restricted spectrum when its
+β-slices are almost everywhere integrable. -/
+theorem isCondKernel_conditionalBetaKernel [SigmaFinite ρ] (hac : ρ ≪ volume)
+    (hSlice : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)),
+      Integrable (fun β => diffractiveDensity n a T (β, q))) :
+    ((ρ).map Prod.swap).IsCondKernel (conditionalBetaKernel n a T) :=
+  ⟨by rw [Measure.fst_map_swap, compProd_conditionalBetaKernel_eq_map_swap n a T hac hSlice]⟩
+
 /-- For a σ-finite, absolutely continuous restricted spectrum, the quotient kernel is a
 probability law marginal-almost everywhere exactly when the β-slices are integrable
 Lebesgue-almost everywhere. -/
@@ -364,11 +366,10 @@ theorem sigmaFiniteCondKernel_ae_eq_withDensity_conditionalBetaDensity
     [SigmaFinite (ρ).snd] (hac : ρ ≪ volume) :
     ∀ᵐ q ∂(ρ).snd, ((ρ).map Prod.swap).sigmaFiniteCondKernel q =
       volume.withDensity fun β => ENNReal.ofReal (conditionalBetaDensity n a T q β) := by
-  have := sigmaFinite_restrict_diffractiveSpectrum_of_snd n a T
-  have hrec : ((ρ).map Prod.swap).fst ⊗ₘ conditionalBetaKernel n a T = (ρ).map Prod.swap := by
-    rw [Measure.fst_map_swap]
-    exact compProd_conditionalBetaKernel_eq_map_swap n a T hac
-      (ae_integrable_diffractiveDensity_slice n a T)
+  have : SigmaFinite ρ :=
+    SigmaFinite.of_map ρ measurable_snd.aemeasurable (inferInstance : SigmaFinite (ρ).snd)
+  have hrec := (isCondKernel_conditionalBetaKernel n a T hac
+    (ae_integrable_diffractiveDensity_slice n a T)).disintegrate
   have heq := Measure.eq_sigmaFiniteCondKernel_of_measure_eq_compProd
     ((ρ).map Prod.swap) (conditionalBetaKernel n a T) hrec
   rw [Measure.fst_map_swap] at heq
@@ -382,15 +383,19 @@ variable {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor]
 local notation "ρᶠ" =>
   Measure.restrict (diffractiveSpectrum n (A f μ2) T) diffractiveRegion
 
+omit [Fintype Flavor] [DecidableEq Flavor] in
+private theorem snd_absolutelyContinuous (hac : ρᶠ ≪ volume) :
+    (ρᶠ).snd ≪ volume := by
+  rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hac
+  exact (Measure.quasiMeasurePreserving_snd.mono_left hac).absolutelyContinuous
+
 /-- The canonical conditional β density agrees almost everywhere with the real quotient of
 the chosen physical-scheme distribution, for almost every conditioning pair under the marginal. -/
-theorem conditionalBetaDensity_ae_ae_eq_div_integral_ofFinalStates_physical (hac : ρᶠ ≪ volume) :
+theorem conditionalBetaDensity_ae_ae_eq_div_integral_ofFinalStates_physical
+    (hmarginal : (ρᶠ).snd ≪ volume) :
     let distributions := ofFinalStates V (.physical Flavor) V.slice_mem_domain_physical
     ∀ᵐ q ∂(ρᶠ).snd, conditionalBetaDensity n (A f μ2) T q =ᵐ[volume]
       fun β => distributions.val f β μ2 q.1 q.2 / ∫ b, distributions.val f b μ2 q.1 q.2 := by
-  have hprod := hac
-  rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hprod
-  have hmarginal := (Measure.quasiMeasurePreserving_snd.mono_left hprod).absolutelyContinuous
   dsimp only
   simp only [val_ofFinalStates_physical]
   exact hmarginal.ae_le
@@ -407,15 +412,17 @@ theorem ae_nonneg_and_integral_eq_one_div_ofFinalStates_physical
       let quotient := fun β => distributions.val f β μ2 q.1 q.2 /
         ∫ b, distributions.val f b μ2 q.1 q.2
       (0 ≤ᵐ[volume] quotient) ∧ (∫ β, quotient β) = 1 := by
-  have := sigmaFinite_restrict_diffractiveSpectrum_of_snd n (A f μ2) T
+  have : SigmaFinite ρᶠ :=
+    SigmaFinite.of_map ρᶠ measurable_snd.aemeasurable (inferInstance : SigmaFinite (ρᶠ).snd)
   have hprob := (ae_isProbabilityMeasure_conditionalBetaKernel_iff n (A f μ2) T hac).2
     (ae_integrable_diffractiveDensity_slice n (A f μ2) T)
   dsimp only
-  filter_upwards [conditionalBetaDensity_ae_ae_eq_div_integral_ofFinalStates_physical V f μ2 hac,
+  filter_upwards [conditionalBetaDensity_ae_ae_eq_div_integral_ofFinalStates_physical V f μ2
+      (snd_absolutelyContinuous f μ2 hac),
     hprob] with q heq hq
   refine ⟨heq.mono fun β hβ => hβ ▸ conditionalBetaDensity_nonneg n (A f μ2) T q β, ?_⟩
   rw [← integral_congr_ae heq]
-  exact integral_conditionalBetaDensity_eq_one n (A f μ2) T
+  exact (integral_conditionalBetaDensity_eq_one_iff n (A f μ2) T q).2
     ((isProbabilityMeasure_conditionalBetaKernel_iff n (A f μ2) T q).1 hq)
 
 /-- In the physical scheme, the conditional β law has density given by the chosen
@@ -429,7 +436,8 @@ theorem sigmaFiniteCondKernel_ae_eq_withDensity_div_integral_ofFinalStates_physi
         (distributions.val f β μ2 q.1 q.2 / ∫ b, distributions.val f b μ2 q.1 q.2) := by
   dsimp only
   filter_upwards [sigmaFiniteCondKernel_ae_eq_withDensity_conditionalBetaDensity n (A f μ2) T hac,
-    conditionalBetaDensity_ae_ae_eq_div_integral_ofFinalStates_physical V f μ2 hac]
+    conditionalBetaDensity_ae_ae_eq_div_integral_ofFinalStates_physical V f μ2
+      (snd_absolutelyContinuous f μ2 hac)]
     with q hq heq
   exact hq.trans (withDensity_congr_ae (heq.fun_comp ENNReal.ofReal))
 
@@ -450,76 +458,93 @@ section Normalization
 
 local notation "ρcond" => ProbabilityTheory.cond (diffractiveSpectrum n a T) diffractiveRegion
 
+private theorem cond_diffractiveRegion_absolutelyContinuous (hac : ρ ≪ volume) :
+    ρcond ≪ volume := by
+  rw [ProbabilityTheory.cond]
+  exact hac.smul_left _
+
+/-- The same conditional β kernel disintegrates the joint law conditioned on the
+physical diffractive region whenever the restricted spectrum is finite and absolutely
+continuous. -/
+theorem isCondKernel_conditionalBetaKernel_cond_diffractiveRegion [IsFiniteMeasure ρ]
+    (hac : ρ ≪ volume) : ((ρcond).map Prod.swap).IsCondKernel (conditionalBetaKernel n a T) := by
+  have hrec := compProd_conditionalBetaKernel_eq_map_swap n a T hac
+    (ae_integrable_diffractiveDensity_slice n a T)
+  refine ⟨?_⟩
+  rw [ProbabilityTheory.cond, Measure.map_smul _ measurable_swap.aemeasurable,
+    Measure.fst_smul, Measure.fst_map_swap,
+    Measure.compProd_smul_left, hrec]
+
 /-- The physical-region joint density divided by the mass of the selected spectrum restricted
 to `diffractiveRegion`. It is a joint probability density when the restricted spectrum is
 absolutely continuous and has finite, nonzero mass. -/
-def diffractiveProbabilityDensity (r : ℝ × ℝ × ℝ) : ℝ :=
+def massScaledDiffractiveDensity (r : ℝ × ℝ × ℝ) : ℝ :=
   diffractiveDensity n a T r / (ρ univ).toReal
 
 /-- The target-survival density divided by the mass of the selected spectrum restricted
 to `diffractiveRegion`. It is a marginal probability density when the restricted spectrum is
 absolutely continuous and has finite, nonzero mass. -/
-def targetSurvivalProbabilityDensity (q : ℝ × ℝ) : ℝ :=
+def massScaledTargetSurvivalDensity (q : ℝ × ℝ) : ℝ :=
   targetSurvivalDensity n a T q / (ρ univ).toReal
 
-theorem diffractiveProbabilityDensity_apply (r : ℝ × ℝ × ℝ) :
-    diffractiveProbabilityDensity n a T r = diffractiveDensity n a T r / (ρ univ).toReal := by rfl
+theorem massScaledDiffractiveDensity_apply (r : ℝ × ℝ × ℝ) :
+    massScaledDiffractiveDensity n a T r = diffractiveDensity n a T r / (ρ univ).toReal := by rfl
 
-theorem targetSurvivalProbabilityDensity_apply (q : ℝ × ℝ) :
-    targetSurvivalProbabilityDensity n a T q =
+theorem massScaledTargetSurvivalDensity_apply (q : ℝ × ℝ) :
+    massScaledTargetSurvivalDensity n a T q =
       targetSurvivalDensity n a T q / (ρ univ).toReal := by rfl
 
 /-- The normalized joint density vanishes outside the physical diffractive region. -/
 @[simp]
-theorem diffractiveProbabilityDensity_of_notMem {r : ℝ × ℝ × ℝ} (hr : r ∉ diffractiveRegion) :
-    diffractiveProbabilityDensity n a T r = 0 := by
-  rw [diffractiveProbabilityDensity_apply, diffractiveDensity_of_notMem n a T hr, zero_div]
+theorem massScaledDiffractiveDensity_of_notMem {r : ℝ × ℝ × ℝ} (hr : r ∉ diffractiveRegion) :
+    massScaledDiffractiveDensity n a T r = 0 := by
+  rw [massScaledDiffractiveDensity_apply, diffractiveDensity_of_notMem n a T hr, zero_div]
 
 /-- The normalized marginal density vanishes outside the physical region for `(ξ, t)`. -/
 @[simp]
-theorem targetSurvivalProbabilityDensity_of_notMem {q : ℝ × ℝ}
-    (hq : q ∉ Ioc 0 1 ×ˢ Iic 0) : targetSurvivalProbabilityDensity n a T q = 0 := by
-  rw [targetSurvivalProbabilityDensity_apply, targetSurvivalDensity_of_notMem n a T hq, zero_div]
+theorem massScaledTargetSurvivalDensity_of_notMem {q : ℝ × ℝ}
+    (hq : q ∉ Ioc 0 1 ×ˢ Iic 0) : massScaledTargetSurvivalDensity n a T q = 0 := by
+  rw [massScaledTargetSurvivalDensity_apply, targetSurvivalDensity_of_notMem n a T hq, zero_div]
 
 /-- The normalized diffractive density is nonnegative. -/
-theorem diffractiveProbabilityDensity_nonneg (r : ℝ × ℝ × ℝ) :
-    0 ≤ diffractiveProbabilityDensity n a T r :=
+theorem massScaledDiffractiveDensity_nonneg (r : ℝ × ℝ × ℝ) :
+    0 ≤ massScaledDiffractiveDensity n a T r :=
   div_nonneg (diffractiveDensity_nonneg n a T r) ENNReal.toReal_nonneg
 
 /-- The normalized diffractive density is measurable. -/
 @[fun_prop]
-theorem measurable_diffractiveProbabilityDensity :
-    Measurable (diffractiveProbabilityDensity n a T) :=
+theorem measurable_massScaledDiffractiveDensity :
+    Measurable (massScaledDiffractiveDensity n a T) :=
   (measurable_diffractiveDensity n a T).div_const _
 
 /-- The normalized target-survival density is nonnegative. -/
-theorem targetSurvivalProbabilityDensity_nonneg (q : ℝ × ℝ) :
-    0 ≤ targetSurvivalProbabilityDensity n a T q :=
+theorem massScaledTargetSurvivalDensity_nonneg (q : ℝ × ℝ) :
+    0 ≤ massScaledTargetSurvivalDensity n a T q :=
   div_nonneg (targetSurvivalDensity_nonneg n a T q) ENNReal.toReal_nonneg
 
 /-- The normalized target-survival density is measurable. -/
 @[fun_prop]
-theorem measurable_targetSurvivalProbabilityDensity :
-    Measurable (targetSurvivalProbabilityDensity n a T) :=
+theorem measurable_massScaledTargetSurvivalDensity :
+    Measurable (massScaledTargetSurvivalDensity n a T) :=
   (measurable_targetSurvivalDensity n a T).div_const _
 
 /-- The normalized marginal density integrates the normalized joint density over β. -/
-theorem targetSurvivalProbabilityDensity_eq_integral (q : ℝ × ℝ) :
-    targetSurvivalProbabilityDensity n a T q =
-      ∫ β : ℝ, diffractiveProbabilityDensity n a T (β, q) := by
-  simp_rw [targetSurvivalProbabilityDensity_apply, diffractiveProbabilityDensity_apply,
+theorem massScaledTargetSurvivalDensity_eq_integral (q : ℝ × ℝ) :
+    massScaledTargetSurvivalDensity n a T q =
+      ∫ β : ℝ, massScaledDiffractiveDensity n a T (β, q) := by
+  simp_rw [massScaledTargetSurvivalDensity_apply, massScaledDiffractiveDensity_apply,
     integral_div, targetSurvivalDensity_apply]
 
 /-- If the spectrum conditioned on the physical region is absolutely continuous, it is
 represented by the normalized joint density. Both sides are zero for zero or infinite mass. -/
-theorem withDensity_diffractiveProbabilityDensity (hac : ρcond ≪ volume) :
-    (volume.withDensity fun r => ENNReal.ofReal (diffractiveProbabilityDensity n a T r)) =
+theorem withDensity_massScaledDiffractiveDensity (hac : ρcond ≪ volume) :
+    (volume.withDensity fun r => ENNReal.ofReal (massScaledDiffractiveDensity n a T r)) =
       ρcond := by
   rw [ProbabilityTheory.cond, ← Measure.restrict_apply_univ] at hac ⊢
   rcases eq_or_ne (ρ univ) 0 with h0 | h0
   · have hz := Measure.measure_univ_eq_zero.mp h0
-    simp [diffractiveProbabilityDensity_apply, hz]
-  simp_rw [diffractiveProbabilityDensity_apply]
+    simp [massScaledDiffractiveDensity_apply, hz]
+  simp_rw [massScaledDiffractiveDensity_apply]
   rw [withDensity_ofReal_div_eq_inv_smul h0]
   rcases eq_or_ne (ρ univ) ∞ with ht | ht
   · simp [ht]
@@ -529,84 +554,86 @@ theorem withDensity_diffractiveProbabilityDensity (hac : ρcond ≪ volume) :
 
 /-- The normalized joint density is integrable, even if the restricted spectrum has
 a singular component. -/
-theorem integrable_diffractiveProbabilityDensity :
-    Integrable (diffractiveProbabilityDensity n a T) := by
-  unfold diffractiveProbabilityDensity
+theorem integrable_massScaledDiffractiveDensity :
+    Integrable (massScaledDiffractiveDensity n a T) := by
+  unfold massScaledDiffractiveDensity
   rcases eq_or_ne (ρ univ) ∞ with ht | ht
   · simp [ht]
   exact (integrable_diffractiveDensity n a T ht).div_const _
 
 /-- If the spectrum conditioned on the physical region is absolutely continuous, the normalized
 target-survival density represents its marginal. -/
-theorem withDensity_targetSurvivalProbabilityDensity (hac : ρcond ≪ volume) :
-    (volume.withDensity fun q => ENNReal.ofReal (targetSurvivalProbabilityDensity n a T q)) =
+theorem withDensity_massScaledTargetSurvivalDensity (hac : ρcond ≪ volume) :
+    (volume.withDensity fun q => ENNReal.ofReal (massScaledTargetSurvivalDensity n a T q)) =
       (ρcond).snd := by
-  rw [← withDensity_diffractiveProbabilityDensity n a T hac, Measure.volume_eq_prod ℝ (ℝ × ℝ)]
-  simp_rw [targetSurvivalProbabilityDensity_eq_integral]
-  have hInt := integrable_diffractiveProbabilityDensity n a T
+  rw [← withDensity_massScaledDiffractiveDensity n a T hac, Measure.volume_eq_prod ℝ (ℝ × ℝ)]
+  simp_rw [massScaledTargetSurvivalDensity_eq_integral]
+  have hInt := integrable_massScaledDiffractiveDensity n a T
   rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hInt
-  exact (snd_withDensity_prod_ofReal (measurable_diffractiveProbabilityDensity n a T).aemeasurable
-    (.of_forall (diffractiveProbabilityDensity_nonneg n a T)) hInt.prod_left_ae).symm
+  exact (snd_withDensity_prod_ofReal (measurable_massScaledDiffractiveDensity n a T).aemeasurable
+    (.of_forall (massScaledDiffractiveDensity_nonneg n a T)) hInt.prod_left_ae).symm
 
 /-- The normalized target-survival density is integrable, even if the restricted spectrum
 has a singular component. -/
-theorem integrable_targetSurvivalProbabilityDensity :
-    Integrable (targetSurvivalProbabilityDensity n a T) := by
-  have hInt := integrable_diffractiveProbabilityDensity n a T
+theorem integrable_massScaledTargetSurvivalDensity :
+    Integrable (massScaledTargetSurvivalDensity n a T) := by
+  have hInt := integrable_massScaledDiffractiveDensity n a T
   rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hInt
-  rw [funext (targetSurvivalProbabilityDensity_eq_integral n a T)]
+  rw [funext (massScaledTargetSurvivalDensity_eq_integral n a T)]
   exact hInt.integral_prod_right
 
 /-- Joint probability normalization for an absolutely continuous restricted spectrum of
 finite, nonzero mass. -/
-theorem isProbabilityMeasure_withDensity_diffractiveProbabilityDensity [IsFiniteMeasure ρ]
+theorem isProbabilityMeasure_withDensity_massScaledDiffractiveDensity [IsFiniteMeasure ρ]
     (hac : ρ ≪ volume) (h0 : ρ univ ≠ 0) :
     IsProbabilityMeasure
-      (volume.withDensity fun r => ENNReal.ofReal (diffractiveProbabilityDensity n a T r)) := by
-  rw [withDensity_diffractiveProbabilityDensity n a T (hac.smul_left _)]
+      (volume.withDensity fun r => ENNReal.ofReal (massScaledDiffractiveDensity n a T r)) := by
+  rw [withDensity_massScaledDiffractiveDensity n a T
+    (cond_diffractiveRegion_absolutelyContinuous n a T hac)]
   rw [Measure.restrict_apply_univ] at h0
   exact cond_isProbabilityMeasure_of_finite h0
     (by simpa only [Measure.restrict_apply_univ] using measure_ne_top ρ univ)
 
 /-- Marginal probability normalization for an absolutely continuous restricted spectrum of
 finite, nonzero mass. -/
-theorem isProbabilityMeasure_withDensity_targetSurvivalProbabilityDensity [IsFiniteMeasure ρ]
+theorem isProbabilityMeasure_withDensity_massScaledTargetSurvivalDensity [IsFiniteMeasure ρ]
     (hac : ρ ≪ volume) (h0 : ρ univ ≠ 0) :
     IsProbabilityMeasure
-      (volume.withDensity fun q => ENNReal.ofReal (targetSurvivalProbabilityDensity n a T q)) := by
-  rw [withDensity_targetSurvivalProbabilityDensity n a T (hac.smul_left _)]
+      (volume.withDensity fun q => ENNReal.ofReal (massScaledTargetSurvivalDensity n a T q)) := by
+  have hcond := cond_diffractiveRegion_absolutelyContinuous n a T hac
+  rw [withDensity_massScaledTargetSurvivalDensity n a T hcond]
   have : IsProbabilityMeasure ρcond := by
-    rw [← withDensity_diffractiveProbabilityDensity n a T (hac.smul_left _)]
-    exact isProbabilityMeasure_withDensity_diffractiveProbabilityDensity n a T hac h0
+    rw [← withDensity_massScaledDiffractiveDensity n a T hcond]
+    exact isProbabilityMeasure_withDensity_massScaledDiffractiveDensity n a T hac h0
   infer_instance
 
 /-- The normalized joint density integrates to one for an absolutely continuous
 restricted spectrum of finite, nonzero mass. -/
-theorem integral_diffractiveProbabilityDensity_eq_one [IsFiniteMeasure ρ]
+theorem integral_massScaledDiffractiveDensity_eq_one [IsFiniteMeasure ρ]
     (hac : ρ ≪ volume) (h0 : ρ univ ≠ 0) :
-    ∫ r, diffractiveProbabilityDensity n a T r = 1 := by
-  have := isProbabilityMeasure_withDensity_diffractiveProbabilityDensity n a T hac h0
-  exact (TauCeti.hasDensity_withDensity_ofReal (measurable_diffractiveProbabilityDensity n a T)
-    (.of_forall (diffractiveProbabilityDensity_nonneg n a T))).integral_eq_one
+    ∫ r, massScaledDiffractiveDensity n a T r = 1 := by
+  have := isProbabilityMeasure_withDensity_massScaledDiffractiveDensity n a T hac h0
+  exact (TauCeti.hasDensity_withDensity_ofReal (measurable_massScaledDiffractiveDensity n a T)
+    (.of_forall (massScaledDiffractiveDensity_nonneg n a T))).integral_eq_one
 
 /-- The normalized marginal density integrates to one for an absolutely continuous
 restricted spectrum of finite, nonzero mass. -/
-theorem integral_targetSurvivalProbabilityDensity_eq_one [IsFiniteMeasure ρ]
+theorem integral_massScaledTargetSurvivalDensity_eq_one [IsFiniteMeasure ρ]
     (hac : ρ ≪ volume) (h0 : ρ univ ≠ 0) :
-    ∫ q, targetSurvivalProbabilityDensity n a T q = 1 := by
-  have := isProbabilityMeasure_withDensity_targetSurvivalProbabilityDensity n a T hac h0
-  exact (TauCeti.hasDensity_withDensity_ofReal (measurable_targetSurvivalProbabilityDensity n a T)
-    (.of_forall (targetSurvivalProbabilityDensity_nonneg n a T))).integral_eq_one
+    ∫ q, massScaledTargetSurvivalDensity n a T q = 1 := by
+  have := isProbabilityMeasure_withDensity_massScaledTargetSurvivalDensity n a T hac h0
+  exact (TauCeti.hasDensity_withDensity_ofReal (measurable_massScaledTargetSurvivalDensity n a T)
+    (.of_forall (massScaledTargetSurvivalDensity_nonneg n a T))).integral_eq_one
 
 /-- For finite, nonzero restricted mass, the common normalization factor cancels in the
 quotient and recovers the conditional β density. The normalized functions represent probability
 densities when the restricted spectrum is also absolutely continuous. -/
-theorem diffractiveProbabilityDensity_div_targetSurvivalProbabilityDensity_eq_conditionalBetaDensity
+theorem massScaledDiffractiveDensity_div_massScaledTargetSurvivalDensity_eq_conditionalBetaDensity
     [IsFiniteMeasure ρ]
     (h0 : ρ univ ≠ 0) (q : ℝ × ℝ) (β : ℝ) :
-    diffractiveProbabilityDensity n a T (β, q) / targetSurvivalProbabilityDensity n a T q =
+    massScaledDiffractiveDensity n a T (β, q) / massScaledTargetSurvivalDensity n a T q =
       conditionalBetaDensity n a T q β := by
-  rw [diffractiveProbabilityDensity_apply, targetSurvivalProbabilityDensity_apply,
+  rw [massScaledDiffractiveDensity_apply, massScaledTargetSurvivalDensity_apply,
     conditionalBetaDensity_apply]
   exact div_div_div_cancel_right₀ (ENNReal.toReal_pos h0 (measure_ne_top ρ univ)).ne' _ _
 

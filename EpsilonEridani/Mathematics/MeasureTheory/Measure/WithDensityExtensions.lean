@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 # Extensions of measures with a density
 
 * `MeasureTheory.restrict_withDensity₀`: Mathlib's `restrict_withDensity` for null-measurable sets.
+* `EpsilonEridani.withDensity_ofReal_div_eq_inv_smul`: dividing a real density by a nonzero mass
+  scales its measure by the inverse mass.
 -/
 
 public section
@@ -32,3 +34,24 @@ theorem restrict_withDensity₀ {s : Set α} (hs : NullMeasurableSet s μ) (f : 
     restrict_withDensity (measurableSet_toMeasurable μ s)]
 
 end MeasureTheory
+
+namespace EpsilonEridani
+
+open MeasureTheory
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- Dividing a real density by the real value of a nonzero mass scales its measure by the
+inverse mass. For infinite mass, both measures are zero. -/
+theorem withDensity_ofReal_div_eq_inv_smul {f : α → ℝ} {mass : ℝ≥0∞}
+    (h₀ : mass ≠ 0) :
+    (μ.withDensity fun x => ENNReal.ofReal (f x / mass.toReal)) =
+      mass⁻¹ • (μ.withDensity fun x => ENNReal.ofReal (f x)) := by
+  rcases eq_or_ne mass ∞ with rfl | ht
+  · simp
+  simp_rw [ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos h₀ ht), ENNReal.ofReal_toReal ht,
+    ENNReal.div_eq_inv_mul]
+  simpa only [Pi.smul_def, smul_eq_mul] using
+    withDensity_smul' (μ := μ) mass⁻¹ (fun x => ENNReal.ofReal (f x)) (ENNReal.inv_ne_top.mpr h₀)
+
+end EpsilonEridani

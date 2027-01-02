@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Prod
-import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -43,12 +42,6 @@ For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
 The pushforward of a density `d (y, a)` on `ℝ × α` under a fibrewise rescaling `(y, a) ↦ c a * y`
 is again given by a density, `map_mul_withDensity_prod`. This is the multiplicative convolution that
 relates a density in a momentum fraction to a density in a fraction of that fraction.
-
-Swapping a weighted product swaps the reference measures and the density's arguments
-(`map_swap_withDensity_prod`). Integrating the joint density over the first coordinate gives
-the second marginal density (`snd_withDensity_prod` and, with almost everywhere integrable
-slices, `snd_withDensity_prod_ofReal`). Dividing a real density by a nonzero total mass scales
-its measure by the inverse mass (`withDensity_ofReal_div_eq_inv_smul`).
 -/
 
 public section
@@ -154,48 +147,6 @@ theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEM
   rw [← withDensity_inv_same₀ hw hw0 (ae_ne_top_of_sigmaFinite_withDensity hw)]
   exact SigmaFinite.withDensity_of_ne_top
     ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
-
-/-- Swapping the coordinates of a weighted product of s-finite measures swaps the
-reference measures and precomposes the density with `Prod.swap`. -/
-theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
-    ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  simpa only [← MeasurableEquiv.coe_toEquiv, MeasurableEquiv.prodComm, MeasurableEquiv.symm,
-    Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap] using
-    (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).map_withDensity (μ.prod ν) f
-
-/-- Integrating a joint density in the first coordinate gives the density of its second marginal.
-This is Tau Ceti's `Measure.fst_withDensity_prod` with the coordinates swapped. -/
-theorem snd_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    [SFinite μ] [SFinite ν] {f : α × β → ℝ≥0∞} (hf : AEMeasurable f (μ.prod ν)) :
-    ((μ.prod ν).withDensity f).snd = ν.withDensity (fun y => ∫⁻ x, f (x, y) ∂μ) := by
-  rw [← Measure.fst_map_swap, map_swap_withDensity_prod]
-  exact Measure.fst_withDensity_prod hf.prod_swap
-
-/-- The second marginal of a nonnegative real density with integrable slices almost everywhere
-has real density given by the slice integrals. -/
-theorem snd_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    [SFinite μ] [SFinite ν] {f : α × β → ℝ} (hf : AEMeasurable f (μ.prod ν))
-    (h₀ : 0 ≤ᵐ[μ.prod ν] f) (hInt : ∀ᵐ y ∂ν, Integrable (fun x => f (x, y)) μ) :
-    ((μ.prod ν).withDensity (fun p => ENNReal.ofReal (f p))).snd =
-      ν.withDensity (fun y => ENNReal.ofReal (∫ x, f (x, y) ∂μ)) := by
-  rw [snd_withDensity_prod hf.ennreal_ofReal]
-  apply withDensity_congr_ae
-  filter_upwards [hInt, Measure.ae_ae_snd_of_ae_prod μ ν h₀] with y hy hy₀
-  exact (ofReal_integral_eq_lintegral_ofReal hy hy₀).symm
-
-/-- Dividing a real density by the real value of a nonzero mass scales its measure by the
-inverse mass. For infinite mass, both measures are zero. -/
-theorem withDensity_ofReal_div_eq_inv_smul {f : α → ℝ} {mass : ℝ≥0∞}
-    (h₀ : mass ≠ 0) :
-    (μ.withDensity fun x => ENNReal.ofReal (f x / mass.toReal)) =
-      mass⁻¹ • (μ.withDensity fun x => ENNReal.ofReal (f x)) := by
-  rcases eq_or_ne mass ∞ with rfl | ht
-  · simp
-  simp_rw [ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos h₀ ht), ENNReal.ofReal_toReal ht,
-    ENNReal.div_eq_inv_mul]
-  simpa only [Pi.smul_def, smul_eq_mul] using
-    withDensity_smul' (μ := μ) mass⁻¹ (fun x => ENNReal.ofReal (f x)) (ENNReal.inv_ne_top.mpr h₀)
 
 /-- The signed measure with a non-integrable density is `0`. -/
 theorem withDensityᵥ_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]
