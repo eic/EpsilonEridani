@@ -152,7 +152,7 @@ def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
 
 /-- For a symmetric form, tail membership with the event's beam and target can be tested
 using the true virtuality bound in place of the hadronic invariant mass threshold. -/
-theorem mem_tailEvents_iff_Q2_le_two_mul_pq {g : Bilin V} (hg : g.IsSymm)
+theorem mem_tailEvents_self_iff {g : Bilin V} (hg : g.IsSymm)
     (l : EmissionLine) {e : RadiativeEvent V} {ω : ℝ} :
     e ∈ tailEvents g e.k e.p ω ↔
       g e.kPrime e.kPrime = g e.k e.k ∧ 0 < g e.p e.kPrime ∧ g e.photon e.photon = 0 ∧
@@ -180,7 +180,7 @@ mass shell, the target contractions, the photon cutoff and the virtuality thresh
   have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p photon := by
     rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
     simp only [e, ofPhoton_p, ofPhoton_k, ofPhoton_kPrime, ofPhoton_photon]
-  have hmem := mem_tailEvents_iff_Q2_le_two_mul_pq hg .finalState (e := e) (ω := ω)
+  have hmem := mem_tailEvents_self_iff hg .finalState (e := e) (ω := ω)
   rw [hQ2, htransfer] at hmem
   simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon, hll, true_and] using hmem
 
@@ -295,7 +295,7 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
     rw [e.trueInvariants_Q2_of_collinear_initialState g hcol, hke, hk'e]
     simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, mul_zero, sub_zero, add_zero]
   have he : e ∈ tailEvents g e.k e.p ω := by
-    refine (mem_tailEvents_iff_Q2_le_two_mul_pq hg .initialState).2
+    refine (mem_tailEvents_self_iff hg .initialState).2
       ⟨hk'e.trans hke.symm, ?_, ?_, ?_, ?_, ?_⟩
     · simpa only [e, ofPhoton_p, ofPhoton_kPrime] using hpk'
     · rw [hcol]

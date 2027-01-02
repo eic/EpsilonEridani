@@ -62,7 +62,7 @@ theorem exists_mem_Icc_of_mem_tailSupport_electronMethod
   have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
   obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
   have he' : e ∈ tailEvents g e.k e.p ω := by simpa only [hek, hep] using he
-  obtain ⟨-, -, hll, hu, -, hW⟩ := (mem_tailEvents_iff_Q2_le_two_mul_pq hg l).1 he'
+  obtain ⟨-, -, hll, hu, -, hW⟩ := (mem_tailEvents_self_iff hg l).1 he'
   have ha : g p (e.k - e.kPrime) = r.y * g p k := by
     have hy := congrArg ReconstructedInvariants.y hr
     have hpk_event : g e.p e.k ≠ 0 := by simpa only [hek, hep] using hpk.ne'
