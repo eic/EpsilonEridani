@@ -82,6 +82,7 @@ theorem intervalIntegrable_loSpacelikeUnregularizedKernelMatrix_mul (s t : Speci
 
 /-- The unregularised kernel for finding a quark or an antiquark in itself is
 `C_F (1 + z²) / (1 - z)`. -/
+@[simp]
 theorem loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon {s : Species Flavor} (hs : s ≠ .gluon)
     {z : ℝ} (hz : z ≠ 1) :
     loSpacelikeUnregularizedKernelMatrix c s s z = c.cF * ((1 + z ^ 2) / (1 - z)) := by
@@ -128,6 +129,7 @@ theorem loSpacelikeUnregularizedKernelMatrix_gluon_left {t : Species Flavor} (ht
 
 /-- The unregularised kernel for finding a gluon in a gluon is
 `2 C_A (z / (1 - z) + (1 - z) / z + z (1 - z))`. -/
+@[simp]
 theorem loSpacelikeUnregularizedKernelMatrix_gluon_gluon {z : ℝ} (hz0 : z ≠ 0) (hz1 : z ≠ 1) :
     loSpacelikeUnregularizedKernelMatrix (Flavor := Flavor) c .gluon .gluon z =
       2 * c.cA * (z / (1 - z) + (1 - z) / z + z * (1 - z)) := by

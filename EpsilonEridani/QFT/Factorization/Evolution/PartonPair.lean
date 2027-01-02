@@ -121,8 +121,8 @@ theorem integrableOn_mul_splittingPairDensity {f : Species Flavor → ℝ → �
 /-- **The momentum of the emitted partons is fixed by the evolution kernels**: at `0 < x ≤ 1`, when
 the test function of each density other than `f_i` is integrable and, for `x < 1`, the integral of
 `[1 / (1 - z)]₊` in the convolution with the density `f_i` of the observed parton converges,
-`∑_k ∫₀^{1-x} w G_ik(x, w) dw = (1 - x) ∑_j (P_ij ⊗ f_j)(x) - ∑_j (P_ij ⊗ (1 - y) f_j)(x)`. This is
-eq. (29) of Camici et al. in the form that applies at fixed `x` to arbitrary densities. -/
+`∑_k ∫₀^{1-x} w G_ik(x, w) dw = (1 - x) ∑_j (P_ij ⊗ f_j)(x) - ∑_j (P_ij ⊗ (1 - y) f_j)(x)`. The
+kernel momentum balance, integrated over `z` and summed over `k`, is eq. (29) of Camici et al. -/
 theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Species Flavor) {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1)
     (hf : ∀ j ≠ i, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)

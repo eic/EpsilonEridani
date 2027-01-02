@@ -21,6 +21,7 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
   `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`;
   `setLIntegral_Icc_comp_div_div` is the same statement for lower integrals.
+- `image_div_sub_const_Icc`: the image of `[a, b]` under `z ↦ x / z - c`, for `0 < x, a, b`.
 - `image_div_sub_Icc`, `setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub`,
   `integrableOn_Icc_iff_div_sq_smul_comp_div_sub`: the substitution `w = x / z - x` between
   `[ζ, 1 - x]` and `[x, x / (x + ζ)]`, for `0 < x` and `0 ≤ ζ`.
@@ -42,7 +43,7 @@ open MeasureTheory Set Filter Topology ENNReal
 namespace EpsilonEridani
 
 /-- The map `z ↦ x / z - c` carries `[a, b]` onto `[x / b - c, x / a - c]`, for `0 < x, a, b`. -/
-private theorem image_div_sub_const_Icc {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
+theorem image_div_sub_const_Icc {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
     (fun z => x / z - c) '' Icc a b = Icc (x / b - c) (x / a - c) := by
   have h := image_affine_Icc hx (-c) b⁻¹ a⁻¹
   rw [← image_inv_Icc_of_pos ha hb, image_image] at h

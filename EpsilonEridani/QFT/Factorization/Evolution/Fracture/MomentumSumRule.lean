@@ -13,8 +13,9 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Uniqueness
 
 The source `fractureSource` is what makes the evolution equation of the fracture functions
 `M_h^i(x, ζ, Q²)` compatible with the momentum sum rule
-`∑_h ∫₀^{1-x} ζ M_h^i(x, ζ) dζ = (1 - x) f_i(x)`. For an arbitrary source `S` the momentum defect,
-the left side minus the right side, satisfies (`hasDerivAt_momentumDefect`)
+`∑_h ∫₀^{1-x} ζ M_h^i(x, ζ) dζ = (1 - x) f_i(x)`. If `f` solves the leading-order equation and `M`
+that of the fracture functions with an arbitrary source `S`, then the momentum defect, the left side
+minus the right side, satisfies (`hasDerivAt_momentumDefect`), for regular `M`,
 
 `∂_τ Δ_i(x) = (α_s / 2π) (∑_j (P_ij ⊗ Δ_j)(x) + ∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ - W_i(x))`,
 
@@ -24,9 +25,9 @@ with `W_i(x)` the momentum of the partons emitted together with `i` (`splittingM
   the last two terms cancel and the defect solves the evolution equation of the parton densities. A
   defect that vanishes for almost every `x ∈ (0, 1]` at one scale then vanishes at every scale. This
   holds on an open interval of log scales with a continuous coupling, for a regular solution `M`
-  (`IsLOFractureEvolutionRegular`) and parton densities that vanish above `1` and whose convolutions
-  with `[1 / (1 - z)]₊` converge at every `0 < x < 1`, when the defect is moment-regular and the
-  Mellin integrand of its convolution with `[1 / (1 - z)]₊` is jointly integrable.
+  (`IsLOFractureEvolutionRegular`) and densities `f` that solve the leading-order equation, vanish
+  above `1` and have convergent convolutions with `[1 / (1 - z)]₊` at every `0 < x < 1`, when the
+  defect is moment-regular and its Mellin integrand with `[1 / (1 - z)]₊` is jointly integrable.
 * Without the source the last term remains. Let `f` and a regular `M` solve their equations and let
   the sum rule hold at one scale for all partons on `[x, 1)`. If the coupling and `W_i(x)` do not
   vanish, the test functions at `x` of the densities other than `f_i` are integrable, and the
