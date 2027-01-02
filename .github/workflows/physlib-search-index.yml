@@ -206,17 +206,16 @@ jobs:
             ${{ env.SCOPE }}-search-index-${{ env.NAME }}-
             ${{ env.SCOPE }}-search-index-
 
-      # Otherwise the newest published index: embeddings are reused for docstrings that did not
-      # change. The newest of this scope, or else of Physlib alone, so that the first index of
-      # the project does not embed Physlib again; for Mathlib, only its own. Any failure here
-      # only means that every docstring is embedded again.
+      # And the newest published index, beside it: LeanExplore reuses the embeddings of every
+      # extraction under data/, and either store may hold what the other lacks. A save outlives
+      # the run that completed its work, so it can be older than the published index. The newest
+      # of this scope, or else of Physlib alone, so that the first index of the project does not
+      # embed Physlib again; for Mathlib, only its own. Any failure here only means that more
+      # docstrings are embedded again.
       - name: Restore the published index
         env:
           PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
         run: |
-          if ls data/*/lean_explore.db > /dev/null 2>&1; then
-            echo "an unfinished run's data is already here"; exit 0
-          fi
           [ -n "$PUBLIC_ENDPOINT" ] || { echo "no public endpoint configured"; exit 0; }
           fetch() { curl -sSf --connect-timeout 15 --retry 3 --max-time "$1" "$2" -o "$3"; }
           restore() {  # <prefix> <the description that names the newest index>
@@ -243,6 +242,7 @@ jobs:
                 || tar -tzf published.tar.gz | grep -q '\.\.'; then
               echo "::warning::$1/$object.tar.gz holds an unexpected entry"; return 1
             fi
+            rm -rf data/00000000_000000  # the index that an unfinished run had restored
             mkdir -p data/00000000_000000
             tar -C data/00000000_000000 --no-same-owner -xzf published.tar.gz
             rm published.tar.gz
