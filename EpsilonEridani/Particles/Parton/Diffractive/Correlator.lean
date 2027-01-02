@@ -384,20 +384,8 @@ theorem slice_mem_domain_physical [Fintype Flavor] [DecidableEq Flavor] (ξ t : 
     D.slice ξ t ∈ (FactorizationScheme.physical Flavor).domain :=
   FactorizationScheme.mem_domain_physical_iff.2 fun f _ μ2 hβ => by
     rw [DiffractiveDensityVersion.slice_apply]
-    exact D.support f μ2 _ (notMem_diffractiveRegion_of_notMem_Ioc fun hmem => hβ.not_ge hmem.2)
-
-/-- Changing scheme at fixed `(ξ, t)` preserves support in the diffractive region. -/
-@[simp]
-theorem transform_slice_eq_zero_of_notMem_diffractiveRegion [Fintype Flavor] {ξ t : ℝ}
-    (Z : FactorizationScheme Flavor) (hZ : D.slice ξ t ∈ Z.domain)
-    (f : Flavor) {β : ℝ} (μ2 : ℝ) (h : (β, ξ, t) ∉ diffractiveRegion) :
-    Z.transform ⟨D.slice ξ t, hZ⟩ f β μ2 = 0 := by
-  refine Z.transform_eq_zero (fun g z hz hβz => ?_) f
-  simp only [DiffractiveDensityVersion.slice_apply]
-  refine D.support g μ2 _ (fun hmem => h ?_)
-  obtain ⟨hβ, hξt⟩ := mem_diffractiveRegion_iff.1 hmem
-  exact mem_diffractiveRegion_iff.2
-    ⟨⟨(div_pos_iff_of_pos_right hz.1).1 hβ.1, hβz.trans hz.2⟩, hξt⟩
+    exact D.support f μ2 _ (notMem_diffractiveRegion_of_notMem_Ioc
+      fun hmem => hβ.not_ge (Set.mem_Ioc.mp hmem).2)
 
 end DiffractiveDensityVersion
 
@@ -417,7 +405,12 @@ is not included. -/
 def ofFinalStates : DiffractivePartonDistributions Flavor where
   scheme := Z
   val f β μ2 ξ t := Z.transform ⟨D.slice ξ t, hZ ξ t⟩ f β μ2
-  support f _ μ2 ξ t := D.transform_slice_eq_zero_of_notMem_diffractiveRegion Z (hZ ξ t) f μ2
+  support f _ μ2 ξ t :=
+    transform_eq_zero_of_notMem_diffractiveRegion Z ⟨D.slice ξ t, hZ ξ t⟩
+      (fun i x hx => by
+        change D.slice ξ t i x μ2 = 0
+        rw [DiffractiveDensityVersion.slice_apply]
+        exact D.support i μ2 (x, ξ, t) hx) f
   exists_transform_eq ξ t := ⟨⟨D.slice ξ t, hZ ξ t⟩, rfl⟩
 
 @[simp]

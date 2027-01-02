@@ -14,8 +14,10 @@ import EpsilonEridani.Mathematics.Algebra.Order.GroupWithZero.Indicator
 
 The Born coefficient for `F₂` is an atom at unit Mellin fraction with weight `x e_i²`.
 Its convolution gives the parton-model `f2LO` on `(0, 1]`. The equality holds everywhere
-for densities supported on `[0, 1]`. The density scale and hard scale can be supplied
-independently because the Born coefficient is scale-independent.
+for densities supported on `[0, 1]`. The last argument of `loCoefficientStructureFunction`
+sets the density's factorization scale `μ²`. A separate hard scale `Q²` can be displayed
+with `fun i x _ => bornF2Coefficient charge i x Q2`, which is the same coefficient family
+by `bornF2Coefficient_const_scale`.
 -/
 
 public section
@@ -56,8 +58,8 @@ theorem loCoefficientStructureFunction_bornF2Coefficient (charge : Flavor → �
       (Set.Ioc 0 1).indicator (fun z => f2LO charge f z Q2) x := by
   by_cases hx : x ∈ Set.Ioc (0 : ℝ) 1
   · simp only [loCoefficientStructureFunction_of_mem _ _ hx, Set.indicator_of_mem hx, f2LO_def,
-      Finset.mul_sum, bornF2Coefficient_def, CoefficientFunctional.convolve_deltaAtOne _ _ hx.2,
-      mul_assoc]
+      Finset.mul_sum, bornF2Coefficient_def,
+      CoefficientFunctional.convolve_deltaAtOne _ _ (Set.mem_Ioc.mp hx).2, mul_assoc]
   · simp [hx]
 
 /-- At a given fraction and density scale, the Born convolution gives the parton-model `F₂`

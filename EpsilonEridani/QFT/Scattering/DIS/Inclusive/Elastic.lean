@@ -56,10 +56,10 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF1 (charge : Flavor �
   · simp [hx]
 
 omit [Fintype Flavor] in
-/-- The spin-half elastic realization gives the inclusive Born coefficient for every nonzero
-normalization parameter. -/
+/-- The spin-half channel with weight `elasticWeight pq` gives the inclusive Born
+coefficient when `pq ≠ 0`. -/
 @[simp]
-theorem spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient (charge : Flavor → ℝ)
+theorem spinHalfChannel_hardF2Coefficient_elasticWeight_eq_bornF2Coefficient (charge : Flavor → ℝ)
     {pq : ℝ} (hpq : pq ≠ 0) :
     (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient =
       bornF2Coefficient charge := by
@@ -74,7 +74,7 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF2 (charge : Flavor �
     loCoefficientStructureFunction
       (spinHalfChannel (fun i => charge i ^ 2) pq (elasticWeight pq)).hardF2Coefficient
       f x Q2 = (Ioc 0 1).indicator (fun z => f2LO charge f z Q2) x := by
-  rw [spinHalfChannel_hardF2Coefficient_eq_bornF2Coefficient charge hpq,
+  rw [spinHalfChannel_hardF2Coefficient_elasticWeight_eq_bornF2Coefficient charge hpq,
     loCoefficientStructureFunction_bornF2Coefficient]
 
 /-- The physical-domain parton-model `F₁` is factorized by the normalized elastic coefficient. -/

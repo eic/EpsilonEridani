@@ -28,14 +28,14 @@ open EpsilonEridani.Particles.Parton (Species)
 open EpsilonEridani.Particles.Parton.Diffractive
   (DiffractivePartonDistributions diffractiveRegion notMem_diffractiveRegion_of_neg_or_one_lt)
 open EpsilonEridani.Particles.Parton.PDF
-  (quarkAddAntiquark quarkAddAntiquark_apply)
+  (quarkAddAntiquark)
 open EpsilonEridani.QFT.Scattering.DIS (f2LO f2LO_def)
 
 variable {Flavor : Type} [Fintype Flavor]
 
 /-- The Born structure function on a diffractive slice vanishes outside the diffractive region. -/
 @[simp]
-theorem f2LO_slice_eq_zero_of_notMem_diffractiveRegion
+theorem f2LO_quarkAddAntiquark_slice_eq_zero_of_notMem_diffractiveRegion
     (D : DiffractivePartonDistributions (Species Flavor)) (charge : Flavor → ℝ)
     {β : ℝ} (μ2 : ℝ) {ξ t : ℝ} (h : (β, ξ, t) ∉ diffractiveRegion) :
     f2LO charge (quarkAddAntiquark (D.slice ξ t)) β μ2 = 0 := by
@@ -45,7 +45,7 @@ theorem f2LO_slice_eq_zero_of_notMem_diffractiveRegion
 /-- At fixed diffractive variables the Born convolution is the parton-model structure function
 of the quark-plus-antiquark slice. -/
 @[simp]
-theorem loCoefficientStructureFunction_bornF2Coefficient_slice_eq_f2LO
+theorem loCoefficientStructureFunction_bornF2Coefficient_quarkAddAntiquark_slice_eq_f2LO
     (D : DiffractivePartonDistributions (Species Flavor)) (charge : Flavor → ℝ)
     (β μ2 ξ t : ℝ) :
     loCoefficientStructureFunction (bornF2Coefficient charge)
@@ -55,17 +55,5 @@ theorem loCoefficientStructureFunction_bornF2Coefficient_slice_eq_f2LO
   intro hβ
   exact D.sum_mul_quarkAddAntiquark_slice_eq_zero_of_notMem_diffractiveRegion _ μ2
     (notMem_diffractiveRegion_of_neg_or_one_lt hβ)
-
-/-- At fixed `(ξ, t)`, the Born convolution evaluates to the squared-charge-weighted sum
-of the diffractive quark and antiquark densities times `β`. This includes fractions
-outside `(0, 1]`, where the support law makes both sides zero. -/
-theorem loCoefficientStructureFunction_bornF2Coefficient_slice
-    (D : DiffractivePartonDistributions (Species Flavor)) (charge : Flavor → ℝ)
-    (β μ2 ξ t : ℝ) :
-    loCoefficientStructureFunction (bornF2Coefficient charge)
-        (quarkAddAntiquark (D.slice ξ t)) β μ2 =
-      β * ∑ i, charge i ^ 2 * (D.val (.quark i) β μ2 ξ t + D.val (.antiquark i) β μ2 ξ t) := by
-  rw [loCoefficientStructureFunction_bornF2Coefficient_slice_eq_f2LO]
-  simp only [f2LO_def, quarkAddAntiquark_apply, DiffractivePartonDistributions.slice_apply]
 
 end EpsilonEridani.QFT.Factorization.DIS.Diffractive

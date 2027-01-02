@@ -78,6 +78,17 @@ theorem div_mem_diffractiveRegion_iff {x ξ : ℝ} (hξ : 0 < ξ) (t : ℝ) :
 theorem measurableSet_diffractiveRegion : MeasurableSet diffractiveRegion :=
   measurableSet_Ioc.prod (measurableSet_Ioc.prod measurableSet_Iic)
 
+/-- At fixed `(ξ, t)`, changing scheme preserves vanishing outside the diffractive region. -/
+theorem transform_eq_zero_of_notMem_diffractiveRegion {Flavor : Type} [Fintype Flavor]
+    (Z : PDF.FactorizationScheme Flavor) (p : Z.domain) {β μ2 ξ t : ℝ}
+    (hs : ∀ i x, (x, ξ, t) ∉ diffractiveRegion → p.val i x μ2 = 0)
+    (f : Flavor) (h : (β, ξ, t) ∉ diffractiveRegion) : Z.transform p f β μ2 = 0 := by
+  refine Z.transform_eq_zero (fun i z hz hβz => hs i (β / z) fun hmem => h ?_) f
+  obtain ⟨hβ, hξt⟩ := mem_diffractiveRegion_iff.mp hmem
+  obtain ⟨hpos, _⟩ := mem_Ioc.mp hβ
+  exact mem_diffractiveRegion_iff.mpr
+    ⟨mem_Ioc.mpr ⟨(div_pos_iff_of_pos_right hz.1).mp hpos, hβz.trans hz.2⟩, hξt⟩
+
 /-- A family of diffractive parton distributions: a function of the flavour, the parton's fraction
 `β` of the momentum lost by the target, the factorisation scale `μ²`, the fraction `ξ` lost by the
 target and the momentum transfer `t`, supported in `0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`. It is defined
@@ -97,6 +108,8 @@ structure DiffractivePartonDistributions (Flavor : Type) [Fintype Flavor] where
     scheme.transform g = fun f β μ2 => val f β μ2 ξ t
 
 namespace DiffractivePartonDistributions
+
+attribute [simp] support
 
 section
 
