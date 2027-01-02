@@ -164,8 +164,8 @@ theorem f2LO_sumElim_lightFlavorCharge (q : LightFlavor ⊕ Unit → ℝ → ℝ
     f2LO (Sum.elim LightFlavor.charge fun _ => 2 / 3) q x Q2 =
       x * (4 / 9 * q (.inl .u) x Q2 + 1 / 9 * q (.inl .d) x Q2 + 1 / 9 * q (.inl .s) x Q2 +
         4 / 9 * q (.inr ()) x Q2) := by
-  rw [f2LO_sumElim, f2LO_lightFlavorCharge, f2LO_def, Fintype.sum_unique, ← mul_add]
-  norm_num
+  rw [f2LO_sumElim, f2LO_lightFlavorCharge]
+  norm_num [f2LO_def, Fintype.sum_unique, mul_add]
 
 
 /-- **Relabelling the flavours of the densities is relabelling the charges the other way.** For a

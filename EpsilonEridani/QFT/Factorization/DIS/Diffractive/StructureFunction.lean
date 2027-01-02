@@ -7,16 +7,15 @@ module
 
 public import EpsilonEridani.QFT.Factorization.DIS.Diffractive.Born
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.HadronicTensor
-public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 
 /-!
 # Born reduction of the diffractive structure function
 
 Assuming that the dissociation-bounded `F₂^{D(4)}` equals the Born convolution with the
 diffractive distributions, it reduces to `β` times the squared-charge-weighted sum of the
-quark and antiquark densities at the invariant `(ξ, t)`. The assumed equality includes the
-identification of the mass-bounded tensor with the final-state selection used for the
-distributions.
+quark and antiquark densities at the invariant `(ξ, t)`. The convolution equality is a pointwise
+hypothesis. Applying it to a physical measurement requires a separate justification that the
+distributions describe the final states selected by the mass cut.
 
 For the factorization statement, see J. C. Collins, *Proof of factorization for diffractive
 hard scattering*, Phys. Rev. D **57** (1998) 3051 and its erratum. The partonic normalization
@@ -30,27 +29,24 @@ noncomputable section
 namespace EpsilonEridani.QFT.Factorization.DIS.Diffractive
 
 open MeasureTheory
-open Lorentz.Vector (minkowskiProduct)
 open EpsilonEridani.Particles.Parton (Species)
 open EpsilonEridani.Particles.Parton.Diffractive (DiffractivePartonDistributions)
 open EpsilonEridani.Particles.Parton.PDF (quarkAddAntiquark)
 open EpsilonEridani.QFT.Scattering.DIS.Diffractive (F2D4)
 open EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics (beta tMom xi)
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics (DisKinematics)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open EpsilonEridani.QFT.Scattering.DIS.Tensors (HadronicTensorDensity)
 
 variable {Flavor : Type} [Fintype Flavor]
 
-local notation "g" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
-
 /-- The mass-bounded `F₂^{D(4)}` is `β` times the squared-charge-weighted sum of the diffractive
 quark and antiquark densities at `(ξ, t)` and factorization scale `μ²`, assuming the Born
-convolution equality `hBorn`. The hypothesis supplies the link between the observable's
-mass cut and the final-state selection used for `D`. -/
+pointwise convolution equality `hBorn`. Identifying the final states selected by the mass
+cut with those used for `D` is a separate physical justification for that equality. -/
 theorem F2D4_eq_beta_mul_sum_of_bornConvolution
-    {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
-    (K : DisKinematics Lorentz.Vector) (e : Lorentz.Vector)
-    (w : HadronicTensorDensity Lorentz.Vector ν) (mY : Ω → ℝ) (MYmax : ℝ)
+    {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    (g : Bilin V) (K : DisKinematics V) (e : V)
+    (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (MYmax : ℝ)
     (D : DiffractivePartonDistributions (Species Flavor)) (charge : Flavor → ℝ) (μ2 : ℝ)
     (hBorn : F2D4 g K e w mY MYmax =
       loCoefficientStructureFunction (bornF2Coefficient charge)

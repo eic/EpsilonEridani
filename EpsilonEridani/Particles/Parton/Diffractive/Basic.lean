@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.FactorizationScheme
 
 /-!
@@ -97,6 +98,8 @@ structure DiffractivePartonDistributions (Flavor : Type) [Fintype Flavor] where
 
 namespace DiffractivePartonDistributions
 
+section
+
 variable {Flavor : Type} [Fintype Flavor] (D : DiffractivePartonDistributions Flavor)
 
 /-- **The support in `(x, ξ)`.** At the parton's fraction `x` of the target's momentum, that is at
@@ -142,6 +145,22 @@ theorem isPartonDensity_slice {ξ t : ℝ}
   nonneg f β μ2 h₀ h₁ := by
     rw [slice_apply]
     exact h f β μ2 h₀ h₁
+
+end
+
+variable {Flavor : Type} [Fintype Flavor]
+
+/-- Every weighted sum of quark and antiquark densities on a diffractive slice vanishes
+outside the diffractive region. -/
+theorem sum_mul_quarkAddAntiquark_slice_eq_zero_of_notMem_diffractiveRegion
+    (D : DiffractivePartonDistributions (Species Flavor)) (c : Flavor → ℝ)
+    {β : ℝ} (μ2 : ℝ) {ξ t : ℝ} (h : (β, ξ, t) ∉ diffractiveRegion) :
+    ∑ i, c i * PDF.quarkAddAntiquark (D.slice ξ t) i β μ2 = 0 := by
+  have hval (f : Species Flavor) : D.slice ξ t f β μ2 = 0 := by
+    rw [slice_apply]
+    exact D.support f β μ2 ξ t h
+  exact PDF.sum_mul_quarkAddAntiquark_eq_zero (s := Finset.univ)
+    (fun i _ => ⟨hval (.quark i), hval (.antiquark i)⟩) c
 
 end DiffractivePartonDistributions
 
