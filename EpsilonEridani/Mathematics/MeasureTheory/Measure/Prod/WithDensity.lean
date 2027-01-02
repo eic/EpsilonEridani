@@ -74,14 +74,25 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- Multiplying the normalized density by the slice mass recovers the joint density
 almost everywhere when slice mass is finite almost everywhere. -/
-theorem ae_mul_div_lintegral_prod_right [SFinite ν] {w : α × β → ℝ≥0∞} (hw : Measurable w)
-    (hfin : ∀ᵐ x ∂m, (∫⁻ y, w (x, y) ∂ν) ≠ ∞) :
+theorem ae_mul_div_lintegral_prod_right [SFinite ν] {w : α × β → ℝ≥0∞}
+    (hw : AEMeasurable w (m.prod ν)) (hfin : ∀ᵐ x ∂m, (∫⁻ y, w (x, y) ∂ν) ≠ ∞) :
     (fun p => (∫⁻ y, w (p.1, y) ∂ν) * (w p / ∫⁻ y, w (p.1, y) ∂ν)) =ᵐ[m.prod ν] w := by
-  have hfst : Measurable (fun p : α × β => ∫⁻ y, w (p.1, y) ∂ν) :=
-    hw.lintegral_prod_right'.comp measurable_fst
-  have hEq := measurableSet_eq_fun (hfst.mul (hw.div hfst)) hw
-  refine (Measure.ae_prod_iff_ae_ae hEq).2 ?_
-  exact hfin.mono fun x hx =>
-    ae_mul_div_lintegral_of_ne_top (hw.comp measurable_prodMk_left).aemeasurable hx
+  let g := hw.mk w
+  have hg : Measurable g := hw.measurable_mk
+  have hmass : (fun x => ∫⁻ y, w (x, y) ∂ν) =ᵐ[m] (fun x => ∫⁻ y, g (x, y) ∂ν) :=
+    (Measure.ae_ae_of_ae_prod hw.ae_eq_mk).mono fun _ h => lintegral_congr_ae h
+  have hfin' : ∀ᵐ x ∂m, (∫⁻ y, g (x, y) ∂ν) ≠ ∞ := by
+    filter_upwards [hfin, hmass] with x hx h using h ▸ hx
+  have hfst : Measurable (fun p : α × β => ∫⁻ y, g (p.1, y) ∂ν) :=
+    hg.lintegral_prod_right'.comp measurable_fst
+  have hEq := measurableSet_eq_fun (hfst.mul (hg.div hfst)) hg
+  have hnorm := (Measure.ae_prod_iff_ae_ae hEq).2 <|
+    hfin'.mono fun _ hx =>
+      ae_mul_div_lintegral_of_ne_top (hg.comp measurable_prodMk_left).aemeasurable hx
+  filter_upwards [hnorm, hw.ae_eq_mk, Measure.quasiMeasurePreserving_fst.ae_eq_comp hmass]
+    with p hg' hw' h
+  simp only [Function.comp_apply] at h
+  rw [hw', h]
+  exact hg'
 
 end EpsilonEridani

@@ -12,7 +12,7 @@ public import Physlib.SpaceAndTime.SpaceTime.Basic
 import EpsilonEridani.Mathematics.Basic.ENNReal.BigOperatorsExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.DiracExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity

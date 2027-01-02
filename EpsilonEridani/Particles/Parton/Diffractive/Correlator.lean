@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.Diffractive.Basic
 public import EpsilonEridani.Particles.Parton.PDF.FinalStateSum
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.TargetLike
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 
 /-!
@@ -328,6 +329,14 @@ theorem withDensity_diffractiveDensity
     volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q)) =
       (diffractiveSpectrum n a T).restrict diffractiveRegion :=
   Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion hac
+
+/-- Absolute continuity of the physical-region spectrum implies absolute continuity
+of its target-survival marginal. -/
+theorem snd_restrict_diffractiveSpectrum_absolutelyContinuous
+    (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
+    ((diffractiveSpectrum n a T).restrict diffractiveRegion).snd ≪ volume :=
+  Measure.AbsolutelyContinuous.snd_of_prod
+    (by simpa only [Measure.volume_eq_prod ℝ (ℝ × ℝ)] using hac)
 
 variable {n a T} in
 /-- A non-negative density of the diffractive spectrum on the physical region agrees almost
