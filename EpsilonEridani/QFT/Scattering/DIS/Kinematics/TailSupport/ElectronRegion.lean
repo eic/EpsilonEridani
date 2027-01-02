@@ -45,7 +45,7 @@ timelike target, every point of the electron-method tail has a photon contractio
 Dividing the contractions by `√(p²)` gives the
 target-rest-frame energies. The true invariants satisfy the hadronic mass threshold and the
 angular bound for that contraction, for either emission line. -/
-theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
+theorem exists_mem_Icc_of_mem_tailSupport_electronMethod
     {g : Bilin V} (hg : g.IsSymm) {k p : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
     {l : EmissionLine} {ω : ℝ} {r : ReconstructedInvariants} {t : TrueInvariants}
@@ -119,7 +119,7 @@ theorem mem_tailSupport_electronMethod_iff
     obtain ⟨e, he, -⟩ := mem_tailSupport_iff.1 ht
     have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
     simpa only [electronMethod_y_mul_apply g k p kPrime hpk.ne'] using
-      exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg ht
+      exists_mem_Icc_of_mem_tailSupport_electronMethod hg hp hneg ht
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
   obtain ⟨photon, hll, hpl, hql⟩ :=
     (g.exists_apply_self_eq_zero_with_pairings_iff (q := k - kPrime)
