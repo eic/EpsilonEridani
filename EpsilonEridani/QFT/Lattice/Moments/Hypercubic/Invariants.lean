@@ -41,6 +41,7 @@ theorem mem_invariants_iff_aeval_signedPerm_eq {p : Harmonics d,n} :
     Prod.forall]
   refine forall_congr' fun π => forall_congr' fun ε => ?_
   refine Subtype.ext_iff.trans ?_
+  -- The forward map of the equivalence sends the pair to its signed permutation.
   rw [harmonicRepresentation_apply_of_signedPerm (π := π) (ε := ε) (by rfl)]
 
 /-- In every degree, a harmonic polynomial is fixed precisely when it is a symmetric

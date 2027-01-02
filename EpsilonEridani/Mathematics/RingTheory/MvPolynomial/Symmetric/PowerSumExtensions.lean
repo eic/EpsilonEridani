@@ -32,7 +32,7 @@ open MvPolynomial
 variable {σ R : Type*} [Fintype σ]
 
 /-- Substituting `X i ^ p` for each variable multiplies the index of a power sum by `p`. -/
-@[simp] theorem expand_psum [CommSemiring R] (p k : ℕ) :
+@[simp↓] theorem expand_psum [CommSemiring R] (p k : ℕ) :
     expand p (psum σ R k) = psum σ R (p * k) := by
   simp only [psum, map_sum, map_pow, expand_X, pow_mul]
 
@@ -82,19 +82,21 @@ theorem span_pair_psum_eq_symmetricHomogeneousSubmodule_two [CommRing R] (h2 : I
       by_contra h
       exact hne (Nat.Partition.dominates_indiscrete_iff.mp
         (Nat.Partition.dominates_of_mergeCount_ne_zero h)).symm
+    have hpsum₂ : psum σ R 2 = msymm σ R μ := by
+      simpa [psumPart_indiscrete _ _ (by decide : 2 ≠ 0), hμ, huniv, Finset.sum_pair hne,
+        hcross, Nat.Partition.mergeCount_self, μ]
+        using TauCeti.psumPart_eq_sum_mergeCount_smul_msymm (σ := σ) R μ
+    have hpsum₁ : psum σ R 1 ^ 2 = (ν.mergeCount μ : R) • msymm σ R μ +
+        (2 : R) • msymm σ R ν := by
+      simpa [psumPart, hν, huniv, Finset.sum_pair hne, Nat.Partition.mergeCount_self, pow_two]
+        using TauCeti.psumPart_eq_sum_mergeCount_smul_msymm (σ := σ) R ν
     let S := Submodule.span R {psum σ R 2, psum σ R 1 ^ 2}
     have hmμ : msymm σ R μ ∈ S := by
-      have h : psum σ R 2 = msymm σ R μ := by
-        simpa [psumPart, hμ, huniv, Finset.sum_pair hne, hcross, Nat.Partition.mergeCount_self]
-          using TauCeti.psumPart_eq_sum_mergeCount_smul_msymm (σ := σ) R μ
-      rw [← h]
+      rw [← hpsum₂]
       exact Submodule.subset_span (by simp)
     have hmν : msymm σ R ν ∈ S := by
-      have h : psum σ R 1 ^ 2 = (ν.mergeCount μ : R) • msymm σ R μ + (2 : R) • msymm σ R ν := by
-        simpa [psumPart, hν, huniv, Finset.sum_pair hne, Nat.Partition.mergeCount_self, pow_two]
-          using TauCeti.psumPart_eq_sum_mergeCount_smul_msymm (σ := σ) R ν
       have hpow : psum σ R 1 ^ 2 ∈ S := Submodule.subset_span (by simp)
-      rw [h] at hpow
+      rw [hpsum₁] at hpow
       apply (S.smul_mem_iff_of_isUnit h2).mp
       simpa only [add_sub_cancel_left] using
         S.sub_mem hpow (S.smul_mem (ν.mergeCount μ : R) hmμ)
@@ -108,7 +110,7 @@ theorem span_pair_psum_eq_symmetricHomogeneousSubmodule_two [CommRing R] (h2 : I
 
 /-- The Laplacian of the `k`-th power sum is `k (k - 1)` times the `(k - 2)`-nd power sum,
 with zero coefficient for `k < 2`. -/
-@[simp] theorem laplacian_psum [CommSemiring R] (k : ℕ) :
+@[simp↓] theorem laplacian_psum [CommSemiring R] (k : ℕ) :
     laplacian (psum σ R k) = (k * (k - 1)) • psum σ R (k - 2) := by
   simp only [psum]
   rw [map_sum, Finset.smul_sum]

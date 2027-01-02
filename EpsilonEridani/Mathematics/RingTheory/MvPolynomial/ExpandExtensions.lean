@@ -40,11 +40,11 @@ theorem mem_range_expand_iff {k : ℕ} {p : MvPolynomial σ R} :
     funext q
     induction q using MvPolynomial.induction_on' with
     | monomial m r =>
-      rw [expand_monomial]
-      exact AddMonoidAlgebra.mapDomain_single.symm
+      rw [expand_monomial, ← single_eq_monomial m, AddMonoidAlgebra.mapDomain_single,
+        single_eq_monomial]
     | add f g hf hg => rw [map_add, AddMonoidAlgebra.mapDomain_add, hf, hg]
-  change p ∈ Set.range (expand k) ↔ _
-  rw [hexpand, AddMonoidAlgebra.mem_range_mapDomain_iff]
+  rw [AlgHom.mem_range', hexpand, AddMonoidAlgebra.mem_range_mapDomain_iff,
+    finsupp_support_eq_support]
   refine forall_congr' fun m => imp_congr_right fun _ => ?_
   constructor
   · rintro ⟨a, rfl⟩ i
@@ -58,12 +58,15 @@ theorem mem_range_expand_iff {k : ℕ} {p : MvPolynomial σ R} :
 then the original polynomial is homogeneous of degree `n`. -/
 theorem isHomogeneous_of_expand {k n : ℕ} (hk : k ≠ 0) {q : MvPolynomial σ R}
     (h : (expand k q).IsHomogeneous (k * n)) : q.IsHomogeneous n := by
-  unfold IsHomogeneous IsWeightedHomogeneous
+  classical
+  rw [← mem_homogeneousSubmodule, homogeneousSubmodule_eq_finsupp_supported,
+    AddMonoidAlgebra.mem_supported, finsupp_support_eq_support] at h ⊢
   intro m hm
-  rw [Pi.one_def, ← Finsupp.degree_eq_weight_one]
+  have hmem : k • m ∈ (expand k q).support := by
+    rw [support_expand q hk]
+    exact Finset.mem_image_of_mem _ hm
   have hdeg : Finsupp.degree (k • m) = k * n := by
-    rw [Finsupp.degree_eq_weight_one, ← Pi.one_def]
-    exact h (by rwa [coeff_expand_smul k hk])
+    exact h hmem
   rw [map_nsmul, smul_eq_mul] at hdeg
   exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hk) hdeg
 

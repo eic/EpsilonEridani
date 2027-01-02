@@ -81,10 +81,8 @@ def scalarHarmonicQuartic (d : ℕ) : Harmonics d,4 :=
   apply mem_invariants_iff_exists_symmetric_expand.mpr
   let q := ((d : ℂ) + 2) • psum (Fin d) ℂ 2 - (3 : ℂ) • psum (Fin d) ℂ 1 ^ 2
   refine ⟨q, ?_, ?_⟩
-  · have hq : q ∈ Submodule.span ℂ {psum (Fin d) ℂ 2, psum (Fin d) ℂ 1 ^ 2} :=
-      Submodule.mem_span_pair.mpr ⟨(d : ℂ) + 2, -3, by simp [q, sub_eq_add_neg]⟩
-    rw [span_pair_psum_eq_symmetricHomogeneousSubmodule_two (by norm_num : IsUnit (2 : ℂ))] at hq
-    exact (TauCeti.mem_symmetricHomogeneousSubmodule.mp hq).1
+  · intro π
+    simp only [q, map_sub, map_smul, map_pow, rename_psum]
   · simp only [q, map_sub, map_smul, map_pow, expand_psum, Nat.reduceMul,
       scalarHarmonicQuartic_val]
     rw [psum_two_eq_normSq]
@@ -114,22 +112,19 @@ theorem scalarHarmonicQuartic_ne_zero (hd : 2 ≤ d) : scalarHarmonicQuartic d �
   rw [h, ZeroMemClass.coe_zero, map_zero, eq_comm, sub_eq_zero] at he
   exact (by omega : d ≠ 1) (by exact_mod_cast he)
 
-/-- The spin-four to spin-zero intertwiner is the constant polynomial given by `24` times
-the sum of the values at the coordinate unit vectors. -/
-theorem fourthDerivativeIntertwiner_four_val (p : Harmonics d,4) :
+/-- The spin-four to spin-zero intertwiner sends each harmonic quartic to the constant
+polynomial whose coefficient is `24` times the sum of its values at the coordinate unit vectors. -/
+@[simp↓] theorem fourthDerivativeIntertwiner_four_val (p : Harmonics d,4) :
     (fourthDerivativeIntertwiner d 4 p).val =
       C (24 * ∑ i, eval (Pi.single i 1) p.val) := by
-  have hdeg : (fourthDerivativeIntertwiner d 4 p).val.IsHomogeneous 0 :=
-    (mem_harmonicSubmodule_iff.mp (fourthDerivativeIntertwiner d 4 p).property).1
   have hhom := (mem_harmonicSubmodule_iff.mp p.property).1
-  rw [hdeg.eq_C_constantCoeff, ← eval_zero, fourthDerivativeIntertwiner_apply, map_sum]
-  apply congrArg C
-  simp only [hhom.eval_iterate_pderiv_at_zero, ← Finset.mul_sum]
+  simp only [fourthDerivativeIntertwiner_apply, hhom.iterate_pderiv_eq_C,
+    ← map_sum, ← Finset.mul_sum]
   norm_num [Nat.factorial]
 
 /-- The spin-four to spin-zero intertwiner sends the scalar quartic to the constant
 `24 * d * (d - 1)`. -/
-@[simp↓] theorem fourthDerivativeIntertwiner_scalarHarmonicQuartic_val (d : ℕ) :
+@[simp↓ high] theorem fourthDerivativeIntertwiner_scalarHarmonicQuartic_val (d : ℕ) :
     (fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)).val =
       C (24 * (d : ℂ) * ((d : ℂ) - 1)) := by
   simp only [fourthDerivativeIntertwiner_four_val, eval_scalarHarmonicQuartic_single,

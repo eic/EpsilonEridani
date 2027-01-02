@@ -16,6 +16,7 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 
 When two is a non-zero-divisor, a polynomial fixed by the signed coordinate permutations
 comes from substituting the squares of the variables into a symmetric polynomial.
+TauCeti’s `MvPolynomial.IsSymmetric.expand` preserves symmetry under this substitution.
 -/
 
 public section
