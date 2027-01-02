@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 public import EpsilonEridani.QFT.Jets.Algorithm.Clustering
-public import EpsilonEridani.Mathematics.Topology.Order.MinPair
+import EpsilonEridani.Mathematics.Topology.Order.MinPair
 import Mathlib.Data.List.TakeWhile
 
 /-!
@@ -70,11 +70,12 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
   corresponding reference costs, the first recorded scale is stable. The histories must share
   the pair-distance function and each must leave its completed jets unchanged.
 * `ClusterHistory.eventually_dist_getElem_lt`: the scale at index `n` is stable when both
-  histories record it and the reference state at that index still has more than `k` pseudojets
-  (`n + k < s.pseudojets.card`). Both histories must use the same pair-distance function and
+  histories record it and the initial reference state `s` has more than `n + k` pseudojets.
+  Both histories must use the same pair-distance function and
   recombination scheme. Each cut must be at most the beam distances in its reachable states
   above `k` pseudojets.
-  At the reference point the trajectories must evaluate to the reference pseudojets.
+  The trajectories must converge to their values at the reference point, where those values
+  form the initial reference pseudojets.
   Pair distances must be continuous in reachable reference states with more than `k` pseudojets.
   Above `k + 1` pseudojets, minimizing pairs must be unique, absent from the remainder at
   both endpoints, and admit continuous recombination. The reported minimum may tie with
@@ -505,7 +506,21 @@ private theorem exists_cons_of_pairDist_lt_other {A : Type*} {f : A → V}
   exact ⟨ys, hl.trans (congrArg (· :: ys) (m.pairDist_eq_of_sym2_eq hpair')),
     hrest' ▸ hstep, hrest' ▸ htail⟩
 
-/-- The scale at index `n` is stable under convergence of the initial pseudojets when
+private theorem tendsto_pairDist_of_map {X : Type*} {L : Filter X} [TopologicalSpace V]
+    {P : Multiset (X → V)} {x₀ : X}
+    (ht : ∀ a ∈ P, Tendsto a L (𝓝 (a x₀)))
+    (hc : ∀ a b r, a ::ₘ b ::ₘ r = P.map (fun f => f x₀) →
+      ContinuousAt (fun p : V × V => m.pairDist p.1 p.2) (a, b))
+    (a b : X → V) (r : Multiset (X → V)) (hr : a ::ₘ b ::ₘ r = P) :
+    Tendsto (fun x => m.pairDist (a x) (b x)) L (𝓝 (m.pairDist (a x₀) (b x₀))) := by
+  have ha : a ∈ P := hr ▸ Multiset.mem_cons_self _ _
+  have hb : b ∈ P := hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
+  have hr₀ : a x₀ ::ₘ b x₀ ::ₘ r.map (fun f => f x₀) = P.map (fun f => f x₀) := by
+    simpa only [Multiset.map_cons] using congrArg (Multiset.map (fun f => f x₀)) hr
+  exact (hc _ _ _ hr₀).tendsto.comp ((ht a ha).prodMk_nhds (ht b hb))
+
+/-- The scale at index `n` is stable when the trajectories converge to their values at
+`x₀`, which form the initial reference pseudojets, and
 both supplied histories use the same pair-distance function and recombination scheme. Each
 history must have equal initial and final completed-jet multisets. For a history with later
 beam steps, `exists_merge_prefix_of_cut_le_beamDist` supplies the prefix ending at merge `n`
@@ -535,25 +550,12 @@ theorem eventually_dist_getElem_lt_of_jets_eq {X : Type*} {L : Filter X} [Topolo
       u.jets = J →
       ClusterHistory m' R cut ⟨P.map (fun f => f x), J⟩ ys u →
       ∀ hy : n < ys.length, dist ys[n] l[n] < ε := by
-  have pairLimits {P : Multiset (X → V)} {s : ClusterState V}
-      (hP : P.map (fun f => f x₀) = s.pseudojets)
-      (ht : ∀ a ∈ P, Tendsto a L (𝓝 (a x₀)))
-      (hc : ∀ a b r, a ::ₘ b ::ₘ r = s.pseudojets →
-        ContinuousAt (fun p : V × V => m.pairDist p.1 p.2) (a, b)) :
-      ∀ a b r, a ::ₘ b ::ₘ r = P →
-        Tendsto (fun x => m.pairDist (a x) (b x)) L (𝓝 (m.pairDist (a x₀) (b x₀))) := by
-    intro a b r hr
-    have ha : a ∈ P := hr ▸ Multiset.mem_cons_self _ _
-    have hb' : b ∈ P := hr ▸ Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
-    have hr₀ : a x₀ ::ₘ b x₀ ::ₘ r.map (fun f => f x₀) = s.pseudojets := by
-      simpa only [Multiset.map_cons] using
-        (congrArg (Multiset.map (fun f => f x₀)) hr).trans hP
-    exact (hc _ _ _ hr₀).tendsto.comp ((ht a ha).prodMk_nhds (ht b hb'))
   induction n generalizing s l P with
   | zero =>
     have hk : k < s.pseudojets.card := by omega
     filter_upwards [eventually_dist_getElem_zero_lt h hj hP hi
-      (pairLimits hP ht (hgood s .refl hk).1) hε] with x hx m' cut J u ys hm hj' hy hlen
+      (tendsto_pairDist_of_map ht (hP.symm ▸ (hgood s .refl hk).1)) hε]
+      with x hx m' cut J u ys hm hj' hy hlen
     exact hx hm hj' hy hlen
   | succ n ih =>
     have hk : k < s.pseudojets.card := by omega
@@ -566,7 +568,8 @@ theorem eventually_dist_getElem_lt_of_jets_eq {X : Type*} {L : Filter X} [Topolo
     have hr₀ : a x₀ ::ₘ b x₀ ::ₘ r.map (fun f => f x₀) = s.pseudojets := by
       simpa only [Multiset.map_cons] using hP
     obtain ⟨ha, hb'⟩ := hsep.notMem_remainder _ _ _ hr₀ hmin
-    have hcmp := hsep.unique.eventually_lt_of_map_eq_of_ne hP ha hb' hmin (pairLimits hP ht hc)
+    have hcmp := hsep.unique.eventually_lt_of_map_eq_of_ne hP ha hb' hmin
+      (tendsto_pairDist_of_map ht (hP.symm ▸ hc))
     let ab : X → V := fun x => R.merge (a x) (b x)
     have hnext := R.tendsto_mem_merge_cons
       (hR s .refl hmore _ _ _ hr₀ hmin) ht
@@ -586,8 +589,9 @@ theorem eventually_dist_getElem_lt_of_jets_eq {X : Type*} {L : Filter X} [Topolo
     simpa only [List.getElem_cons_succ] using
       hrec hm hj' htail'' (by simpa using hlen)
 
-/-- When both histories record index `n` and `n + k < s.pseudojets.card`, the scale at that
-index is stable under convergence of the initial pseudojets. Pair distances must be continuous
+/-- When both histories record index `n` and the initial reference state `s` has more than
+`n + k` pseudojets, the scale at that index is stable. The trajectories must converge to their
+values at `x₀`, which form the initial reference pseudojets. Pair distances must be continuous
 at pairs in reachable reference states with more than `k` pseudojets. With more than `k + 1`
 pseudojets, the minimum pair must be unique, neither of its endpoints can occur in the
 remainder, and recombination must be continuous at the pair. The reported minimum may tie in

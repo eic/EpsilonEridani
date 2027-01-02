@@ -101,9 +101,9 @@ theorem merge_cons_eq_merge_cons_of_sym2_eq (R : RecombinationScheme V)
     {a b c d : V} {rest rest' : Multiset V} (hs : a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest')
     (h : s(a, b) = s(c, d)) : R.merge a b ::ₘ rest = R.merge c d ::ₘ rest' := by
   rw [Multiset.eq_remainder_of_cons_cons_eq_of_sym2_eq hs h]
-  rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · rw [R.merge_comm]
+  have hmerge := congrArg (Sym2.lift ⟨R.merge, R.merge_comm⟩) h
+  simp only [Sym2.lift_mk] at hmerge
+  rw [hmerge]
 
 
 section Additive

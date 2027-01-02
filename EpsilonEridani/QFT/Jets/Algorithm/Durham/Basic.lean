@@ -343,15 +343,27 @@ theorem
     ite_eq_left ⟨hkpos, hcard.trans (Nat.lt_succ_self _)⟩, ite_eq_left ⟨hkpos, hcard⟩, hshift]
   rw [hscales, List.getElem?_cons_succ, hentry]
 
+/-- The index for a merge to a positive number of jets lies in the prefix through that merge. -/
+theorem durhamMergeScale_index_lt_length_take {s : Multiset V} {k : ℕ}
+    (hk : 0 < k) (h : k < s.card) :
+    s.card - (k + 1) < ((F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - k)).length := by
+  rw [List.length_take, F.length_durhamMergeScales hg hs Q2 hQ2]
+  omega
+
+/-- The index for a merge to a positive number of jets lies in the complete scale list. -/
+theorem durhamMergeScale_index_lt_length {s : Multiset V} {k : ℕ}
+    (hk : 0 < k) (h : k < s.card) :
+    s.card - (k + 1) < (F.durhamMergeScales hg hs Q2 hQ2 s).length :=
+  (F.durhamMergeScale_index_lt_length_take hg hs Q2 hQ2 hk h).trans_le
+    (List.take_prefix _ _).length_le
+
 /-- If the complete history contains the merge to `k` jets, its scale is recorded at index
 `s.card - (k + 1)`. -/
 theorem durhamMergeScale_eq_getElem {s : Multiset V} {k : ℕ} (hk : 0 < k) (h : k < s.card) :
     F.durhamMergeScale hg hs Q2 hQ2 k s =
-      (F.durhamMergeScales hg hs Q2 hQ2 s)[s.card - (k + 1)]'(by
-        rw [F.length_durhamMergeScales hg hs Q2 hQ2]; omega) := by
-  have hi : s.card - (k + 1) < (F.durhamMergeScales hg hs Q2 hQ2 s).length := by
-    rw [F.length_durhamMergeScales hg hs Q2 hQ2]
-    omega
+      (F.durhamMergeScales hg hs Q2 hQ2 s)[s.card - (k + 1)]'
+        (F.durhamMergeScale_index_lt_length hg hs Q2 hQ2 hk h) := by
+  have hi := F.durhamMergeScale_index_lt_length hg hs Q2 hQ2 hk h
   simp [durhamMergeScale_def, hk, h, List.getElem?_eq_getElem hi]
 
 /-- The Durham three-to-two merge scale `y₂₃`, with value zero on events of at most two
@@ -440,10 +452,7 @@ theorem durhamMergeScale_nonneg (k : ℕ) (s : Multiset V) :
 theorem durhamMergeScale_le_durhamResolution (k : ℕ) (s : Multiset V) :
     F.durhamMergeScale hg hs Q2 hQ2 k s ≤ F.durhamResolution hg hs Q2 hQ2 k s := by
   by_cases hk : 0 < k ∧ k < s.card
-  · have hi : s.card - (k + 1) <
-        ((F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - k)).length := by
-      rw [List.length_take, F.length_durhamMergeScales hg hs Q2 hQ2]
-      omega
+  · have hi := F.durhamMergeScale_index_lt_length_take hg hs Q2 hQ2 hk.1 hk.2
     rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk.1 hk.2, ← List.getElem_take (h := hi)]
     exact F.le_durhamResolution_of_mem_take hg hs Q2 hQ2 (List.getElem_mem hi)
   · simpa [durhamMergeScale_def, hk] using F.durhamResolution_nonneg hg hs Q2 hQ2 k s
@@ -456,10 +465,7 @@ theorem durhamMergeScale_eq_durhamResolution_iff {s : Multiset V} {k : ℕ}
       ∀ y ∈ (F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - (k + 1)),
         y ≤ F.durhamMergeScale hg hs Q2 hQ2 k s := by
   let l := F.durhamMergeScales hg hs Q2 hQ2 s
-  have hi : s.card - (k + 1) < l.length := by
-    dsimp [l]
-    rw [F.length_durhamMergeScales hg hs Q2 hQ2]
-    omega
+  have hi := F.durhamMergeScale_index_lt_length hg hs Q2 hQ2 hk h
   have htake : l.take (s.card - k) =
       l.take (s.card - (k + 1)) ++ [F.durhamMergeScale hg hs Q2 hQ2 k s] := by
     rw [show s.card - k = s.card - (k + 1) + 1 by omega, List.take_succ_eq_append_getElem hi,

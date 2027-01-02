@@ -410,7 +410,7 @@ theorem _root_.EpsilonEridani.IsMinPairUnique.isMinPairMergeUnique {P : Multiset
     IsMinPairMergeUnique m R yCut P :=
   isMinPairMergeUnique_def.2 fun a b r hr _ hmin c d r' hr' heq =>
     R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
-      ((isMinPairUnique_def.1 h a b r hr hmin c d r' hr' heq.symm).symm)
+      ((isMinPairUnique_def.1 h a b r hr hmin c d r' hr' heq.le).symm)
 
 /-- With at most two pseudojets, any minimizing pair is the same unordered pair, so its
 recombination is unique. -/

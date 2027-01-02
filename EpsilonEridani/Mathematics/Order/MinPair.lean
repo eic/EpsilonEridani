@@ -10,7 +10,7 @@ public import EpsilonEridani.Mathematics.Data.Sym.Sym2
 /-!
 # Unique minimizing pairs in a multiset
 
-`IsMinPairUnique` identifies pairs with the same least cost up to exchange of their entries.
+`IsMinPairUnique` identifies all pairs attaining a least cost up to exchange of their entries.
 `IsMinPairSeparated`
 additionally ensures that removing the minimizing pair leaves neither endpoint in the remainder.
 -/
@@ -21,30 +21,30 @@ namespace EpsilonEridani
 
 variable {V C : Type*}
 
-/-- Pairs with the same least cost agree as unordered pairs. The comparisons consider both
+/-- Pairs attaining a least cost agree as unordered pairs. The comparisons consider both
 orders of the endpoints, and costs above a minimum may tie. -/
 def IsMinPairUnique [LE C] (d : V → V → C) (P : Multiset V) : Prop :=
   ∀ a b r, a ::ₘ b ::ₘ r = P →
     (∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) →
-    ∀ c e r', c ::ₘ e ::ₘ r' = P → d a b = d c e → s(a, b) = s(c, e)
+    ∀ c e r', c ::ₘ e ::ₘ r' = P → d c e ≤ d a b → s(a, b) = s(c, e)
 
-/-- Uniqueness means that a minimizing pair agrees as an unordered pair with every pair at the
-same distance. -/
+/-- Uniqueness means that a minimizing pair agrees as an unordered pair with every pair
+whose cost is at most that minimum. -/
 theorem isMinPairUnique_def [LE C] {d : V → V → C} {P : Multiset V} :
     IsMinPairUnique d P ↔
       ∀ a b r, a ::ₘ b ::ₘ r = P →
         (∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) →
-        ∀ c e r', c ::ₘ e ::ₘ r' = P → d a b = d c e → s(a, b) = s(c, e) :=
+        ∀ c e r', c ::ₘ e ::ₘ r' = P → d c e ≤ d a b → s(a, b) = s(c, e) :=
   Iff.rfl
 
 /-- A unique minimizing pair is strictly closer than every other unordered pair. -/
-theorem IsMinPairUnique.lt_of_ne [PartialOrder C] {d : V → V → C} {P : Multiset V}
+theorem IsMinPairUnique.lt_of_ne [Preorder C] {d : V → V → C} {P : Multiset V}
     (h : IsMinPairUnique d P)
     {a b c e : V} {r r' : Multiset V} (hr : a ::ₘ b ::ₘ r = P) (hr' : c ::ₘ e ::ₘ r' = P)
     (hmin : ∀ f j t, f ::ₘ j ::ₘ t = P → d a b ≤ d f j) (hne : s(a, b) ≠ s(c, e)) :
     d a b < d c e :=
-  lt_of_le_of_ne (hmin c e r' hr') fun heq =>
-    hne (isMinPairUnique_def.1 h a b r hr hmin c e r' hr' heq)
+  lt_of_le_not_ge (hmin c e r' hr') fun hle =>
+    hne (isMinPairUnique_def.1 h a b r hr hmin c e r' hr' hle)
 
 /-- If a pair is strictly cheaper than every different unordered pair, any minimizing pair
 agrees with it as an unordered pair. -/
@@ -52,16 +52,16 @@ theorem isMinPairUnique_of_lt_of_ne [Preorder C] {d : V → V → C} {P : Multis
     {a b : V} {r : Multiset V} (hr : a ::ₘ b ::ₘ r = P)
     (hlt : ∀ c e r', c ::ₘ e ::ₘ r' = P → s(a, b) ≠ s(c, e) → d a b < d c e) :
     IsMinPairUnique d P := by
-  intro c e r' hr' hmin f j t ht heq
+  intro c e r' hr' hmin f j t ht hle
   have he : s(a, b) = s(c, e) :=
     not_not.1 fun hne => (hlt c e r' hr' hne).not_ge (hmin a b r hr)
   have hj : s(a, b) = s(f, j) :=
-    not_not.1 fun hne => (hlt f j t ht hne).not_ge (heq ▸ hmin a b r hr)
+    not_not.1 fun hne => (hlt f j t ht hne).not_ge (hle.trans (hmin a b r hr))
   exact he.symm.trans hj
 
 /-- If the mapped endpoints are the unique minimizing unordered pair and neither occurs in the
 mapped remainder, their cost is strictly below that of every other unordered source pair. -/
-theorem IsMinPairUnique.lt_of_map_eq_of_ne [PartialOrder C] {A : Type*} {f : A → V}
+theorem IsMinPairUnique.lt_of_map_eq_of_ne [Preorder C] {A : Type*} {f : A → V}
     {dist : V → V → C}
     {a b : A} {r : Multiset A} {P : Multiset V}
     (huniq : IsMinPairUnique dist P) (hP : (a ::ₘ b ::ₘ r).map f = P)
@@ -74,10 +74,10 @@ theorem IsMinPairUnique.lt_of_map_eq_of_ne [PartialOrder C] {A : Type*} {f : A �
   refine huniq.lt_of_ne (by simpa only [Multiset.map_cons] using hP) hcd hmin fun heq => hne ?_
   exact Multiset.sym2_eq_of_cons_cons_eq_of_map_eq hr ha hb heq
 
-/-- Pairs with the same least cost agree as unordered pairs, and neither endpoint of any minimizing
+/-- Pairs attaining a least cost agree as unordered pairs, and neither endpoint of any minimizing
 decomposition occurs in its remainder. -/
 structure IsMinPairSeparated [LE C] (d : V → V → C) (P : Multiset V) : Prop where
-  /-- Pairs with the same least cost agree as unordered pairs. -/
+  /-- Pairs attaining a least cost agree as unordered pairs. -/
   unique : IsMinPairUnique d P
   /-- The endpoints of each minimizing pair are absent from its remainder. -/
   notMem_remainder : ∀ a b r, a ::ₘ b ::ₘ r = P →
@@ -85,12 +85,12 @@ structure IsMinPairSeparated [LE C] (d : V → V → C) (P : Multiset V) : Prop 
 
 /-- A unique minimizing pair with both endpoints absent from its remainder gives separation
 for every minimizing decomposition. -/
-theorem IsMinPairUnique.isMinPairSeparated [PartialOrder C] {d : V → V → C} {P : Multiset V}
+theorem IsMinPairUnique.isMinPairSeparated [LE C] {d : V → V → C} {P : Multiset V}
     (h : IsMinPairUnique d P) {a b : V} {r : Multiset V} (hr : a ::ₘ b ::ₘ r = P)
     (hmin : ∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) (ha : a ∉ r) (hb : b ∉ r) :
     IsMinPairSeparated d P := by
   refine ⟨h, fun c e r' hr' hmin' => ?_⟩
-  have heq := h a b r hr hmin c e r' hr' ((hmin c e r' hr').antisymm (hmin' a b r hr))
+  have heq := h a b r hr hmin c e r' hr' (hmin' a b r hr)
   have hre := Multiset.eq_remainder_of_cons_cons_eq_of_sym2_eq (hr.trans hr'.symm) heq
   subst r'
   rcases Sym2.eq_iff.1 heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩

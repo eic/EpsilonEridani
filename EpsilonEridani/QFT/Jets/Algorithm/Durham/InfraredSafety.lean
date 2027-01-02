@@ -41,18 +41,15 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V]
   {g : Bilin V} (F : Frame g) (hg : g.IsSymm)
   (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (Q2 : ℝ) (hQ2 : 0 ≤ Q2)
 
-private theorem tendsto_soft_energy_bound [TopologicalSpace V]
-    (he : ContinuousAt F.energy 0) :
-    Tendsto (fun x : V => 4 * F.energy x ^ 2 / Q2) (𝓝 0) (𝓝 0) := by
-  have hlim : Tendsto F.energy (𝓝 0) (𝓝 0) := by
-    simpa only [map_zero] using he.tendsto
-  simpa using ((hlim.pow 2).const_mul 4).div_const Q2
+private theorem tendsto_soft_energy_bound {L : Filter V} (he : Tendsto F.energy L (𝓝 0)) :
+    Tendsto (fun x : V => 4 * F.energy x ^ 2 / Q2) L (𝓝 0) := by
+  simpa using ((he.pow 2).const_mul 4).div_const Q2
 
 /-- Adding a soft momentum to a state of at most `k` particles sends the merge scale for `k`
-jets to its value on the original state when the frame energy is continuous at zero. -/
-theorem tendsto_durhamMergeScale_cons [TopologicalSpace V]
-    {s : Multiset V} {k : ℕ} (h : s.card ≤ k) (he : ContinuousAt F.energy 0) :
-    Tendsto (fun a => F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s)) (𝓝 0)
+jets to its value on the original state when the added momentum's energy tends to zero. -/
+theorem tendsto_durhamMergeScale_cons {L : Filter V}
+    {s : Multiset V} {k : ℕ} (h : s.card ≤ k) (he : Tendsto F.energy L (𝓝 0)) :
+    Tendsto (fun a => F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s)) L
       (𝓝 (F.durhamMergeScale hg hs Q2 hQ2 k s)) := by
   rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 h]
   exact squeeze_zero (fun a => F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
@@ -60,10 +57,10 @@ theorem tendsto_durhamMergeScale_cons [TopologicalSpace V]
     (F.tendsto_soft_energy_bound Q2 he)
 
 /-- Adding a soft momentum to a state of at most two particles sends `y₂₃` to its value
-on the original state when the frame energy is continuous at zero. -/
-theorem tendsto_durhamY23_cons [TopologicalSpace V]
-    {s : Multiset V} (h : s.card ≤ 2) (he : ContinuousAt F.energy 0) :
-    Tendsto (fun a => F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s)) (𝓝 0)
+on the original state when the added momentum's energy tends to zero. -/
+theorem tendsto_durhamY23_cons {L : Filter V}
+    {s : Multiset V} (h : s.card ≤ 2) (he : Tendsto F.energy L (𝓝 0)) :
+    Tendsto (fun a => F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s)) L
       (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
   F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 h he
 
@@ -93,24 +90,22 @@ private theorem exists_soft_merge_tail {s : Multiset V} {x : V} {B : ℝ} {l : L
   rw [eScheme_merge, hmerge, hR'] at hy
   exact ⟨p, hp, by simpa only [hys, List.tail_cons, ClusterState.init_jets] using hy⟩
 
-variable [TopologicalSpace V]
-
-private theorem eventually_soft_energy_bound_lt_durhamDist {s : Multiset V}
-    (he : ContinuousAt F.energy 0)
+private theorem eventually_soft_energy_bound_lt_durhamDist {L : Filter V} {s : Multiset V}
+    (he : Tendsto F.energy L (𝓝 0))
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b) :
-    ∀ᶠ x in 𝓝 (0 : V), ∀ a b r, a ::ₘ b ::ₘ r = s →
+    ∀ᶠ x in L, ∀ a b r, a ::ₘ b ::ₘ r = s →
       4 * F.energy x ^ 2 / Q2 < F.durhamDist Q2 a b := by
   exact eventually_all_multiset_cons_cons.2 fun a b r hr =>
     (F.tendsto_soft_energy_bound Q2 he).eventually_lt_const (hpos a b r hr)
 
 include hg hs hQ2 in
-/-- Near zero, every minimizing pair in the event with an added soft momentum consists of
+/-- Eventually as the added momentum's energy tends to zero, every minimizing pair consists of
 that momentum and a hard partner, provided all hard pair distances are positive.
-The frame energy must be continuous at zero. Ties among soft–hard pairs are allowed. -/
-theorem eventually_exists_soft_partner_of_durham_min {s : Multiset V}
-    (he : ContinuousAt F.energy 0)
+Ties among soft–hard pairs are allowed. -/
+theorem eventually_exists_soft_partner_of_durham_min {L : Filter V} {s : Multiset V}
+    (he : Tendsto F.energy L (𝓝 0))
     (hpos : ∀ a b r, a ::ₘ b ::ₘ r = s → 0 < F.durhamDist Q2 a b) :
-    ∀ᶠ x in 𝓝 (0 : V), ∀ a b r, a ::ₘ b ::ₘ r = x ::ₘ s →
+    ∀ᶠ x in L, ∀ a b r, a ::ₘ b ::ₘ r = x ::ₘ s →
       (∀ c d r', c ::ₘ d ::ₘ r' = x ::ₘ s → F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
       ∃ p R, p ::ₘ R = s ∧ s(a, b) = s(x, p) := by
   filter_upwards [F.eventually_soft_energy_bound_lt_durhamDist Q2 he hpos] with x hx a b r hr hmin
@@ -120,7 +115,7 @@ theorem eventually_exists_soft_partner_of_durham_min {s : Multiset V}
     (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 x a)
   exact ((hx a b t ht).not_ge hle).elim
 
-variable [ContinuousAdd V]
+variable [TopologicalSpace V] [ContinuousAdd V]
 
 -- The stability argument uses the history comparison in
 -- `ClusterHistory.eventually_dist_getElem_lt`.
@@ -209,29 +204,23 @@ theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k 
   classical
   rcases k.eq_zero_or_pos with rfl | hk
   · simpa only [durhamMergeScale_zero] using tendsto_const_nhds
-  have he := (F.continuous_energy_of_continuous_bilin hgcont).continuousAt (x := (0 : V))
+  have he : Tendsto F.energy (𝓝 (0 : V)) (𝓝 0) := by
+    simpa only [map_zero] using (F.continuous_energy_of_continuous_bilin hgcont).tendsto (0 : V)
   by_cases hs' : s.card ≤ k
   · exact F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 hs' he
   have hc : k < s.card := Nat.lt_of_not_ge hs'
   let n := s.card - (k + 1)
   let scales := F.durhamMergeScales hg hs Q2 hQ2 s
-  have hlen : scales.length = s.card - 1 := F.length_durhamMergeScales hg hs Q2 hQ2 s
-  have hn : n < scales.length := by
-    rw [hlen]
-    dsimp [n]
-    omega
   have hcard : n + k < (ClusterState.init s).pseudojets.card := by
     rw [ClusterState.init_pseudojets]
     dsimp [n]
     omega
   obtain ⟨_, ht, _⟩ := F.exists_clusterHistory_takeWhile_durhamMergeScales hg hs Q2 hQ2 s B
   have hnB : n < (scales.takeWhile (· < B)).length := by
-    have hlen := (length_take_le_length_takeWhile_iff
+    have hprefix := (length_take_le_length_takeWhile_iff
       (l := scales) (p := fun y => decide (y < B)) (n := s.card - k)).2
       (fun y hy => decide_eq_true (hbelow hk y hy))
-    rw [List.length_take] at hlen
-    dsimp [n] at hn ⊢
-    omega
+    exact (F.durhamMergeScale_index_lt_length_take hg hs Q2 hQ2 hk hc).trans_le hprefix
   have hscale := (List.takeWhile_prefix (l := scales) (· < B)).getElem hnB
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   have hnear := F.eventually_dist_getElem_lt_after_soft_merge hg hs Q2 hQ2 hgcont hB ht hnB hcard hε
@@ -241,9 +230,8 @@ theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k 
   -- The extra merge shifts the index of the requested scale by one.
   have hindex : (x ::ₘ s).card - (k + 1) = n + 1 := by simp [n]; omega
   have hlen : n + 1 < (F.durhamMergeScales hg hs Q2 hQ2 (x ::ₘ s)).length := by
-    rw [← hindex, length_durhamMergeScales]
-    simp
-    omega
+    rw [← hindex]
+    exact F.durhamMergeScale_index_lt_length hg hs Q2 hQ2 hk hxcard
   obtain ⟨_, ⟨u, hu, _, _⟩⟩ :=
     (F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 (x ::ₘ s)).exists
   obtain ⟨p, hp, hy⟩ := F.exists_soft_merge_tail hg hs Q2 hQ2 hu
