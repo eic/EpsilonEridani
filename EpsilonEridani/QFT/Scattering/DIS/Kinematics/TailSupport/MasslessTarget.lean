@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.BeamConfiguration
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
 
 /-!
 # The radiative tail of a massless target
@@ -39,13 +39,15 @@ Only the symmetry of `g` is used; no hypothesis on its signature is needed.
 * `exists_mem_tailSupport_electronMethod_mem_elasticLine_of_massless_target`: for `p² = 0` and
   every `0 ≤ ω`, that support meets the elastic line `x = 1`.
 * `not_eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt_of_massless_target`: for
-  `p² = 0` and `x_e < 1`, that support does not shrink to `(x_e, Q²_e, y_e)` as `ω → 0`. The
+  `p² = 0` and `x_e ≠ 1`, that support does not shrink to `(x_e, Q²_e, y_e)` as `ω → 0⁺`. The
   conclusion of `eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt`, which assumes
   `0 < p²`, fails there.
 * `exists_mem_tailSupport_electronMethod_zero_toReconstructedInvariants_ne_of_massless_target`: for
   `p² = 0` and `x_e ≠ 1`, that support at `ω = 0` contains a point other than `(x_e, Q²_e, y_e)`.
   The conclusion of `toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero`, which
   assumes `0 < p²`, fails there.
+  In these two statements the photon of the other point is physical for `x_e < 1` and has negative
+  energy for `x_e > 1`.
 * `BeamConfiguration.mk_mem_tailSupport_electronMethod_leptonBeam_hadronBeam`: for the massless
   beams of a collider, of energies `E_e` and `E_p`, the support contains
   `(x_e + c, Q²_e + 4 c E_e E_p y_e, y_e)` for every `c ≤ 1 - x_e`.
@@ -147,7 +149,9 @@ theorem exists_mem_tailSupport_electronMethod_mem_elasticLine_of_massless_target
 support at the reconstruction of `k`, `p`, `k'` for the bound `ω = 0` on `p·ℓ` contains a point with
 other invariants, whichever line radiates. The conclusion of
 `toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero`, which assumes `0 < p²`,
-therefore fails for every such `k`, `p`, `k'`. -/
+therefore fails for every such `k`, `p`, `k'`. The point is that of the photon `ℓ = (1 - x_e) p`. It
+is physical for `x_e < 1`; for `x_e > 1` it has negative energy, and `tailEvents` admits it only
+because for `p² = 0` the condition `0 ≤ p·ℓ` does not make the photon future-directed. -/
 theorem exists_mem_tailSupport_electronMethod_zero_toReconstructedInvariants_ne_of_massless_target
     (hg : g.IsSymm) (l : EmissionLine) (hp : g p p = 0) (hk' : g kPrime kPrime = g k k)
     (hpk' : 0 < g p kPrime) (hpq : 0 < g p (k - kPrime))
@@ -162,28 +166,31 @@ theorem exists_mem_tailSupport_electronMethod_zero_toReconstructedInvariants_ne_
   exact (mem_elasticLine.1 htx).1
 
 /-- **The electron-method tail support of a massless target does not shrink to the reconstruction
-point.** For a symmetric `g`, a massless target, `p² = 0`, and any `ε ≤ 1 - x_e`, it is not the case
-that for all small enough `ω` every point of the electron-method tail support at the reconstruction
-of `k`, `p`, `k'` lies within `ε` of it in each of `x`, `Q²` and `y`, whichever line radiates: for
-every `0 ≤ ω` the support contains a point with `x = 1`. For `x_e < 1` such `ε` can be positive, so
-the conclusion of `eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt`, which assumes
-`0 < p²`, fails for every such `k`, `p`, `k'`. -/
+point.** For a symmetric `g`, a massless target, `p² = 0`, and any `ε ≤ |1 - x_e|`, it is not the
+case that for all small enough `ω > 0` every point of the electron-method tail support at the
+reconstruction of `k`, `p`, `k'` lies within `ε` of it in each of `x`, `Q²` and `y`, whichever line
+radiates: for every `0 ≤ ω` the support contains a point with `x = 1`. For `x_e ≠ 1` such `ε` can be
+positive; the photon of that point is physical for `x_e < 1` and has negative energy for `x_e > 1`.
+Since `𝓝[>] 0 ≤ 𝓝 0`, the conclusion of
+`eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt`, which assumes `0 < p²` and is stated
+along `𝓝 0`, then fails for every such `k`, `p`, `k'`. -/
 theorem not_eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt_of_massless_target
     (hg : g.IsSymm) (l : EmissionLine) (hp : g p p = 0) (hk' : g kPrime kPrime = g k k)
     (hpk' : 0 < g p kPrime) (hpq : 0 < g p (k - kPrime)) {ε : ℝ}
-    (hεx : ε ≤ 1 - (electronMethod g k p kPrime).x) :
-    ¬ ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
+    (hεx : ε ≤ |1 - (electronMethod g k p kPrime).x|) :
+    ¬ ∀ᶠ ω in 𝓝[>] 0, ∀ t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
         (electronMethod g k p kPrime),
       |t.x - (electronMethod g k p kPrime).x| < ε ∧
         |t.Q2 - (electronMethod g k p kPrime).Q2| < ε ∧
         |t.y - (electronMethod g k p kPrime).y| < ε := by
   intro h
+  obtain ⟨ω, hS, hω⟩ := (h.and self_mem_nhdsWithin).exists
   obtain ⟨t, ht, htx⟩ := exists_mem_tailSupport_electronMethod_mem_elasticLine_of_massless_target
-    hg l hp hk' hpk' hpq le_rfl
+    hg l hp hk' hpk' hpq (Set.mem_Ioi.1 hω).le
   have htx' : t.x = 1 := (mem_elasticLine.1 htx).1
-  have hlt := (h.self_of_nhds t ht).1
+  have hlt := (hS t ht).1
   rw [htx'] at hlt
-  exact absurd (hεx.trans (le_abs_self _)) hlt.not_ge
+  exact hlt.not_ge hεx
 
 end MasslessTarget
 

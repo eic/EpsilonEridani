@@ -46,8 +46,9 @@ photon along `p` has `p·ℓ = 0`, and the electron-method support does not shri
 
 ## Main definitions
 
-* `tailEvents g k p ω`: the physical radiative events with beams `k`, `p` and the bound
-  `p·ℓ ≤ ω`, which for a target of mass `M > 0` bounds the photon energy by `ω / M`.
+* `tailEvents g k p ω`: the radiative events with beams `k`, `p`, a real photon and the bound
+  `p·ℓ ≤ ω`, which for a target of mass `M > 0` bounds the photon energy by `ω / M`. For `p² = 0`
+  they include photons `ℓ = c p` with `c < 0`, of negative energy.
 * `tailSupport g l m k p ω r`: the true invariants, for emission from the line `l`, of the events
   of `tailEvents g k p ω` that the method `m` reconstructs as `r`.
 
@@ -87,11 +88,11 @@ photon along `p` has `p·ℓ = 0`, and the electron-method support does not shri
   support at `r` has `|Q² - Q²_r| ≤ 4 (p·k) ω / p²`, for `ω < y_r (p·k)` it has
   `|x - x_r| ≤ (2 (p·k) / p² + |x_r|) ω / (y_r (p·k) - ω)`, and for `ω < p·k` it has
   `|y - y_r| ≤ ω / (p·k - ω)`, whichever line radiates.
-* `eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt`: the electron-method tail support
-  at `r` lies within any `ε` of `r` once the bound `ω` is small enough, so the support shrinks
-  into every neighbourhood of `r` as `ω → 0`.
-* `toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero`: at `ω = 0` the
-  electron-method tail support at `r` contains no point other than `r`.
+* `eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt`: for a target with `0 < p²` the
+  electron-method tail support at `r` lies within any `ε` of `r` once the bound `ω` is small enough,
+  so the support shrinks into every neighbourhood of `r` as `ω → 0`.
+* `toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero`: for a target with `0 < p²`,
+  at `ω = 0` the electron-method tail support at `r` contains no point other than `r`.
 * `abs_x_sub_le_of_mem_tailSupport_mixedMethod`, `abs_y_sub_le_of_mem_tailSupport_mixedMethod`:
   the mixed method takes `Q²` from the scattered lepton and `y` from the hadrons, so every point of
   its tail support at `r` obeys the same bound on `|Q² - Q²_r|` as the electron method, has
@@ -101,9 +102,9 @@ photon along `p` has `p·ℓ = 0`, and the electron-method support does not shri
   `|y - y_r| ≤ ω / (p·k)`, and for `0 < y_r` and `ω < p·k` has
   `|x - x_r| ≤ (2 (p·k) / (p² y_r) + |x_r|) ω / (p·k - ω)`.
 * `eventually_forall_mem_tailSupport_mixedMethod_abs_sub_lt`,
-  `eventually_forall_mem_tailSupport_sigmaMethod_abs_sub_lt`: the mixed-method and Sigma-method
-  tail supports at `r` shrink into every neighbourhood of `r` as `ω → 0`, and at `ω = 0` they
-  contain no point other than `r`
+  `eventually_forall_mem_tailSupport_sigmaMethod_abs_sub_lt`: for a target with `0 < p²` the
+  mixed-method and Sigma-method tail supports at `r` shrink into every neighbourhood of `r` as
+  `ω → 0`, and at `ω = 0` they contain no point other than `r`
   (`toReconstructedInvariants_eq_of_mem_tailSupport_mixedMethod_zero`,
   `toReconstructedInvariants_eq_of_mem_tailSupport_sigmaMethod_zero`).
 
@@ -138,11 +139,13 @@ open RadiativeEvent Filter Topology
 
 /-! ### The events of a radiative tail -/
 
-/-- The physical radiative events with incoming lepton `k`, target `p` and the bound `ω` on
+/-- The radiative events with incoming lepton `k`, target `p` and the bound `ω` on
 `p·ℓ`, which for a target of positive mass is that mass times the photon energy in the target rest
 frame: the scattered lepton is on the lepton mass shell, `k'² = k²`, with `0 < p·k'`; the photon is
 real, `ℓ² = 0`, with `0 ≤ p·ℓ ≤ ω`; and the hadronic final state has `0 < p·p_X` and an invariant
-mass at least that of the target, `p² ≤ p_X²`. -/
+mass at least that of the target, `p² ≤ p_X²`. For a target of positive mass and the Minkowski
+product these conditions make the photon future-directed. For `p² = 0` they do not: `0 ≤ p·ℓ` then
+also admits the photons `ℓ = c p` with `c < 0`, of negative energy. -/
 def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
   {e | e.k = k ∧ e.p = p ∧ g e.kPrime e.kPrime = g k k ∧ 0 < g p e.kPrime ∧
     g e.photon e.photon = 0 ∧ 0 ≤ g p e.photon ∧ g p e.photon ≤ ω ∧
