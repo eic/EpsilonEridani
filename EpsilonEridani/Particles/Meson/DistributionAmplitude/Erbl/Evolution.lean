@@ -280,11 +280,10 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
       HasDerivWithinAt (fun t => φ.gegenbauerCoeff n (Real.exp t))
         (-erblAnomalousDimension c n * (a τ / (2 * Real.pi)) * φ.gegenbauerCoeff n (Real.exp τ))
         s τ := by
-  simp_rw [gegenbauerCoeff_def, ← eval_shiftedGegenbauerThreeHalvesSequence,
-    shiftedGegenbauerThreeHalvesSequence_apply]
   refine ⟨fun h n τ hτ => ?_, fun h => isErblSolutionOn_of_forall_hasDerivWithinAt fun q => ?_⟩
-  · refine ((h.hasDerivWithinAt_setIntegral _ hτ).const_mul _).congr_deriv ?_
-    rw [cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp]
+  · simp_rw [gegenbauerCoeff_def, ← eval_shiftedGegenbauerThreeHalvesSequence]
+    refine ((h.hasDerivWithinAt_setIntegral _ hτ).const_mul _).congr_deriv ?_
+    rw [cF_mul_integral_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence]
     ring
   · have hint (p : ℝ[X]) (t : ℝ) :
       IntegrableOn (fun u => p.eval u * φ u (Real.exp t)) (Icc 0 1) :=
@@ -297,15 +296,10 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
     | mem p hp =>
       obtain ⟨n, rfl⟩ := hp
       intro τ hτ
-      rw [shiftedGegenbauerThreeHalvesSequence_apply,
-        cF_mul_integral_eval_erblPolynomial_gegenbauerThreeHalves_comp]
-      have hK : ((3 / 4) * gegenbauerThreeHalvesNormSq n : ℝ) ≠ 0 :=
-        mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne'
-      refine (((h n τ hτ).const_mul ((3 / 4) * gegenbauerThreeHalvesNormSq n : ℝ)).congr_deriv
-        ?_).congr_of_mem (fun t _ => ?_) hτ
-      · rw [mul_left_comm (3 / 4 * gegenbauerThreeHalvesNormSq n), mul_inv_cancel_left₀ hK]
-        ring
-      · rw [mul_inv_cancel_left₀ hK]
+      rw [cF_mul_integral_eval_erblPolynomial_shiftedGegenbauerThreeHalvesSequence]
+      simp_rw [eval_shiftedGegenbauerThreeHalvesSequence,
+        φ.setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul]
+      exact ((h n τ hτ).const_mul _).congr_deriv (by ring)
     | zero => simpa using fun τ _ => hasDerivWithinAt_const τ s (0 : ℝ)
     | add p r _ _ hp hr =>
       intro τ hτ
@@ -352,9 +346,10 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a
   rw [← smul_eq_mul (Real.exp _)]
   -- the coefficient is continuous on the interval and solves the equation in its interior
   simpa only [← Real.exp_eq_exp_ℝ] using
-    (((ha.div_const _).const_mul _).eqOn_exp_integral_smul_of_continuousOn_of_hasDerivAt_smul
-      (fun t ht => (hderiv t ht).continuousWithinAt)
-      (fun t ht => (hderiv t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)))
+    (((ha.div_const _).const_mul _).eqOn_exp_integral_smul_of_hasDerivAt_smul_off_countable
+      (fun t ht => (hderiv t ht).continuousWithinAt) countable_empty
+      (fun t ht => (hderiv t (Ioo_subset_Icc_self ht.1)).hasDerivAt
+        (Icc_mem_nhds ht.1.1 ht.1.2)))
       right_mem_uIcc
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL
@@ -444,12 +439,11 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
   simp_rw [mul_smul_comm]
   rw [← integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
-  have hcoeff := h.gegenbauerCoeff_eq_exp_mul hs ha n
-  rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
   -- the weight of the space cancels the denominator of the reduced amplitude
-  rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
-  exact mul_left_cancel₀ (inv_ne_zero
-    (mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne')) hcoeff
+  rw [integral_mul_toLp_inv_smul_gegenbauerThreeHalvesUnitIntervalMeasure,
+    setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul,
+    setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul,
+    h.gegenbauerCoeff_eq_exp_mul hs ha n, mul_left_comm]
 
 /-! ### Finite Gegenbauer expansions -/
 

@@ -64,6 +64,8 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
 ## Main statements
 
 * `DistributionAmplitude.gegenbauerCoeff_zero`: `a₀(Q²) = 1`.
+* `DistributionAmplitude.setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul`: the `n`-th
+  Gegenbauer moment in terms of `aₙ(Q²)`.
 * `DistributionAmplitude.gegenbauerCoeff_eq_of_ae_eq`: the coefficients of an amplitude that is
   `6 u (1 - u) ∑_{k ∈ S} b_k C_k^{(3/2)}(2u - 1)` almost everywhere on `[0, 1]`, for a finite set
   `S` of degrees, are the `b_n` for `n ∈ S` and vanish for `n ∉ S`.
@@ -253,6 +255,21 @@ theorem gegenbauerCoeff_def (n : ℕ) (Q2 : ℝ) :
       ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2 :=
   (rfl)
 
+/-- The normalisation factor of the Gegenbauer coefficients, three quarters of the squared norm of
+`C_n^{(3/2)}`, does not vanish. -/
+private theorem three_div_four_mul_gegenbauerThreeHalvesNormSq_ne_zero (n : ℕ) :
+    (3 / 4) * gegenbauerThreeHalvesNormSq n ≠ 0 :=
+  mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne'
+
+/-- The **`n`-th Gegenbauer moment** `∫₀¹ C_n^{(3/2)}(2u - 1) φ(u, Q²) du` of a distribution
+amplitude is three quarters of the squared norm of `C_n^{(3/2)}` times its `n`-th Gegenbauer
+coefficient. -/
+theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul (n : ℕ) (Q2 : ℝ) :
+    ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2 =
+      (3 / 4) * gegenbauerThreeHalvesNormSq n * φ.gegenbauerCoeff n Q2 := by
+  rw [gegenbauerCoeff_def,
+    mul_inv_cancel_left₀ (three_div_four_mul_gegenbauerThreeHalvesNormSq_ne_zero n)]
+
 /-- The **zeroth Gegenbauer coefficient is one**: it is the unit normalisation of the amplitude. -/
 @[simp]
 theorem gegenbauerCoeff_zero (Q2 : ℝ) : φ.gegenbauerCoeff 0 Q2 = 1 := by
@@ -279,10 +296,8 @@ theorem gegenbauerCoeff_eq_of_ae_eq {S : Finset ℕ} {b : ℕ → ℝ}
     rw [hu]
   rw [gegenbauerCoeff_def, hint,
     setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum]
-  have hK : ((3 / 4) * gegenbauerThreeHalvesNormSq n : ℝ) ≠ 0 :=
-    mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne'
   split_ifs
-  · rw [inv_mul_cancel_left₀ hK]
+  · rw [inv_mul_cancel_left₀ (three_div_four_mul_gegenbauerThreeHalvesNormSq_ne_zero n)]
   · simp
 
 /-- **The Gegenbauer coefficients determine the amplitude.** Two distribution amplitudes have the
@@ -296,11 +311,7 @@ theorem forall_gegenbauerCoeff_eq_iff_ae_eq :
     have hIcc : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc 0 1)] fun u => ψ u Q2 :=
       ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq
         (φ.integrableOn_Icc Q2) (ψ.integrableOn_Icc Q2) fun n => by
-          have hn := h n
-          rw [gegenbauerCoeff_def, gegenbauerCoeff_def] at hn
-          refine mul_left_cancel₀ ?_ hn
-          exact inv_ne_zero
-            (mul_ne_zero (by norm_num) (gegenbauerThreeHalvesNormSq_pos n).ne')
+          simp_rw [setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul, h n]
     exact ae_of_ae_restrict_of_ae_restrict_compl (Icc 0 1) hIcc
       (ae_restrict_of_forall_mem measurableSet_Icc.compl fun u hu =>
         (φ.eq_zero_of_notMem_Icc hu Q2).trans (ψ.eq_zero_of_notMem_Icc hu Q2).symm)
@@ -496,6 +507,14 @@ theorem ofGegenbauerCoeff_apply_of_mem (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) :
         (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := by
   rw [ofGegenbauerCoeff_apply, indicator_of_mem hu]
 
+/-- The finite Gegenbauer expansion, almost everywhere on the unit interval: the form in which it
+enters the lemmas on amplitudes that have such an expansion up to null sets. -/
+theorem ofGegenbauerCoeff_ae_eq (Q2 : ℝ) :
+    (fun u => ofGegenbauerCoeff S b u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
+      6 * u * (1 - u) * ∑ k ∈ insert 0 S, (if k = 0 then 1 else b k Q2) *
+        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) :=
+  ae_restrict_of_forall_mem measurableSet_Icc fun _ hu => ofGegenbauerCoeff_apply_of_mem S b hu Q2
+
 /-- The finite Gegenbauer expansion is continuous on the unit interval. -/
 theorem continuousOn_ofGegenbauerCoeff (Q2 : ℝ) :
     ContinuousOn (fun u => ofGegenbauerCoeff S b u Q2) (Icc (0 : ℝ) 1) :=
@@ -510,9 +529,7 @@ theorem continuousOn_ofGegenbauerCoeff (Q2 : ℝ) :
 theorem gegenbauerCoeff_ofGegenbauerCoeff (n : ℕ) (Q2 : ℝ) :
     (ofGegenbauerCoeff S b).gegenbauerCoeff n Q2 =
       if n = 0 then 1 else if n ∈ S then b n Q2 else 0 := by
-  rw [gegenbauerCoeff_eq_of_ae_eq _ (S := insert 0 S) (b := fun k => if k = 0 then 1 else b k Q2)
-    (ae_restrict_of_forall_mem measurableSet_Icc fun u hu =>
-      ofGegenbauerCoeff_apply_of_mem S b hu Q2)]
+  rw [gegenbauerCoeff_eq_of_ae_eq _ (ofGegenbauerCoeff_ae_eq S b Q2)]
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [hn]

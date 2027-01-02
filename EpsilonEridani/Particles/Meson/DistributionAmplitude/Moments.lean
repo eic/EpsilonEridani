@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import Mathlib.Probability.Distributions.Beta
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import EpsilonEridani.Mathematics.Probability.Distributions.BetaExtensions
-import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Basic
 
@@ -64,6 +64,10 @@ amplitude whose even Gegenbauer coefficients `2 (2n + 3) / (3 (n + 1) (n + 2))` 
   `DistributionAmplitude.setIntegral_Icc_div_one_sub_eq_of_ae_eq`: the inverse moment of a finite
   Gegenbauer expansion is `3 ∑ (-1)ᵏ a_k`, and its mirror is `3 ∑ a_k`, for a finite set of degrees
   and an agreement needed only up to null sets.
+  `DistributionAmplitude.inverseMoment_ofGegenbauerCoeff` and
+  `DistributionAmplitude.setIntegral_Icc_div_one_sub_ofGegenbauerCoeff` are the same for the
+  amplitude `DistributionAmplitude.ofGegenbauerCoeff S b` with prescribed coefficients, with the
+  unit zeroth term explicit.
 * `DistributionAmplitude.not_integrableOn_div_flat`: the flat amplitude, continuous and non-zero
   at `u = 0`, has a divergent inverse moment.
 
@@ -285,17 +289,8 @@ private theorem ae_reflect_of_ae_eq
     (fun u => φ.reflect u Q2) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] fun u =>
       6 * u * (1 - u) * ∑ k ∈ S,
         (-1) ^ k * b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := by
-  -- `u ↦ 1 - u` preserves the unit interval, so it preserves the volume restricted to it
-  have hpre : (fun u : ℝ => 1 - u) ⁻¹' Icc (0 : ℝ) 1 = Icc (0 : ℝ) 1 := by
-    ext u
-    exact sub_mem_Icc_zero_iff_right
-  have hT : QuasiMeasurePreserving (fun u : ℝ => 1 - u)
-      (volume.restrict ((fun u : ℝ => 1 - u) ⁻¹' Icc (0 : ℝ) 1))
-      (volume.restrict (Icc (0 : ℝ) 1)) :=
-    ((volume.measurePreserving_sub_left 1).restrict_preimage
-      measurableSet_Icc).quasiMeasurePreserving
-  rw [hpre] at hT
-  filter_upwards [hT.ae h] with u hu
+  filter_upwards [measurePreserving_one_sub_volume_restrict_Icc.quasiMeasurePreserving.ae h]
+    with u hu
   have hu' : φ (1 - u) Q2 = 6 * (1 - u) * (1 - (1 - u)) *
       ∑ k ∈ S, b k * (gegenbauerThreeHalves ℝ k).eval (2 * (1 - u) - 1) := hu
   rw [reflect_apply, hu', Finset.mul_sum, Finset.mul_sum]
@@ -329,6 +324,43 @@ theorem setIntegral_Icc_div_one_sub_eq_of_ae_eq
   congr 1
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [gegenbauerCoeff_reflect, ← mul_assoc, ← mul_pow]
+  norm_num
+
+variable (S) (b : ℕ → ℝ → ℝ) (Q2 : ℝ)
+
+/-- The amplitude `ofGegenbauerCoeff S b` has a finite inverse moment at every scale. -/
+theorem integrableOn_div_ofGegenbauerCoeff :
+    IntegrableOn (fun u => ofGegenbauerCoeff S b u Q2 / u) (Icc 0 1) :=
+  integrableOn_div_of_ae_eq (ofGegenbauerCoeff_ae_eq S b Q2)
+
+/-- **The inverse moment of `ofGegenbauerCoeff S b`** is
+`3 (1 + ∑_{k ∈ S, k ≠ 0} (-1)ᵏ b_k(Q²))`, the unit term being the contribution of the zeroth
+coefficient. -/
+@[simp]
+theorem inverseMoment_ofGegenbauerCoeff :
+    (ofGegenbauerCoeff S b).inverseMoment Q2 =
+      3 * (1 + ∑ k ∈ S.erase 0, (-1) ^ k * b k Q2) := by
+  rw [inverseMoment_eq_of_ae_eq (ofGegenbauerCoeff_ae_eq S b Q2),
+    ← Finset.add_sum_erase _ _ (Finset.mem_insert_self 0 S), Finset.erase_insert_eq_erase,
+    gegenbauerCoeff_zero, pow_zero, one_mul]
+  congr 2
+  refine Finset.sum_congr rfl fun k hk => ?_
+  obtain ⟨hk₀, hkS⟩ := Finset.mem_erase.1 hk
+  simp [hk₀, hkS]
+
+/-- The amplitude `ofGegenbauerCoeff S b` has a finite mirror inverse moment at every scale. -/
+theorem integrableOn_div_one_sub_ofGegenbauerCoeff :
+    IntegrableOn (fun u => ofGegenbauerCoeff S b u Q2 / (1 - u)) (Icc 0 1) :=
+  integrableOn_div_one_sub_of_ae_eq (ofGegenbauerCoeff_ae_eq S b Q2)
+
+/-- **The mirror inverse moment of `ofGegenbauerCoeff S b`** is `3 (1 + ∑_{k ∈ S, k ≠ 0} b_k(Q²))`,
+the unit term being the contribution of the zeroth coefficient. -/
+@[simp]
+theorem setIntegral_Icc_div_one_sub_ofGegenbauerCoeff :
+    ∫ u in Icc (0 : ℝ) 1, ofGegenbauerCoeff S b u Q2 / (1 - u) =
+      3 * (1 + ∑ k ∈ S.erase 0, b k Q2) := by
+  rw [← inverseMoment_reflect, reflect_ofGegenbauerCoeff, inverseMoment_ofGegenbauerCoeff]
+  simp_rw [← mul_assoc, ← mul_pow]
   norm_num
 
 end Gegenbauer

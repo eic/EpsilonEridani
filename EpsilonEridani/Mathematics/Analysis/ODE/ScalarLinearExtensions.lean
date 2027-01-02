@@ -20,11 +20,11 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
   `P t = exp (∫ₐᵗ g) • P a` at every `t` of `[[a, b]]`. TauCeti's
   `AbsolutelyContinuousOnInterval.eq_exp_smul_of_ae_hasDerivAt_smul` is the case of a constant
   coefficient.
-* `IntervalIntegrable.eqOn_exp_integral_smul_of_continuousOn_of_hasDerivAt_smul`: the same for a
+* `IntervalIntegrable.eqOn_exp_integral_smul_of_hasDerivAt_smul_off_countable`: the same for a
   solution that is continuous on `[[a, b]]` and differentiable, with the equation, at every point
-  of the open interval between `a` and `b`; no derivative is needed at the endpoints. TauCeti's
-  `TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul` is this statement for a continuous
-  coefficient differentiable within the interval everywhere.
+  of the open interval between `a` and `b` outside a countable set; no derivative is needed at the
+  endpoints. TauCeti's `TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul` is the case of a
+  continuous coefficient and a solution differentiable within the interval everywhere.
 
 A primitive of an integrable `g` is differentiable only almost everywhere, so the mean value
 argument for continuous coefficients does not apply. It is replaced by the fact that an absolutely
@@ -69,21 +69,22 @@ theorem _root_.AbsolutelyContinuousOnInterval.eqOn_exp_integral_smul_of_ae_hasDe
   rw [← h, smul_smul, ← NormedSpace.exp_add_of_commute (Commute.all _ _), add_neg_cancel,
     NormedSpace.exp_zero, one_smul]
 
-/-- **Integrating factor for an integrable coefficient, for a solution differentiable in the
-interior.** If the coefficient `g`, valued in `𝕜 = ℝ` or `ℂ`, is interval integrable between `a`
-and `b`, in either order, a solution of the linear equation `P' = g • P` that is continuous on
+/-- **Integrating factor for an integrable coefficient, for a solution differentiable off a
+countable set.** If the coefficient `g`, valued in `𝕜 = ℝ` or `ℂ`, is interval integrable between
+`a` and `b`, in either order, a solution of the linear equation `P' = g • P` that is continuous on
 `[[a, b]]` and differentiable, with the equation, at every point of the open interval between
-`a` and `b` satisfies `P t = exp (∫ₐᵗ g) • P a` at every `t` of `[[a, b]]`. Nothing is required
-of `P` at the endpoints beyond continuity: the equation may fail there. -/
-theorem _root_.IntervalIntegrable.eqOn_exp_integral_smul_of_continuousOn_of_hasDerivAt_smul
-    {g : ℝ → 𝕜} {P : ℝ → V} {a b : ℝ} (hg : IntervalIntegrable g volume a b)
-    (hcont : ContinuousOn P (uIcc a b))
-    (hd : ∀ t ∈ Ioo (min a b) (max a b), HasDerivAt P (g t • P t) t) :
+`a` and `b` outside a countable set `N` satisfies `P t = exp (∫ₐᵗ g) • P a` at every `t` of
+`[[a, b]]`. Nothing is required of `P` at the endpoints and at the points of `N` beyond continuity:
+the equation may fail there, as it does where `g` jumps. -/
+theorem _root_.IntervalIntegrable.eqOn_exp_integral_smul_of_hasDerivAt_smul_off_countable
+    {g : ℝ → 𝕜} {P : ℝ → V} {a b : ℝ} {N : Set ℝ} (hg : IntervalIntegrable g volume a b)
+    (hcont : ContinuousOn P (uIcc a b)) (hN : N.Countable)
+    (hd : ∀ t ∈ Ioo (min a b) (max a b) \ N, HasDerivAt P (g t • P t) t) :
     EqOn P (fun t => NormedSpace.exp (∫ u in a..t, g u) • P a) (uIcc a b) := by
-  refine (hcont.absolutelyContinuousOnInterval_of_hasDerivAt_off_countable countable_empty
-    (fun t ht => hd t ht.1)
+  refine (hcont.absolutelyContinuousOnInterval_of_hasDerivAt_off_countable hN hd
     (hg.smul_continuousOn hcont)).eqOn_exp_integral_smul_of_ae_hasDerivAt_smul hg ?_
-  filter_upwards [volume.ae_ne (min a b), volume.ae_ne (max a b)] with t hmin hmax ht
-  exact hd t ⟨ht.1.lt_of_ne' hmin, ht.2.lt_of_ne hmax⟩
+  filter_upwards [volume.ae_ne (min a b), volume.ae_ne (max a b), hN.ae_notMem volume]
+    with t hmin hmax htN ht
+  exact hd t ⟨⟨ht.1.lt_of_ne' hmin, ht.2.lt_of_ne hmax⟩, htN⟩
 
 end EpsilonEridani

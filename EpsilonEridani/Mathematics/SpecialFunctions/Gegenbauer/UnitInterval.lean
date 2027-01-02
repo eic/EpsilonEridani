@@ -14,6 +14,7 @@ import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Beta.Symmetric
 
@@ -162,11 +163,10 @@ theorem integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral {E : Ty
     [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u in Set.Icc (0 : ℝ) 1, (u * (1 - u)) • f u := by
-  rw [integral_Icc_eq_integral_Ioc, gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  refine setIntegral_congr_fun measurableSet_Ioc fun u hu => ?_
-  rw [ENNReal.toReal_ofReal (mul_nonneg hu.1.le (sub_nonneg.2 hu.2))]
+  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity, restrict_Ioc_eq_restrict_Icc,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+      (ae_restrict_of_forall_mem measurableSet_Icc fun _ hu =>
+        mul_nonneg hu.1 (sub_nonneg.2 hu.2))]
 
 /-- Integration against `gegenbauerThreeHalvesUnitIntervalMeasure` is integration over `[0, 1]`
 against the weight `u (1 - u)`. -/
@@ -229,12 +229,10 @@ theorem integrable_gegenbauerThreeHalvesUnitIntervalMeasure_iff {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} :
     Integrable f gegenbauerThreeHalvesUnitIntervalMeasure ↔
       IntegrableOn (fun u => (u * (1 - u)) • f u) (Set.Icc 0 1) := by
-  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity,
-    integrable_withDensity_iff_integrable_smul' (by fun_prop)
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top), ← IntegrableOn,
-    integrableOn_Icc_iff_integrableOn_Ioc]
-  refine integrableOn_congr_fun (fun u hu => ?_) measurableSet_Ioc
-  rw [ENNReal.toReal_ofReal (mul_nonneg hu.1.le (sub_nonneg.2 hu.2))]
+  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity, restrict_Ioc_eq_restrict_Icc,
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop)
+      (ae_restrict_of_forall_mem measurableSet_Icc fun _ hu =>
+        mul_nonneg hu.1 (sub_nonneg.2 hu.2)), IntegrableOn]
 
 /-- A function divided by the weight `u (1 - u)` is integrable for
 `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when the function is integrable for Lebesgue

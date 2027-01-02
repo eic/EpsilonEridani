@@ -280,10 +280,9 @@ theorem IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution {ι : Type} [F
     (h₀ : S.alphaSLogScale τ₀ ≠ 0) :
     F τ i = (((S.alphaSLogScale τ / S.alphaSLogScale τ₀) ^ (-(2 / β₀) * g) : ℝ) : ℂ) *
       F τ₀ i := by
-  rw [hF.apply_eq_cpow_mul_of_isOneLoopRGSolution h hβ ha h₀, hγ,
-    Complex.ofReal_cpow (div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc
-      right_mem_uIcc h₀).le]
-  norm_cast
+  rw [hF.apply_eq_exp_mul_of_gamma_row_apply_eq_zero_of_ne h τ₀ τ, hγ,
+    ← exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution hβ ha h₀, Complex.ofReal_exp,
+    Complex.ofReal_mul, mul_comm (g : ℂ)]
 
 /-- **The non-singlet momentum moment at one loop.** If channel `i` is unmixed at the index `N`
 and its anomalous dimension there is the leading-order non-singlet momentum value
