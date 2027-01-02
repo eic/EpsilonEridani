@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
 import EpsilonEridani.QFT.Factorization.Evolution.Consistency
 
 /-!

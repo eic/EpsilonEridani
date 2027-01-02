@@ -16,7 +16,7 @@ functionals (`Evolution/Generator/Basic.lean`) to the flavour-blind matrix `flav
 four of them on the parton species. Its rows, its non-singlet combinations and, for four kernels in
 normal form, its Mellin transform reduce to the four channels. Nothing here refers to a particular
 order of perturbation theory; the leading-order kernels are in `Evolution/Kernel/LeadingOrder.lean`
-and their generator in `Evolution/Generator/LeadingOrder.lean`.
+and their generator in `Evolution/Generator/Equation.lean`.
 
 The Mellin transforms of the regular parts of the kernels and of the densities must converge at the
 index `N`, and entries carrying a plus part require absolute convergence of the Mellin integrand of

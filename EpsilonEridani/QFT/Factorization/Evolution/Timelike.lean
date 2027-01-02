@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.FragmentationSumRule
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -32,7 +32,7 @@ parton species its flavour-blind channels are exchanged: a quark fragments throu
 `P_gq`, and the gluon fragments through each quark and antiquark by `P_qg`. The difference
 between the two directions lives entirely in the kernel. So the timelike equation is the
 direction-free generator equation `IsDGLAPGeneratorLogScaleEquation` of
-`Evolution/Generator.lean`, applied to the fragmentation functions of each hadron with the
+`Evolution/Generator/Equation.lean`, applied to the fragmentation functions of each hadron with the
 kernel matrix `loTimelikeKernelMatrix`.
 
 The Mellin transform intertwines the leading-order timelike generator with the transpose of the
