@@ -394,8 +394,8 @@ theorem intervalIntegrable_inv_one_sub_mul_mellinTestFunction_sub_mul {f : ℝ �
 /-- For a family of densities the test functions at `x ≤ 1` are integrable on `[0, 1]` if those of
 the members other than `f_i` are and, for `x < 1`, the integral of `[1 / (1 - z)]₊` in the
 convolution with `f_i` converges. -/
-theorem intervalIntegrable_mellinTestFunction_of_ne {ι : Type*} {f : ι → ℝ → ℝ} {i : ι} {x : ℝ}
-    (hx : x ≤ 1) (hf : ∀ j ≠ i, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
+theorem intervalIntegrable_mellinTestFunction_of_forall_ne {ι : Type*} {f : ι → ℝ → ℝ} {i : ι}
+    {x : ℝ} (hx : x ≤ 1) (hf : ∀ j ≠ i, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
     (hfi : x < 1 → IntervalIntegrable
       (fun z => (1 - z)⁻¹ * (mellinTestFunction (f i) x z - f i x)) volume 0 1) (j : ι) :
     IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1 := by

@@ -76,7 +76,8 @@ theorem intervalIntegrable_loSpacelikeUnregularizedKernelMatrix_mul (s t : Speci
   have hp : IntervalIntegrable (fun z => flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff
       (pgq c).plusCoeff (pgg c).plusCoeff s t * ((1 - z)⁻¹ * φ z)) volume 0 1 :=
     hφ₁.elim (fun h => by simp only [h, zero_mul, intervalIntegrable_const]) fun h => h.const_mul _
-  refine ((intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t hφ).add hp).congr fun z _ => ?_
+  refine ((intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c s t hφ).add hp).congr
+    fun z _ => ?_
   rw [loSpacelikeUnregularizedKernelMatrix_apply]
   ring
 

@@ -110,8 +110,10 @@ the splitting functions. -/
 theorem integrableOn_mul_splittingPairDensity {f : Species Flavor → ℝ → ℝ} (i k : Species Flavor)
     {x : ℝ} (hx : 0 < x) (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1) :
     IntegrableOn (fun w => w * splittingPairDensity c f i k x w) (Icc 0 (1 - x)) := by
-  rw [integrableOn_Icc_iff_div_sq_smul_comp_div_sub _ hx le_rfl, add_zero, div_self hx.ne',
-    integrableOn_congr_fun (fun z (hz : z ∈ Icc x 1) =>
+  have h := integrableOn_Icc_iff_div_sq_smul_comp_div_sub
+    (fun w => w * splittingPairDensity c f i k x w) hx hx one_pos x
+  rw [div_one, sub_self, div_self hx.ne'] at h
+  rw [h, integrableOn_congr_fun (fun z (hz : z ∈ Icc x 1) =>
       mul_splittingPairDensity_comp c f i k hx hz.1) measurableSet_Icc]
   refine IntegrableOn.mono_set (t := Icc 0 1) ?_ (Icc_subset_Icc_left hx.le)
   rw [← intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one]
@@ -132,13 +134,14 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Speci
         dglapGenerator (loKernelMatrix c) (fun j y => (1 - y) * f j y) i x := by
   have hint (j k : Species Flavor) :=
     intervalIntegrable_loSpacelikeSplittingFunction_mul_mellinTestFunction_sub_mul c i j k hx.1
-      (intervalIntegrable_mellinTestFunction_of_ne hx.2 hf hplus j)
+      (intervalIntegrable_mellinTestFunction_of_forall_ne hx.2 hf hplus j)
   have htail (k : Species Flavor) : ∫ w in 0..1 - x, w * splittingPairDensity c f i k x w =
       ∫ z in Icc x 1, ∑ j, loSpacelikeSplittingFunction c i j k z *
         mellinTestFunction (fun y => (y - x) * f j y) x z := by
-    rw [intervalIntegral.integral_of_le (sub_nonneg.2 hx.2), ← integral_Icc_eq_integral_Ioc,
-      setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub _ hx.1 le_rfl, add_zero,
-      div_self hx.1.ne']
+    have h := setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub
+      (fun w => w * splittingPairDensity c f i k x w) hx.1 hx.1 one_pos x
+    rw [div_one, sub_self, div_self hx.1.ne'] at h
+    rw [intervalIntegral.integral_of_le (sub_nonneg.2 hx.2), ← integral_Icc_eq_integral_Ioc, h]
     exact setIntegral_congr_fun measurableSet_Icc
       fun z hz => mul_splittingPairDensity_comp c f i k hx.1 hz.1
   have hunit (k : Species Flavor) : ∫ w in 0..1 - x, w * splittingPairDensity c f i k x w =
@@ -151,9 +154,9 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ} (i : Speci
     dglapGenerator_apply, dglapGenerator_apply, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [one_sub_mul_convolve_loKernelMatrix_sub c i j hx
-      (intervalIntegrable_mellinTestFunction_of_ne hx.2 hf hplus j) fun hx1 => (eq_or_ne i j).elim
-      (fun h => .inr (h ▸ hplus hx1))
-      fun h => .inl (loFlavorBlindMatrix_plusCoeff_eq_zero_of_ne c h),
+      (intervalIntegrable_mellinTestFunction_of_forall_ne hx.2 hf hplus j)
+      fun hx1 => (eq_or_ne i j).elim (fun h => .inr (h ▸ hplus hx1))
+      fun h => .inl (flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne c h),
     ← intervalIntegral.integral_finsetSum fun k _ => hint j k]
   simp only [← Finset.sum_mul, sum_loSpacelikeSplittingFunction]
 

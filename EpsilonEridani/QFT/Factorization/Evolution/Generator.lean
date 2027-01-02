@@ -100,7 +100,8 @@ in `CoefficientFunctional`.
   densities, and vanishing at `x > 0` on densities that vanish on `[x, 1]`; also at leading order.
 * `convolve_flavorBlindMatrix_pairing_dotProduct`, `commutesWithIntegral_flavorBlindMatrix_pairing`:
   the convolution with such an entry commutes with linear combinations and convergent integrals of
-  densities; `integral_dglapGenerator_loKernelMatrix` is the case of the leading-order generator.
+  densities; `commutesWithIntegral_loKernelMatrix` is the leading order, and
+  `integral_dglapGenerator` the exchange for the generator of any such matrix.
 * `one_sub_mul_convolve_flavorBlindMatrix_pairing_sub`, `one_sub_mul_convolve_loKernelMatrix_sub`:
   the momentum balance of an entry of such a matrix, and of a leading-order kernel.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
@@ -220,6 +221,30 @@ theorem dglapGenerator_const_mul {C : Matrix ι ι CoefficientFunctional} {s : �
     dglapGenerator C (fun t y => a * f t y) s x = a * dglapGenerator C f s x := by
   simp only [dglapGenerator_apply, Finset.mul_sum,
     CoefficientFunctional.convolve_const_mul_right (hC _)]
+
+section Integral
+
+variable {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} {C : Matrix ι ι CoefficientFunctional}
+  {g : κ → ι → ℝ → ℝ} {i : ι} {x : ℝ} (h : ∀ j, CoefficientFunctional.CommutesWithIntegral (C i j) ν
+    fun a => Convolution.mellinTestFunction (g a j) x)
+
+include h
+
+/-- The component `i` of the generator of a family `gₐ` of density vectors is integrable in `a`,
+when the entries of its row commute with the integral of the test functions. -/
+theorem integrable_dglapGenerator : Integrable (fun a => dglapGenerator C (g a) i x) ν := by
+  simp only [dglapGenerator_apply]
+  exact integrable_finsetSum _ fun j _ => (h j).integrable_convolve
+
+/-- The generator commutes with the integral of a family of density vectors, when the entries of its
+row commute with the integral of the test functions. -/
+theorem integral_dglapGenerator : ∫ a, dglapGenerator C (g a) i x ∂ν =
+    dglapGenerator C (fun j y => ∫ a, g a j y ∂ν) i x := by
+  simp only [dglapGenerator_apply]
+  rw [integral_finsetSum _ fun j _ => (h j).integrable_convolve]
+  exact Finset.sum_congr rfl fun j _ => (h j).convolve_integral_right.symm
+
+end Integral
 
 /-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of its
 row depend only on the test function on `(0, 1]` and send the zero test function to zero. -/
@@ -442,8 +467,8 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
     loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
   rw [loKernelMatrix_def]
   exact flavorBlindMatrix_pairing_apply_sub s t
-    (intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t hφ)
-    (intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t hψ) hplus
+    (intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c s t hφ)
+    (intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c s t hψ) hplus
 
 /-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
 `0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
@@ -483,24 +508,21 @@ theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ 
         mellinTestFunction (fun y => (y - x) * f y) x z := by
   simp only [loKernelMatrix_def, loSpacelikeUnregularizedKernelMatrix_apply]
   exact one_sub_mul_convolve_flavorBlindMatrix_pairing_sub s t hx hf
-    (intervalIntegrable_loFlavorBlindMatrix_regular_mul c s t
+    (intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c s t
       (intervalIntegrable_mellinTestFunction_div hx.1 hf)) hplus
 
-section Integral
-
-variable [Fintype Flavor] {κ : Type*} [MeasurableSpace κ] {ν : Measure κ} [SFinite ν]
-  {g : κ → Species Flavor → ℝ → ℝ} {i : Species Flavor} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
-  (h1 : ∀ j, Integrable (fun a => g a j x) ν)
-  (hg : ∀ j ≠ i, x < 1 → Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1 j) x p.2)
-    (ν.prod (volume.restrict (Ioc 0 1))))
-  (hplus : x < 1 → Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ *
-    (mellinTestFunction (g p.1 i) x p.2 - g p.1 i x)) (ν.prod (volume.restrict (Ioc 0 1))))
-
-include hx h1 hg hplus
-
-omit [Fintype Flavor] in
-private theorem commutesWithIntegral_loKernelMatrix_row (j : Species Flavor) :
-    CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c i j) ν
+/-- The leading-order kernels in the row `i` commute with the integral over `a` of the test
+functions at `0 < x ≤ 1` of a family `gₐ` of density vectors, when `gₐ x` is integrable in `a` and,
+for `x < 1`, the test functions of the other components and the integrand of `[1 / (1 - z)]₊` for
+the component `i` are integrable in `(a, z)`. -/
+theorem commutesWithIntegral_loKernelMatrix {κ : Type*} [MeasurableSpace κ] {ν : Measure κ}
+    [SFinite ν] {g : κ → Species Flavor → ℝ → ℝ} {i : Species Flavor} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (h1 : ∀ j, Integrable (fun a => g a j x) ν)
+    (hg : ∀ j ≠ i, x < 1 → Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1 j) x p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))))
+    (hplus : x < 1 → Integrable (fun p : κ × ℝ => (1 - p.2)⁻¹ *
+      (mellinTestFunction (g p.1 i) x p.2 - g p.1 i x)) (ν.prod (volume.restrict (Ioc 0 1))))
+    (j : Species Flavor) : CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c i j) ν
       fun a => mellinTestFunction (g a j) x := by
   have hne : ∀ z ∈ Icc x 1, z ≠ 0 := fun z hz => (hx.1.trans_le hz.1).ne'
   have hj (hx1 : x < 1) : Integrable (fun p : κ × ℝ => mellinTestFunction (g p.1 j) x p.2)
@@ -520,29 +542,7 @@ private theorem commutesWithIntegral_loKernelMatrix_row (j : Species Flavor) :
   exact commutesWithIntegral_flavorBlindMatrix_pairing i j hx.2 (h1 j)
     (fun hx1 => integrable_mul_mellinTestFunction_of_continuousOn (g := (g · j)) hx.2 hc (hj hx1))
     fun hx1 => (eq_or_ne i j).elim (fun h => .inr (h ▸ hplus hx1))
-      fun h => .inl (loFlavorBlindMatrix_plusCoeff_eq_zero_of_ne c h)
-
-/-- The component `i` of the leading-order generator of a family `gₐ` of density vectors is
-integrable in `a` at `0 < x ≤ 1`, when each `gₐ x` is and, for `x < 1`, the test functions of the
-other components and the integrand of `[1 / (1 - z)]₊` for the component `i` are integrable in
-`(a, z)`. -/
-theorem integrable_dglapGenerator_loKernelMatrix :
-    Integrable (fun a => dglapGenerator (loKernelMatrix c) (g a) i x) ν := by
-  simp only [dglapGenerator_apply]
-  exact integrable_finsetSum _ fun j _ =>
-    (commutesWithIntegral_loKernelMatrix_row c hx h1 hg hplus j).integrable_convolve
-
-/-- **The leading-order generator commutes with the integral of a family of density vectors**, under
-the hypotheses of `integrable_dglapGenerator_loKernelMatrix`. -/
-theorem integral_dglapGenerator_loKernelMatrix :
-    ∫ a, dglapGenerator (loKernelMatrix c) (g a) i x ∂ν =
-      dglapGenerator (loKernelMatrix c) (fun j y => ∫ a, g a j y ∂ν) i x := by
-  have h := commutesWithIntegral_loKernelMatrix_row c hx h1 hg hplus
-  simp only [dglapGenerator_apply]
-  rw [integral_finsetSum _ fun j _ => (h j).integrable_convolve]
-  exact Finset.sum_congr rfl fun j _ => (h j).convolve_integral_right.symm
-
-end Integral
+      fun h => .inl (flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne c h)
 
 /-- The leading-order generator is homogeneous in the densities. -/
 theorem dglapGenerator_loKernelMatrix_const_mul [Fintype Flavor] (a : ℝ)

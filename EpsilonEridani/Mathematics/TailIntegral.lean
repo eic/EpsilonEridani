@@ -21,10 +21,9 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
   `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`;
   `setLIntegral_Icc_comp_div_div` is the same statement for lower integrals.
-- `image_div_sub_const_Icc`: the image of `[a, b]` under `z ↦ x / z - c`, for `0 < x, a, b`.
-- `image_div_sub_Icc`, `setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub`,
-  `integrableOn_Icc_iff_div_sq_smul_comp_div_sub`: the substitution `w = x / z - x` between
-  `[ζ, 1 - x]` and `[x, x / (x + ζ)]`, for `0 < x` and `0 ≤ ζ`.
+- `image_const_div_sub_const_Icc`, `setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub`,
+  `integrableOn_Icc_iff_div_sq_smul_comp_div_sub`: the substitution `w = x / z - c` between
+  `[x / b - c, x / a - c]` and `[a, b]`, for `0 < x, a, b`.
 - `setIntegral_Icc_eq_intervalIntegral_of_eq_zero`: the integral over `[x, b]` of a function that
   vanishes on `(a, x)` is its integral from `a` to `b`;
   `intervalIntegral_eq_of_forall_mem_Ioc_eq_zero` is the analogue at the upper endpoint.
@@ -43,19 +42,19 @@ open MeasureTheory Set Filter Topology ENNReal
 namespace EpsilonEridani
 
 /-- The map `z ↦ x / z - c` carries `[a, b]` onto `[x / b - c, x / a - c]`, for `0 < x, a, b`. -/
-theorem image_div_sub_const_Icc {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
-    (fun z => x / z - c) '' Icc a b = Icc (x / b - c) (x / a - c) := by
+theorem image_const_div_sub_const_Icc {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b)
+    (c : ℝ) : (fun z => x / z - c) '' Icc a b = Icc (x / b - c) (x / a - c) := by
   have h := image_affine_Icc hx (-c) b⁻¹ a⁻¹
   rw [← image_inv_Icc_of_pos ha hb, image_image] at h
   simpa only [← div_eq_mul_inv, ← sub_eq_add_neg] using h
 
 /-- The inversion `y ↦ x / y` maps `[x,1]` onto itself, for `0 < x`. -/
 private theorem image_div_Icc {x : ℝ} (hx : 0 < x) : (fun u => x / u) '' Icc x 1 = Icc x 1 := by
-  simpa [hx.ne'] using image_div_sub_const_Icc hx hx one_pos 0
+  simpa [hx.ne'] using image_const_div_sub_const_Icc hx hx one_pos 0
 
-private theorem hasDerivWithinAt_div_Icc {x : ℝ} (hx : 0 < x) :
-    ∀ u ∈ Icc x 1, HasDerivWithinAt (fun u => x / u) (-x / u ^ 2) (Icc x 1) u := fun u hu => by
-  convert ((hasDerivAt_inv (hx.trans_le hu.1).ne').const_mul x).hasDerivWithinAt using 1
+private theorem hasDerivWithinAt_div_Icc {x a b : ℝ} (ha : 0 < a) :
+    ∀ u ∈ Icc a b, HasDerivWithinAt (fun u => x / u) (-x / u ^ 2) (Icc a b) u := fun u hu => by
+  convert ((hasDerivAt_inv (ha.trans_le hu.1).ne').const_mul x).hasDerivWithinAt using 1
   · funext y
     exact div_eq_mul_inv x y
   · ring
@@ -90,38 +89,28 @@ theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0
   congr 2
   field_simp
 
-private theorem antitoneOn_div_sub_Icc {x b : ℝ} (hx : 0 < x) :
-    AntitoneOn (fun z => x / z - x) (Icc x b) :=
-  fun _ ha _ _ hab => sub_le_sub_right (div_le_div_of_nonneg_left hx.le (hx.trans_le ha.1) hab) x
+private theorem antitoneOn_div_sub_Icc {x a b c : ℝ} (hx : 0 < x) (ha : 0 < a) :
+    AntitoneOn (fun z => x / z - c) (Icc a b) := fun _ hu _ _ huv =>
+  sub_le_sub_right (div_le_div_of_nonneg_left hx.le (ha.trans_le hu.1) huv) c
 
-/-- The map `z ↦ x / z - x` carries `[x, x / (x + ζ)]` onto `[ζ, 1 - x]`, for `0 < x`, `0 ≤ ζ`. -/
-theorem image_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
-    (fun z => x / z - x) '' Icc x (x / (x + ζ)) = Icc ζ (1 - x) := by
-  simpa [div_div_cancel₀ hx.ne', hx.ne'] using
-    image_div_sub_const_Icc hx hx (div_pos hx (by linarith : 0 < x + ζ)) x
-
-private theorem hasDerivWithinAt_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) : ∀ z ∈ Icc x
-    (x / (x + ζ)), HasDerivWithinAt (fun z => x / z - x) (-x / z ^ 2) (Icc x (x / (x + ζ))) z :=
-  have hsub : Icc x (x / (x + ζ)) ⊆ Icc x 1 :=
-    Icc_subset_Icc_right ((div_le_one (by linarith)).2 (by linarith))
-  fun z hz => ((hasDerivWithinAt_div_Icc hx z (hsub hz)).mono hsub).sub_const x
-
-/-- The substitution `w = x / z - x`: for `0 < x` and `0 ≤ ζ`,
-`∫_{[ζ, 1 - x]} H w dw = ∫_{[x, x / (x + ζ)]} (x / z²) • H (x / z - x) dz`. -/
+/-- The substitution `w = x / z - c`: for positive `x, a, b`,
+`∫_{[x / b - c, x / a - c]} H w dw = ∫_{[a, b]} (x / z²) • H (x / z - c) dz`. -/
 theorem setIntegral_Icc_eq_setIntegral_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
-    ∫ w in Icc ζ (1 - x), H w = ∫ z in Icc x (x / (x + ζ)), (x / z ^ 2) • H (x / z - x) := by
-  rw [← image_div_sub_Icc hx hζ, integral_image_eq_integral_deriv_smul_of_antitoneOn
-    measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (antitoneOn_div_sub_Icc hx)]
+    [NormedSpace ℝ E] (H : ℝ → E) {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
+    ∫ w in Icc (x / b - c) (x / a - c), H w = ∫ z in Icc a b, (x / z ^ 2) • H (x / z - c) := by
+  rw [← image_const_div_sub_const_Icc hx ha hb, integral_image_eq_integral_deriv_smul_of_antitoneOn
+    measurableSet_Icc (fun z hz => (hasDerivWithinAt_div_Icc ha z hz).sub_const c)
+    (antitoneOn_div_sub_Icc hx ha)]
   simp only [neg_div, neg_neg]
 
-/-- Integrability is preserved by the substitution `w = x / z - x`, for `0 < x` and `0 ≤ ζ`. -/
+/-- Integrability is preserved by the substitution `w = x / z - c`, for positive `x, a, b`. -/
 theorem integrableOn_Icc_iff_div_sq_smul_comp_div_sub {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (H : ℝ → E) {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
-    IntegrableOn H (Icc ζ (1 - x)) ↔
-      IntegrableOn (fun z => (x / z ^ 2) • H (x / z - x)) (Icc x (x / (x + ζ))) := by
-  rw [← image_div_sub_Icc hx hζ, integrableOn_image_iff_integrableOn_deriv_smul_of_antitoneOn
-    measurableSet_Icc (hasDerivWithinAt_div_sub_Icc hx hζ) (antitoneOn_div_sub_Icc hx)]
+    [NormedSpace ℝ E] (H : ℝ → E) {x a b : ℝ} (hx : 0 < x) (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
+    IntegrableOn H (Icc (x / b - c) (x / a - c)) ↔
+      IntegrableOn (fun z => (x / z ^ 2) • H (x / z - c)) (Icc a b) := by
+  rw [← image_const_div_sub_const_Icc hx ha hb,
+    integrableOn_image_iff_integrableOn_deriv_smul_of_antitoneOn measurableSet_Icc
+      (fun z hz => (hasDerivWithinAt_div_Icc ha z hz).sub_const c) (antitoneOn_div_sub_Icc hx ha)]
   simp only [neg_div, neg_neg]
 
 /-- If `g` vanishes on `(a, x)`, with `a ≤ x` and `a ≤ b`, then its integral over the tail `[x, b]`

@@ -128,9 +128,9 @@ theorem IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul
     (φ := fun ζ => mellinTestFunction (fun y => ζ * M h j y ζ (Real.exp τ)) x)
     (by simpa only [mellinTestFunction_one _ hx.2.le] using h1 j)
     (by simpa only [mellinTestFunction_one _ hx.2.le] using hplus j)
-  have hgen := (integrable_dglapGenerator_loKernelMatrix c
-    (g := fun ζ j y => ζ * M h j y ζ (Real.exp τ)) (Ioo_subset_Ioc_self hx) h1
-    (fun j _ _ => hg j) fun _ => hplus i).const_mul (αs (Real.exp τ) / (2 * Real.pi))
+  have hcomm := commutesWithIntegral_loKernelMatrix c (g := fun ζ j y => ζ * M h j y ζ (Real.exp τ))
+    (Ioo_subset_Ioc_self hx) h1 (fun j _ _ => hg j) fun _ => hplus i
+  have hgen := (integrable_dglapGenerator hcomm).const_mul (αs (Real.exp τ) / (2 * Real.pi))
   have hadd (ζ : ℝ) : ζ * fractureRhsLogScale (loKernelMatrix c) αs S M h i x ζ τ =
       αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator (loKernelMatrix c)
         (fun j y => ζ * M h j y ζ (Real.exp τ)) i x +
@@ -139,8 +139,7 @@ theorem IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul
     ring
   simp only [hadd] at hrhs key
   rw [integral_add hgen ((hrhs.sub hgen).congr (.of_forall fun ζ => add_sub_cancel_left _ _)),
-    integral_const_mul, integral_const_mul, integral_dglapGenerator_loKernelMatrix c
-      (Ioo_subset_Ioc_self hx) h1 (fun j _ _ => hg j) fun _ => hplus i, ← mul_add] at key
+    integral_const_mul, integral_const_mul, integral_dglapGenerator hcomm, ← mul_add] at key
   simpa only [intervalIntegral.integral_of_le (sub_nonneg.2 hx.2.le)] using key
 
 variable [Fintype Hadron]
@@ -258,11 +257,11 @@ private theorem dglapGenerator_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : 
   rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (dependsOn_loKernelMatrix c j k) hx.1
       fun y hy => momentumDefect_eq_dotProduct hsupp hy k, loKernelMatrix_def,
     convolve_flavorBlindMatrix_pairing_dotProduct j k _ _ hx.2.le
-      (fun r _ _ => intervalIntegrable_loFlavorBlindMatrix_regular_mul c j k
+      (fun r _ _ => intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c j k
         (intervalIntegrable_mellinTestFunction_div hx.1 (hpart k r)))
       fun r _ _ => (eq_or_ne j k).elim
         (fun h => .inr (h ▸ intervalIntegrable_plus_defectPart hx (h1 · j) (hplus · j) hfp r))
-        fun h => .inl (loFlavorBlindMatrix_plusCoeff_eq_zero_of_ne c h),
+        fun h => .inl (flavorBlindMatrix_loKernel_plusCoeff_eq_zero_of_ne c h),
     defectWeight_dotProduct]
   simp only [defectPart]
 
@@ -291,8 +290,8 @@ theorem hasDerivAt_momentumDefect (hf : IsDGLAPGeneratorLogScaleEquation (loKern
     hM.hasDerivAt_integral_mul hreg h i hx hT).fun_sub hf').congr_deriv ?_
   rw [dglapGenerator_momentumDefect hx (fun h j => hreg.integrableOn h j x hx τ hτ)
       (fun h j => hreg.integrable_plusOneMinus h j x hx τ hτ)
-      (intervalIntegrable_mellinTestFunction_of_ne (f := fun j y => f j y (Real.exp τ)) hx.2.le hfi
-        fun _ => hfp) hfp (hM.support τ hτ),
+      (intervalIntegrable_mellinTestFunction_of_forall_ne (f := fun j y => f j y (Real.exp τ))
+        hx.2.le hfi fun _ => hfp) hfp (hM.support τ hτ),
     splittingMomentum_eq_sub c i (Ioo_subset_Ioc_self hx) hfi fun _ => hfp,
     dglapGeneratorRhsLogScale_def, ← Finset.mul_sum, Finset.sum_add_distrib]
   ring
