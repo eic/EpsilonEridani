@@ -24,7 +24,7 @@ open Filter
 /-- Eventual statements about each pair of a finite multiset hold eventually for all
 pairs at distinct positions at once. -/
 @[simp]
-theorem eventually_forall_multisetOffDiag {α X : Type*} {l : Filter X} {s : Multiset α}
+theorem eventually_all_multiset_cons_cons {α X : Type*} {l : Filter X} {s : Multiset α}
     {q : X → α → α → Prop} :
     (∀ᶠ x in l, ∀ a b r, a ::ₘ b ::ₘ r = s → q x a b) ↔
       ∀ a b r, a ::ₘ b ::ₘ r = s → ∀ᶠ x in l, q x a b := by

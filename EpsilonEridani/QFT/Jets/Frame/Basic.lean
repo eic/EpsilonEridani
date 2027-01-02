@@ -325,7 +325,7 @@ theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
 /-- A continuous pairing gives a continuous energy for every frame. -/
 theorem continuous_energy_of_continuous_bilin [TopologicalSpace V]
     (hg : Continuous (fun p : V × V => g p.1 p.2)) : Continuous F.energy := by
-  rw [show (F.energy : V → ℝ) = _ from funext F.energy_apply]
+  rw [funext F.energy_apply]
   exact (hg.comp (continuous_id.prodMk continuous_const)).div_const _
 
 /-- A continuous bilinear form gives a continuous pairing of spatial parts. -/

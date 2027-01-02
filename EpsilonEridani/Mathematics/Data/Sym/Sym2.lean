@@ -44,6 +44,14 @@ theorem cons_cons_eq_cons_singleton_iff {a b c d : α} {r : Multiset α} :
     · rfl
     · simpa using cons_swap c d 0
 
+/-- Removing the same unordered pair from two decompositions leaves the same remainder. -/
+theorem eq_remainder_of_cons_cons_eq_of_sym2_eq {a b c d : α} {r r' : Multiset α}
+    (hr : a ::ₘ b ::ₘ r = c ::ₘ d ::ₘ r') (hp : s(a, b) = s(c, d)) : r = r' := by
+  rcases Sym2.eq_iff.1 hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact (cons_inj_right _).1 ((cons_inj_right _).1 hr)
+  · rw [cons_swap] at hr
+    exact (cons_inj_right _).1 ((cons_inj_right _).1 hr)
+
 end Multiset
 
 namespace EpsilonEridani

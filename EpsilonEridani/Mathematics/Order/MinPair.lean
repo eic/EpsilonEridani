@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Data.Sym.Sym2
-public import Mathlib.Order.Bounds.Defs
 
 /-!
 # Unique minimizing pairs in a multiset
@@ -21,8 +20,8 @@ namespace EpsilonEridani
 
 variable {V C : Type*}
 
-/-- Pairs attaining the minimum distance are equal as unordered pairs. Distances above the
-minimum may tie. -/
+/-- All pairs attaining the minimum cost agree as unordered pairs. The comparisons consider both
+orders of the endpoints, and costs above the minimum may tie. -/
 def IsMinPairUnique [LE C] (d : V → V → C) (P : Multiset V) : Prop :=
   ∀ a b r, a ::ₘ b ::ₘ r = P →
     (∀ c e r', c ::ₘ e ::ₘ r' = P → d a b ≤ d c e) →
@@ -46,9 +45,9 @@ theorem IsMinPairUnique.lt_of_ne [PartialOrder C] {d : V → V → C} {P : Multi
   lt_of_le_of_ne (hmin c e r' hr') fun heq =>
     hne (isMinPairUnique_def.1 h a b r hr hmin c e r' hr' heq)
 
-/-- Strict comparison against every different unordered pair suffices for uniqueness of the
-minimizing pair. -/
-theorem isMinPairUnique_of_lt_of_ne [PartialOrder C] {d : V → V → C} {P : Multiset V}
+/-- If a pair is strictly cheaper than every different unordered pair, any minimizing pair
+agrees with it as an unordered pair. -/
+theorem isMinPairUnique_of_lt_of_ne [Preorder C] {d : V → V → C} {P : Multiset V}
     {a b : V} {r : Multiset V} (hr : a ::ₘ b ::ₘ r = P)
     (hlt : ∀ c e r', c ::ₘ e ::ₘ r' = P → s(a, b) ≠ s(c, e) → d a b < d c e) :
     IsMinPairUnique d P := by
@@ -111,12 +110,11 @@ theorem IsMinPairUnique.isMinPairSeparated [PartialOrder C] {d : V → V → C} 
     IsMinPairSeparated d P := by
   refine ⟨h, fun c e r' hr' hmin' => ?_⟩
   have heq := h a b r hr hmin c e r' hr' ((hmin c e r' hr').antisymm (hmin' a b r hr))
+  have hre := Multiset.eq_remainder_of_cons_cons_eq_of_sym2_eq (hr.trans hr'.symm) heq
+  subst r'
   rcases Sym2.eq_iff.1 heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · have hre := (Multiset.cons_inj_right _).1 ((Multiset.cons_inj_right _).1 (hr.trans hr'.symm))
-    exact hre ▸ ⟨ha, hb⟩
-  · rw [Multiset.cons_swap] at hr'
-    have hre := (Multiset.cons_inj_right _).1 ((Multiset.cons_inj_right _).1 (hr.trans hr'.symm))
-    exact hre ▸ ⟨hb, ha⟩
+  · exact ⟨ha, hb⟩
+  · exact ⟨hb, ha⟩
 
 /-- The cost of a minimizing pair is the least value among the costs of all pairs at
 distinct positions of the multiset. -/

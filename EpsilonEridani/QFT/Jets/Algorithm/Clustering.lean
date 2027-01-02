@@ -380,11 +380,10 @@ of a multiset of pseudojets gives the same pseudojets. -/
 theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : RecombinationScheme V)
     {a b c d : V} {rest rest' : Multiset V} (hs : a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest')
     (h : s(a, b) = s(c, d)) : R.merge a b ::ₘ rest = R.merge c d ::ₘ rest' := by
+  rw [Multiset.eq_remainder_of_cons_cons_eq_of_sym2_eq hs h]
   rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rw [Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-    rw [hs]
-  · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-    rw [hs, R.merge_comm]
+  · rfl
+  · rw [R.merge_comm]
 
 /-- All pairs attaining the minimum pair distance below the cut produce the same multiset
 after recombination. Ties at larger distances do not affect the choice of merge. -/

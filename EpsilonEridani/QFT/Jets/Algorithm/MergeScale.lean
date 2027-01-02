@@ -5,11 +5,10 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 public import EpsilonEridani.QFT.Jets.Algorithm.Clustering
-import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 import EpsilonEridani.Mathematics.Topology.Order.MinPair
 import Mathlib.Data.List.TakeWhile
-import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # The merge scales of a sequential-recombination clustering
@@ -70,10 +69,10 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
   histories record it and the reference state at that index still has more than `k` pseudojets
   (`n + k < s.pseudojets.card`). Both histories must use the same pair-distance function, and
   each cut must be at most the beam distances in its reachable states above `k` pseudojets.
-  Pair distances must be continuous, and the preceding
-  minimizing pairs must be unique, absent from the remainder at both endpoints, and admit
-  continuous recombination. The reported minimum may tie in a state with exactly
-  `k + 1` pseudojets.
+  Pair distances must be continuous in reachable reference states with more than `k` pseudojets.
+  Above `k + 1` pseudojets, minimizing pairs must be unique, absent from the remainder at
+  both endpoints, and admit continuous recombination. The reported minimum may tie with
+  exactly `k + 1` pseudojets.
 * `ClusterHistory.scales_eq_of_isMinPairMergeUnique`: the complete scale list is determined
   if that uniqueness holds in every reachable state.
 * `RecombinationScheme.not_isMergeMonotone_of_lt`: a strict decrease at a closest pair of three
@@ -167,6 +166,21 @@ namespace ClusterHistory
 
 variable {s t : ClusterState V} {l : List ℝ}
 
+private theorem exists_first_merge_of_not_refl_of_no_initial_beam
+    (h : ClusterHistory m R yCut s l t) (hnoRefl : s = t → l = [] → False)
+    (hnoBeam : ∀ a r J, s = ⟨a ::ₘ r, J⟩ →
+      ClusterStep m R yCut ⟨a ::ₘ r, J⟩ ⟨r, a ::ₘ J⟩ →
+      ClusterHistory m R yCut ⟨r, a ::ₘ J⟩ l t → False) :
+    ∃ (a b : V) (r : Multiset V) (tail : List ℝ), a ::ₘ b ::ₘ r = s.pseudojets ∧
+      (∀ c d r', c ::ₘ d ::ₘ r' = s.pseudojets → m.pairDist a b ≤ m.pairDist c d) ∧
+      ClusterStep m R yCut s ⟨R.merge a b ::ₘ r, s.jets⟩ ∧ l = m.pairDist a b :: tail ∧
+      ClusterHistory m R yCut ⟨R.merge a b ::ₘ r, s.jets⟩ tail t := by
+  cases h with
+  | refl => exact (hnoRefl rfl rfl).elim
+  | beam a r J hstep h => exact (hnoBeam a r J rfl hstep h).elim
+  | merge a b r J hmin hbeam hcut h =>
+    exact ⟨a, b, r, _, rfl, hmin, .merge a b r J hmin hbeam hcut, rfl, h⟩
+
 /-- A terminal history must begin with a merge at the minimum pair distance when that distance
 is strictly below the cut and all beam distances. -/
 private theorem exists_merge_of_pairDist_le {a b : V} {rest jets : Multiset V}
@@ -178,18 +192,17 @@ private theorem exists_merge_of_pairDist_le {a b : V} {rest jets : Multiset V}
     ∃ (c d : V) (r : Multiset V) (tail : List ℝ), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest ∧
       m.pairDist c d = m.pairDist a b ∧ l = m.pairDist a b :: tail ∧
       ClusterHistory m R yCut ⟨R.merge c d ::ₘ r, jets⟩ tail t := by
-  generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h
-  cases h with
-  | refl => simp [← hs] at ht
-  | beam c r J hstep _ =>
-    have hp : a ::ₘ b ::ₘ rest = c ::ₘ r := congrArg ClusterState.pseudojets hs
-    have hc : c ∈ a ::ₘ b ::ₘ rest := hp.symm ▸ Multiset.mem_cons_self c r
-    exact ((lt_min (WithTop.coe_lt_coe.2 (hbeam c hc)) hcut).not_ge
-      (hstep.le_pairDist_of_beam (min_le_left _ _) (min_le_right _ _) hp)).elim
-  | merge c d r J hmin' _ _ htail =>
-    obtain ⟨hp, rfl⟩ := ClusterState.mk.inj hs
-    have hd := le_antisymm (hmin' a b rest hp) (hmin c d r hp.symm)
-    exact ⟨c, d, r, _, hp.symm, hd, by rw [hd], htail⟩
+  have hnoRefl (h : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = t) : False := by
+    simp [← h] at ht
+  obtain ⟨c, d, r, tail, hp, hmin', _, hl, htail⟩ :=
+    h.exists_first_merge_of_not_refl_of_no_initial_beam (fun hs _ => hnoRefl hs)
+      (fun c r J hs hstep _ => by
+        have hp : a ::ₘ b ::ₘ rest = c ::ₘ r := congrArg ClusterState.pseudojets hs
+        have hc : c ∈ a ::ₘ b ::ₘ rest := hp.symm ▸ Multiset.mem_cons_self c r
+        exact (lt_min (WithTop.coe_lt_coe.2 (hbeam c hc)) hcut).not_ge
+          (hstep.le_pairDist_of_beam (min_le_left _ _) (min_le_right _ _) hp))
+  have hd := le_antisymm (hmin' a b rest rfl) (hmin c d r hp)
+  exact ⟨c, d, r, tail, hp, hd, hl.trans (congrArg (· :: tail) hd), htail⟩
 
 /-- A terminal history records the designated minimizing pair's distance first if it is
 strictly below every beam distance and the cut, and every tied minimizing pair produces the
@@ -290,21 +303,6 @@ private theorem eq_nil_of_initial_beam {a : V} {r J : Multiset V}
   (ClusterHistory.beam a r J hstep h).eq_nil_of_le_pairDist
     fun _ _ _ hr => hstep.le_pairDist_of_beam hb le_rfl hr
 
-private theorem exists_first_merge_of_no_initial_beam (h : ClusterHistory m R yCut s l t)
-    (hnoBeam : ∀ a r J, s = ⟨a ::ₘ r, J⟩ →
-      ClusterStep m R yCut ⟨a ::ₘ r, J⟩ ⟨r, a ::ₘ J⟩ →
-      ClusterHistory m R yCut ⟨r, a ::ₘ J⟩ l t → False)
-    (hl : l ≠ []) :
-    ∃ (a b : V) (r : Multiset V) (tail : List ℝ), a ::ₘ b ::ₘ r = s.pseudojets ∧
-      (∀ c d r', c ::ₘ d ::ₘ r' = s.pseudojets → m.pairDist a b ≤ m.pairDist c d) ∧
-      ClusterStep m R yCut s ⟨R.merge a b ::ₘ r, s.jets⟩ ∧ l = m.pairDist a b :: tail ∧
-      ClusterHistory m R yCut ⟨R.merge a b ::ₘ r, s.jets⟩ tail t := by
-  cases h with
-  | refl => exact (hl rfl).elim
-  | beam a r J hstep h => exact (hnoBeam a r J rfl hstep h).elim
-  | merge a b r J hmin hbeam hcut h =>
-    exact ⟨a, b, r, _, rfl, hmin, .merge a b r J hmin hbeam hcut, rfl, h⟩
-
 /-- If the cut is at most every initial beam distance, any history that records a scale starts
 by merging a minimizing pair. The tail history starts from the recombined state and records
 the remaining scales. -/
@@ -314,7 +312,8 @@ theorem exists_first_merge_of_cut_le_beamDist_of_ne_nil (h : ClusterHistory m R 
       (∀ c d r', c ::ₘ d ::ₘ r' = s.pseudojets → m.pairDist a b ≤ m.pairDist c d) ∧
       ClusterStep m R yCut s ⟨R.merge a b ::ₘ r, s.jets⟩ ∧ l = m.pairDist a b :: tail ∧
       ClusterHistory m R yCut ⟨R.merge a b ::ₘ r, s.jets⟩ tail t := by
-  refine h.exists_first_merge_of_no_initial_beam (fun a r J hs hstep htail => hl ?_) hl
+  refine h.exists_first_merge_of_not_refl_of_no_initial_beam (fun _ => hl)
+    (fun a r J hs hstep htail => hl ?_)
   exact eq_nil_of_initial_beam hstep htail (hb a (hs ▸ Multiset.mem_cons_self _ _))
 
 private theorem card_jets_mono (h : ClusterHistory m R yCut s l t) :
@@ -325,43 +324,44 @@ private theorem card_jets_mono (h : ClusterHistory m R yCut s l t) :
   | beam _ _ _ _ _ ih =>
     exact (Nat.le_succ _).trans (by simpa only [Multiset.card_cons] using ih)
 
-private theorem exists_first_merge_of_jets_eq_of_ne_nil (h : ClusterHistory m R yCut s l t)
+/-- A history with a recorded scale and unchanged completed jets starts by merging a
+minimizing pair. -/
+theorem exists_first_merge_of_jets_eq_of_ne_nil (h : ClusterHistory m R yCut s l t)
     (hj : t.jets = s.jets) (hl : l ≠ []) :
     ∃ (a b : V) (r : Multiset V) (tail : List ℝ), a ::ₘ b ::ₘ r = s.pseudojets ∧
       (∀ c d r', c ::ₘ d ::ₘ r' = s.pseudojets → m.pairDist a b ≤ m.pairDist c d) ∧
       ClusterStep m R yCut s ⟨R.merge a b ::ₘ r, s.jets⟩ ∧ l = m.pairDist a b :: tail ∧
       ClusterHistory m R yCut ⟨R.merge a b ::ₘ r, s.jets⟩ tail t := by
-  refine h.exists_first_merge_of_no_initial_beam (fun a r J hs _ htail => ?_) hl
+  refine h.exists_first_merge_of_not_refl_of_no_initial_beam (fun _ => hl)
+    (fun a r J hs _ htail => ?_)
   have hcard := htail.card_jets_mono
   simp [hj, hs] at hcard
 
-private theorem exists_merge_prefix_of_cut_le_beamDist
+/-- When beam distances are at least the cut in reachable states above `k` pseudojets, the
+prefix through recorded merge `n` keeps the completed jets fixed if `n + k < s.pseudojets.card`. -/
+theorem exists_merge_prefix_of_cut_le_beamDist
     (h : ClusterHistory m R yCut s l t) {k n : ℕ} (hi : n < l.length)
     (hcard : n + k < s.pseudojets.card)
     (hb : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → k < u.pseudojets.card →
       ∀ v ∈ u.pseudojets, yCut ≤ (m.beamDist v : WithTop ℝ)) :
     ∃ u, ClusterHistory m R yCut s (l.take (n + 1)) u ∧ u.jets = s.jets := by
-  induction n generalizing s l
-  all_goals
-    have hb₀ := hb s .refl (by omega)
-    obtain ⟨a, b, r, tail, hr, hmin, hstep, rfl, htail⟩ :=
-      h.exists_first_merge_of_cut_le_beamDist_of_ne_nil hb₀ (by rintro rfl; simp at hi)
-    have hcut := h.lt_of_mem (List.mem_cons_self ..)
-    have hbeam : ∀ v ∈ a ::ₘ b ::ₘ r, m.pairDist a b ≤ m.beamDist v :=
-      fun v hv => WithTop.coe_le_coe.1 (hcut.le.trans (hb₀ v (hr ▸ hv)))
-    have hmin' c d r' (he : c ::ₘ d ::ₘ r' = a ::ₘ b ::ₘ r) := hmin c d r' (he.trans hr)
-    have hstart : (⟨a ::ₘ b ::ₘ r, s.jets⟩ : ClusterState V) = s := by cases s; cases hr; rfl
-  case zero =>
-    simp only [List.take_succ_cons, List.take_zero]
-    have hsingle := ClusterHistory.merge a b r s.jets hmin' hbeam hcut
-      (.refl ⟨R.merge a b ::ₘ r, s.jets⟩)
-    exact ⟨⟨R.merge a b ::ₘ r, s.jets⟩, hstart ▸ hsingle, rfl⟩
-  case succ n ih =>
-    have hcard' := hstep.card_pseudojets_add_one
-    obtain ⟨u, hu, hj⟩ := ih htail (by simpa using hi)
-      (by omega) (fun u hu => hb u (.head hstep hu))
-    rw [List.take_succ_cons]
-    exact ⟨u, hstart ▸ ClusterHistory.merge a b r s.jets hmin' hbeam hcut hu, hj⟩
+  induction h generalizing n with
+  | refl => simp at hi
+  | beam a r J hstep h _ =>
+    have hcut := hb _ .refl (by omega) a (Multiset.mem_cons_self _ _)
+    simp [eq_nil_of_initial_beam hstep h hcut] at hi
+  | merge a b r J hmin hbeam hcut h ih =>
+    cases n with
+    | zero =>
+      simp only [List.take_succ_cons, List.take_zero]
+      exact ⟨_, .merge a b r J hmin hbeam hcut (.refl _), rfl⟩
+    | succ n =>
+      have hstep := ClusterStep.merge (R := R) a b r J hmin hbeam hcut
+      obtain ⟨u, hu, hj⟩ := ih (n := n) (by simpa using hi)
+        (by simp only [Multiset.card_cons] at hcard ⊢; omega)
+        (fun u hu => hb u (.head hstep hu))
+      exact ⟨u, by simpa only [List.take_succ_cons] using
+        ClusterHistory.merge a b r J hmin hbeam hcut hu, hj⟩
 
 /-- If the cut is at most every initial beam distance, the first recorded scale is the least
 pair distance between entries at distinct positions in the initial state. -/
@@ -392,7 +392,7 @@ theorem take_scales_eq_of_isMinPairMergeUnique {l' : List ℝ} {t' : ClusterStat
         yCut ≤ (m.pairDist c d : WithTop ℝ) :=
       fun _ _ _ hr => hstep.le_pairDist_of_beam (hb a) le_rfl hr
     rw [h'.eq_nil_of_le_pairDist hpair,
-      (ClusterHistory.beam a rest jets hstep h).eq_nil_of_le_pairDist hpair]
+      eq_nil_of_initial_beam hstep h (hb a)]
   | merge a b rest jets hpair hbeam hcut h ih =>
     have hb' (c : V) : m.pairDist a b < m.beamDist c := WithTop.coe_lt_coe.1 (hcut.trans_le (hb c))
     simp only [Multiset.card_cons]
@@ -431,7 +431,9 @@ private theorem exists_first_merge_map_of_jets_eq_of_ne_nil
     Multiset.exists_cons_cons_eq_of_cons_cons_eq_map (hr.trans hP.symm)
   exact ⟨a, b, r, tail, hr', hmin, hstep, hl, htail⟩
 
-private theorem getElem_zero_eq_inf'_offDiagFinset_map {A : Type*} [DecidableEq A]
+/-- The first scale of a history with unchanged completed jets is the finite minimum of pair
+distances indexed by the off-diagonal pairs of any multiset mapping to its initial pseudojets. -/
+theorem getElem_zero_eq_inf'_offDiagFinset_map {A : Type*} [DecidableEq A]
     {P : Multiset A} {f : A → V}
     (h : ClusterHistory m R yCut s l t)
     (hj : t.jets = s.jets)
@@ -497,8 +499,9 @@ private theorem exists_cons_of_pairDist_lt_other {A : Type*} {f : A → V}
     hrest' ▸ hstep, hrest' ▸ htail⟩
 
 /-- The scale at index `n` is stable under convergence of the initial pseudojets when
-both histories use the same pair-distance function and keep the completed jets fixed through
-that merge. Pair costs must be continuous
+both supplied histories use the same pair-distance function and have equal initial and final
+completed-jet multisets. For a history with later beam steps, use the prefix ending at merge
+`n` from `exists_merge_prefix_of_cut_le_beamDist`. Pair costs must be continuous
 in reachable reference states with more than `k` pseudojets. With more than `k + 1` pseudojets,
 the minimizing pair must be separated and recombination continuous there. The reported minimum
 can tie when the reference state has exactly `k + 1` pseudojets. -/

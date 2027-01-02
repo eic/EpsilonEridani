@@ -37,7 +37,7 @@ theorem IsMinPairUnique.eventually_lt_of_ne_map {X : Type*} {L : Filter X} {x₀
       Tendsto (fun x => d (c x) (e x)) L (𝓝 (d (c x₀) (e x₀)))) :
     ∀ᶠ x in L, ∀ c e r', c ::ₘ e ::ₘ r' = a ::ₘ b ::ₘ r → s(a, b) ≠ s(c, e) →
       d (a x) (b x) < d (c x) (e x) := by
-  apply eventually_forall_multisetOffDiag.2
+  apply eventually_all_multiset_cons_cons.2
   intro c e r' hr
   by_cases he : s(a, b) = s(c, e)
   · exact .of_forall fun _ hne => (hne he).elim
