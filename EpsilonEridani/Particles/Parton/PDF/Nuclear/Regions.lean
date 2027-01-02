@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.ValenceCrossing
 import EpsilonEridani.Mathematics.Algebra.Order.Ring.Basic
-import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
+import EpsilonEridani.Mathematics.Topology.Algebra.Order.FieldExtensions
 
 /-!
 # The named regions of the nuclear modification ratio
@@ -285,8 +285,8 @@ theorem regions_of_eq_one_add_div {R p d : ℝ → ℝ} {a b c : ℝ}
     (h₀ : 0 < a) (hab : a < b) (hbc : b < c) (h₁ : c < 1)
     (hR : ∀ x ∈ Ioo (0 : ℝ) 1, R x = 1 + p x / d x)
     (hd : ∀ x ∈ Ioo (0 : ℝ) 1, 0 < d x)
-    (hs : ∀ x < a, p x < 0) (ha : ∀ x ∈ Ioo a b, 0 < p x)
-    (he : ∀ x ∈ Ioo b c, p x < 0) (hf : ∀ x > c, 0 < p x)
+    (hs : ∀ x ∈ Ioo 0 a, p x < 0) (ha : ∀ x ∈ Ioo a b, 0 < p x)
+    (he : ∀ x ∈ Ioo b c, p x < 0) (hf : ∀ x ∈ Ioo c 1, 0 < p x)
     (hlim : Tendsto R (𝓝[<] 1) atTop) :
     Shadowing R a ∧ Antishadowing R a b ∧ EMCDepletion R b c ∧ FermiRise R c := by
   have hlt (x : ℝ) (hx : x ∈ Ioo (0 : ℝ) 1) : R x < 1 ↔ p x < 0 := by
@@ -295,10 +295,10 @@ theorem regions_of_eq_one_add_div {R p d : ℝ → ℝ} {a b c : ℝ}
     rw [hR x hx, lt_add_iff_pos_right, div_pos_iff_of_pos_right (hd x hx)]
   rw [shadowing_iff, antishadowing_iff, emcDepletion_iff, fermiRise_iff]
   refine ⟨fun x hx => ?_, fun x hx => ?_, ⟨h₁, fun x hx => ?_⟩, ⟨h₁, fun x hx => ?_, hlim⟩⟩
-  · exact (hlt x ⟨hx.1, hx.2.trans (hab.trans (hbc.trans h₁))⟩).2 (hs x hx.2)
+  · exact (hlt x ⟨hx.1, hx.2.trans (hab.trans (hbc.trans h₁))⟩).2 (hs x hx)
   · exact (hgt x ⟨h₀.trans hx.1, hx.2.trans (hbc.trans h₁)⟩).2 (ha x hx)
   · exact (hlt x ⟨h₀.trans (hab.trans hx.1), hx.2.trans h₁⟩).2 (he x hx)
-  · exact (hgt x ⟨h₀.trans (hab.trans (hbc.trans hx.1)), hx.2⟩).2 (hf x hx.1)
+  · exact (hgt x ⟨h₀.trans (hab.trans (hbc.trans hx.1)), hx.2⟩).2 (hf x hx)
 
 /-- The cubic `(x - 1/10)(x - 3/10)(x - 7/10)`, whose sign alternates across the region
 boundaries used in `exists_shadowing_antishadowing_emcDepletion_fermiRise`. -/
@@ -339,10 +339,12 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (fun _ hx => modificationRatio_regionPdf hx) (fun _ hx => sub_pos.2 hx.2)
     ?_ ?_ ?_ ?_ ?_
-  · simpa only [regionCubic, one_mul] using hs
+  · intro x hx
+    simpa only [regionCubic, one_mul] using hs x hx.2
   · simpa only [regionCubic, one_mul] using ha
   · simpa only [regionCubic, one_mul] using he
-  · simpa only [regionCubic, one_mul] using hf
+  · intro x hx
+    simpa only [regionCubic, one_mul] using hf x hx.1
   · have hcont : Continuous regionCubic := by unfold regionCubic; fun_prop
     have hnum := hcont.continuousAt.tendsto.mono_left
       (nhdsWithin_le_nhds (a := (1 : ℝ)) (s := Iio 1))

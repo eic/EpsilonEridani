@@ -9,6 +9,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Interval integrals of indicators
+
+An indicator cutoff contained in `(a, b]` turns an interval integral into a set integral over
+the cutoff.
 -/
 
 public section

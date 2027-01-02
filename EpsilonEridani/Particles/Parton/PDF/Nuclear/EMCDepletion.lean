@@ -165,12 +165,10 @@ private lemma emcModel_integral_moment (nuc : Nucleus) (t : ℝ) (k : ℕ)
   have hcut : (emcDepletionModel nuc t).perNucleon = fun j x q =>
       (Ioc (0 : ℝ) 1).indicator (weight (emcWeight nuc) (emcShape t) j · q) x := by
     funext j x q
-    exact emcModel_apply nuc t j x q
-  rw [intervalIntegral_pow_mul_eq_mellinMoment_of_eq_zero nuc.one_le_cast_massNumber, hcut,
-    mellinMoment_Ioc_indicator]
-  intro x hx
-  have hx' : x ∉ Ioc (0 : ℝ) 1 := fun h => hx.1.not_ge h.2
-  rw [emcModel_apply, indicator_of_notMem hx']
+    simpa only [weight_apply] using emcModel_apply nuc t j x q
+  rw [hcut]
+  exact intervalIntegral_pow_mul_indicator_eq_mellinMoment nuc.one_le_cast_massNumber
+    (weight (emcWeight nuc) (emcShape t)) k s Q2
 
 private def emcModel_sumRuleAssumptions (nuc : Nucleus) (t : ℝ) :
     SumRuleAssumptions (weight (emcWeight nuc) (emcShape t)) := by
