@@ -6,8 +6,10 @@ Authors: witeg4, Codex
 module
 
 public import EpsilonEridani.QFT.Lattice.Moments.Hypercubic.Invariants
+import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.HarmonicExtensions
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.Symmetric.PowerSumExtensions
-import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
+import PhyslibAlpha.Mathematics.RepresentationTheory.Invariants
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 
 /-!
 # The scalar constituent of the hypercubic spin-four representation
@@ -25,8 +27,8 @@ through which the spin-four and spin-zero operators can mix under hypercubic sym
 * M. Göckeler et al., *Lattice operators for moments of the structure functions and their
   transformation under the hypercubic group*, Phys. Rev. D 54 (1996) 5705–5714. Equation (4.26)
   gives the tensor form of `scalarHarmonicQuartic 4` up to normalization.
-* TauCeti's `span_psumPart_eq_symmetricHomogeneousSubmodule` gives the spanning result for
-  the symmetric quadratic in the coordinate squares.
+* TauCeti's `msymmBasis` and `psumPart_eq_sum_mergeCount_smul_msymm` give the spanning result
+  for the symmetric quadratic in the coordinate squares.
 * The generator's coefficient ratio follows from TauCeti's `MvPolynomial.laplacian_X_pow_mul`
   and `MvPolynomial.laplacian_normSq_pow_mul` in `MvPolynomial.Harmonic`.
 -/
@@ -44,29 +46,18 @@ local notation "Harmonics" d "," n => harmonicSubmodule (Fin d) ℂ n
 
 variable {d : ℕ}
 
-private theorem expand_two_psum_one : expand 2 (psum (Fin d) ℂ 1) = normSq (Fin d) ℂ :=
-  (expand_psum 2 1).trans psum_two_eq_normSq
-
 private theorem exists_eq_psum_four_add_normSq_sq_of_mem_invariants {p : Harmonics d,4}
     (hp : p ∈ (harmonicRepresentation d 4).invariants) :
     ∃ a b : ℂ, a • psum (Fin d) ℂ 4 + b • normSq (Fin d) ℂ ^ 2 = p.val := by
   obtain ⟨q, hsym, hhom, hq⟩ := (mem_invariants_iff_exists_expand (n := 2)).mp hp
   have hmem : q ∈ Submodule.span ℂ {psum (Fin d) ℂ 2, psum (Fin d) ℂ 1 ^ 2} := by
-    rw [span_pair_psum_eq_symmetricHomogeneousSubmodule_two]
+    rw [span_pair_psum_eq_symmetricHomogeneousSubmodule_two (by norm_num : IsUnit (2 : ℂ))]
     exact TauCeti.mem_symmetricHomogeneousSubmodule.mpr ⟨hsym, hhom⟩
   obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hmem
   refine ⟨a, b, ?_⟩
   have h := (congrArg (expand 2) hab).trans hq
-  simpa only [map_add, map_smul, map_pow, expand_two_psum_one, expand_psum 2 2] using h
-
-private theorem laplacian_psum_four :
-    laplacian (psum (Fin d) ℂ 4) = (12 : ℂ) • normSq (Fin d) ℂ := by
-  rw [laplacian_psum, ← Nat.cast_smul_eq_nsmul ℂ]
-  norm_num [psum_two_eq_normSq]
-
-private theorem laplacian_normSq_sq :
-    laplacian (normSq (Fin d) ℂ ^ 2) = (4 * ((d : ℂ) + 2)) • normSq (Fin d) ℂ := by
-  simp [← Nat.cast_smul_eq_nsmul ℂ]
+  simp only [map_add, map_smul, map_pow, expand_psum, Nat.reduceMul] at h
+  rwa [psum_two_eq_normSq] at h
 
 /-- The traceless quartic `(d + 2) ∑ᵢ Xᵢ⁴ - 3 (∑ᵢ Xᵢ²)²`. -/
 def scalarHarmonicQuartic (d : ℕ) : Harmonics d,4 :=
@@ -75,7 +66,7 @@ def scalarHarmonicQuartic (d : ℕ) : Harmonics d,4 :=
     · rw [smul_eq_C_mul, smul_eq_C_mul]
       exact ((TauCeti.isHomogeneous_psum (σ := Fin d) ℂ 4).C_mul _).sub
         (((isHomogeneous_normSq (Fin d) ℂ).pow 2).C_mul _)
-    · rw [map_sub, map_smul, map_smul, laplacian_psum_four, laplacian_normSq_sq]
+    · simp [← Nat.cast_smul_eq_nsmul ℂ, psum_two_eq_normSq]
       module⟩
 
 /-- The polynomial underlying the scalar quartic. -/
@@ -87,17 +78,16 @@ def scalarHarmonicQuartic (d : ℕ) : Harmonics d,4 :=
 /-- Signed permutations preserve the scalar quartic. -/
 @[simp high] theorem scalarHarmonicQuartic_mem_invariants (d : ℕ) :
     scalarHarmonicQuartic d ∈ (harmonicRepresentation d 4).invariants := by
-  apply (mem_invariants_iff_exists_expand (n := 2)).mpr
+  apply mem_invariants_iff_exists_symmetric_expand.mpr
   let q := ((d : ℂ) + 2) • psum (Fin d) ℂ 2 - (3 : ℂ) • psum (Fin d) ℂ 1 ^ 2
-  refine ⟨q, ?_, ?_, ?_⟩
-  · intro π
-    simp only [q, map_sub, map_smul, map_pow, rename_psum]
-  · dsimp only [q]
-    rw [smul_eq_C_mul, smul_eq_C_mul]
-    exact ((TauCeti.isHomogeneous_psum (σ := Fin d) ℂ 2).C_mul _).sub
-      (((TauCeti.isHomogeneous_psum (σ := Fin d) ℂ 1).pow 2).C_mul _)
-  · simp only [q, map_sub, map_smul, map_pow, expand_two_psum_one, expand_psum 2 2,
+  refine ⟨q, ?_, ?_⟩
+  · have hq : q ∈ Submodule.span ℂ {psum (Fin d) ℂ 2, psum (Fin d) ℂ 1 ^ 2} :=
+      Submodule.mem_span_pair.mpr ⟨(d : ℂ) + 2, -3, by simp [q, sub_eq_add_neg]⟩
+    rw [span_pair_psum_eq_symmetricHomogeneousSubmodule_two (by norm_num : IsUnit (2 : ℂ))] at hq
+    exact (TauCeti.mem_symmetricHomogeneousSubmodule.mp hq).1
+  · simp only [q, map_sub, map_smul, map_pow, expand_psum, Nat.reduceMul,
       scalarHarmonicQuartic_val]
+    rw [psum_two_eq_normSq]
 
 /-- Every hypercubic point symmetry acts trivially on the scalar quartic. -/
 @[simp] theorem harmonicRepresentation_apply_scalarHarmonicQuartic
@@ -107,7 +97,7 @@ def scalarHarmonicQuartic (d : ℕ) : Harmonics d,4 :=
   (Representation.mem_invariants _ _).mp (scalarHarmonicQuartic_mem_invariants d) g
 
 /-- The scalar quartic takes the value `d - 1` on each coordinate unit vector. -/
-theorem eval_scalarHarmonicQuartic_single (i : Fin d) :
+@[simp↓] theorem eval_scalarHarmonicQuartic_single (i : Fin d) :
     eval (Pi.single i (1 : ℂ)) (scalarHarmonicQuartic d).val = (d : ℂ) - 1 := by
   have hsum (k : ℕ) (hk : k ≠ 0) : ∑ j, (Pi.single i (1 : ℂ) j) ^ k = (1 : ℂ) := by
     simp only [Pi.single_apply, ite_pow, one_pow, zero_pow hk, Finset.sum_ite_eq',
@@ -124,47 +114,49 @@ theorem scalarHarmonicQuartic_ne_zero (hd : 2 ≤ d) : scalarHarmonicQuartic d �
   rw [h, ZeroMemClass.coe_zero, map_zero, eq_comm, sub_eq_zero] at he
   exact (by omega : d ≠ 1) (by exact_mod_cast he)
 
+/-- The spin-four to spin-zero intertwiner is the constant polynomial given by `24` times
+the sum of the values at the coordinate unit vectors. -/
+theorem fourthDerivativeIntertwiner_four_val (p : Harmonics d,4) :
+    (fourthDerivativeIntertwiner d 4 p).val =
+      C (24 * ∑ i, eval (Pi.single i 1) p.val) := by
+  have hdeg : (fourthDerivativeIntertwiner d 4 p).val.IsHomogeneous 0 :=
+    (mem_harmonicSubmodule_iff.mp (fourthDerivativeIntertwiner d 4 p).property).1
+  have hhom := (mem_harmonicSubmodule_iff.mp p.property).1
+  rw [hdeg.eq_C_constantCoeff, ← eval_zero, fourthDerivativeIntertwiner_apply, map_sum]
+  apply congrArg C
+  simp only [hhom.eval_iterate_pderiv_at_zero, ← Finset.mul_sum]
+  norm_num [Nat.factorial]
+
 /-- The spin-four to spin-zero intertwiner sends the scalar quartic to the constant
 `24 * d * (d - 1)`. -/
-theorem fourthDerivativeIntertwiner_scalarHarmonicQuartic_val (d : ℕ) :
+@[simp↓] theorem fourthDerivativeIntertwiner_scalarHarmonicQuartic_val (d : ℕ) :
     (fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)).val =
       C (24 * (d : ℂ) * ((d : ℂ) - 1)) := by
-  have hdeg : (fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)).val.IsHomogeneous 0 := by
-    simpa only [Nat.sub_self] using (mem_harmonicSubmodule_iff.mp
-      (fourthDerivativeIntertwiner d 4 (scalarHarmonicQuartic d)).property).1
-  have hp := hdeg.eq_C_constantCoeff
-  have hsum := fourthDerivativeIntertwiner_apply (scalarHarmonicQuartic d)
-  have hterm (i : Fin d) :
-      eval 0 ((pderiv i)^[4] (scalarHarmonicQuartic d).val) = 24 * ((d : ℂ) - 1) := by
-    rw [eval_iterate_pderiv_eq_factorial_mul, eval_zero, constantCoeff_eq, hasseDeriv_coeff]
-    have hhom := (mem_harmonicSubmodule_iff.mp (scalarHarmonicQuartic d).property).1
-    simp only [zero_apply, zero_add, Nat.choose_self, Finsupp.prod, Finset.prod_const_one,
-      Nat.cast_one, one_mul, hhom.coeff_single_eq_eval, eval_scalarHarmonicQuartic_single]
-    norm_num [Nat.factorial]
-  rw [hp, ← eval_zero, hsum, map_sum]
+  simp only [fourthDerivativeIntertwiner_four_val, eval_scalarHarmonicQuartic_single,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   apply congrArg C
-  simp only [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 
 /-- The scalar part of spin four consists precisely of the multiples of the traceless quartic. -/
 theorem invariants_harmonicRepresentation_four_eq_span (d : ℕ) :
     (harmonicRepresentation d 4).invariants = ℂ ∙ scalarHarmonicQuartic d := by
-  refine le_antisymm (fun p hp => ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
-    (scalarHarmonicQuartic_mem_invariants d))
-  obtain ⟨a, b, hab⟩ := exists_eq_psum_four_add_normSq_sq_of_mem_invariants hp
+  refine Representation.invariants_eq_span_singleton (scalarHarmonicQuartic_mem_invariants d)
+    fun p hp => ?_
   rcases Nat.eq_zero_or_pos d with rfl | hd
-  · have hp0 : p.val = 0 := by
-      simpa [psum, normSq_def] using hab.symm
-    rw [show p = 0 from Subtype.ext hp0]
-    exact Submodule.zero_mem _
-  have h := congrArg laplacian hab
-  rw [(mem_harmonicSubmodule_iff.mp p.property).2, map_add, map_smul, map_smul,
-    laplacian_psum_four, laplacian_normSq_sq] at h
+  · have hbot := harmonicSubmodule_succ_eq_bot_of_isEmpty (σ := Fin 0) (R := ℂ) 3
+    have hp_zero : p = 0 := Subtype.ext ((Submodule.mem_bot ℂ).mp (hbot.le p.property))
+    exact ⟨0, by simp [hp_zero]⟩
+  obtain ⟨a, b, hab⟩ := exists_eq_psum_four_add_normSq_sq_of_mem_invariants hp
+  have h : a • ((12 : ℂ) • normSq (Fin d) ℂ) +
+      b • ((4 * ((d : ℂ) + 2)) • normSq (Fin d) ℂ) = 0 := by
+    simpa [← Nat.cast_smul_eq_nsmul ℂ, psum_two_eq_normSq] using
+      (congrArg laplacian hab).trans (mem_harmonicSubmodule_iff.mp p.property).2
   have hcoeff : a * 12 + b * (4 * ((d : ℂ) + 2)) = 0 := by
     have hn : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
     apply (smul_eq_zero_iff_left (normSq_ne_zero (σ := Fin d) (R := ℂ))).mp
     simpa only [smul_smul, ← add_smul] using h
-  refine Submodule.mem_span_singleton.mpr ⟨-b / 3, Subtype.ext ?_⟩
+  refine ⟨-b / 3, Subtype.ext ?_⟩
+  symm
   rw [Submodule.coe_smul, scalarHarmonicQuartic_val, ← hab, smul_sub, smul_smul, smul_smul]
   have ha : -b / 3 * ((d : ℂ) + 2) = a := by linear_combination -hcoeff / 12
   rw [ha]

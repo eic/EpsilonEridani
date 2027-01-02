@@ -9,12 +9,13 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.Algebra.MvPolynomial.Expand
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.ExpandExtensions
 import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.RescaleExtensions
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 
 /-!
 # Symmetric polynomials in the squares of the variables
 
-A polynomial fixed by the signed coordinate permutations comes from substituting the squares
-of the variables into a symmetric polynomial.
+When two is a non-zero-divisor, a polynomial fixed by the signed coordinate permutations
+comes from substituting the squares of the variables into a symmetric polynomial.
 -/
 
 public section
@@ -43,7 +44,7 @@ theorem forall_aeval_signedPerm_eq_iff_exists_expand {σ R : Type*} [CommRing R]
       exact hp (Equiv.refl σ) ε
     have hdiv (m : σ →₀ ℕ) (hm : m ∈ p.support) (i : σ) : 2 ∣ m i :=
       (even_of_rescale_eq_of_coeff_ne_zero h2 (hflip i) (mem_support_iff.mp hm)).two_dvd
-    obtain ⟨q, hq⟩ := (AlgHom.mem_range _).mp (mem_range_expand_of_forall_dvd hdiv)
+    obtain ⟨q, hq⟩ := (AlgHom.mem_range _).mp (mem_range_expand_iff.mpr hdiv)
     refine ⟨q, fun π => ?_, hq⟩
     apply expand_injective (by decide : 0 < 2)
     rw [← rename_expand, hq]
@@ -56,7 +57,6 @@ theorem forall_aeval_signedPerm_eq_iff_exists_expand {σ R : Type*} [CommRing R]
       funext i
       cases hε : ε (π i) <;> simp [hε]
     rw [hsubst, ← aeval_expand]
-    change aeval (X ∘ (π : σ → σ)) (expand 2 q) = expand 2 q
-    rw [← rename_eq_aeval, rename_expand, hsym π]
+    exact (AlgHom.congr_fun (rename_eq_aeval (π : σ → σ)).symm _).trans ((hsym.expand 2) π)
 
 end EpsilonEridani

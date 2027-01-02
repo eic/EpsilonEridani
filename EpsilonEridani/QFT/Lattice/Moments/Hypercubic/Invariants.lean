@@ -37,19 +37,11 @@ theorem mem_invariants_iff_aeval_signedPerm_eq {p : Harmonics d,n} :
     p ∈ (harmonicRepresentation d n).invariants ↔
       ∀ (π : Equiv.Perm (Fin d)) (ε : Fin d → Bool),
         aeval (fun i => C ((signOf (ε (π i)) : ℤ) : ℂ) * X (π i)) p.val = p.val := by
-  rw [Representation.mem_invariants]
-  constructor
-  · intro hp π ε
-    let g : PeriodicGraph.pointStabilizer (hypercubicGraph d) :=
-      ⟨Multiplicative.ofAdd (signedPerm π ε), signedPerm_mem_pointStabilizer π ε⟩
-    have hg : Multiplicative.toAdd g.val = signedPerm π ε := toAdd_ofAdd _
-    rw [← harmonicRepresentation_apply_of_signedPerm (g := g) hg]
-    exact congrArg Subtype.val (hp g)
-  · intro hp g
-    obtain ⟨π, ε, h⟩ := (mem_pointStabilizer_hypercubic_iff g.val).mp g.property
-    apply Subtype.ext
-    rw [harmonicRepresentation_apply_of_signedPerm h]
-    exact hp π ε
+  rw [Representation.mem_invariants, ← pointStabilizerEquivSignedPerm.forall_congr_right,
+    Prod.forall]
+  refine forall_congr' fun π => forall_congr' fun ε => ?_
+  refine Subtype.ext_iff.trans ?_
+  rw [harmonicRepresentation_apply_of_signedPerm (π := π) (ε := ε) (by rfl)]
 
 /-- In every degree, a harmonic polynomial is fixed precisely when it is a symmetric
 polynomial in the squares of the coordinates. -/
@@ -67,9 +59,8 @@ theorem even_of_mem_invariants_of_coeff_ne_zero {p : Harmonics d,n}
     (hp : p ∈ (harmonicRepresentation d n).invariants) {m : Fin d →₀ ℕ}
     (hm : p.val.coeff m ≠ 0) (i : Fin d) : Even (m i) := by
   obtain ⟨q, _, hq⟩ := mem_invariants_iff_exists_symmetric_expand.mp hp
-  by_contra h
-  rw [← hq] at hm
-  exact hm (coeff_expand_of_not_dvd q (mt even_iff_two_dvd.mpr h))
+  exact even_iff_two_dvd.mpr
+    (mem_range_expand_iff.mp ((AlgHom.mem_range _).mpr ⟨q, hq⟩) m (mem_support_iff.mpr hm) i)
 
 /-- A harmonic polynomial of degree `2 * n` is fixed precisely when it is a
 symmetric homogeneous polynomial of degree `n` in the squares of the coordinates. -/

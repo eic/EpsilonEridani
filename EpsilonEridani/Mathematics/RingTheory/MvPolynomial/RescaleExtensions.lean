@@ -20,8 +20,8 @@ namespace EpsilonEridani
 
 open MvPolynomial
 
-/-- A monomial with nonzero coefficient in a polynomial fixed by a coordinate sign flip
-has even exponent in that coordinate. -/
+/-- When two is a non-zero-divisor, each monomial in a polynomial fixed by a coordinate
+sign flip has even exponent in that coordinate. -/
 theorem even_of_rescale_eq_of_coeff_ne_zero {σ R : Type*} [DecidableEq σ] [CommRing R]
     (h2 : (2 : R) ∈ nonZeroDivisors R) {p : MvPolynomial σ R} {i : σ}
     (h : rescale (fun j => if j = i then -1 else 1) p = p)

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
+import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 
 /-!
 # Powers of the polynomial Laplacian
@@ -204,6 +205,15 @@ theorem eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq {S R : Type*} [CommRing S
       f (Fintype.card σ * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
   rw [eval_card_nsmul_X_mul_X_sub_ite_normSq]
   split_ifs <;> simp [dotProduct, sq]
+
+/-- The degree-order coordinate derivative of a homogeneous polynomial at the origin is
+the degree factorial times its value at the corresponding coordinate unit vector. -/
+theorem IsHomogeneous.eval_iterate_pderiv_at_zero {σ R : Type*} [CommSemiring R]
+    [DecidableEq σ] {n : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous n) (i : σ) :
+    eval 0 ((pderiv i)^[n] p) = (n.factorial : R) * eval (Pi.single i 1) p := by
+  rw [eval_iterate_pderiv_eq_factorial_mul, eval_zero, constantCoeff_eq, hasseDeriv_coeff]
+  simp only [zero_apply, zero_add, Nat.choose_self, Finsupp.prod, Finset.prod_const_one,
+    Nat.cast_one, one_mul, hp.coeff_single_eq_eval]
 
 end MvPolynomial
 
