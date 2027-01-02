@@ -32,10 +32,15 @@ Only the symmetry of `g` is used; no hypothesis on its signature is needed.
 
 ## Main statements
 
+* `mk_mem_tailSupport_of_massless_target`: the following statement for any method that returns the
+  electron-method invariants of the events with `p·ℓ = 0`.
 * `mk_mem_tailSupport_electronMethod_of_massless_target`: for `p² = 0` and every `0 ≤ ω`, the
   electron-method tail support at `(x_e, Q²_e, y_e)` contains
   `(x_e + c, Q²_e + 2 c p·(k - k'), y_e)` for every `c ≤ 1 - x_e`, in particular for the physical
   photons `0 ≤ c ≤ 1 - x_e`, whichever line radiates.
+* `mk_mem_tailSupport_mixedMethod_of_massless_target`,
+  `mk_mem_tailSupport_sigmaMethod_of_massless_target`: the mixed and Sigma methods reconstruct these
+  events at the same point, so their supports there contain the same invariants.
 * `exists_mem_tailSupport_electronMethod_mem_elasticLine_of_massless_target`: for `p² = 0` and
   every `0 ≤ ω`, that support meets the elastic line `x = 1`.
 * `not_eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt_of_massless_target`: for
@@ -76,21 +81,25 @@ section MasslessTarget
 
 variable {g : Bilin V} {k p kPrime : V} {ω : ℝ}
 
-/-- For a symmetric `g` and a massless target, `p² = 0`, the electron-method tail support at the
-reconstruction `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` contains the true invariants
+/-- For a symmetric `g`, a massless target, `p² = 0`, and a method `m` that returns the
+electron-method invariants of every event with `p·ℓ = 0` and `0 < p·k`, the tail support of `m` at
+the electron-method invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` contains the true invariants
 `x = x_e + c`, `Q² = Q²_e + 2 c p·(k - k')`, `y = y_e` for every `c ≤ 1 - x_e` and every bound
 `0 ≤ ω` on `p·ℓ`, including `ω = 0`, whichever line radiates. They are the true invariants of the
 event with the photon `ℓ = c p`, which has `p·ℓ = 0` however large its energy; the physical photons
 have `0 ≤ c`. The scattered lepton is on the lepton mass shell with `0 < p·k'`, and
 `0 < p·(k - k')`. -/
-theorem mk_mem_tailSupport_electronMethod_of_massless_target (hg : g.IsSymm) (l : EmissionLine)
+theorem mk_mem_tailSupport_of_massless_target
+    {m : RadiativeEvent V → ReconstructedInvariants}
+    (hm : ∀ e, g e.p e.photon = 0 → 0 < g e.p e.k → m e = electronMethod g e.k e.p e.kPrime)
+    (hg : g.IsSymm) (l : EmissionLine)
     (hp : g p p = 0) (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
     (hpq : 0 < g p (k - kPrime)) (hω : 0 ≤ ω) {c : ℝ}
     (hc : c ≤ 1 - (electronMethod g k p kPrime).x) :
     (⟨(electronMethod g k p kPrime).x + c,
         (electronMethod g k p kPrime).Q2 + 2 * c * g p (k - kPrime),
         (electronMethod g k p kPrime).y⟩ : TrueInvariants) ∈
-      tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
+      tailSupport g l m k p ω
         (electronMethod g k p kPrime) := by
   -- The event with the photon `ℓ = c p` along the target.
   obtain ⟨e, rfl, rfl, rfl, hel⟩ : ∃ e : RadiativeEvent V, e.k = k ∧ e.p = p ∧
@@ -99,14 +108,16 @@ theorem mk_mem_tailSupport_electronMethod_of_massless_target (hg : g.IsSymm) (l 
   have hl : g e.photon e.photon = 0 := by simp [hel, hp]
   have hpl : g e.p e.photon = 0 := by simp [hel, hp]
   -- The photon changes the virtuality but not the energy transfer `p·q`.
-  have hpX : g e.p (e.pX - e.p) = g e.p (e.k - e.kPrime) := by
-    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub _ (e.k - e.kPrime), hpl, sub_zero]
+  have hpX := apply_pX_sub_p_of_apply_photon_eq_zero g hpl
+  have hpk : 0 < g e.p e.k := by
+    rw [map_sub] at hpq
+    linarith
   have hQ : (e.trueInvariants g l).Q2 =
       (electronMethod g e.k e.p e.kPrime).Q2 + 2 * c * g e.p (e.k - e.kPrime) := by
     rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hl, hel, map_smul, smul_eq_mul,
       hg.eq (e.k - e.kPrime), mul_assoc]
   have hx := electronMethod_x_eq_Q2_div_two_mul_apply g e.k e.p e.kPrime
-  refine mem_tailSupport_iff.2 ⟨e, ?_, rfl, ?_⟩
+  refine mem_tailSupport_iff.2 ⟨e, ?_, hm e hpl hpk, ?_⟩
   · refine mem_tailEvents_iff.2 ⟨rfl, rfl, hk', hpk', hl, hpl.ge, hpl.trans_le hω, ?_, ?_⟩
     · rw [map_sub, hp, sub_zero] at hpX
       rwa [hpX]
@@ -120,6 +131,57 @@ theorem mk_mem_tailSupport_electronMethod_of_massless_target (hg : g.IsSymm) (l 
     · exact hQ
     · rw [trueInvariants_y_eq_div_leptonIn, hpX, electronMethod_y]
       cases l <;> simp [hpl]
+
+/-- For a symmetric `g` and a massless target, `p² = 0`, the electron-method tail support at the
+reconstruction `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` contains the true invariants `x = x_e + c`,
+`Q² = Q²_e + 2 c p·(k - k')`, `y = y_e` for every `c ≤ 1 - x_e` and every bound `0 ≤ ω` on `p·ℓ`,
+including `ω = 0`, whichever line radiates. They are those of the event with the photon `ℓ = c p`,
+physical for `0 ≤ c`. -/
+theorem mk_mem_tailSupport_electronMethod_of_massless_target (hg : g.IsSymm) (l : EmissionLine)
+    (hp : g p p = 0) (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
+    (hpq : 0 < g p (k - kPrime)) (hω : 0 ≤ ω) {c : ℝ}
+    (hc : c ≤ 1 - (electronMethod g k p kPrime).x) :
+    (⟨(electronMethod g k p kPrime).x + c,
+        (electronMethod g k p kPrime).Q2 + 2 * c * g p (k - kPrime),
+        (electronMethod g k p kPrime).y⟩ : TrueInvariants) ∈
+      tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
+        (electronMethod g k p kPrime) :=
+  mk_mem_tailSupport_of_massless_target (fun _ _ _ => rfl)
+    hg l hp hk' hpk' hpq hω hc
+
+/-- For a symmetric `g` and a massless target, `p² = 0`, the mixed-method tail support at the
+electron-method invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` contains the same true invariants
+`x = x_e + c`, `Q² = Q²_e + 2 c p·(k - k')`, `y = y_e`, for every `c ≤ 1 - x_e` and `0 ≤ ω`, as the
+electron-method one: the mixed method reconstructs the events with `ℓ = c p` at the same point. -/
+theorem mk_mem_tailSupport_mixedMethod_of_massless_target (hg : g.IsSymm) (l : EmissionLine)
+    (hp : g p p = 0) (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
+    (hpq : 0 < g p (k - kPrime)) (hω : 0 ≤ ω) {c : ℝ}
+    (hc : c ≤ 1 - (electronMethod g k p kPrime).x) :
+    (⟨(electronMethod g k p kPrime).x + c,
+        (electronMethod g k p kPrime).Q2 + 2 * c * g p (k - kPrime),
+        (electronMethod g k p kPrime).y⟩ : TrueInvariants) ∈
+      tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p ω
+        (electronMethod g k p kPrime) :=
+  mk_mem_tailSupport_of_massless_target
+    (fun _ h _ => mixedMethod_eq_electronMethod_of_apply_photon_eq_zero g h)
+    hg l hp hk' hpk' hpq hω hc
+
+/-- For a symmetric `g` and a massless target, `p² = 0`, the Sigma-method tail support at the
+electron-method invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` contains the same true invariants
+`x = x_e + c`, `Q² = Q²_e + 2 c p·(k - k')`, `y = y_e`, for every `c ≤ 1 - x_e` and `0 ≤ ω`, as the
+electron-method one: the Sigma method reconstructs the events with `ℓ = c p` at the same point. -/
+theorem mk_mem_tailSupport_sigmaMethod_of_massless_target (hg : g.IsSymm) (l : EmissionLine)
+    (hp : g p p = 0) (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
+    (hpq : 0 < g p (k - kPrime)) (hω : 0 ≤ ω) {c : ℝ}
+    (hc : c ≤ 1 - (electronMethod g k p kPrime).x) :
+    (⟨(electronMethod g k p kPrime).x + c,
+        (electronMethod g k p kPrime).Q2 + 2 * c * g p (k - kPrime),
+        (electronMethod g k p kPrime).y⟩ : TrueInvariants) ∈
+      tailSupport g l (fun e => sigmaMethod g e.k e.p e.kPrime e.pX) k p ω
+        (electronMethod g k p kPrime) :=
+  mk_mem_tailSupport_of_massless_target (fun _ h hpk =>
+    sigmaMethod_eq_electronMethod_of_apply_photon_eq_zero g h hpk.ne')
+    hg l hp hk' hpk' hpq hω hc
 
 /-- For a symmetric `g` and a massless target, `p² = 0`, the electron-method tail support at the
 reconstruction of `k`, `p`, `k'` meets the elastic line `x = 1`, `0 < Q² ≤ 2 p·k`, for every bound
