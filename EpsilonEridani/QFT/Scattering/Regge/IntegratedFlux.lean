@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.Diffractive.TIntegration
 public import EpsilonEridani.QFT.Scattering.Regge.Flux
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.WeightedMoments
-import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
+import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
