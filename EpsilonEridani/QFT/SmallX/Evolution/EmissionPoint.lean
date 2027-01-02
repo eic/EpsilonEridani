@@ -33,6 +33,9 @@ dipole kernel, thus becomes an integral over `u` with a kernel independent of th
 
 - `SmallX.norm_sub_emissionPoint` and `SmallX.norm_emissionPoint_sub`: the sizes of the daughter
   dipoles.
+- `SmallX.tendsto_norm_sub_emissionPoint_atTop` and `SmallX.tendsto_norm_emissionPoint_sub_atTop`:
+  at a fixed coordinate other than that of the common endpoint, a daughter of a large dipole is
+  large.
 - `SmallX.emissionPoint_bijective`: every position has exactly one coordinate relative to a
   non-degenerate dipole.
 - `SmallX.uniformContinuous_emissionPoint`: at a fixed coordinate, the emission point is uniformly
@@ -49,7 +52,7 @@ namespace EpsilonEridani
 namespace QFT
 namespace SmallX
 
-open MeasureTheory
+open MeasureTheory Filter
 
 /-- The identification of the transverse plane with the complex plane. -/
 private def planeEquiv : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ :=
@@ -108,6 +111,20 @@ theorem norm_emissionPoint_sub (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) :
     abel
   rw [h, LinearIsometryEquiv.norm_map, norm_mul, LinearIsometryEquiv.norm_map, norm_sub_rev y x,
     mul_comm]
+
+/-- For `u ≠ 0` the daughter dipole at the quark becomes large along every family of dipoles whose
+size tends to infinity. -/
+theorem tendsto_norm_sub_emissionPoint_atTop {ι : Type*} {l : Filter ι}
+    {x y : ι → EuclideanSpace ℝ (Fin 2)} (h : Tendsto (fun i ↦ ‖x i - y i‖) l atTop) {u : ℂ}
+    (hu : u ≠ 0) : Tendsto (fun i ↦ ‖x i - emissionPoint (x i) (y i) u‖) l atTop := by
+  simpa using h.atTop_mul_const (norm_pos_iff.2 hu)
+
+/-- For `u ≠ 1` the daughter dipole at the antiquark becomes large along every family of dipoles
+whose size tends to infinity. -/
+theorem tendsto_norm_emissionPoint_sub_atTop {ι : Type*} {l : Filter ι}
+    {x y : ι → EuclideanSpace ℝ (Fin 2)} (h : Tendsto (fun i ↦ ‖x i - y i‖) l atTop) {u : ℂ}
+    (hu : u ≠ 1) : Tendsto (fun i ↦ ‖emissionPoint (x i) (y i) u - y i‖) l atTop := by
+  simpa using h.atTop_mul_const (norm_pos_iff.2 (sub_ne_zero.2 hu))
 
 /-- At a fixed relative coordinate, the emission point is uniformly continuous in the endpoints of
 the parent dipole. -/

@@ -48,17 +48,23 @@ local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
 
-/-- The axial and pseudoscalar structures between the on-shell numerators, with the
-pseudoscalar coefficient left unscaled so it can also be used at zero skewness. -/
+/-- The axial and pseudoscalar structures, with the pseudoscalar coefficient left unscaled so it
+can also be used at zero skewness. -/
+def unscaledAxialGpdVertex : (ℂ × ℂ) →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
+  (LinearMap.fst ℂ ℂ ℂ).smulRight (N * γ5) + (LinearMap.snd ℂ ℂ ℂ).smulRight γ5
+
+@[simp]
+theorem unscaledAxialGpdVertex_apply (c : ℂ × ℂ) :
+    unscaledAxialGpdVertex K c = c.1 • (N * γ5) + c.2 • γ5 := (rfl)
+
+/-- The axial and unscaled pseudoscalar structures between the on-shell numerators. -/
 def unscaledAxialGpdSandwich : (ℂ × ℂ) →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
-  diracMassShellSandwich K.p K.pPrime M
-    ((LinearMap.fst ℂ ℂ ℂ).smulRight (N * γ5) + (LinearMap.snd ℂ ℂ ℂ).smulRight γ5)
+  diracMassShellSandwich K.p K.pPrime M (unscaledAxialGpdVertex K)
 
 @[simp]
 theorem unscaledAxialGpdSandwich_apply (c : ℂ × ℂ) :
-    unscaledAxialGpdSandwich K c =
-      S₁ * ((c.1 • N + c.2 • (1 : Matrix (Fin 4) (Fin 4) ℂ)) * γ5) * S₂ := by
-  simp [unscaledAxialGpdSandwich, add_mul]
+    unscaledAxialGpdSandwich K c = S₁ * unscaledAxialGpdVertex K c * S₂ := by
+  rw [unscaledAxialGpdSandwich, diracMassShellSandwich_apply]
 
 /-- At strict transfer the unscaled axial and pseudoscalar structures are independent
 on the mass shell. -/
@@ -67,7 +73,9 @@ theorem unscaledAxialGpdSandwich_injective (ht : K.tMom < tZero M K.skewness) :
   apply (injective_iff_map_eq_zero (unscaledAxialGpdSandwich K)).2
   intro c hc
   have h := congrArg (· * γ5) hc
-  rw [unscaledAxialGpdSandwich_apply] at h
+  have hV : unscaledAxialGpdVertex K c =
+      (c.1 • N + c.2 • (1 : Matrix (Fin 4) (Fin 4) ℂ)) * γ5 := by simp [add_mul]
+  rw [unscaledAxialGpdSandwich_apply, hV] at h
   simp only [mul_assoc, gamma5_mul_diracMassShellNumerator_mul_gamma5, mul_neg,
     neg_eq_zero, zero_mul] at h
   rw [← mul_assoc] at h
@@ -99,17 +107,29 @@ theorem axialGpdSandwich_apply (c : ℂ × ℂ) :
     axialGpdSandwich K c = S₁ * axialGpdVertex K c * S₂ := by
   rw [axialGpdSandwich, diracMassShellSandwich_apply]
 
+/-- The physical axial vertex rescales the pseudoscalar coefficient by the skewness and mass
+factor `-ξ/M`. -/
+theorem axialGpdVertex_eq_unscaledAxialGpdVertex (c : ℂ × ℂ) :
+    axialGpdVertex K c =
+      unscaledAxialGpdVertex K (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
+  simp [smul_smul]
+
 /-- The physical axial sandwich rescales the pseudoscalar coefficient by the
 skewness and mass factor `-ξ/M`. -/
 theorem axialGpdSandwich_eq_unscaledAxialGpdSandwich (c : ℂ × ℂ) :
     axialGpdSandwich K c =
       unscaledAxialGpdSandwich K (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
-  simp [add_mul, smul_smul]
+  rw [axialGpdSandwich_apply, axialGpdVertex_eq_unscaledAxialGpdVertex,
+    unscaledAxialGpdSandwich_apply]
+
+/-- The factor `-ξ/M` of the pseudoscalar structure is nonzero at nonzero mass and skewness. -/
+theorem neg_skewness_div_mass_ne_zero (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
+    -(K.skewness : ℂ) / (M : ℂ) ≠ 0 :=
+  div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm)
 
 private def axialGpdCoefficientRescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
     (ℂ × ℂ) ≃ₗ[ℂ] (ℂ × ℂ) :=
-  let k := Units.mk0 (-(K.skewness : ℂ) / (M : ℂ))
-    (div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm))
+  let k := Units.mk0 (-(K.skewness : ℂ) / (M : ℂ)) (neg_skewness_div_mass_ne_zero K hm hξ)
   (LinearEquiv.refl ℂ ℂ).prodCongr (k.mulRightLinearEquiv ℂ)
 
 private theorem axialGpdCoefficientRescale_apply (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
