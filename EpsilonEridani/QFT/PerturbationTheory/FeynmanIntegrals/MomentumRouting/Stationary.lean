@@ -7,7 +7,8 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.WeightedCycles
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import EpsilonEridani.Mathematics.Analysis.Calculus.LineDeriv.QuadraticMapExtensions
+import Mathlib.Analysis.Calculus.LineDeriv.QuadraticMap
+import Mathlib.LinearAlgebra.QuadraticForm.Prod
 
 /-!
 # Stationary momentum routings
@@ -19,7 +20,7 @@ of this stationary routing.
 
 public section
 
-open Finset Graph Matrix MvPolynomial
+open Finset Graph MvPolynomial
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
@@ -32,19 +33,47 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Module 𝕜 M] {x : β �
 
 variable {Q : QuadraticForm 𝕜 M}
 
-variable [DecidableEq V(G)]
+variable [DecidableEq V(G)] [Fintype (E(G) \ T : Set β)]
 
-/-- For a nondegenerate momentum square, the weighted cycle equations are equivalent to
-stationarity of the weighted momentum quadratic under every independent loop variation. -/
-theorem forall_lineDeriv_fundamentalCycleMatrix_smul_eq_zero_iff
+/-- In a loop-routing direction, the derivative pairs each weighted fundamental-cycle sum
+with the corresponding loop variation. -/
+theorem lineDeriv_loopRouting (hT : G.IsSpanningForest T) (y : E(G) → 𝕜)
+    (q : E(G) → M) (δ : (E(G) \ T : Set β) → M) :
+    lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
+        (loopRouting 𝕜 M o hT δ) =
+      ∑ i, Q.polarBilin (∑ e, (fundamentalCycleMatrix o hT i e * y e : 𝕜) • q e) (δ i) := by
+  have hquad : (fun k : E(G) → M => ∑ e, y e * Q (k e)) =
+      (QuadraticMap.pi fun e : E(G) => y e • Q) := by
+    funext k
+    simp only [QuadraticMap.pi_apply, smul_apply, smul_eq_mul]
+  rw [hquad, (QuadraticMap.hasLineDerivAt _ _ _).lineDeriv, QuadraticMap.Ring.polar_pi]
+  simp only [FunLike.coe_smul, QuadraticMap.polar_smul, ← QuadraticMap.polarBilin_apply_apply,
+    smul_eq_mul]
+  simp only [loopRouting_apply, ← Int.cast_smul_eq_zsmul 𝕜, map_sum, map_smul, mul_sum,
+    LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+  rw [sum_comm]
+  exact sum_congr rfl fun i _ => sum_congr rfl fun e _ => by ring
+
+/-- Vanishing weighted cycle sums force stationarity in every loop-routing direction. -/
+theorem lineDeriv_loopRouting_eq_zero_of_sum_smul_eq_zero (hT : G.IsSpanningForest T)
+    {y : E(G) → 𝕜} {q : E(G) → M}
+    (hcycle : ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * y e : 𝕜) • q e = 0)
+    (δ : (E(G) \ T : Set β) → M) :
+    lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
+      (loopRouting 𝕜 M o hT δ) = 0 := by
+  simp only [lineDeriv_loopRouting hT, hcycle, map_zero, LinearMap.zero_apply, sum_const_zero]
+
+/-- For a separating polar form, stationarity in every loop-routing direction is equivalent
+to vanishing weighted fundamental-cycle sums. -/
+theorem forall_lineDeriv_loopRouting_eq_zero_iff
     (hT : G.IsSpanningForest T) (hQ : Q.polarBilin.SeparatingLeft) (y : E(G) → 𝕜) (q : E(G) → M) :
-    (∀ i : (E(G) \ T : Set β), ∀ v : M,
-      lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
-        (fun e => fundamentalCycleMatrix o hT i e • v) = 0) ↔
+    (∀ δ, lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), y e * Q (k e)) q
+        (loopRouting 𝕜 M o hT δ) = 0) ↔
       ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * y e : 𝕜) • q e = 0 := by
-  simp only [← Int.cast_smul_eq_zsmul 𝕜,
-    (hasLineDerivAt_sum_mul_smul y (fun e => (fundamentalCycleMatrix o hT _ e : 𝕜)) q _).lineDeriv]
-  exact ⟨fun h i => hQ _ (h i), fun h i v => by rw [h i, map_zero, LinearMap.zero_apply]⟩
+  classical
+  refine ⟨fun h i => hQ _ fun v => ?_, lineDeriv_loopRouting_eq_zero_of_sum_smul_eq_zero hT⟩
+  simpa only [lineDeriv_loopRouting hT, Pi.single_apply, apply_ite, map_zero,
+    sum_ite_eq', mem_univ, ite_true] using h (Pi.single i v)
 
 variable [Fintype L] {a : L → V(G)} {p : L → M}
 
@@ -52,17 +81,16 @@ variable [Fintype L] {a : L → V(G)} {p : L → M}
 evaluates to a nonzero value, there is a unique routing at which
 the weighted momentum quadratic has zero derivative in every loop momentum, provided the
 external momenta admit a routing, equivalently they sum to zero in each connected component. -/
-theorem existsUnique_mem_momentumRoutings_and_lineDeriv_fundamentalCycleMatrix_smul_eq_zero
+theorem existsUnique_mem_momentumRoutings_and_lineDeriv_loopRouting_eq_zero
     (hT : G.IsSpanningForest T) (hQ : Q.polarBilin.SeparatingLeft)
     (hp : (momentumRoutings 𝕜 o a p : Set (E(G) → M)).Nonempty)
     (hU : eval x (symanzikU 𝕜 G) ≠ 0) :
     ∃! q : E(G) → M, q ∈ momentumRoutings 𝕜 o a p ∧
-      ∀ i : (E(G) \ T : Set β), ∀ v : M,
-        lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
-          (fun e => fundamentalCycleMatrix o hT i e • v) = 0 := by
+      ∀ δ, lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
+          (loopRouting 𝕜 M o hT δ) = 0 := by
   refine (existsUnique_congr fun q => and_congr_right fun _ => ?_).mpr
     (existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero (o := o) hT hp hU.isUnit)
-  exact forall_lineDeriv_fundamentalCycleMatrix_smul_eq_zero_iff hT hQ (x ∘ Subtype.val) q
+  exact forall_lineDeriv_loopRouting_eq_zero_iff hT hQ (x ∘ Subtype.val) q
 
 end LineDeriv
 

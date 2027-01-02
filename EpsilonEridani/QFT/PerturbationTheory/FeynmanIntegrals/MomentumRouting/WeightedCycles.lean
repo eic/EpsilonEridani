@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.Module
 
 A unit value of the first Symanzik polynomial makes the loop matrix invertible.
 The weighted cycle equations then select a unique routing whenever the external
-momenta admit a routing.
+momenta admit a routing. TauCeti's `Matrix.sum_mul_apply_smul` identifies the weighted
+cycle sums of a loop routing with the loop-matrix action on its loop momenta.
 -/
 
 public section

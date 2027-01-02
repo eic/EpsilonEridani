@@ -11,7 +11,8 @@ public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
-import Mathlib.Algebra.MvPolynomial.Supported
+public import Mathlib.Algebra.MvPolynomial.PDeriv
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # The second Symanzik polynomial
@@ -228,6 +229,14 @@ theorem symanzikF_def (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G
     symanzikF G Q a p m = symanzikF₀ G Q a p + symanzikU ℝ G * ∑ᶠ e ∈ E(G), C (m e ^ 2) * X e :=
   (rfl)
 
+/-- The second Symanzik polynomial depends only on the masses assigned to graph edges. -/
+theorem symanzikF_congr_mass (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    {m m' : β → ℝ} (hm : Set.EqOn m m' E(G)) :
+    symanzikF G Q a p m = symanzikF G Q a p m' := by
+  rw [symanzikF_def, symanzikF_def]
+  congr 2
+  exact finsum_mem_congr rfl fun e he => by rw [hm he]
+
 /-- At zero masses the second Symanzik polynomial is its momentum part. -/
 @[simp] theorem symanzikF_zero_mass (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
     symanzikF G Q a p 0 = symanzikF₀ G Q a p := by
@@ -289,6 +298,23 @@ theorem vars_symanzikF_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G))
     (mul_mem (mem_supported.mpr vars_symanzikU_subset_edgeSet) (sum_mem fun e he => ?_))
   exact mul_mem (Subalgebra.algebraMap_mem _ _)
     (X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he))
+
+/-- Evaluation of the second Symanzik polynomial depends only on the graph's edge weights. -/
+theorem eval_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (m : β → ℝ) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
+    eval x (symanzikF G Q a p m) = eval x' (symanzikF G Q a p m) :=
+  show eval₂Hom (RingHom.id ℝ) x _ = eval₂Hom (RingHom.id ℝ) x' _ from
+    MvPolynomial.eval₂Hom_congr' rfl (fun _ hi _ =>
+      hx (vars_symanzikF_subset_edgeSet Q a p m hi)) rfl
+
+/-- Evaluation of any partial derivative of the second Symanzik polynomial depends only
+on the graph's edge weights. -/
+theorem eval_pderiv_symanzikF_congr (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (m : β → ℝ) (e : β) {x x' : β → ℝ} (hx : Set.EqOn x x' E(G)) :
+    eval x (pderiv e (symanzikF G Q a p m)) = eval x' (pderiv e (symanzikF G Q a p m)) :=
+  show eval₂Hom (RingHom.id ℝ) x _ = eval₂Hom (RingHom.id ℝ) x' _ from
+    MvPolynomial.eval₂Hom_congr' rfl (fun _ hi _ =>
+      hx (vars_symanzikF_subset_edgeSet Q a p m (vars_pderiv_subset _ _ hi))) rfl
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the size of the complement of any spanning forest. -/

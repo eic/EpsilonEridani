@@ -6,14 +6,17 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Determinant
-public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.CyclePairing.Basic
+public import EpsilonEridani.Mathematics.Algebra.MvPolynomial.WeightedRowPairing.Basic
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.LoopMomentum
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
+import EpsilonEridani.Mathematics.Algebra.Module.LinearMap.Polynomial
 import EpsilonEridani.Mathematics.Graph.MatrixTree
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.CompletingSquare
 import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.ReducedLaplacian
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
@@ -32,7 +35,8 @@ the second Symanzik polynomial to the first (`eval_symanzikF₀_div_eval_symanzi
 exponent that the Gaussian integral over the loop momenta produces in the Schwinger representation.
 The quadratic form need not be positive, and individual weights may vanish as long as `U ≠ 0`.
 
-At nonzero weights the proof reads the weights as resistances. Completing the square removes the
+When all weights are nonzero and `U ≠ 0`, the proof reads the weights as resistances.
+Completing the square removes the
 loop momenta, so the constant is a quadratic form in the external momenta alone. Conservation of
 momentum expresses it by its values on unit flows between two legs. The value on a unit flow from
 `v` to `w` is the effective resistance. The flow that remains, multiplied by the resistances, is the
@@ -41,6 +45,8 @@ differential of a potential. Cramer's rule for the weighted Laplacian
 times its value as a sum over the spanning two-forests separating `v` from `w`. The adjugate
 identity `symanzikF₀_eq_mul_sub_completedSquareCorrection` clears the denominator
 to give a polynomial identity valid at all weights. The ratio formula follows wherever `U ≠ 0`.
+The correction uses TauCeti's `Matrix.trace_transpose_mul_eq_sum` and
+`Matrix.adjugate_eq_det_smul_of_mul_eq_one`.
 
 ## References
 
@@ -125,17 +131,35 @@ private theorem eval_symanzikU_mul_dotProduct_rowSpanSchurCompl [Finite V(G)] (h
     sum_filter]
   exact sum_congr rfl fun F _ => ite_not ..
 
+/-- The diagonal-weight specialization of the Schur-complement expansion. -/
+private theorem sub_sum_inv_loopMatrix_eq_sum_rowSpanSchurCompl
+    [DecidableEq E(G)] [AddCommGroup M] [Module ℝ M] (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (q : E(G) → M) (x : E(G) → ℝ) :
+    ∑ e, x e * Q (q e) - ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) x)⁻¹ i j *
+        QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
+          (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) =
+      ∑ e, ∑ e', rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ))
+        (diagonal x) e e' * QuadraticMap.associated Q (q e) (q e') := by
+  have h := sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul
+    ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (isSymm_diagonal x)
+    (QuadraticMap.associated (R := ℝ) Q) q
+  have hdiag (e : E(G)) :
+      ∑ e', diagonal x e e' * QuadraticMap.associated Q (q e) (q e') = x e * Q (q e) := by
+    simp only [diagonal_apply, ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true,
+      QuadraticMap.associated_eq_self_apply]
+  rw [← loopMatrix_def] at h
+  simpa only [smul_eq_mul, hdiag, mul_diagonal, Matrix.map_apply, Int.coe_castRingHom] using h
+
 /-- The completed square of a routing `q` is minus half the sum, over the pairs of legs, of the
 values of the Schur complement on the unit flows between them, each weighted by the bilinear form of
 the two external momenta. -/
-private theorem sum_mul_sub_sum_inv_loopMatrix_mul_eq [Fintype L] [DecidableEq L]
+private theorem sum_rowSpanSchurCompl_mul_eq [Fintype L] [DecidableEq L]
     [DecidableEq E(G)] [AddCommGroup M] [Module ℝ M] (hT : G.IsSpanningForest T) {a : L → V(G)}
     {p : L → M} {q : E(G) → M} (hq : q ∈ momentumRoutings ℝ o a p) (hp : ∑ l, p l = 0)
     (Q : QuadraticForm ℝ M) {x : E(G) → ℝ}
     (hA : IsUnit (loopMatrix (fundamentalCycleMatrix o hT) x).det) :
-    ∑ e, x e * Q (q e) - ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) x)⁻¹ i j *
-        QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
-          (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) =
+    ∑ e, ∑ e', rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ))
+        (diagonal x) e e' * QuadraticMap.associated Q (q e) (q e') =
       -(∑ l, ∑ l', ((treeRouting ℝ ℝ T o a (Pi.single l' 1) -
             treeRouting ℝ ℝ T o a (Pi.single l 1)) ⬝ᵥ
           rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (diagonal x) *ᵥ
@@ -152,32 +176,28 @@ private theorem sum_mul_sub_sum_inv_loopMatrix_mul_eq [Fintype L] [DecidableEq L
     rw [Pi.add_apply, treeRouting_apply_eq_sum_smul, loopRouting_apply]
     simp only [D, of_apply, map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
   rw [loopMatrix_def] at hA
-  have h := two_smul_sum_smul_sub_sum_inv_smul (QuadraticMap.associated (R := ℝ) Q)
+  have h := two_smul_sum_rowSpanSchurCompl_smul
+    ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (QuadraticMap.associated (R := ℝ) Q)
     (isSymm_diagonal x) hA D hp hDq
-  rw [← loopMatrix_def, nsmul_eq_mul, Nat.cast_ofNat, mul_comm, ← eq_div_iff two_ne_zero] at h
-  simp only [smul_eq_mul] at h
-  simp only [hD]
-  refine Eq.trans ?_ h
-  simp [mul_diagonal, diagonal_apply, QuadraticMap.associated_eq_self_apply,
-    -fundamentalCycleMatrix_apply]
+  rw [nsmul_eq_mul, Nat.cast_ofNat, mul_comm, ← eq_div_iff two_ne_zero] at h
+  simpa only [hD, smul_eq_mul] using h
 
 private theorem eval_symanzikF₀_div_eval_symanzikU_of_weights_ne_zero
     [Fintype L] [AddCommGroup M] [Module ℝ M]
     (hG : G.Connected) (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
     (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) {x : β → ℝ}
-    (hx : ∀ e ∈ E(G), x e ≠ 0) (hU : eval x (symanzikU ℝ G) ≠ 0) :
+    (hx : ∀ e ∈ E(G), x e ≠ 0) (hU : eval x (symanzikU ℝ G) ≠ 0)
+    [DecidableEq E(G)] :
     eval x (symanzikF₀ G Q a p) / eval x (symanzikU ℝ G) =
-      ∑ e : E(G), x e * Q (q e) -
-        ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
-          QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
-            (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
+      ∑ e, ∑ e', rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ))
+        (diagonal (x ∘ Subtype.val)) e e' * QuadraticMap.associated Q (q e) (q e') := by
   classical
   let := hG.finite_connectedComponent
   let := Graph.finite_vertexSet (K := G)
   have hp : ∑ l, p l = 0 := (nonempty_momentumRoutings_iff_of_connected hG).mp ⟨q, hq⟩
   have hA := (det_loopMatrix_eq_eval_symanzikU o hT x).symm ▸ hU.isUnit
   -- Completing the square leaves the Schur complement on the unit flows between two legs.
-  refine Eq.trans ?_ (sum_mul_sub_sum_inv_loopMatrix_mul_eq hT hq hp Q hA).symm
+  refine Eq.trans ?_ (sum_rowSpanSchurCompl_mul_eq hT hq hp Q hA).symm
   have hweight (F : Set β) := twoForestWeight_eq_neg_sum_not_reachable Q a hp F
   rw [div_eq_iff hU, symanzikF₀_eq_sum_prod, map_sum, div_mul_eq_mul_div, neg_mul, sum_mul]
   -- On each unit flow it is a sum over the spanning two-forests that separate the two legs.
@@ -202,14 +222,18 @@ variable [AddCommGroup M]
 
 variable [Module ℝ M]
 
+omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
 /-- The polynomial correction from completing the loop square, with the denominator
 cleared by the adjugate of the loop matrix. -/
 noncomputable def completedSquareCorrection (hT : G.IsSpanningForest T)
     (Q : QuadraticForm ℝ M) (q : E(G) → M) : MvPolynomial β ℝ :=
+  letI := Fintype.ofFinite (E(G) \ T : Set β)
+  letI := Classical.decEq (E(G) \ T : Set β)
   let A := loopMatrix (fundamentalCycleMatrix o hT)
     (fun e => X e.val : E(G) → MvPolynomial β ℝ)
   let B : Matrix (E(G) \ T : Set β) (E(G) \ T : Set β) (MvPolynomial β ℝ) :=
-    cyclePairingPolynomial (fundamentalCycleMatrix o hT) (QuadraticMap.associated Q) q
+    ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)).weightedRowPairingPolynomial
+      Subtype.val (QuadraticMap.associated Q) q
   (A.adjugateᵀ * B).trace
 
 /-- Expand the completed-square correction as a sum of products of adjugate entries and
@@ -219,23 +243,56 @@ theorem completedSquareCorrection_eq_sum (hT : G.IsSpanningForest T)
     completedSquareCorrection (o := o) hT Q q =
       ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
         (fun e => X e.val : E(G) → MvPolynomial β ℝ)).adjugate i j *
-          cyclePairingPolynomial (fundamentalCycleMatrix o hT) (QuadraticMap.associated Q) q i j :=
-  Matrix.trace_transpose_mul_eq_sum _ _
+          ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)).weightedRowPairingPolynomial
+          Subtype.val
+            (QuadraticMap.associated Q) q i j := by
+  have hf : Fintype.ofFinite (E(G) \ T : Set β) = ‹Fintype (E(G) \ T : Set β)› :=
+    Subsingleton.elim _ _
+  have hd : Classical.decEq (E(G) \ T : Set β) = ‹DecidableEq (E(G) \ T : Set β)› :=
+    Subsingleton.elim _ _
+  unfold completedSquareCorrection
+  dsimp only
+  rw [hf, hd]
+  exact Matrix.trace_transpose_mul_eq_sum _ _
+
+/-- Evaluate the completed-square correction using the adjugate of the evaluated loop matrix
+and the pairings of the weighted cycle sums, at arbitrary edge weights. -/
+@[simp]
+theorem eval_completedSquareCorrection (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (q : E(G) → M) (x : β → ℝ) :
+    eval x (completedSquareCorrection (o := o) hT Q q) =
+      ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)).adjugate i j *
+        QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
+          (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
+  have hmap := (eval x).map_adjugate (loopMatrix (fundamentalCycleMatrix o hT)
+    (fun e => X e.val : E(G) → MvPolynomial β ℝ))
+  simp only [RingHom.mapMatrix_apply, RingHom.map_loopMatrix, Function.comp_def, eval_X] at hmap
+  simp only [completedSquareCorrection_eq_sum, map_sum, map_mul,
+    Matrix.eval_weightedRowPairingPolynomial, Matrix.map_apply, Int.coe_castRingHom]
+  exact sum_congr rfl fun i _ => sum_congr rfl fun j _ =>
+    congrArg (· * _) (congrFun₂ hmap i j)
 
 private theorem eval_completedSquare (hT : G.IsSpanningForest T) (q : E(G) → M)
-    (Q : QuadraticForm ℝ M) {x : β → ℝ} (hU : eval x (symanzikU ℝ G) ≠ 0) :
-    eval x (symanzikU ℝ G * (∑ e : E(G), X e.val * C (Q (q e))) -
+    (Q : QuadraticForm ℝ M) {x : β → ℝ} (hU : eval x (symanzikU ℝ G) ≠ 0)
+    [DecidableEq E(G)] :
+    eval x (symanzikU ℝ G *
+      rename Subtype.val (Matrix.toMvPolynomial (replicateRow Unit fun e => Q (q e)) ()) -
       completedSquareCorrection (o := o) hT Q q) =
       eval x (symanzikU ℝ G) *
-        (∑ e : E(G), x e * Q (q e) -
-            ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
-              QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
-                (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e)) := by
-  simp only [completedSquareCorrection_eq_sum, map_sub, map_mul (eval x), map_sum (eval x),
-    eval_X, eval_C,
-    ← eval_symanzikU_mul_inv_loopMatrix o hT hU.isUnit, eval_cyclePairingPolynomial,
-    mul_sub, mul_sum, mul_assoc]
+        ∑ e, ∑ e', rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ))
+          (diagonal (x ∘ Subtype.val)) e e' * QuadraticMap.associated Q (q e) (q e') := by
+  let A := loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)
+  have hdet : A.det = eval x (symanzikU ℝ G) := det_loopMatrix_eq_eval_symanzikU o hT x
+  have hA : IsUnit A.det := hdet.symm ▸ hU.isUnit
+  have hadj := adjugate_eq_det_smul_of_mul_eq_one (mul_nonsing_inv A hA)
+  rw [hdet] at hadj
+  simp only [A] at hadj
+  simp only [map_sub, map_mul, eval_rename_toMvPolynomial, replicateRow_mulVec_eq_const,
+    Function.const_apply, dotProduct, mul_comm (Q _) (x _), eval_completedSquareCorrection,
+    ← sub_sum_inv_loopMatrix_eq_sum_rowSpanSchurCompl, hadj, Matrix.smul_apply, smul_eq_mul,
+    Function.comp_apply, mul_sub, mul_sum, mul_assoc]
 
+omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
 /-- On a connected graph, the adjugate of the loop matrix clears the denominator of the
 completed square. The polynomial identity holds at all weights, including those where
 `U` evaluates to zero. -/
@@ -243,9 +300,11 @@ theorem symanzikF₀_eq_mul_sub_completedSquareCorrection [Fintype L] (hG : G.Co
     (hT : G.IsSpanningForest T) {a : L → V(G)} {p : L → M} {q : E(G) → M}
     (hq : q ∈ momentumRoutings ℝ o a p) (Q : QuadraticForm ℝ M) :
     symanzikF₀ G Q a p =
-      symanzikU ℝ G * (∑ e : E(G), X e.val * C (Q (q e))) -
+      symanzikU ℝ G *
+        rename Subtype.val (Matrix.toMvPolynomial (replicateRow Unit fun e => Q (q e)) ()) -
         completedSquareCorrection (o := o) hT Q q := by
   classical
+  let := Fintype.ofFinite (E(G) \ T : Set β)
   refine MvPolynomial.funext_set (fun _ => Set.Ioi (0 : ℝ))
     (fun _ => Set.Ioi_infinite _) fun x hx => ?_
   have hpos (e : β) : 0 < x e := hx e (Set.mem_univ _)
@@ -270,8 +329,10 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Fintype L]
         ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j *
           QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
             (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
-  apply (div_eq_iff hU).mpr
-  rw [symanzikF₀_eq_mul_sub_completedSquareCorrection hG hT hq Q]
-  rw [eval_completedSquare hT q Q hU, mul_comm]
+  classical
+  rw [symanzikF₀_eq_mul_sub_completedSquareCorrection hG hT hq Q,
+    eval_completedSquare hT q Q hU]
+  exact (mul_div_cancel_left₀ _ hU).trans
+    (sub_sum_inv_loopMatrix_eq_sum_rowSpanSchurCompl hT Q q (x ∘ Subtype.val)).symm
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

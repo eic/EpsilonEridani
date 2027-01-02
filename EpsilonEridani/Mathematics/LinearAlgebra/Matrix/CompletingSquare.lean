@@ -40,8 +40,8 @@ vector variables, where `C` parametrises the variables that are integrated out.
   does not change when combinations of these rows are added.
 * `Matrix.IsSymm.sum_dotProduct_mulVec_sub_smul`: for vectors that sum to zero, twice a
   symmetric form is given by its values on differences.
-* `Matrix.two_smul_sum_smul_sub_sum_inv_smul`: twice the completed square of a family of vectors
-  that are, up to the rows of `C`, combinations of vectors that sum to zero.
+* `Matrix.two_smul_sum_rowSpanSchurCompl_smul`: twice the Schur-complement form for
+  symmetric weights, an invertible loop block, and external vectors summing to zero.
 -/
 
 public section
@@ -157,20 +157,17 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
     h₁, h₂]
   abel
 
-/-- **The completed square on vectors that sum to zero.** Let the vectors `q e` be combinations of
-vectors `p l` that sum to zero, up to combinations of the rows of `C`. Twice the form `W` with the
-square completed along the rows of `C` is then minus the sum over `l` and `l'` of the values of the
-Schur complement at the differences `D l' - D l` of the rows of the coefficient matrix `D`, paired
-with `B (p l) (p l')`. -/
-theorem two_smul_sum_smul_sub_sum_inv_smul [DecidableEq ι] {C : Matrix ι κ R} {W : Matrix κ κ R}
-    (hW : W.IsSymm) (hC : IsUnit (C * W * Cᵀ).det) (D : Matrix ν κ R) {p : ν → M}
-    (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
+/-- Assume symmetric weights `W`, an invertible loop block `C * W * Cᵀ`, and external
+vectors `p l` summing to zero. For vectors `q e` assembled from these external vectors and
+the rows of `C`, minus twice the Schur-complement form at `q` is the sum of its values on the
+row differences `D l' - D l`, paired with `B (p l) (p l')`. -/
+theorem two_smul_sum_rowSpanSchurCompl_smul [DecidableEq ι] (C : Matrix ι κ R)
+    (B : M →ₗ[R] M →ₗ[R] N) {W : Matrix κ κ R} (hW : W.IsSymm) (hC : IsUnit (C * W * Cᵀ).det)
+    (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
     (hq : ∀ e, q e = ∑ l, D l e • p l + ∑ i, C i e • ℓ i) :
-    2 • (∑ e, ∑ f, W e f • B (q e) (q f) - ∑ i, ∑ j, (C * W * Cᵀ)⁻¹ i j •
-        B (∑ e, (C * W) i e • q e) (∑ e, (C * W) j e • q e)) =
+    2 • (∑ e, ∑ f, rowSpanSchurCompl C W e f • B (q e) (q f)) =
       -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanSchurCompl C W *ᵥ (D l' - D l)) • B (p l) (p l') := by
-  rw [sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul C hW,
-    (hW.rowSpanSchurCompl C).sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
+  rw [(hW.rowSpanSchurCompl C).sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
   simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B
     (rowSpanSchurCompl_mul_transpose hC) (mul_rowSpanSchurCompl hC)]
 

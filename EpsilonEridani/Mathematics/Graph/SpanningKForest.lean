@@ -160,13 +160,10 @@ theorem _root_.EpsilonEridani.encard_sdiff_eq_add_of_isSpanningKForest {T : Set 
     (hF : G.IsSpanningKForest k F) (hT : G.IsSpanningForest T) :
     (E(G) \ F).encard = (E(G) \ T).encard + ((k - 1 : ℕ) : ℕ∞) := by
   obtain ⟨S, hS, hFS, hcard⟩ := hF.exists_isSpanningForest
-  have hST : (E(G) \ S).encard = (E(G) \ T).encard := by
-    simpa only [cycleMatroid_ground] using
-      (cycleMatroid_isBase_iff.mpr hS).compl_isBase_dual.encard_eq_encard_of_isBase
-        (cycleMatroid_isBase_iff.mpr hT).compl_isBase_dual
   have h := Set.encard_sdiff_add_encard_of_subset
     (sdiff_subset_sdiff_right hFS : E(G) \ S ⊆ E(G) \ F)
-  rw [sdiff_sdiff_sdiff_cancel_left hS.subset_edgeSet, hcard, hST, add_comm] at h
+  rw [sdiff_sdiff_sdiff_cancel_left hS.subset_edgeSet, hcard,
+    EpsilonEridani.encard_sdiff_eq_of_isSpanningForest hS hT, add_comm] at h
   exact h.symm
 
 /-- If a spanning forest omits finitely many edges, the complement of a spanning

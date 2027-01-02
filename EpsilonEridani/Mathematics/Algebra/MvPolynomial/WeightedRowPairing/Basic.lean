@@ -1,0 +1,63 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+
+/-!
+# Weighted matrix-row pairing polynomials
+
+Pairing two weighted sums determined by rows of a coefficient matrix gives a polynomial in the
+column weights. The label map assigns a polynomial variable to each column. In the Symanzik
+completed square, these polynomials pair weighted cycle sums for contraction with the loop-matrix
+adjugate. Evaluation uses TauCeti's naturality and identity results for bilinear-form base change.
+-/
+
+public section
+
+open Finset MvPolynomial
+open scoped TensorProduct
+
+namespace Matrix
+
+variable {κ β ι M : Type*} [Fintype κ] [AddCommMonoid M]
+
+variable {R : Type*} [CommSemiring R] [Module R M]
+
+/-- Pair the weighted momentum sums for rows `i` and `j` of the coefficient matrix `A`
+using a bilinear form, with column weights treated as polynomial variables via `label`. -/
+noncomputable def weightedRowPairingPolynomial (A : Matrix ι κ R)
+    (label : κ → β) (B : LinearMap.BilinForm R M) (q : κ → M) (i j : ι) :
+    MvPolynomial β R :=
+  B.baseChange (MvPolynomial β R)
+    (∑ e : κ, X (label e) ⊗ₜ[R] (A i e • q e))
+    (∑ e : κ, X (label e) ⊗ₜ[R] (A j e • q e))
+
+/-- The weighted row pairing is the base-changed bilinear form applied to the two tensor sums. -/
+theorem weightedRowPairingPolynomial_def (A : Matrix ι κ R)
+    (label : κ → β) (B : LinearMap.BilinForm R M) (q : κ → M) (i j : ι) :
+    A.weightedRowPairingPolynomial label B q i j =
+      B.baseChange (MvPolynomial β R)
+        (∑ e : κ, X (label e) ⊗ₜ[R] (A i e • q e))
+        (∑ e : κ, X (label e) ⊗ₜ[R] (A j e • q e)) := by
+  unfold weightedRowPairingPolynomial
+  rfl
+
+/-- Evaluating the row-pairing polynomial pairs the weighted row sums at the supplied weights. -/
+@[simp]
+theorem eval_weightedRowPairingPolynomial (A : Matrix ι κ R)
+    (label : κ → β) (B : LinearMap.BilinForm R M) (q : κ → M) (x : β → R) (i j : ι) :
+    eval x (A.weightedRowPairingPolynomial label B q i j) =
+      B (∑ e, (A i e * x (label e) : R) • q e)
+        (∑ e, (A j e * x (label e) : R) • q e) := by
+  rw [← MvPolynomial.aeval_eq_eval, weightedRowPairingPolynomial_def,
+    ← LinearMap.BilinForm.baseChange_rTensor_rTensor (aeval x),
+    LinearMap.BilinForm.baseChange_self_apply]
+  simp only [map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, aeval_X,
+    TensorProduct.lid_tmul, smul_smul, mul_comm (x _)]
+
+end Matrix

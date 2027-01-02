@@ -6,10 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
-public import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The parametric Landau equations
@@ -36,8 +33,8 @@ variable {α β L M : Type*} {G : Graph α β}
 
 /-- The projective parametric Landau equations on a finite edge set for the convention `Q`
 (`q² - m²` in the inverse propagator). The second Symanzik polynomial uses `-Q` so that
-its mass term has the same sign as in the Euclidean representation. The complementarity
-equations are stated before simplex normalization. -/
+the kinetic term changes sign, giving `m² - Q(q)`, the negative of the momentum-form denominator.
+The complementarity equations are stated before simplex normalization. -/
 structure IsParametricLandauSolution (Q : QuadraticForm ℝ M) (m : β → ℝ)
     (a : L → V(G)) (p : L → M) (x : β → ℝ) : Prop where
   /-- The graph has finitely many edges. -/
@@ -46,6 +43,8 @@ structure IsParametricLandauSolution (Q : QuadraticForm ℝ M) (m : β → ℝ)
   ne_zero : (x ∘ (Subtype.val : E(G) → β)) ≠ 0
   /-- On each edge, the product of the weight and the evaluated parameter derivative vanishes. -/
   mul_eval_pderiv_eq_zero (e : E(G)) : x e * eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0
+
+attribute [simp] IsParametricLandauSolution.mul_eval_pderiv_eq_zero
 
 /-- The projective equations require finitely many edges, some nonzero edge weight, and
 vanishing of each weight times its parameter derivative. -/
@@ -59,6 +58,7 @@ theorem isParametricLandauSolution_def {Q : QuadraticForm ℝ M} {m : β → ℝ
 
 /-- The second Symanzik polynomial vanishes at a parametric Landau solution by Euler's
 identity and the complementarity equations. -/
+@[simp]
 theorem IsParametricLandauSolution.eval_symanzikF_eq_zero {Q : QuadraticForm ℝ M} {m : β → ℝ}
     {a : L → V(G)} {p : L → M} {x : β → ℝ}
     (h : IsParametricLandauSolution Q m a p x) : eval x (symanzikF G (-Q) a p m) = 0 := by
@@ -67,9 +67,9 @@ theorem IsParametricLandauSolution.eval_symanzikF_eq_zero {Q : QuadraticForm ℝ
   let := Fintype.ofFinite E(G)
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   have hhom := symanzikF_isHomogeneous_of_isSpanningForest hT (-Q) a p m
-  have hmem := mem_supported.mpr (vars_symanzikF_subset_edgeSet (-Q) a p m)
-  rw [supported_eq_range_rename, AlgHom.mem_range] at hmem
-  obtain ⟨P, hP⟩ := hmem
+  obtain ⟨P, hP⟩ := exists_rename_eq_of_vars_subset_range (symanzikF G (-Q) a p m)
+    (Subtype.val : E(G) → β) Subtype.val_injective
+    (by simpa only [Subtype.range_coe] using vars_symanzikF_subset_edgeSet (-Q) a p m)
   have hdeg := (IsHomogeneous.rename_isHomogeneous_iff Subtype.val_injective).mp (hP.symm ▸ hhom)
   have heuler := congrArg (fun P => eval x (rename (Subtype.val : E(G) → β) P))
     hdeg.sum_X_mul_pderiv
@@ -80,6 +80,7 @@ theorem IsParametricLandauSolution.eval_symanzikF_eq_zero {Q : QuadraticForm ℝ
 
 /-- At each edge of nonzero weight, the parameter derivative of the second Symanzik polynomial
 vanishes. -/
+@[simp]
 theorem IsParametricLandauSolution.eval_pderiv_eq_zero {Q : QuadraticForm ℝ M} {m : β → ℝ}
     {a : L → V(G)} {p : L → M} {x : β → ℝ}
     (h : IsParametricLandauSolution Q m a p x) {e : E(G)} (he : x e ≠ 0) :
@@ -114,20 +115,10 @@ theorem isParametricLandauSolution_congr {m' x' : β → ℝ}
   rw [isParametricLandauSolution_def, isParametricLandauSolution_def]
   refine and_congr_right fun hfin => ?_
   let := hfin
-  have hmF : symanzikF G (-Q) a p m = symanzikF G (-Q) a p m' := by
-    rw [symanzikF_def, symanzikF_def]
-    congr 2
-    exact finsum_mem_congr rfl fun e he => by rw [hm he]
   have hxE : x ∘ (Subtype.val : E(G) → β) = x' ∘ Subtype.val :=
     Set.EqOn.comp_eq (Subtype.range_coe ▸ hx)
-  have heval {P : MvPolynomial β ℝ} (hP : ↑P.vars ⊆ E(G)) : eval x P = eval x' P :=
-    MvPolynomial.eval₂Hom_congr' rfl (fun i hi _ => hx (hP hi)) rfl
-  have hvars := vars_symanzikF_subset_edgeSet (-Q) a p m'
-  have hderiv (e : E(G)) :
-      eval x (pderiv e.val (symanzikF G (-Q) a p m')) =
-        eval x' (pderiv e.val (symanzikF G (-Q) a p m')) :=
-    heval fun _ hi => hvars (vars_pderiv_subset _ _ hi)
-  simp only [hxE, hmF, hderiv,
+  simp only [hxE, symanzikF_congr_mass (-Q) a p hm,
+    fun e : E(G) => eval_pderiv_symanzikF_congr (-Q) a p m' e hx,
     fun e : E(G) => hx e.property]
 
 /-- The projective equations are invariant under a common nonzero rescaling
@@ -143,7 +134,7 @@ theorem isParametricLandauSolution_smul_iff {t : ℝ} (ht : t ≠ 0) :
     have hd (e : β) := hF.pderiv (i := e)
     have hderiv (e : E(G)) : eval (t • x) (pderiv e.val (symanzikF G (-Q) a p m)) = 0 ↔
         eval x (pderiv e.val (symanzikF G (-Q) a p m)) = 0 := by
-      simpa only [ne_eq, not_not] using ((hd e.val).eval_smul_ne_zero_iff ht x).not
+      rw [(hd e.val).eval_smul, mul_eq_zero_iff_left (pow_ne_zero _ ht)]
     simp only [isParametricLandauSolution_iff, Pi.smul_comp, smul_ne_zero_iff_right ht,
       hderiv, Pi.smul_apply, smul_eq_mul, mul_ne_zero_iff_left ht]
   · simp only [isParametricLandauSolution_def, hfin, false_and]
