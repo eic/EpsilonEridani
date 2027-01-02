@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Analysis.Complex.Laurent.Basic
-import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ZPowExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricCircleIntegralExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.BasicExtensions

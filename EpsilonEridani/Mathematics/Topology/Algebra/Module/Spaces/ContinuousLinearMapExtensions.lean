@@ -16,7 +16,11 @@ Mathlib's `ContinuousLinearMap.applyₗ` and `ContinuousLinearMap.apply` evaluat
 is continuous on the target, then the space of continuous `𝕜`-linear maps is also a module over `S`,
 and evaluation is linear over `S`. For example, evaluation at a vector is a complex-linear map
 from the real-linear maps with values in a complex vector space, so it can be composed with
-holomorphic and meromorphic functions valued in such maps.
+holomorphic and meromorphic functions valued in such maps. The construction follows Mathlib's
+`PointwiseConvergenceCLM.evalCLM`
+(`Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM`), the evaluation map for the
+topology of pointwise convergence, here for the topology of bounded convergence and for further
+scalars `S`.
 
 ## Main definition
 
