@@ -1,0 +1,74 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
+public import Mathlib.Basic.Real.Basic
+import Mathlib.LinearAlgebra.Quotient.Bilinear
+import Mathlib.LinearAlgebra.SesquilinearForm.Star
+import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+
+/-!
+# A positive semidefinite real form as a dot product
+
+This file extends `TauCeti.LinearAlgebra.BilinearForm.PosSemidef`. A positive semidefinite bilinear
+form `B` of rank at most `d` on a real vector space, which may be infinite-dimensional, is the
+pullback of the dot product of `ℝᵈ` along a linear map `x`, `B v w = x v ⬝ᵥ x w`
+(`LinearMap.BilinForm.IsPosSemidef.exists_linearMap_apply_eq_dotProduct_of_rank_range_le`). On a
+space of finite dimension `d` the rank hypothesis always holds, by `rank_range_le`. The kernel of
+`x` is the radical of `B`, so `x` is injective exactly when `B` is definite. A statement about
+finitely many vectors that involves only their pairings under `B` therefore reduces to one about
+vectors of `ℝᵈ`.
+
+The form descends to the quotient of the space by the radical, which has dimension at most `d`.
+There the map comes from TauCeti's Gram factorisation `M = Aᴴ * A` of a positive semidefinite matrix
+of bounded rank (`Matrix.PosSemidef.exists_eq_conjTranspose_mul_self_of_rank_le`), applied to the
+matrix of the form in a basis.
+-/
+
+public section
+
+namespace LinearMap.BilinForm
+
+open Matrix (star_dotProduct_conjTranspose_mul_mulVec)
+open scoped Matrix
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
+
+/-- A positive semidefinite bilinear form of rank at most `d` on a real vector space is the pullback
+of the dot product along a linear map to `ℝᵈ`. -/
+theorem IsPosSemidef.exists_linearMap_apply_eq_dotProduct_of_rank_range_le
+    (hB : B.IsPosSemidef) {d : ℕ} (hd : Module.rank ℝ (LinearMap.range B) ≤ d) :
+    ∃ x : V →ₗ[ℝ] (Fin d → ℝ), ∀ v w, B v w = x v ⬝ᵥ x w := by
+  have hd' : Module.rank ℝ (V ⧸ LinearMap.ker B) ≤ d := B.quotKerEquivRange.rank_eq.trans_le hd
+  have := Module.finite_of_rank_le_nat hd'
+  -- The form descends along the quotient map `π` to a form `C` on the quotient.
+  let π := (LinearMap.ker B).mkQ
+  let C : LinearMap.BilinForm ℝ (V ⧸ LinearMap.ker B) :=
+    LinearMap.IsRefl.liftQ₂ B (LinearMap.ker B) hB.isSymm.isRefl le_rfl
+  have hBC (v w : V) : B v w = C (π v) (π w) := by
+    simp only [C, π, Submodule.mkQ_apply, LinearMap.liftQ₂_mk]
+  have hπ : Function.Surjective π := Submodule.mkQ_surjective _
+  have hC : C.IsPosSemidef := by
+    refine isPosSemidef_def.2 ⟨⟨hπ.forall₂.2 fun v w => ?_⟩, ⟨hπ.forall.2 fun v => ?_⟩⟩
+    · simpa only [← hBC, RingHom.id_apply] using hB.isSymm.eq v w
+    · simpa only [← hBC] using hB.nonneg v
+  let b := Module.finBasis ℝ (V ⧸ LinearMap.ker B)
+  have hM : (toMatrix b C).PosSemidef :=
+    (LinearMap.isPosSemidef_iff_posSemidef_toMatrix b).1 (isPosSemidef_iff.1 hC)
+  have hr : (toMatrix b C).rank ≤ Fintype.card (Fin d) := by
+    refine (Matrix.rank_le_card_width _).trans ?_
+    simpa using Module.finrank_le_of_rank_le hd'
+  obtain ⟨A, hA⟩ := hM.exists_eq_conjTranspose_mul_self_of_rank_le hr
+  refine ⟨A.mulVecLin ∘ₗ b.equivFun.toLinearMap ∘ₗ π, fun v w => ?_⟩
+  have h := star_dotProduct_conjTranspose_mul_mulVec A A (b.repr (π v)) (b.repr (π w))
+  rw [star_trivial, star_trivial] at h
+  rw [hBC, apply_eq_dotProduct_toMatrix_mulVec b, hA, h]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply,
+    Module.Basis.equivFun_apply]
+
+end LinearMap.BilinForm

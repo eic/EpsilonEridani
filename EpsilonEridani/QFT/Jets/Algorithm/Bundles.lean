@@ -278,10 +278,10 @@ theorem Frame.eventually_jets_comap_genKtMeasure_add (hg : g.IsSymm) (p : ℝ)
       (F.eventually_energy_ne_zero_of_mem_bundleMomenta hEb hEv),
     eventually_nhdsGT_zero_mul_left hN₀
       (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNa hNa hNu hNu
-        (hself hNa) hau (by rwa [F.angle_comm hg]) (hself hNu)),
+        (hself hNa) hau (by rwa [F.angle_comm (hg.restrict _)]) (hself hNu)),
     eventually_nhdsGT_zero_mul_left hN₀
       (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNb hNb hNv hNv
-        (hself hNb) hbv (by rwa [F.angle_comm hg]) (hself hNv)),
+        (hself hNb) hbv (by rwa [F.angle_comm (hg.restrict _)]) (hself hNv)),
     eventually_nhdsGT_zero_mul_left hN₀
       (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Ioi hNa hNb hNu hNv
         hsep.1.1 hsep.1.2 hsep.2.1 hsep.2.2)]

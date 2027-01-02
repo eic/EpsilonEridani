@@ -64,7 +64,7 @@ include hg hs
 
 private theorem sum_coneWeight_le (R : ℝ) (n : V) (t : Multiset V) :
     (t.map (F.coneWeight R n)).sum ≤ F.spatialNorm n * F.coneScore R t := by
-  have h := (neg_le_abs _).trans (F.abs_apply_spatialPart_le hg hs t.sum n)
+  have h := (neg_le_abs _).trans (F.abs_apply_spatialPart_le (hg.restrict _) hs t.sum n)
   rw [F.sum_coneWeight, coneScore]
   linarith only [h]
 
@@ -76,7 +76,7 @@ private theorem sum_coneWeight_self (R : ℝ) (t : Multiset V) :
 
 private theorem coneWeight_eq (R : ℝ) (n p : V) :
     F.coneWeight R n p = (F.cosAngle p n - Real.cos R) * F.spatialNorm n * F.spatialNorm p := by
-  rw [coneWeight, ← F.cosAngle_mul_spatialNorm_mul_spatialNorm hg hs p n]
+  rw [coneWeight, ← F.cosAngle_mul_spatialNorm_mul_spatialNorm (hg.restrict _) hs p n]
   ring
 
 private theorem coneWeight_nonneg_iff {R : ℝ} (hR : 0 ≤ R) (hπ : R ≤ Real.pi)
@@ -85,7 +85,7 @@ private theorem coneWeight_nonneg_iff {R : ℝ} (hR : 0 ≤ R) (hπ : R ≤ Real
   have hn' := lt_of_le_of_ne (F.spatialNorm_nonneg n) hn.symm
   have hp' := lt_of_le_of_ne (F.spatialNorm_nonneg p) hp.symm
   rw [F.coneWeight_eq hg hs R n p, mul_nonneg_iff_of_pos_right hp',
-    mul_nonneg_iff_of_pos_right hn', sub_nonneg, ← F.cos_angle hg hs]
+    mul_nonneg_iff_of_pos_right hn', sub_nonneg, ← F.cos_angle (hg.restrict _) hs]
   exact Real.strictAntiOn_cos.le_iff_ge ⟨hR, hπ⟩ ⟨F.angle_nonneg p n, F.angle_le_pi p n⟩
 
 private theorem spatialNorm_sum_ne_zero_of_coneScore_max {R : ℝ} (hR : 0 ≤ R) (hπ : R < Real.pi)

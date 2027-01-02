@@ -153,7 +153,7 @@ theorem ae_cosAngle_reflection_halfAngleDirection_add_ne (hg : g.IsSymm)
   have haa := F.apply_spatialPart_reflection_halfAngleDirection_add_self hg hE₁ hE₂ h₁ h₂ h₁₂ φ y u
   set a := g.reflection (halfAngleDirection e₁ e₂ φ) y + u
   -- a given cosine `c` means `(g a_s b_s)² = c² (g a_s a_s) (g b_s b_s)`
-  have key := F.cosAngle_mul_spatialNorm_mul_spatialNorm hg hs a b
+  have key := F.cosAngle_mul_spatialNorm_mul_spatialNorm (hg.restrict _) hs a b
   rw [h] at key
   have hsq : g (F.spatialPart a) (F.spatialPart b) ^ 2 =
       C * g (F.spatialPart a) (F.spatialPart a) := by

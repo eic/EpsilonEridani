@@ -138,7 +138,7 @@ theorem isAngleDetermining_genKtMeasure (hg : g.IsSymm)
     rw [genKtMeasure_pairDist, genKtDist_def, genKtDist_def, hEa, hEb,
       div_left_inj₀ (pow_ne_zero 2 hR), mul_right_inj' hw.ne',
       pow_left_inj₀ (F.angle_nonneg _ _) (F.angle_nonneg _ _) two_ne_zero] at h
-    rw [← F.cos_angle hg hs, h, F.cos_angle hg hs]
+    rw [← F.cos_angle (hg.restrict _) hs, h, F.cos_angle (hg.restrict _) hs]
   · simp only [genKtMeasure_beamDist, genKtBeamDist_def, h]
 
 /-- The Durham measure of positive hard scale and any constant beam distance is

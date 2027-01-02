@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Jets.Frame.Breit
+public import EpsilonEridani.QFT.Jets.Frame.Coordinates
 public import EpsilonEridani.QFT.Jets.Frame.Recombination
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 import Mathlib.Tactic.NormNum.RealSqrt
@@ -49,6 +50,7 @@ expressions in the components.
   and spatial part `(0, 0, -1)`.
 * `Frame.Witness.cosAngle_restFrameFour_apply`: in the rest frame of `gFour`, `cos θ` is the
   Euclidean cosine of the angle between the spatial components.
+* `Frame.Witness.isSpatialCoordinates_restFrameFour`: those components are spatial coordinates.
 -/
 
 public section
@@ -222,32 +224,35 @@ theorem spatialPart_restFrameFour_apply (p : Fin 4 → ℝ) :
   ext i
   fin_cases i <;> simp [spatialPart_apply]
 
+/-- The last three components of a momentum are spatial coordinates for the rest frame of
+`gFour`. -/
+theorem isSpatialCoordinates_restFrameFour :
+    restFrameFour.IsSpatialCoordinates (LinearMap.funLeft ℝ ℝ (Fin.succ : Fin 3 → Fin 4)) := by
+  refine isSpatialCoordinates_iff.2 fun a b => ?_
+  simp [dotProduct, Fin.sum_univ_three, LinearMap.funLeft_apply]
+  ring
+
 /-- In the rest frame of `gFour` the spatial norm of a momentum is the Euclidean norm of its last
 three components. -/
 theorem spatialNorm_restFrameFour_apply (p : Fin 4 → ℝ) :
     restFrameFour.spatialNorm p = Real.sqrt (p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2) := by
-  rw [spatialNorm_def, spatialPart_restFrameFour_apply, gFour_apply]
-  congr 1
-  simp only [Matrix.cons_val]
-  ring
+  rw [← Real.sqrt_sq (spatialNorm_nonneg _ p), isSpatialCoordinates_restFrameFour.spatialNorm_sq]
+  simp [dotProduct, Fin.sum_univ_three, LinearMap.funLeft_apply, sq]
 
 /-- In the rest frame of `gFour`, `cos θ` is the Euclidean cosine of the angle between the last
 three components. -/
 theorem cosAngle_restFrameFour_apply (a b : Fin 4 → ℝ) :
     restFrameFour.cosAngle a b = (a 1 * b 1 + a 2 * b 2 + a 3 * b 3) /
       (Real.sqrt (a 1 ^ 2 + a 2 ^ 2 + a 3 ^ 2) * Real.sqrt (b 1 ^ 2 + b 2 ^ 2 + b 3 ^ 2)) := by
-  rw [cosAngle_def, spatialNorm_restFrameFour_apply, spatialNorm_restFrameFour_apply,
-    spatialPart_restFrameFour_apply, spatialPart_restFrameFour_apply, gFour_apply]
-  congr 1
-  simp only [Matrix.cons_val]
-  ring
+  rw [cosAngle_def, isSpatialCoordinates_restFrameFour.neg_apply_spatialPart,
+    spatialNorm_restFrameFour_apply, spatialNorm_restFrameFour_apply]
+  simp [dotProduct, Fin.sum_univ_three, LinearMap.funLeft_apply]
 
 /-- The Minkowski form `gFour` is nonpositive on the spatial parts of its rest frame, so the
 bounds `|cos θ| ≤ 1` and the Durham-distance bounds apply to it. -/
 theorem apply_spatialPart_self_restFrameFour_nonpos (v : Fin 4 → ℝ) :
-    gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 := by
-  simp only [spatialPart_restFrameFour_apply, gFour_apply, Matrix.cons_val]
-  nlinarith [sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
+    gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 :=
+  isSpatialCoordinates_restFrameFour.apply_spatialPart_self_nonpos v
 
 end Witness
 end Frame

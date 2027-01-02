@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.EventShape.CParameter
+public import EpsilonEridani.QFT.Jets.EventShape.CParameter.Tensor
 public import EpsilonEridani.QFT.Jets.Frame.Witness
 
 /-!
@@ -21,9 +21,8 @@ are the Euclidean ones of the last three components.
   at opening angles `2π / 3`, balanced in spatial momentum, has `C = 3 / 4`
   (`cParameter_restFrameFour_mercedes`).
 * Three momenta of equal energy along the three orthogonal spatial axes have `C = 1`
-  (`cParameter_restFrameFour_orthogonal`). In three spatial dimensions, where `C` is three times
-  the second elementary symmetric function of the eigenvalues of a positive semidefinite tensor of
-  unit trace, `1` is the largest value of `C`; that bound is not proved here.
+  (`cParameter_restFrameFour_orthogonal`). In three spatial dimensions this is the largest value
+  of `C` (`Frame.cParameter_le_one`).
 
 ## References
 
@@ -46,7 +45,7 @@ open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gFour_isSymm)
 /-- Two back-to-back massless momenta, the two-jet configuration, have `C = 0`. -/
 theorem cParameter_restFrameFour_backToBack :
     restFrameFour.cParameter {![1, 1, 0, 0], ![1, -1, 0, 0]} = 0 := by
-  rw [cParameter_pair _ gFour_isSymm]
+  rw [cParameter_pair _ (gFour_isSymm.restrict _)]
   simp [cParameterWeight_def, spatialNorm_restFrameFour_apply, cosAngle_restFrameFour_apply]
 
 /-- The symmetric three-jet ("Mercedes") configuration of three massless momenta of equal energy
@@ -73,6 +72,12 @@ theorem cParameter_restFrameFour_orthogonal :
     Multiset.sum_cons, Multiset.sum_singleton, cParameterWeight_def,
     spatialNorm_restFrameFour_apply, cosAngle_restFrameFour_apply]
   norm_num
+
+/-- The bound `Frame.cParameter_le_one` applies to the rest frame of the `+---` Minkowski form. -/
+example (s : Multiset (Fin 4 → ℝ)) :
+    restFrameFour.cParameter s ≤ 1 :=
+  cParameter_le_one (gFour_isSymm.restrict _) apply_spatialPart_self_restFrameFour_nonpos
+    (by simp) s
 
 end Witness
 end Frame

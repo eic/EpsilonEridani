@@ -245,7 +245,7 @@ theorem genKtDist_def (p R : ℝ) (a b : V) :
 
 theorem genKtDist_comm (hg : g.IsSymm) (p R : ℝ) (a b : V) :
     F.genKtDist p R a b = F.genKtDist p R b a := by
-  rw [genKtDist_def, genKtDist_def, min_comm, F.angle_comm hg]
+  rw [genKtDist_def, genKtDist_def, min_comm, F.angle_comm (hg.restrict _)]
 
 @[simp]
 theorem genKtDist_nonneg (p R : ℝ) (a b : V) : 0 ≤ F.genKtDist p R a b := by
@@ -438,12 +438,12 @@ theorem durhamDist_def (Q2 : ℝ) (a b : V) :
 
 theorem durhamDist_comm (hg : g.IsSymm) (Q2 : ℝ) (a b : V) :
     F.durhamDist Q2 a b = F.durhamDist Q2 b a := by
-  rw [durhamDist_def, durhamDist_def, min_comm, F.cosAngle_comm hg]
+  rw [durhamDist_def, durhamDist_def, min_comm, F.cosAngle_comm (hg.restrict _)]
 
 theorem durhamDist_nonneg (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) : 0 ≤ F.durhamDist Q2 a b := by
   rw [durhamDist_def]
-  have := sub_nonneg.2 (F.cosAngle_le_one hg hs a b)
+  have := sub_nonneg.2 (F.cosAngle_le_one (hg.restrict _) hs a b)
   positivity
 
 /-- The Durham pair distance with constant beam distance `b`. When the cut is at most `b`,
@@ -501,7 +501,8 @@ opening angle zero. -/
 theorem durhamDist_eq_zero_of_angle_eq_zero (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (Q2 : ℝ) {a b : V}
     (h : F.angle a b = 0) : F.durhamDist Q2 a b = 0 :=
-  F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 ((F.angle_eq_zero_iff_cosAngle_eq_one hg hs).1 h)
+  F.durhamDist_eq_zero_of_cosAngle_eq_one Q2
+    ((F.angle_eq_zero_iff_cosAngle_eq_one (hg.restrict _) hs).1 h)
 
 /-- The Durham distance vanishes on two nonnegative multiples of a momentum if either
 coefficient is zero, the momentum has zero energy, or it has nonzero spatial norm. -/
@@ -534,7 +535,7 @@ theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)
     F.durhamDist Q2 a b ≤ 4 * min (F.energy a ^ 2) (F.energy b ^ 2) / Q2 := by
   rw [durhamDist_def]
   have hm : 0 ≤ min (F.energy a ^ 2) (F.energy b ^ 2) := le_min (sq_nonneg _) (sq_nonneg _)
-  have hc := F.neg_one_le_cosAngle hg hs a b
+  have hc := F.neg_one_le_cosAngle (hg.restrict _) hs a b
   exact div_le_div_of_nonneg_right (by nlinarith) hQ2
 
 /-- The Durham distance is at most `4 max (E(a)², E(b)²) / Q²`. -/
