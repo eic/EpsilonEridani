@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
 import EpsilonEridani.QFT.Factorization.Evolution.Consistency
 
 /-!
@@ -85,7 +85,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.integral_valenceDensity_eq_of_loKernelM
   let w : Species Flavor → ℝ := Pi.single (quark i) 1 - Pi.single (antiquark i) 1
   have hval (x Q2 : ℝ) : (w ⬝ᵥ fun s => f s x Q2) = PDF.valenceDensity f i Q2 x := by
     simp [w, sub_dotProduct]
-  rw [loKernelMatrix_def] at hf
+  rw [loKernelMatrix_eq_flavorBlindMatrix] at hf
   have key := hf.integral_dotProduct_eq_of_pqq hTo hTc (w := w)
     (single_quark_sub_single_antiquark_mem_nonSingletSector i)
     (fun s hs => hplus s <| by

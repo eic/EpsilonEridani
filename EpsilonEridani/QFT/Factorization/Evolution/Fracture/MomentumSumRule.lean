@@ -253,7 +253,7 @@ private theorem dglapGenerator_momentumDefect {x Q2 : ℝ} (hx : x ∈ Ioo (0 : 
   rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (dependsOn_loKernelMatrix c j k) hx.1
-      fun y hy => momentumDefect_eq_dotProduct hsupp hy k, loKernelMatrix_def,
+      fun y hy => momentumDefect_eq_dotProduct hsupp hy k, loKernelMatrix_eq_flavorBlindMatrix,
     convolve_flavorBlindMatrix_pairing_dotProduct j k _ _ hx.2.le
       (fun r _ _ => intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c j k
         (intervalIntegrable_mellinTestFunction_div hx.1 (hpart k r)))

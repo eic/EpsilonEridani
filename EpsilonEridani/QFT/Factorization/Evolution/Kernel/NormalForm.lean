@@ -750,6 +750,22 @@ theorem pairing_comp_one_sub_of_tsupport_subset {P Q : KernelForm}
   rw [uIoc_of_le zero_le_one] at hmem
   rw [hz ⟨hmem.1, lt_of_le_of_ne hmem.2 h1⟩]
 
+/-- The zero kernel: no regular part and vanishing coefficients. -/
+instance : Zero KernelForm where
+  zero := ⟨0, 0, 0⟩
+
+@[simp]
+theorem zero_regular : (0 : KernelForm).regular = 0 :=
+  (rfl)
+
+@[simp]
+theorem zero_plusCoeff : (0 : KernelForm).plusCoeff = 0 :=
+  (rfl)
+
+@[simp]
+theorem zero_deltaCoeff : (0 : KernelForm).deltaCoeff = 0 :=
+  (rfl)
+
 /-- Scaling a kernel scales its regular part and both coefficients. -/
 instance : SMul ℝ KernelForm where
   smul c P := ⟨fun z => c * P.regular z, c * P.plusCoeff, c * P.deltaCoeff⟩
@@ -766,10 +782,12 @@ theorem smul_plusCoeff (c : ℝ) (P : KernelForm) : (c • P).plusCoeff = c * P.
 theorem smul_deltaCoeff (c : ℝ) (P : KernelForm) : (c • P).deltaCoeff = c * P.deltaCoeff :=
   (rfl)
 
-/-- Scaling kernels is an action of the multiplicative monoid `ℝ`. -/
-instance : MulAction ℝ KernelForm where
+/-- Scaling kernels is an action of the multiplicative monoid with zero `ℝ`. -/
+instance : MulActionWithZero ℝ KernelForm where
   one_smul P := by ext <;> simp
   mul_smul a b P := by ext <;> simp [mul_assoc]
+  smul_zero a := by ext <;> simp
+  zero_smul P := by ext <;> simp
 
 /-- The pairing is homogeneous in the kernel. No integrability hypothesis is needed, since the
 interval integral commutes with scalar multiplication unconditionally. -/
@@ -792,6 +810,23 @@ theorem complexMoment_smul (c : ℝ) (P : KernelForm) (N : ℂ) :
   simp only [complexMoment_def, smul_regular, smul_plusCoeff, smul_deltaCoeff,
     Convolution.mellinDis_const_mul, Complex.ofReal_mul]
   ring
+
+/-- The zero kernel pairs to zero with every test function. -/
+@[simp]
+theorem pairing_zero : (0 : KernelForm).pairing = 0 := by
+  funext φ
+  simp [pairing_def]
+
+/-- The Mellin moments of the zero kernel vanish. -/
+@[simp]
+theorem moment_zero (N : ℝ) : (0 : KernelForm).moment N = 0 := by
+  rw [moment_def, pairing_zero, Pi.zero_apply]
+
+/-- The complex Mellin moments of the zero kernel vanish. -/
+@[simp]
+theorem complexMoment_zero (N : ℂ) : (0 : KernelForm).complexMoment N = 0 := by
+  rw [complexMoment_eq_mellinDis_regular zero_plusCoeff zero_deltaCoeff, zero_regular, Pi.zero_def,
+    Convolution.mellinDis_zero]
 
 /-! ### Uniqueness of the normal form -/
 

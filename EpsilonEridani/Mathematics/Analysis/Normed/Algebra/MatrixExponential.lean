@@ -13,6 +13,7 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Basic
@@ -29,6 +30,8 @@ exponential of a matrix `A`, including:
   the linear system `x' = A x` in matrix form;
 * its agreement with the exponential of the continuous linear operator of multiplication by
   `A` on a finite coordinate space over `ℝ` or `ℂ`;
+* its action on an eigenvector of `A`, which is multiplication by the scalar exponential of the
+  eigenvalue;
 * its action on selected rows when those rows of `A` vanish outside the corresponding principal
   block: the restricted vector evolves by the exponential of that block;
 * its entries on a row `i` whose off-diagonal entries vanish: such a row of `exp A` is
@@ -60,6 +63,7 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
 - `Matrix.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
   by `exp A` is the exponential of the operator of multiplication by `A`.
+- `Matrix.exp_mulVec_of_mulVec_eq_smul`: if `A *ᵥ v = μ • v`, then `exp A *ᵥ v = exp μ • v`.
 - `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
   from omitted columns commutes with the action of the matrix exponential.
 - `Matrix.vecMul_exp_of_vecMul_eq_smul`: a left eigenvector of `A` with eigenvalue `μ` is a left
@@ -79,6 +83,8 @@ The entrywise computation of `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follo
 `Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` in
 `TauCeti.Analysis.Normed.Algebra.MatrixExponential`.
 The matrix-to-operator exponential identity uses TauCeti's `ContinuousLinearMap.toMatrix_exp`.
+The action on an eigenvector, `Matrix.exp_mulVec_of_mulVec_eq_smul`, has the statement of the
+theorem of that name in the same TauCeti module, which cannot be imported next to Physlib.
 The principal-block restriction uses TauCeti's `ContinuousLinearMap.comp_exp_of_comp_eq`.
 -/
 
@@ -181,6 +187,25 @@ end RCLike
 namespace Matrix
 
 variable [Fintype m] [DecidableEq m] [NormedRing 𝔸] [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
+
+/-- **The exponential of a matrix acts on an eigenvector by a scalar.** If `A *ᵥ v = μ • v`, then
+`exp A *ᵥ v = exp μ • v`. The vector `v` may be zero. -/
+theorem exp_mulVec_of_mulVec_eq_smul {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℚ 𝔸]
+    [CompleteSpace 𝔸] {A : Matrix m m 𝔸} {v : m → 𝔸} {μ : 𝔸} (h : A *ᵥ v = μ • v) :
+    NormedSpace.exp A *ᵥ v = NormedSpace.exp μ • v := by
+  -- TauCeti's theorem of this name cannot be imported: its module declares `Matrix.det_exp`, as
+  -- does Physlib.
+  have hs : HasSum (fun k : ℕ => (k.factorial⁻¹ : ℚ) • (A ^ k *ᵥ v)) (NormedSpace.exp A *ᵥ v) := by
+    -- As in `exp_apply_of_row_apply_eq_zero_of_ne`, the norm of this scope induces the product
+    -- topology of the statement.
+    open scoped Norms.Operator in
+    have hs := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) A).map
+      (mulVec.addMonoidHomLeft v) (continuous_id.matrix_mulVec continuous_const)
+    simp only [Function.comp_def, mulVec.addMonoidHomLeft, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+      smul_mulVec] at hs
+    exact hs
+  simp only [pow_mulVec_eq_pow_smul h, ← smul_assoc] at hs
+  exact hs.unique ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) μ).smul_const v)
 
 /-- **The exponential of an unmixed row.** If the off-diagonal entries of row `i` of `A` vanish,
 row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere. -/

@@ -25,6 +25,7 @@ definitions are functions on all of `ℝ`, with this meaning only on `0 < z < 1`
 
 ## Main results
 
+* `one_sub_mul_convolve_loKernelMatrix_sub`: the momentum balance of a leading-order kernel.
 * `loSpacelikeUnregularizedKernelMatrix_self_of_ne_gluon` and the lemmas after it: the entries.
 * `sum_loSpacelikeSplittingFunction`: the sum over the emitted species is the unregularised kernel.
 * `intervalIntegrable_loSpacelikeSplittingFunction_mul_mellinTestFunction_sub_mul`: integrability
@@ -33,6 +34,8 @@ definitions are functions on all of `ℝ`, with this meaning only on `0 < z < 1`
 ## References
 
 * G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977) 298.
+* G. Camici, M. Grazzini and L. Trentadue, *Fracture functions and jet calculus*, Phys. Lett. B439
+  (1998) 382, eq. (29).
 * R. K. Ellis, W. J. Stirling and B. R. Webber, *QCD and Collider Physics*, Cambridge University
   Press (1996), §4.3 and ch. 5.
 -/
@@ -80,6 +83,26 @@ theorem intervalIntegrable_loSpacelikeUnregularizedKernelMatrix_mul (s t : Speci
     fun z _ => ?_
   rw [loSpacelikeUnregularizedKernelMatrix_apply]
   ring
+
+/-- **The momentum balance of the leading-order kernels**: under the convergence hypotheses of
+`KernelForm.one_sub_mul_convolve_pairing_sub`, `(1 - x) (P_st ⊗ f)(x) - (P_st ⊗ (1 - y) f)(x)` is
+the integral of the unregularised kernel weighted by the momentum `y - x` of the emitted parton,
+with `y = x / z`. The weight vanishes at `z = 1`, which removes the plus subtraction and the
+`δ(1 - z)` term and keeps the pole. Integrated over `z` at fixed `y`, this is eq. (29) of Camici et
+al., summed over the emitted species. -/
+theorem one_sub_mul_convolve_loKernelMatrix_sub (s t : Species Flavor) {f : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (hf : IntervalIntegrable (mellinTestFunction f x) volume 0 1)
+    (hplus : x < 1 → flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
+        (pgg c).plusCoeff s t = 0 ∨ IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1) :
+    (1 - x) * CoefficientFunctional.convolve (loKernelMatrix c s t) f x -
+        CoefficientFunctional.convolve (loKernelMatrix c s t) (fun y => (1 - y) * f y) x =
+      ∫ z in (0 : ℝ)..1, loSpacelikeUnregularizedKernelMatrix c s t z *
+        mellinTestFunction (fun y => (y - x) * f y) x z := by
+  simp only [loKernelMatrix_eq_flavorBlindMatrix, loSpacelikeUnregularizedKernelMatrix_apply]
+  exact one_sub_mul_convolve_flavorBlindMatrix_pairing_sub s t hx hf
+    (intervalIntegrable_flavorBlindMatrix_loKernel_regular_mul c s t
+      (intervalIntegrable_mellinTestFunction_div hx.1 hf)) hplus
 
 /-- The unregularised kernel for finding a quark or an antiquark in itself is
 `C_F (1 + z²) / (1 - z)`. -/

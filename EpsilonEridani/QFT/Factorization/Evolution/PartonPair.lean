@@ -5,7 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
+public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.RealEmission
 
 /-!
 # Pairs of partons from a leading-order splitting

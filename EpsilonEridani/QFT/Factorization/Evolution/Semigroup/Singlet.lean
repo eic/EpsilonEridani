@@ -5,35 +5,42 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Semigroups.FiniteProduct
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
-public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.NonSinglet
-public import TauCeti.Analysis.Semigroups.Generation.BoundedPerturbation
-import TauCeti.Analysis.Normed.Operator.Mul
-import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.UniquenessExtensions
+public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
+public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.KernelMatrix
 
 /-!
 # The leading-order singlet evolution semigroup
 
-On pairs of weighted integrable densities in the order `(Σ, g)`, the diagonal quark kernel and
-the gluon plus term generate independent contraction semigroups. The other entries are bounded
-operators: convolution with the regular parts of `P_qg^S`, `P_gq` and `P_gg`, and the local
-delta term of `P_gg`. Their Mellin moments converge for `1 < σ`, which is the weight restriction
-in the construction. TauCeti's bounded perturbation theorem combines these operators into a
-strongly continuous singlet evolution semigroup in the integrated coupling.
+On pairs of weighted integrable densities in the order `(Σ, g)`, the matrix `loSingletKernelMatrix`
+of the kernels `P_qq`, `P_qg^S`, `P_gq` and `P_gg` generates a strongly continuous evolution
+semigroup in the integrated coupling, for colour factors with `0 ≤ C_F` and `0 ≤ C_A`. It is the
+instance of `kernelMatrixSemigroup` (`Semigroup/KernelMatrix.lean`) at that matrix: plus
+distributions occur on the diagonal only, with the non-negative coefficients `2 C_F` and `2 C_A`,
+and the Mellin moments of the regular parts converge for `1 < σ`, which is the weight restriction
+in the construction.
 
 The generator graph is characterised by multiplication by `gammaS` on the line `Re N = σ`,
-with the same moment identity throughout `σ ≤ Re N`. This is the singlet block of the
-full-flavour moment generator described by `singletGluon_mellinDis_dglapGenerator_loKernelMatrix`.
-For densities with absolutely convergent plus convolutions the generator acts by the
-leading-order matrix of splitting kernels.
+with the same moment identity at every index with `σ ≤ Re N`. When the number of quark flavours is
+the `n_f` of the colour factors, `(Fintype.card Flavor : ℂ) = c.nF`, this is the singlet block of
+the full-flavour moment generator described by
+`singletGluon_mellinDis_dglapGenerator_loKernelMatrix`. In general the two blocks can differ in the
+quark-from-gluon entry, which is `2 n_f γ_qg(N)` in `gammaS` and `2 |Flavor| γ_qg(N)`, with the
+number `|Flavor|` of quark flavours, in the singlet block.
+The generator acts by convolution with the leading-order matrix of splitting kernels on the
+densities `f` to which `toDensitySpace_mem_graph_generator_kernelMatrixSemigroup` applies at
+`isEvolutionKernelMatrix_loSingletKernelMatrix`: the Mellin transforms of both components converge
+at `σ`, and for each diagonal kernel with a nonzero plus coefficient the Mellin integrand of
+`[1 / (1 - z)]₊ ⊗ f_j` at `σ` is absolutely integrable on the unit square.
 
 The Mellin transforms of the evolved densities are the matrix exponential `exp (τ γ^S(N))` applied
-to those of the initial densities; its closed form is computed in `Evolution/Singlet/Solution.lean`.
+to those of the initial densities, at every index with `σ ≤ Re N`; its closed form is computed in
+`Evolution/Singlet/Solution.lean`.
 The transforms on the line `Re N = σ` determine the evolved densities, and the inverse Mellin
 transform recovers them where the moment-space solution is integrable along that line. A left
-eigenvector of `γ^S(N)` gives a combination of moments that evolves alone; at `N = 2` this is
-conservation of the total momentum.
+eigenvector of `γ^S(N)`, `σ ≤ Re N`, gives a combination of moments that evolves alone. At `N = 2`
+the vector `(1, 1)` is a left null vector (`one_vecMul_gammaS_two_eq_zero`), so the sum
+`M[Σ](2) + M[g](2)`, the total momentum, is conserved. This holds on the whole density space for
+`1 < σ ≤ 2`, where the second moment of every density converges.
 
 ## Main definitions
 
@@ -46,13 +53,13 @@ conservation of the total momentum.
 * `mellinDisL_singletSemigroup`: `M[S τ f](N) = exp (τ γ^S(N)) M[f](N)` for `σ ≤ Re N`.
 * `eq_singletSemigroup_apply_iff`: `S τ f` is the only density vector with these transforms on the
   line `Re N = σ`.
-* `mellinInv_exp_smul_gammaS_mulVec_ae_eq`: the inverse Mellin transform of the moment-space
-  solution is the semigroup orbit.
+* `mellinInv_exp_smul_gammaS_mulVec_ae_eq`: every component of the moment-space solution that is
+  integrable along the line `Re N = σ` recovers the corresponding component of the semigroup orbit
+  by inverse Mellin transform, almost everywhere on `(0, 1]`.
 * `dotProduct_mellinDisL_singletSemigroup_of_vecMul_eq_smul`,
-  `sum_mellinDisL_two_singletSemigroup`: the evolution of a left eigenvector of `γ^S(N)`, and
-  conservation of momentum.
-* `toDensitySpace_mem_graph_generator_singletSemigroup`: the generator acts by convolution with the
-  splitting kernels.
+  `sum_mellinDisL_two_singletSemigroup`: the evolution of a left eigenvector of `γ^S(N)` for
+  `σ ≤ Re N`, and conservation of the total momentum `M[Σ](2) + M[g](2)`, the combination of the
+  left null vector `(1, 1)`, for `1 < σ ≤ 2`.
 
 ## References
 
@@ -77,153 +84,42 @@ open EpsilonEridani.QFT.Factorization.Convolution CoefficientFunctional QCD
 
 variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 
-private def singletDiagonal (hcF : 0 ≤ c.cF) (hcA : 0 ≤ c.cA) (hσ : 1 ≤ σ) :
-    ContractionSemigroup (Fin 2 → DensitySpace σ) :=
-  piContractionSemigroup ![nonSingletSemigroup c hcF hσ,
-    plusSemigroup (ae_nonneg_pgg_plusWeight c hcA)
-      (integrableOn_pgg_plusWeight_mul_one_sub c) hσ]
-
-/-- The bounded part of the singlet generator: regular off-diagonal convolutions and the
-regular and delta contributions of the gluon diagonal entry. -/
-def singletBoundedPerturbation (hσ : 1 < σ) :
-    (Fin 2 → DensitySpace σ) →L[ℝ] (Fin 2 → DensitySpace σ) :=
-  ContinuousLinearMap.pi ![
-    (mellinConvL (mellinDisConvergent_pqgSinglet_regular c (N := σ)
-      (by simpa using zero_lt_one.trans hσ))).comp (ContinuousLinearMap.proj 1),
-    (mellinConvL (mellinDisConvergent_pgq_regular c (N := σ) (by simpa))).comp
-      (ContinuousLinearMap.proj 0) +
-    (mellinConvL (mellinDisConvergent_pgg_regular c (N := σ) (by simpa)) +
-      (pgg c).deltaCoeff • 1).comp (ContinuousLinearMap.proj 1)]
-
-/-- The singlet-quark coordinate of the bounded perturbation is the regular quark-from-gluon
-convolution. -/
-@[simp] theorem singletBoundedPerturbation_apply_zero (hσ : 1 < σ)
-    (f : Fin 2 → DensitySpace σ) :
-    singletBoundedPerturbation c hσ f 0 =
-      mellinConvL (mellinDisConvergent_pqgSinglet_regular c (N := σ)
-        (by simpa using zero_lt_one.trans hσ)) (f 1) := by
-  simp only [singletBoundedPerturbation, ContinuousLinearMap.pi_apply, Matrix.cons_val_zero,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-
-/-- The gluon coordinate of the bounded perturbation is the sum of the regular gluon-from-quark
-convolution and the regular and delta contributions of the gluon diagonal kernel. -/
-@[simp] theorem singletBoundedPerturbation_apply_one (hσ : 1 < σ)
-    (f : Fin 2 → DensitySpace σ) :
-    singletBoundedPerturbation c hσ f 1 =
-      mellinConvL (mellinDisConvergent_pgq_regular c (N := σ) (by simpa)) (f 0) +
-        (mellinConvL (mellinDisConvergent_pgg_regular c (N := σ) (by simpa)) (f 1) +
-          (pgg c).deltaCoeff • f 1) := by
-  simp [singletBoundedPerturbation, ContinuousLinearMap.one_def,
-    -pgq_regular, -pgg_regular, -pgg_deltaCoeff]
-
 variable (hcF : 0 ≤ c.cF) (hcA : 0 ≤ c.cA) (hσ : 1 < σ)
 
+include hcF hcA hσ in
+/-- The leading-order singlet kernel matrix is an evolution kernel matrix on the densities
+integrable against `x ^ (σ - 1)`: for colour factors with `0 ≤ C_F` and `0 ≤ C_A` its plus
+coefficients `2 C_F` and `2 C_A` on the diagonal are non-negative, there is no plus distribution
+off the diagonal, and the Mellin transforms of the regular parts converge for `1 < σ`. -/
+theorem isEvolutionKernelMatrix_loSingletKernelMatrix :
+    IsEvolutionKernelMatrix (loSingletKernelMatrix c) σ where
+  one_le := hσ.le
+  diag_plusCoeff_nonneg i := by
+    fin_cases i <;> simp [hcF, hcA]
+  isDiag_plusCoeff i j hij := by
+    fin_cases i <;> fin_cases j <;> simp_all
+  mellinDisConvergent_regular := mellinDisConvergent_loSingletKernelMatrix_regular c (by simpa)
+
 /-- The leading-order singlet semigroup on the weighted density vector `(Σ, g)`, in the
-integrated coupling. Its generator is the bounded perturbation of the diagonal semigroup by
-the regular off-diagonal kernels and the regular and delta terms of the gluon kernel. -/
+integrated coupling: the evolution semigroup `kernelMatrixSemigroup` of the matrix of the four
+singlet kernels. -/
 def singletSemigroup : StronglyContinuousSemigroup (Fin 2 → DensitySpace σ) :=
-  ((singletDiagonal c hcF hcA hσ.le).exists_generator_eq_vadd
-    (singletBoundedPerturbation c hσ)).choose
+  kernelMatrixSemigroup (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ)
 
-/-- The singlet semigroup has growth rate bounded by the norm of the bounded perturbation,
-with prefactor one. -/
-theorem hasGrowthBound_singletSemigroup :
-    (singletSemigroup c hcF hcA hσ).HasGrowthBound ‖singletBoundedPerturbation c hσ‖ 1 :=
-  ((singletDiagonal c hcF hcA hσ.le).exists_generator_eq_vadd
-    (singletBoundedPerturbation c hσ)).choose_spec.2
-
-private theorem generator_singletSemigroup :
-    (singletSemigroup c hcF hcA hσ).generator =
-      (singletBoundedPerturbation c hσ :
-        (Fin 2 → DensitySpace σ) →ₗ[ℝ] (Fin 2 → DensitySpace σ)) +ᵥ
-        (singletDiagonal c hcF hcA hσ.le).generator :=
-  ((singletDiagonal c hcF hcA hσ.le).exists_generator_eq_vadd
-    (singletBoundedPerturbation c hσ)).choose_spec.1
-
-private theorem mellinDisL_singletBoundedPerturbation_zero (hN : σ ≤ N.re)
-    (f : Fin 2 → DensitySpace σ) :
-    mellinDisL hN (singletBoundedPerturbation c hσ f 0) =
-      gammaQGSinglet c N * mellinDisL hN (f 1) := by
-  simp only [singletBoundedPerturbation_apply_zero, mellinDisL_mellinConvL]
-  rw [gammaQGSinglet_eq_complexMoment c (by linarith),
-    KernelForm.complexMoment_eq_mellinDis_regular
-      (pqgSinglet_plusCoeff c) (pqgSinglet_deltaCoeff c)]
-
-private theorem mellinDisL_singletBoundedPerturbation_one (hN : σ ≤ N.re)
-    (f : Fin 2 → DensitySpace σ) :
-    mellinDisL hN (singletBoundedPerturbation c hσ f 1) =
-      gammaGQ c N * mellinDisL hN (f 0) +
-        (mellinDis (pgg c).regular N + (pgg c).deltaCoeff) * mellinDisL hN (f 1) := by
-  calc
-    _ = mellinDis (pgq c).regular N * mellinDisL hN (f 0) +
-        (mellinDis (pgg c).regular N * mellinDisL hN (f 1) +
-          (pgg c).deltaCoeff * mellinDisL hN (f 1)) := by
-      simp [Complex.real_smul, -pgq_regular, -pgg_regular, -pgg_deltaCoeff]
-    _ = _ := by
-      rw [gammaGQ_eq_complexMoment c (hσ.trans_le hN),
-        KernelForm.complexMoment_eq_mellinDis_regular (pgq_plusCoeff c) (pgq_deltaCoeff c)]
-      ring
-
-private theorem mem_graph_singletSemigroup_iff_diagonal {f g : Fin 2 → DensitySpace σ} :
-    (f, g) ∈ (singletSemigroup c hcF hcA hσ).generator.graph ↔
-      (f 0, g 0 - singletBoundedPerturbation c hσ f 0) ∈
-        (nonSingletSemigroup c hcF hσ.le).generator.graph ∧
-      (f 1, g 1 - singletBoundedPerturbation c hσ f 1) ∈
-        (plusSemigroup (ae_nonneg_pgg_plusWeight c hcA)
-          (integrableOn_pgg_plusWeight_mul_one_sub c) hσ.le).generator.graph := by
-  rw [generator_singletSemigroup]
-  have hgraph : (f, g) ∈ ((singletBoundedPerturbation c hσ :
-        (Fin 2 → DensitySpace σ) →ₗ[ℝ] (Fin 2 → DensitySpace σ)) +ᵥ
-        (singletDiagonal c hcF hcA hσ.le).generator).graph ↔
-      (f, g - singletBoundedPerturbation c hσ f) ∈
-        (singletDiagonal c hcF hcA hσ.le).generator.graph := by
-    simp only [LinearPMap.mem_graph_iff, LinearPMap.vadd_apply,
-      ContinuousLinearMap.coe_coe]
-    constructor
-    · rintro ⟨x, rfl, hx⟩
-      exact ⟨x, rfl, eq_sub_of_add_eq (by simpa [add_comm] using hx)⟩
-    · rintro ⟨x, rfl, hx⟩
-      exact ⟨x, rfl, by simpa [add_comm] using (eq_sub_iff_add_eq.mp hx)⟩
-  rw [hgraph, singletDiagonal, piContractionSemigroup_toStronglyContinuousSemigroup,
-    mem_graph_generator_piStronglyContinuousSemigroup_iff, Fin.forall_fin_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Pi.sub_apply]
-
-private theorem mellinDisL_singlet_eq_iff (hN : σ ≤ N.re) (f g : Fin 2 → DensitySpace σ) :
-    (fun i => mellinDisL hN (g i)) = gammaS c N *ᵥ (fun i => mellinDisL hN (f i)) ↔
-      mellinDisL hN (g 0 - singletBoundedPerturbation c hσ f 0) =
-        gammaQQ c N * mellinDisL hN (f 0) ∧
-      mellinDisL hN (g 1 - singletBoundedPerturbation c hσ f 1) =
-        (∫ z in (0 : ℝ)..1, ((pgg c).plusCoeff * (1 - z)⁻¹ : ℝ) *
-          ((z : ℂ) ^ (N - 1) - 1)) * mellinDisL hN (f 1) := by
-  have hm :
-      (∫ z in (0 : ℝ)..1, ((pgg c).plusCoeff * (1 - z)⁻¹ : ℝ) *
-          ((z : ℂ) ^ (N - 1) - 1)) =
-        (pgg c).plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) := by
-    rw [← intervalIntegral.integral_const_mul]
-    apply intervalIntegral.integral_congr
-    intro z _
-    push_cast
-    ring
-  simp only [map_sub, mellinDisL_singletBoundedPerturbation_zero,
-    mellinDisL_singletBoundedPerturbation_one,
-    funext_iff, Fin.forall_fin_two, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
-    gammaS_zero_zero, gammaS_zero_one, gammaS_one_zero, gammaS_one_one]
-  rw [gammaGG_eq_complexMoment c (hσ.trans_le hN), KernelForm.complexMoment_def, hm]
-  constructor <;> rintro ⟨hq, hg⟩ <;> constructor
-  · linear_combination hq
-  · linear_combination hg
-  · linear_combination hq
-  · linear_combination hg
+/-- The singlet semigroup is the evolution semigroup of `loSingletKernelMatrix c`. -/
+theorem singletSemigroup_def :
+    singletSemigroup c hcF hcA hσ =
+      kernelMatrixSemigroup (isEvolutionKernelMatrix_loSingletKernelMatrix c hcF hcA hσ) :=
+  (rfl)
 
 /-- On the generator graph, the Mellin transform intertwines the singlet generator with
 the singlet anomalous-dimension matrix at every index with `σ ≤ Re N`. -/
 theorem mellinDisL_eq_of_mem_graph_generator_singletSemigroup {f g : Fin 2 → DensitySpace σ}
     (hfg : (f, g) ∈ (singletSemigroup c hcF hcA hσ).generator.graph) (hN : σ ≤ N.re) :
     (fun i => mellinDisL hN (g i)) = gammaS c N *ᵥ (fun i => mellinDisL hN (f i)) := by
-  obtain ⟨hq, hg⟩ := (mem_graph_singletSemigroup_iff_diagonal c hcF hcA hσ).1 hfg
-  exact (mellinDisL_singlet_eq_iff c hσ hN f g).2
-    ⟨mellinDisL_eq_of_mem_graph_generator_nonSingletSemigroup c hcF hσ.le hq hN,
-      mellinDisL_eq_of_mem_graph_generator_plusSemigroup _ _ hσ.le hg hN⟩
+  rw [singletSemigroup_def] at hfg
+  rw [mellinDisL_eq_of_mem_graph_generator_kernelMatrixSemigroup _ hfg hN,
+    map_complexMoment_loSingletKernelMatrix c (hσ.trans_le hN)]
 
 /-- The singlet generator is multiplication by the singlet anomalous dimension in moment space.
 This characterises its graph, including the domain, using only the line `Re N = σ`. -/
@@ -231,13 +127,9 @@ theorem mem_graph_generator_singletSemigroup_iff {f g : Fin 2 → DensitySpace �
     (f, g) ∈ (singletSemigroup c hcF hcA hσ).generator.graph ↔
       ∀ (N : ℂ) (hN : N.re = σ),
         (fun i => mellinDisL hN.ge (g i)) = gammaS c N *ᵥ (fun i => mellinDisL hN.ge (f i)) := by
-  refine ⟨fun hfg _ hN =>
-    mellinDisL_eq_of_mem_graph_generator_singletSemigroup c hcF hcA hσ hfg hN.ge, ?_⟩
-  intro hfg
-  have hdiag N (hN : N.re = σ) := (mellinDisL_singlet_eq_iff c hσ hN.ge f g).1 (hfg N hN)
-  rw [mem_graph_singletSemigroup_iff_diagonal, mem_graph_generator_nonSingletSemigroup_iff,
-    mem_graph_generator_plusSemigroup_iff]
-  exact ⟨fun N hN => (hdiag N hN).1, fun N hN => (hdiag N hN).2⟩
+  rw [singletSemigroup_def, mem_graph_generator_kernelMatrixSemigroup_iff]
+  refine forall₂_congr fun N hN => ?_
+  rw [map_complexMoment_loSingletKernelMatrix c (by rwa [hN])]
 
 /-! ### The moment-space solution -/
 
@@ -248,10 +140,9 @@ index with `σ ≤ Re N`. -/
 theorem mellinDisL_singletSemigroup (hN : σ ≤ N.re) (τ : ℝ≥0) (f : Fin 2 → DensitySpace σ)
     (i : Fin 2) :
     mellinDisL hN (singletSemigroup c hcF hcA hσ τ f i) =
-      (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDisL hN (f j)) i :=
-  congrFun ((singletSemigroup c hcF hcA hσ).map_apply_eq_exp_smul_mulVec
-    (ContinuousLinearMap.pi fun i => (mellinDisL hN).comp (ContinuousLinearMap.proj i))
-    (fun _ _ h => mellinDisL_eq_of_mem_graph_generator_singletSemigroup c hcF hcA hσ h hN) τ f) i
+      (NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun j => mellinDisL hN (f j)) i := by
+  rw [singletSemigroup_def, mellinDisL_kernelMatrixSemigroup,
+    map_complexMoment_loSingletKernelMatrix c (hσ.trans_le hN)]
 
 /-- **The evolved densities are determined by the moment-space solution.** A density vector `g` is
 the singlet evolution of `f` exactly when its Mellin transforms on the line `Re N = σ` are
@@ -260,9 +151,9 @@ theorem eq_singletSemigroup_apply_iff {τ : ℝ≥0} {f g : Fin 2 → DensitySpa
     g = singletSemigroup c hcF hcA hσ τ f ↔
       ∀ (N : ℂ) (hN : N.re = σ), (fun i => mellinDisL hN.ge (g i)) =
         NormedSpace.exp ((τ : ℂ) • gammaS c N) *ᵥ fun i => mellinDisL hN.ge (f i) := by
-  simp only [funext_iff (β := fun _ => ℂ), ← mellinDisL_singletSemigroup c hcF hcA hσ]
-  exact ⟨fun h _ _ _ => by rw [h], fun h => funext fun i =>
-    DensitySpace.ext_mellinDisL fun N hN => h N hN i⟩
+  rw [singletSemigroup_def, eq_kernelMatrixSemigroup_apply_iff]
+  refine forall₂_congr fun N hN => ?_
+  rw [map_complexMoment_loSingletKernelMatrix c (by rwa [hN])]
 
 /-- **The evolved densities as an inverse Mellin transform.** If a component of the moment-space
 solution `exp (τ γ^S(N)) M[f](N)` is integrable along the line `Re N = σ`, then its inverse Mellin
@@ -282,66 +173,24 @@ theorem mellinInv_exp_smul_gammaS_mulVec_ae_eq (τ : ℝ≥0) (f : Fin 2 → Den
 
 /-! ### Conserved combinations of moments -/
 
-/-- **A left eigenvector of the anomalous dimension evolves alone.** If `w ᵥ* γ^S(N) = κ w`, the
-combination `w ⬝ᵥ M[f](N)` of the moments of the singlet densities is multiplied by `exp (τ κ)`.
-For a left null vector, `κ = 0`, it is conserved. -/
+/-- **A left eigenvector of the anomalous dimension evolves alone.** If `w ᵥ* γ^S(N) = κ w`
+at an index `N` with `σ ≤ Re N`, the combination `w ⬝ᵥ M[f](N)` of the moments of the singlet
+densities is multiplied by `exp (τ κ)`. For a left null vector, `κ = 0`, it is conserved. -/
 theorem dotProduct_mellinDisL_singletSemigroup_of_vecMul_eq_smul {w : Fin 2 → ℂ} {κ : ℂ}
     (hw : w ᵥ* gammaS c N = κ • w) (hN : σ ≤ N.re) (τ : ℝ≥0) (f : Fin 2 → DensitySpace σ) :
     (w ⬝ᵥ fun i => mellinDisL hN (singletSemigroup c hcF hcA hσ τ f i)) =
       Complex.exp (τ * κ) * (w ⬝ᵥ fun i => mellinDisL hN (f i)) := by
-  have h := (singletSemigroup c hcF hcA hσ).map_apply_eq_exp_smul_apply
-    (∑ i, w i • (mellinDisL hN).comp (ContinuousLinearMap.proj i))
-    (B := ContinuousLinearMap.mul ℝ ℂ κ) (fun x y hxy => ?_) τ f
-  · rw [← map_smul, TauCeti.exp_mulLeft_apply, ← Complex.exp_eq_exp_ℂ, Complex.real_smul] at h
-    simpa [dotProduct, -mellinDisL_singletSemigroup] using h
-  · have hy := mellinDisL_eq_of_mem_graph_generator_singletSemigroup c hcF hcA hσ hxy hN
-    have := congrArg (w ⬝ᵥ ·) hy
-    simp only [dotProduct_mulVec, hw, smul_dotProduct] at this
-    simpa [dotProduct] using this
+  rw [singletSemigroup_def]
+  exact dotProduct_mellinDisL_kernelMatrixSemigroup_of_vecMul_eq_smul _
+    (by rwa [map_complexMoment_loSingletKernelMatrix c (hσ.trans_le hN)]) hN τ f
 
-/-- **Conservation of momentum.** The total momentum `∫₀¹ x (Σ(x) + g(x)) dx` of the quark singlet
-and the gluon does not change under leading-order evolution. -/
+/-- **Conservation of momentum.** For `1 < σ ≤ 2` the total momentum `∫₀¹ x (Σ(x) + g(x)) dx` of the
+quark singlet and the gluon does not change under leading-order evolution, for every pair of
+densities in `DensitySpace σ`. The bound `σ ≤ 2` makes the second moments converge. -/
 theorem sum_mellinDisL_two_singletSemigroup (hσ₂ : σ ≤ (2 : ℂ).re) (τ : ℝ≥0)
     (f : Fin 2 → DensitySpace σ) :
     ∑ i, mellinDisL hσ₂ (singletSemigroup c hcF hcA hσ τ f i) = ∑ i, mellinDisL hσ₂ (f i) := by
   simpa [one_dotProduct] using dotProduct_mellinDisL_singletSemigroup_of_vecMul_eq_smul c hcF hcA hσ
     (w := 1) (κ := 0) (by rw [one_vecMul_gammaS_two_eq_zero, zero_smul]) hσ₂ τ f
-
-/-! ### The action on densities -/
-
-/-- On densities for which the plus convolutions converge absolutely, the singlet generator acts
-by the convolution of the leading-order splitting matrix with the density vector. An entry with
-zero plus coefficient requires only convergence of the density's Mellin transform. -/
-theorem toDensitySpace_mem_graph_generator_singletSemigroup {f : Fin 2 → ℝ → ℝ}
-    (hf : ∀ i, MellinDisConvergent (f i) σ)
-    (hint : ∀ i j, (loSingletKernelMatrix c i j).plusCoeff = 0 ∨
-      IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f j) σ)
-        (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    ∃ hP : ∀ i, MellinDisConvergent
-      (dglapGenerator ((loSingletKernelMatrix c).map KernelForm.pairing) f i) σ,
-      ((fun i => (hf i).toDensitySpace), (fun i => (hP i).toDensitySpace)) ∈
-        (singletSemigroup c hcF hcA hσ).generator.graph := by
-  let P := loSingletKernelMatrix c
-  have hintN {N : ℂ} (hN : N.re = σ) (i j : Fin 2) :
-      (P i j).plusCoeff = 0 ∨ IntegrableOn
-        (plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f j) N) (Ioc 0 1 ×ˢ Ioc 0 1) :=
-    (hint i j).imp_right fun hj =>
-      integrableOn_plusConvolveIntegrand_of_re_le_re hj (by simp [hN])
-  have hconv {N : ℂ} (hN : N.re = σ) (i j : Fin 2) :
-      MellinDisConvergent (convolve (P i j).pairing (f j)) N :=
-    (P i j).mellinDisConvergent_convolve_pairing
-      (mellinDisConvergent_loSingletKernelMatrix_regular c (by rwa [hN]) i j)
-      ((hf j).of_re_le_re (by simp [hN]))
-      (hintN hN i j)
-  refine ⟨fun i => mellinDisConvergent_dglapGenerator i (hconv (Complex.ofReal_re σ) i),
-    (mem_graph_generator_singletSemigroup_iff c hcF hcA hσ).2 fun N hN => ?_⟩
-  funext i
-  simp only [mellinDisL_toDensitySpace]
-  refine mellinDis_dglapGenerator i (hconv hN i) fun j => ?_
-  rw [← complexMoment_loSingletKernelMatrix c (by rwa [hN]) i j]
-  exact (P i j).mellinDis_convolve_pairing
-    (mellinDisConvergent_loSingletKernelMatrix_regular c (by rwa [hN]) i j)
-    ((hf j).of_re_le_re (by simp [hN]))
-    (hintN hN i j)
 
 end EpsilonEridani.QFT.Factorization.Evolution

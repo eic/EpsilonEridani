@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.DIS.LO
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
 /-!
 
 # Evolution/Factorization Consistency
@@ -221,8 +221,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_of_loKernelMatr
       have hre : (2 : ℂ).re - 1 = 1 := by norm_num
       rw [hre, Real.rpow_one]
       simpa only [abs_mul, abs_of_pos hx0.1] using hx s hs)
-    (fun i _ τ hτ => congrFun (mellinDis_dglapGenerator_loKernelMatrix c (by norm_num)
-      (fun t => hint' t τ hτ) fun s t => (hplus s t).imp_right fun h => h τ hτ) i)
+    (fun i _ τ hτ => mellinDis_dglapGenerator_loKernelMatrix c i (by norm_num)
+      (fun _ => by norm_num) (fun t => hint' t τ hτ) fun t => (hplus i t).imp_right fun h => h τ hτ)
     hT₁ hT₂
   rw [← h2] at key
   simpa only [one_dotProduct, Convolution.mellinDis_eq_mellinMoment, Real.exp_log hQ2₁,

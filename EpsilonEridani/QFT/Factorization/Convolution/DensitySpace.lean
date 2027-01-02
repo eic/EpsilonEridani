@@ -44,6 +44,7 @@ eigenvalue `M[K](N)`.
   measure on `(0, 1]` and the norm is the unweighted `L¹` norm.
 * `DensitySpace.integrableOn_coeFn`: for `σ ≤ 1` the elements are integrable on `(0, 1]`.
 * `mellinDisL_mellinConvL`: `M[K ⊗ f](N) = M[K](N) M[f](N)`.
+* `mellinConvL_zero`: convolution with the zero kernel is the zero operator.
 * `norm_mellinConvL_le`: the norm of `f ↦ K ⊗ f` is at most `∫₀¹ x ^ (σ - 1) |K x| dx`.
 * `DensitySpace.dense_hasCompactSupport_contDiff`: for `0 < σ` the smooth functions of compact
   support are dense.
@@ -306,6 +307,13 @@ theorem mellinDisL_mellinConvL (hK : MellinDisConvergent K σ) (hN : σ ≤ N.re
     mellinDisL hN (mellinConvL hK f) = mellinDis K N * mellinDisL hN f := by
   rw [mellinDisL_apply, mellinDis_congr_ae (coeFn_mellinConvL hK f), mellinDisL_apply,
     mellinDis_mellinConv (hK.of_re_le_re (by simpa using hN)) (f.mellinDisConvergent hN)]
+
+/-- Convolution with the zero kernel is the zero operator. -/
+@[simp]
+theorem mellinConvL_zero (h0 : MellinDisConvergent (0 : ℝ → ℝ) σ) : mellinConvL h0 = 0 := by
+  ext1 f
+  refine DensitySpace.ext_mellinDisL fun N hN => ?_
+  rw [mellinDisL_mellinConvL, Pi.zero_def, mellinDis_zero, zero_mul, zero_apply, map_zero]
 
 /-- The norm of the convolution operator is at most the weighted `L¹` norm of its kernel. -/
 theorem norm_mellinConvL_le (hK : MellinDisConvergent K σ) :

@@ -323,7 +323,7 @@ converge for both families, the derivative of the ratio is that of
 `hasDerivWithinAt_modificationRatio_of_apply_sub`. Convergence is asked channel by channel in row
 `i`: of the integral of the regular part of each kernel, and of that of the plus distribution
 `[1 / (1 - z)]₊` in the channels that have a plus part. The leading-order kernels are the case
-`loKernelMatrix_def`, and the free nucleon as reference is
+`loKernelMatrix_eq_flavorBlindMatrix`, and the free nucleon as reference is
 `g = ofFreeNucleon Nucleus.proton fN hfN`. -/
 theorem hasDerivWithinAt_modificationRatio_flavorBlindMatrix_pairing
     (hf : IsDGLAPGeneratorLogScaleEquation

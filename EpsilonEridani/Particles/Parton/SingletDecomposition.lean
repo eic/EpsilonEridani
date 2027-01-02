@@ -512,6 +512,15 @@ theorem transpose_flavorBlindMatrix :
   ext s t
   cases s <;> cases t <;> simp [eq_comm]
 
+/-- A map that preserves zero acts on a flavour-blind matrix channel by channel. -/
+@[simp]
+theorem map_flavorBlindMatrix {S : Type*} [Zero S] {f : R → S} (hf : f 0 = 0) :
+    (flavorBlindMatrix qq qg gq gg : Matrix (Species Flavor) (Species Flavor) R).map f =
+      flavorBlindMatrix (f qq) (f qg) (f gq) (f gg) := by
+  ext s t
+  rw [map_apply]
+  exact flavorBlindMatrix_induction₂ (p := fun a b => f a = b) hf rfl rfl rfl rfl s t
+
 end Zero
 
 variable {R : Type*} [CommSemiring R] (qq qg gq gg : R)

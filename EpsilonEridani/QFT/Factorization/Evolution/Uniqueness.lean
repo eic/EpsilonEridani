@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator.Equation
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 
 /-!
@@ -94,9 +94,10 @@ theorem IsDGLAPGeneratorLogScaleEquation.ae_eq_zero_of_ae_eq_zero_of_loKernelMat
     simp only [Complex.add_re, Complex.natCast_re, Complex.one_re, Complex.re_ofNat]
     constructor <;> linarith
   exact hf.ae_eq_zero_of_ae_eq_zero hTo hTc hα hreg (fun n hn s hs =>
-    mellinDis_dglapGenerator_loKernelMatrix c (hre hn).1
+    funext fun k => mellinDis_dglapGenerator_loKernelMatrix c k (zero_lt_one.trans (hre hn).1)
+      (fun _ => (hre hn).1)
       (fun j => mellinDisConvergent_natCast_add_one_iff.2 (hreg.integrableOn_pow_mul hn j hs))
-      fun _ j => Or.inr (CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re
+      fun j => Or.inr (CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re
         (hplus j s hs) (hre hn).2)) hτ₀ hτ h₀ i
 
 end EpsilonEridani.QFT.Factorization.Evolution
