@@ -6,6 +6,7 @@ Authors: witeg4, Codex
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Lebesgue.BasicExtensions
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -17,6 +18,7 @@ import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 For s-finite reference measures, swapping the coordinates swaps the reference measures
 and the arguments of the density. Integrating out the first coordinate gives the second
 marginal density, with a real integral formula when the slices are almost everywhere integrable.
+Multiplying normalized slices by their finite masses recovers the joint density almost everywhere.
 -/
 
 public section
@@ -29,15 +31,15 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- Swapping the coordinates of a weighted product of s-finite measures swaps the
 reference measures and precomposes the density with `Prod.swap`. This specializes Tau Ceti's
-`MeasurableEmbedding.map_withDensity_comp` to the coordinate swap. -/
+`MeasurableEquiv.map_withDensity` to the coordinate swap. -/
 theorem map_swap_withDensity_prod {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [SFinite μ] [SFinite ν] (f : α × β → ℝ≥0∞) :
     ((μ.prod ν).withDensity f).map Prod.swap = (ν.prod μ).withDensity (fun p => f p.swap) := by
-  have hswap : MeasurableEmbedding (Prod.swap : α × β → β × α) := by
-    simpa only [MeasurableEquiv.coe_prodComm] using
-      (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).measurableEmbedding
-  simpa only [Function.comp_def, Prod.swap_swap, Measure.prod_swap] using
-    hswap.map_withDensity_comp (μ := μ.prod ν) (fun p => f p.swap)
+  have hsymm : ⇑(MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).symm = Prod.swap :=
+    funext fun p => MeasurableEquiv.symm_apply_eq _ |>.2
+      (by simp only [MeasurableEquiv.coe_prodComm, Prod.swap_swap])
+  simpa only [MeasurableEquiv.coe_prodComm, hsymm, Measure.prod_swap] using
+    (MeasurableEquiv.prodComm : α × β ≃ᵐ β × α).map_withDensity (μ.prod ν) f
 
 /-- For s-finite reference measures, integrating the joint density over the first coordinate
 gives the density of the second marginal. This is Tau Ceti's `Measure.fst_withDensity_prod`
@@ -61,3 +63,25 @@ theorem snd_withDensity_prod_ofReal {β : Type*} [MeasurableSpace β] {ν : Meas
   exact (ofReal_integral_eq_lintegral_ofReal hy hy₀).symm
 
 end MeasureTheory.Measure
+
+namespace EpsilonEridani
+
+open MeasureTheory
+open scoped ENNReal
+
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+  {m : Measure α} {ν : Measure β}
+
+/-- Multiplying the normalized density by the slice mass recovers the joint density
+almost everywhere when slice mass is finite almost everywhere. -/
+theorem ae_mul_div_lintegral_prod_right [SFinite ν] {w : α × β → ℝ≥0∞} (hw : Measurable w)
+    (hfin : ∀ᵐ x ∂m, (∫⁻ y, w (x, y) ∂ν) ≠ ∞) :
+    (fun p => (∫⁻ y, w (p.1, y) ∂ν) * (w p / ∫⁻ y, w (p.1, y) ∂ν)) =ᵐ[m.prod ν] w := by
+  have hfst : Measurable (fun p : α × β => ∫⁻ y, w (p.1, y) ∂ν) :=
+    hw.lintegral_prod_right'.comp measurable_fst
+  have hEq := measurableSet_eq_fun (hfst.mul (hw.div hfst)) hw
+  refine (Measure.ae_prod_iff_ae_ae hEq).2 ?_
+  exact hfin.mono fun x hx =>
+    ae_mul_div_lintegral_of_ne_top (hw.comp measurable_prodMk_left).aemeasurable hx
+
+end EpsilonEridani

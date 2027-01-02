@@ -349,8 +349,8 @@ theorem compProd_conditionalBetaKernel_eq_map_swap [SigmaFinite ρ] (hac : ρ �
   simp only [lintegral_swapped_weight_eq] at hrec
   simpa only [conditionalBetaKernel, ENNReal.ofNNReal_toNNReal] using hrec
 
-/-- The quotient kernel disintegrates the swapped restricted spectrum when its
-β-slices are almost everywhere integrable. -/
+/-- For a σ-finite, absolutely continuous restricted spectrum with Lebesgue-almost-everywhere
+integrable β-slices, the quotient kernel disintegrates the swapped spectrum. -/
 theorem isCondKernel_conditionalBetaKernel [SigmaFinite ρ] (hac : ρ ≪ volume)
     (hSlice : ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)),
       Integrable (fun β => diffractiveDensity n a T (β, q))) :
@@ -381,10 +381,17 @@ theorem sigmaFiniteCondKernel_ae_eq_withDensity_conditionalBetaDensity
   have : SigmaFinite ρ :=
     SigmaFinite.of_map ρ measurable_snd.aemeasurable
       (by simpa only [Measure.snd] using (inferInstance : SigmaFinite (ρ).snd))
-  have hrec := (isCondKernel_conditionalBetaKernel n a T hac
-    (ae_integrable_diffractiveDensity_slice n a T)).disintegrate
-  have heq := Measure.eq_sigmaFiniteCondKernel_of_measure_eq_compProd
-    ((ρ).map Prod.swap) (conditionalBetaKernel n a T) hrec
+  have heq : conditionalBetaKernel n a T =ᵐ[((ρ).map Prod.swap).fst]
+      ((ρ).map Prod.swap).sigmaFiniteCondKernel := by
+    have : SigmaFinite (((volume : Measure (ℝ × ℝ)).prod (volume : Measure ℝ)).withDensity
+        (fun p => (W p : ℝ≥0∞))).fst := by
+      simp only [ENNReal.ofNNReal_toNNReal, ← map_swap_restrict_diffractiveSpectrum n a T hac,
+        Measure.fst_map_swap]
+      infer_instance
+    simpa only [conditionalBetaKernel, ENNReal.ofNNReal_toNNReal,
+      ← map_swap_restrict_diffractiveSpectrum n a T hac] using
+      (normalizedSliceKernel_ae_eq_sigmaFiniteCondKernel (m := volume) (ν := volume)
+        (measurable_swapped_weight n a T))
   rw [Measure.fst_map_swap] at heq
   filter_upwards [heq] with q hq using hq.symm.trans (conditionalBetaKernel_apply n a T q)
 
@@ -397,7 +404,8 @@ local notation "ρᶠ" =>
   Measure.restrict (diffractiveSpectrum n (A f μ2) T) diffractiveRegion
 
 /-- The canonical conditional β density agrees almost everywhere with the real quotient of
-the chosen physical-scheme distribution, for almost every conditioning pair under the marginal. -/
+the chosen physical-scheme distribution for almost every conditioning pair under the marginal,
+provided the marginal is absolutely continuous with respect to Lebesgue measure. -/
 theorem conditionalBetaDensity_ae_ae_eq_div_integral_ofFinalStates_physical
     (hmarginal : (ρᶠ).snd ≪ volume) :
     let distributions := ofFinalStates V (.physical Flavor) V.slice_mem_domain_physical

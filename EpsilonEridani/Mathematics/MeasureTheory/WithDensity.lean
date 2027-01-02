@@ -152,9 +152,7 @@ theorem withDensity_ofReal_div_eq_inv_smul {f : α → ℝ} {mass : ℝ≥0∞}
     withDensity_smul' (μ := μ) mass⁻¹ (fun x => ENNReal.ofReal (f x)) (ENNReal.inv_ne_top.mpr h₀)
 
 /-- If a measure weighted by an almost-everywhere measurable density is σ-finite, the
-density is finite almost everywhere for the reference measure. This uses Tau Ceti's
-`ae_of_forall_lintegral_ne_top_ae_restrict` to pass from finite-mass restrictions to
-the whole space. -/
+density is finite almost everywhere for the reference measure. -/
 theorem ae_ne_top_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
     [SigmaFinite (μ.withDensity w)] : ∀ᵐ x ∂μ, w x ≠ ∞ :=
   ae_of_forall_lintegral_ne_top_ae_restrict (w := w) fun _ _ hs =>
