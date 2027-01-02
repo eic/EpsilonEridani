@@ -60,8 +60,8 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
   by `exp A` is the exponential of the operator of multiplication by `A`.
 - `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
   from omitted columns commutes with the action of the matrix exponential.
-- `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
-  `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
+- `HasDerivWithinAt.matrix_exp_smul_const'`, `HasDerivAt.matrix_exp_smul_const'`: along a scalar
+  path `f` with derivative `f'` at `t`, `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
   vanish, row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere.
 - `Matrix.exp_smul_eq_of_sub_mul_sub_eq_zero`: if `(A - a) (A - b) = 0` with `a ≠ b`, then
@@ -141,13 +141,21 @@ end Matrix
 
 variable [NormedAlgebra 𝕜 𝕂] [NormedSpace 𝕜 𝔸] [IsScalarTower 𝕜 𝕂 𝔸]
 
+/-- The matrix exponential along a scalar path `f` differentiable within a set `T`: the derivative
+of `s ↦ exp (f s • A)` within `T` at `t` is `f' • (A * exp (f t • A))`. -/
+theorem HasDerivWithinAt.matrix_exp_smul_const' {f : 𝕜 → 𝕂} {f' : 𝕂} {T : Set 𝕜} {t : 𝕜}
+    (hf : HasDerivWithinAt f f' T t) (A : Matrix m m 𝔸) :
+    HasDerivWithinAt (fun s => NormedSpace.exp (f s • A)) (f' • (A * NormedSpace.exp (f t • A)))
+      T t :=
+  open scoped Matrix.Norms.Operator in
+  HasDerivAt.scomp_hasDerivWithinAt t (Matrix.hasDerivAt_exp_smul_const' A (f t)) hf
+
 /-- The matrix exponential along a differentiable scalar path `f`: the derivative of
 `s ↦ exp (f s • A)` at `t` is `f' • (A * exp (f t • A))`. -/
 theorem HasDerivAt.matrix_exp_smul_const' {f : 𝕜 → 𝕂} {f' : 𝕂} {t : 𝕜}
     (hf : HasDerivAt f f' t) (A : Matrix m m 𝔸) :
     HasDerivAt (fun s => NormedSpace.exp (f s • A)) (f' • (A * NormedSpace.exp (f t • A))) t :=
-  open scoped Matrix.Norms.Operator in
-  HasDerivAt.scomp t (Matrix.hasDerivAt_exp_smul_const' A (f t)) hf
+  hasDerivWithinAt_univ.1 (hf.hasDerivWithinAt.matrix_exp_smul_const' A)
 
 end RCLike
 
