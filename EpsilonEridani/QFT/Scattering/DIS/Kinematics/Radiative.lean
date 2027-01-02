@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.AccessMethods
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
+import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -85,11 +86,12 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   with explicit mass remainders in general).
 
 The scalar products are those of an arbitrary bilinear form `g` on the momentum space, as for
-`DisKinematics`. An on-shell photon exactly collinear with a lepton forces that lepton to be
-massless, `k² = 0` for initial-state and `k'² = 0` for final-state emission, and the collinear
-statements take that condition as a hypothesis where they use it. The mass of the other lepton is
-assumed to vanish only where exactness needs it, for the Bjorken variable after initial-state
-emission; elsewhere it appears as an explicit remainder.
+`DisKinematics`. A nonzero on-shell photon exactly collinear with a lepton forces that lepton to be
+massless, `k² = 0` for initial-state and `k'² = 0` for final-state emission. For massless incoming
+and scattered leptons, initial-state collinear emission gives
+`x = z Q²_e / (2 p·(z k - k'))` and `Q² = z Q²_e`
+(`RadiativeEvent.trueInvariants_x_of_collinear_initialState` and
+the massless case of `RadiativeEvent.trueInvariants_Q2_of_collinear_initialState`).
 
 ## References
 
@@ -104,11 +106,10 @@ emission; elsewhere it appears as an explicit remainder.
   interactions at HERA energies including radiative processes*, Comput. Phys. Commun. **69**
   (1992) 155, and J. Blümlein, *Leading log radiative corrections to deep inelastic neutral and
   charged current scattering at HERA*, Z. Phys. C **65** (1995) 293, arXiv:hep-ph/9403342, for
-  the kinematics of the hard scattering after collinear emission: after initial-state emission
-  `Q² = z Q²_e`, `y = (y_e + z - 1) / z` and `x = x_e y_e z / (y_e + z - 1)`, which are
-  `trueInvariants_Q2_of_collinear_initialState`,
-  `one_sub_electronMethod_y_of_collinear_initialState` and
-  `electronMethod_x_of_collinear_initialState` here.
+  the kinematics of the hard scattering after collinear emission. For initial-state radiation
+  the direct inelasticity formula is `y = p·(z k - k') / p·(z k)`
+  (`RadiativeEvent.trueInvariants_y_of_collinear_initialState`). The corresponding Bjorken and
+  virtuality formulas for massless leptons are given above.
 -/
 
 @[expose] public section
@@ -121,7 +122,7 @@ namespace Scattering
 namespace DIS
 namespace Kinematics
 
-variable {V : Type} [AddCommGroup V] [Module ℝ V]
+variable {V : Type} [AddCommGroup V]
 
 /-- The lepton line from which the photon of a radiative event is emitted. -/
 inductive EmissionLine
@@ -150,7 +151,38 @@ conservation. -/
 
 namespace RadiativeEvent
 
-variable (e : RadiativeEvent V)
+/-- Construct a radiative event from the measured lepton momenta, target and photon.
+Momentum conservation determines the hadronic momentum as `p + (k - k' - ℓ)`. -/
+@[no_expose] def ofPhoton (k p kPrime photon : V) : RadiativeEvent V :=
+  ⟨k, p, kPrime, photon, p + (k - kPrime - photon), by abel⟩
+
+@[simp] theorem ofPhoton_k (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).k = k := (rfl)
+
+@[simp] theorem ofPhoton_p (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).p = p := (rfl)
+
+@[simp] theorem ofPhoton_kPrime (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).kPrime = kPrime := (rfl)
+
+@[simp] theorem ofPhoton_photon (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).photon = photon := (rfl)
+
+@[simp] theorem ofPhoton_pX (k p kPrime photon : V) :
+    (ofPhoton k p kPrime photon).pX = p + (k - kPrime - photon) := (rfl)
+
+/-- Photon-constructed events are equal exactly when their input momenta agree. -/
+@[simp] theorem ofPhoton_inj (k p kPrime photon k' p' kPrime' photon' : V) :
+    ofPhoton k p kPrime photon = ofPhoton k' p' kPrime' photon' ↔
+      k = k' ∧ p = p' ∧ kPrime = kPrime' ∧ photon = photon' := by
+  constructor
+  · intro h
+    exact ⟨congrArg RadiativeEvent.k h, congrArg RadiativeEvent.p h,
+      congrArg RadiativeEvent.kPrime h, congrArg RadiativeEvent.photon h⟩
+  · rintro ⟨rfl, rfl, rfl, rfl⟩
+    rfl
+
+variable [Module ℝ V] (e : RadiativeEvent V)
 
 /-! ### The hard scattering and the true invariants -/
 
@@ -194,6 +226,14 @@ theorem pX_sub_p_eq_k_sub_kPrime_sub_photon : e.pX - e.p = e.k - e.kPrime - e.ph
   calc e.pX - e.p = e.kPrime + e.photon + e.pX - e.kPrime - e.photon - e.p := by abel
     _ = e.k + e.p - e.kPrime - e.photon - e.p := by rw [e.conservation]
     _ = e.k - e.kPrime - e.photon := by abel
+
+omit [Module ℝ V] in
+/-- Reconstructing an event from its measured momenta and photon recovers the event. -/
+@[simp] theorem ofPhoton_eq_self : ofPhoton e.k e.p e.kPrime e.photon = e := by
+  have hpX : e.p + (e.k - e.kPrime - e.photon) = e.pX := by
+    rw [← e.pX_sub_p_eq_k_sub_kPrime_sub_photon, add_sub_cancel]
+  cases e
+  simpa only [ofPhoton, RadiativeEvent.mk.injEq, true_and] using hpX
 
 /-- The energy balance of a radiative event as measured by any vector `a`, for any bilinear form:
 `a·k = a·(p_X - p) + a·k' + a·ℓ`. For the target, `a = p`, it splits the beam-lepton energy in the
@@ -244,13 +284,25 @@ theorem trueInvariants_Q2_eq_neg_apply_pX_sub_p (g : Bilin V) (l : EmissionLine)
     (e.trueInvariants g l).Q2 = -g (e.pX - e.p) (e.pX - e.p) := by
   rw [trueInvariants_Q2, DisKinematics.Q2_def, hardKinematics_q, trueMomentumTransfer_def]
 
+/-- The hard scattering's hadronic invariant mass squared is `p_X²` for either emission line. -/
+@[simp] theorem hardKinematics_W2 (g : Bilin V) (l : EmissionLine) :
+    (e.hardKinematics l).W2 g = g e.pX e.pX := by
+  rw [DisKinematics.W2, hardKinematics_p, hardKinematics_q,
+    trueMomentumTransfer_def, add_sub_cancel]
+
+/-- For a symmetric form, the hadronic invariant mass squared is at least the target mass
+squared exactly when the true virtuality is at most twice the target-transfer pairing. -/
+theorem apply_p_self_le_apply_pX_self_iff_trueInvariants_Q2_le_two_mul_apply_pX_sub_p
+    (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
+    g e.p e.p ≤ g e.pX e.pX ↔ (e.trueInvariants g l).Q2 ≤ 2 * g e.p (e.pX - e.p) := by
+  simpa [DisKinematics.M2_def] using (e.hardKinematics l).M2_le_W2_iff_Q2_le_two_mul_pq g hg
+
 /-- For a symmetric `g`, the hadronic invariant mass is `W² = p_X² = p² + 2 p·q - Q²`, for the
 true momentum transfer `q = p_X - p` and the true virtuality `Q²`, whichever line radiates. -/
 theorem apply_pX_self (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
     g e.pX e.pX = g e.p e.p + 2 * g e.p (e.pX - e.p) - (e.trueInvariants g l).Q2 := by
-  have h := (e.hardKinematics l).W2_eq_with_Q2 g hg
-  rwa [DisKinematics.W2, ← trueInvariants_Q2, hardKinematics_p, hardKinematics_q,
-    trueMomentumTransfer_def, add_sub_cancel] at h
+  simpa only [hardKinematics_W2, hardKinematics_p, hardKinematics_q,
+    trueMomentumTransfer_def, ← trueInvariants_Q2] using (e.hardKinematics l).W2_eq_with_Q2 g hg
 
 /-- The true Bjorken variable is `Q² / (2 p·q)`, for the true momentum transfer `q = p_X - p`. -/
 theorem trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p (g : Bilin V) (l : EmissionLine) :
@@ -545,7 +597,7 @@ theorem sigmaMethod_eq_electronMethod_of_apply_photon_eq_zero (h : g e.p e.photo
 
 end ApplyPhotonEqZero
 
-/-! ### The true virtuality from the electron method -/
+/-! ### The true invariants in terms of the measured lepton transfer -/
 
 /-- For a symmetric `g` and a real photon, `ℓ² = 0`, the true virtuality equals the
 electron-method virtuality plus `2 q_e·ℓ`, for the lepton momentum transfer `q_e = k - k'`,
@@ -565,8 +617,38 @@ theorem trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub (g : Bilin V)
     (l : EmissionLine) :
     (e.trueInvariants g l).x =
       (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
-  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
-    map_sub (g e.p) (e.k - e.kPrime)]
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p,
+    e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
+
+/-- The true inelasticity is the target contraction of the measured lepton transfer minus the
+photon contraction, divided by the target contraction of the incoming hard lepton. The latter
+excludes the photon only for initial-state emission. -/
+theorem trueInvariants_y_eq_apply_k_sub_kPrime_sub_div (g : Bilin V) (l : EmissionLine) :
+    (e.trueInvariants g l).y =
+      (g e.p (e.k - e.kPrime) - g e.p e.photon) /
+        (g e.p e.k - if l = .initialState then g e.p e.photon else 0) := by
+  rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
+  cases l <;> simp [map_sub]
+
+/-- For a symmetric bilinear form and a null photon, the true invariants of the constructed
+event are determined by the target, measured lepton and photon momenta and the emission line.
+The emission line enters only through the denominator of `y`. -/
+@[simp] theorem trueInvariants_ofPhoton {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
+    {k p kPrime photon : V} (hll : g photon photon = 0) :
+    let ν := g p (k - kPrime) - g p photon
+    let Q2 := (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon
+    (ofPhoton k p kPrime photon).trueInvariants g l =
+      ⟨Q2 / (2 * ν), Q2, ν / (g p k - if l = .initialState then g p photon else 0)⟩ := by
+  dsimp only
+  let e := ofPhoton k p kPrime photon
+  have hQ2 := e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l
+    (by simpa only [e, ofPhoton_photon] using hll)
+  ext
+  · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, hQ2]
+    simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon]
+  · simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon] using hQ2
+  · simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon] using
+      e.trueInvariants_y_eq_apply_k_sub_kPrime_sub_div g l
 
 /-! ### Initial-state radiation -/
 
@@ -603,8 +685,8 @@ theorem trueInvariants_y_of_collinear_initialState (hcol : e.photon = (1 - z) �
 
 /-- After exactly collinear initial-state emission of the fraction `1 - z` of the incoming lepton
 momentum, the true virtuality is `Q² = z Q²_e + (1 - z) (z k² - k'²)` in terms of the
-electron-method one. The on-shell photon forces `k² = 0`, so `Q² = z Q²_e - (1 - z) k'²`, and
-`Q² = z Q²_e` for a massless scattered lepton. -/
+electron-method one. For nonzero `1 - z`, an on-shell photon forces `k² = 0`. Then
+`Q² = z Q²_e - (1 - z) k'²`, giving `Q² = z Q²_e` for a massless scattered lepton. -/
 theorem trueInvariants_Q2_of_collinear_initialState (hcol : e.photon = (1 - z) • e.k) :
     (e.trueInvariants g .initialState).Q2 = z * (electronMethod g e.k e.p e.kPrime).Q2 +
       (1 - z) * (z * g e.k e.k - g e.kPrime e.kPrime) := by

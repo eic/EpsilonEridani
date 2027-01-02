@@ -157,6 +157,41 @@ def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
       0 < g p e.pX ∧ g p p ≤ g e.pX e.pX :=
   (Iff.rfl)
 
+/-- For a symmetric form, tail membership with the event's beam and target can be tested
+using the true virtuality bound in place of the hadronic invariant mass threshold. -/
+theorem mem_tailEvents_self_iff {g : Bilin V} (hg : g.IsSymm)
+    (l : EmissionLine) {e : RadiativeEvent V} {ω : ℝ} :
+    e ∈ tailEvents g e.k e.p ω ↔
+      g e.kPrime e.kPrime = g e.k e.k ∧ 0 < g e.p e.kPrime ∧ g e.photon e.photon = 0 ∧
+        g e.p e.photon ∈ Set.Icc 0 ω ∧ 0 < g e.p e.p + g e.p (e.pX - e.p) ∧
+        (e.trueInvariants g l).Q2 ≤ 2 * g e.p (e.pX - e.p) := by
+  have henergy : g e.p e.p + g e.p (e.pX - e.p) = g e.p e.pX := by
+    rw [← map_add, add_sub_cancel]
+  simp only [mem_tailEvents_iff, eq_self, true_and, Set.mem_Icc, and_assoc, henergy,
+    e.apply_p_self_le_apply_pX_self_iff_trueInvariants_Q2_le_two_mul_apply_pX_sub_p g hg l]
+
+/-- For a symmetric bilinear form, an event constructed with a null photon lies in the tail
+exactly when the lepton mass shell, the target contractions, the photon cutoff and the virtuality
+threshold hold. -/
+@[simp↓] theorem ofPhoton_mem_tailEvents_iff {g : Bilin V} (hg : g.IsSymm)
+    {k p kPrime photon : V} {ω : ℝ} (hll : g photon photon = 0) :
+    let ν := g p (k - kPrime) - g p photon
+    let Q2 := (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon
+    ofPhoton k p kPrime photon ∈ tailEvents g k p ω ↔
+      g kPrime kPrime = g k k ∧ 0 < g p kPrime ∧ g p photon ∈ Set.Icc 0 ω ∧
+        0 < g p p + ν ∧ Q2 ≤ 2 * ν := by
+  dsimp only
+  let e := ofPhoton k p kPrime photon
+  have hQ2 : (e.trueInvariants g .finalState).Q2 =
+      (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon :=
+    congrArg TrueInvariants.Q2 (trueInvariants_ofPhoton hg .finalState hll)
+  have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p photon := by
+    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
+    simp only [e, ofPhoton_p, ofPhoton_k, ofPhoton_kPrime, ofPhoton_photon]
+  have hmem := mem_tailEvents_self_iff hg .finalState (e := e) (ω := ω)
+  rw [hQ2, htransfer] at hmem
+  simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, ofPhoton_photon, hll, true_and] using hmem
+
 /-- Raising the photon energy bound admits more events. -/
 theorem tailEvents_mono (g : Bilin V) (k p : V) : Monotone (tailEvents g k p) := by
   intro ω ω' hω e he
@@ -221,27 +256,19 @@ theorem exists_mem_tailSupport_electronMethod_toReconstructedInvariants_eq (hg :
     ∃ t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
         (electronMethod g k p kPrime),
       t.toReconstructedInvariants = electronMethod g k p kPrime := by
-  -- The event without a photon, whose hadrons carry `p + q_e`.
-  obtain ⟨e, hek, hep, hekp, he, hepX⟩ : ∃ e : RadiativeEvent V, e.k = k ∧ e.p = p ∧
-      e.kPrime = kPrime ∧ e.photon = 0 ∧ e.pX = p + (k - kPrime) :=
-    ⟨⟨k, p, kPrime, 0, p + (k - kPrime), by abel⟩, rfl, rfl, rfl, rfl, rfl⟩
-  have hpX : e.pX - e.p = k - kPrime := by rw [hepX, hep, add_sub_cancel_left]
-  -- Its invariant mass exceeds the target mass by `2 p·q_e (1 - x_e) ≥ 0`.
-  have hW : g e.pX e.pX = g p p + 2 * g p (k - kPrime) - (electronMethod g k p kPrime).Q2 := by
-    rw [e.apply_pX_self g hg l, trueInvariants_Q2_eq_neg_apply_pX_sub_p, hpX, hep,
-      electronMethod_Q2]
   have hQ : (electronMethod g k p kPrime).Q2 ≤ 2 * g p (k - kPrime) := by
     rw [electronMethod_x, div_le_one (by positivity)] at hx
     rwa [electronMethod_Q2]
+  let e := ofPhoton k p kPrime (0 : V)
+  have hphoton : e.photon = 0 := ofPhoton_photon ..
+  have he : e ∈ tailEvents g k p ω :=
+    (ofPhoton_mem_tailEvents_iff hg (photon := 0) (by simp)).2
+      ⟨hk', hpk', by simpa using hω, by simpa using add_pos_of_nonneg_of_pos hp hpq,
+        by simpa using hQ⟩
   have hm : electronMethod g e.k e.p e.kPrime = electronMethod g k p kPrime := by
-    rw [hek, hep, hekp]
-  refine ⟨e.trueInvariants g l, mem_tailSupport_iff.2 ⟨e, ?_, hm, rfl⟩, ?_⟩
-  · rw [mem_tailEvents_iff, hekp, he]
-    refine ⟨hek, hep, hk', hpk', by simp, by simp, by simpa using hω, ?_, by linarith⟩
-    rw [hepX, map_add]
-    linarith
-  · rw [← hm]
-    exact (e.electronMethod_eq_trueInvariants_of_photon_eq_zero g l he).symm
+    simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime]
+  exact ⟨e.trueInvariants g l, mem_tailSupport_iff.2 ⟨e, he, hm, rfl⟩,
+    (e.electronMethod_eq_trueInvariants_of_photon_eq_zero g l hphoton).symm.trans hm⟩
 
 /-- For massless leptons and a symmetric `g`, the electron-method tail support for initial-state
 emission at the reconstruction of `k`, `p`, `k'` contains the true invariants of the event in which
@@ -259,42 +286,45 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
         (z * g p k - g p kPrime) / (z * g p k)⟩ : TrueInvariants) ∈
       tailSupport g .initialState (fun e => electronMethod g e.k e.p e.kPrime) k p ω
         (electronMethod g k p kPrime) := by
-  -- Write `a = p·k`, `b = p·k'` and `Q = Q²_e`; above the elastic threshold
-  -- `0 < z Q ≤ 2 (z a - b)`.
-  generalize ha : g p k = a at *
-  generalize hb : g p kPrime = b at *
-  generalize hQe : (electronMethod g k p kPrime).Q2 = Q at *
-  have hzQ : 0 < z * Q := mul_pos hz0 hQ
-  have ha0 : 0 < a := by nlinarith
-  -- The event in which the beam lepton radiates the fraction `1 - z` of its momentum.
-  obtain ⟨e, hek, hep, hekp, hel, hepX⟩ : ∃ e : RadiativeEvent V, e.k = k ∧ e.p = p ∧
-      e.kPrime = kPrime ∧ e.photon = (1 - z) • k ∧ e.pX = z • k + p - kPrime :=
-    ⟨⟨k, p, kPrime, (1 - z) • k, z • k + p - kPrime, by rw [sub_smul, one_smul]; abel⟩,
-      rfl, rfl, rfl, rfl, rfl⟩
-  have hcol : e.photon = (1 - z) • e.k := by rw [hel, hek]
-  have hm : electronMethod g e.k e.p e.kPrime = electronMethod g k p kPrime := by
-    rw [hek, hep, hekp]
-  have hpqt : g e.p (e.pX - e.p) = z * a - b := by
-    rw [e.apply_pX_sub_p_of_collinear_initialState g hcol, hek, hep, hekp, ha, hb]
-  have hQt : (e.trueInvariants g .initialState).Q2 = z * Q := by
-    rw [e.trueInvariants_Q2_of_collinear_initialState g hcol, hm, hQe, hek, hekp, hk, hk']
-    ring
-  -- The hadrons have the invariant mass `W² = p² + 2 p·q - Q²` of the hard scattering.
-  have hWt : g e.pX e.pX = g p p + 2 * (z * a - b) - z * Q := by
-    rw [e.apply_pX_self g hg .initialState, hQt, hpqt, hep]
-  refine mem_tailSupport_iff.2 ⟨e, ?_, hm, ?_⟩
-  · rw [mem_tailEvents_iff, hekp, hel]
-    refine ⟨hek, hep, by rw [hk', hk], by rwa [hb], by simp [hk], ?_, ?_, ?_, by linarith⟩
-    · rw [map_smul, smul_eq_mul, ha]
-      nlinarith
-    · rwa [map_smul, smul_eq_mul, ha]
-    · rw [hepX, map_sub, map_add, map_smul, smul_eq_mul, ha, hb]
-      nlinarith
+  have hzQ := mul_pos hz0 hQ
+  have hthreshold : z * (electronMethod g k p kPrime).Q2 ≤ 2 * (z * g p k - g p kPrime) := by
+    linarith
+  have hpk : 0 < g p k := by
+    by_contra! h
+    linarith [mul_nonpos_of_nonneg_of_nonpos hz0.le h]
+  let e := RadiativeEvent.ofPhoton k p kPrime ((1 - z) • k)
+  have hcol : e.photon = (1 - z) • e.k := by simp only [e, ofPhoton_photon, ofPhoton_k]
+  have hke : g e.k e.k = 0 := by simpa only [e, ofPhoton_k] using hk
+  have hk'e : g e.kPrime e.kPrime = 0 := by simpa only [e, ofPhoton_kPrime] using hk'
+  have htransfer : g e.p (e.pX - e.p) = z * g p k - g p kPrime := by
+    simpa only [e, ofPhoton_p, ofPhoton_k, ofPhoton_kPrime] using
+      e.apply_pX_sub_p_of_collinear_initialState g hcol
+  have hQ2 : (e.trueInvariants g .initialState).Q2 = z * (electronMethod g k p kPrime).Q2 := by
+    rw [e.trueInvariants_Q2_of_collinear_initialState g hcol, hke, hk'e]
+    simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime, mul_zero, sub_zero, add_zero]
+  have he : e ∈ tailEvents g e.k e.p ω := by
+    refine (mem_tailEvents_self_iff hg .initialState).2
+      ⟨hk'e.trans hke.symm, ?_, ?_, ?_, ?_, ?_⟩
+    · simpa only [e, ofPhoton_p, ofPhoton_kPrime] using hpk'
+    · rw [hcol]
+      simp [hke]
+    · rw [hcol, map_smul, smul_eq_mul]
+      have hu : (1 - z) * g p k ∈ Set.Icc 0 ω :=
+        ⟨mul_nonneg (sub_nonneg.mpr hz1) hpk.le, hω⟩
+      simpa only [e, ofPhoton_p, ofPhoton_k] using hu
+    · rw [htransfer]
+      simp only [e, ofPhoton_p]
+      linarith
+    · rwa [hQ2, htransfer]
+  refine mem_tailSupport_iff.2 ⟨e, ?_, ?_, ?_⟩
+  · simpa only [e, ofPhoton_k, ofPhoton_p] using he
+  · simp only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime]
   · ext
-    · rw [e.trueInvariants_x_of_collinear_initialState g (by rwa [hek]) (by rwa [hekp]) hcol, hm,
-        hQe, hek, hep, hekp, ha, hb]
-    · exact hQt
-    · rw [e.trueInvariants_y_of_collinear_initialState g hcol, hek, hep, hekp, ha, hb]
+    · simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime] using
+        e.trueInvariants_x_of_collinear_initialState g hke hk'e hcol
+    · exact hQ2
+    · simpa only [e, ofPhoton_k, ofPhoton_p, ofPhoton_kPrime] using
+        e.trueInvariants_y_of_collinear_initialState g hcol
 
 /-- For massless leptons and a symmetric `g`, the electron-method tail support for initial-state
 emission at the measured invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` meets the elastic line
@@ -539,9 +569,9 @@ theorem abs_y_sub_le_of_mem_tailSupport_electronMethod (hω : ω < g p k)
   obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
   have hν := apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents hg hp hneg he
   obtain ⟨rfl, rfl, -, hpk', -, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
-  rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, electronMethod_y]
+  rw [e.trueInvariants_y_eq_apply_k_sub_kPrime_sub_div g l, electronMethod_y]
   -- Write `a = p·k`, `b = p·k'` and `u = p·ℓ`, with `0 ≤ u ≤ ω < a` and `u ≤ a - b < a`.
-  cases l <;> simp only [leptonIn_initialState, leptonIn_finalState, map_sub] <;>
+  cases l <;> simp only [eq_self, reduceCtorEq, ite_true, ite_false, sub_zero, map_sub] <;>
     generalize g e.p e.k = a at * <;> generalize g e.p e.kPrime = b at * <;>
     generalize g e.p e.photon = u at * <;> have ha : 0 < a - ω := by linarith
   · -- After initial-state emission, `y - y_r = -u b / (a (a - u))`.
