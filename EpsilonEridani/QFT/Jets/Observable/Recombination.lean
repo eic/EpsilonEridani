@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Data.Sym.Sym2
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 
@@ -93,6 +94,17 @@ structure RecombinationScheme (V : Type*) where
   merge_comm (a b : V) : merge a b = merge b a
 
 namespace RecombinationScheme
+
+/-- Merging the same unordered pair of two decompositions `a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest'`
+of a multiset of pseudojets gives the same pseudojets. -/
+theorem merge_cons_eq_merge_cons_of_sym2_eq (R : RecombinationScheme V)
+    {a b c d : V} {rest rest' : Multiset V} (hs : a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest')
+    (h : s(a, b) = s(c, d)) : R.merge a b ::ₘ rest = R.merge c d ::ₘ rest' := by
+  rw [Multiset.eq_remainder_of_cons_cons_eq_of_sym2_eq hs h]
+  rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · rfl
+  · rw [R.merge_comm]
+
 
 section Additive
 

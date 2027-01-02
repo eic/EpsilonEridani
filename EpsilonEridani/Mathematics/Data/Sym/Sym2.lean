@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
-import EpsilonEridani.Mathematics.Data.Multiset.AddSub
+import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 
 /-!
 # Unordered pairs and two-element multisets
@@ -61,17 +61,19 @@ namespace EpsilonEridani
 theorem exists_sym2_eq_or_exists_cons_cons_eq_of_cons_eq {α : Type*}
     {a b x : α} {r s : Multiset α} (h : a ::ₘ b ::ₘ r = x ::ₘ s) :
     (∃ p t, p ::ₘ t = s ∧ s(a, b) = s(x, p)) ∨ ∃ t, a ::ₘ b ::ₘ t = s := by
-  by_cases ha : a = x
-  · subst a
-    exact Or.inl ⟨b, r, (Multiset.cons_inj_right _).1 h, rfl⟩
-  by_cases hb : b = x
-  · subst b
-    rw [Multiset.cons_swap] at h
-    exact Or.inl ⟨a, r, (Multiset.cons_inj_right _).1 h, Sym2.eq_swap⟩
-  have hx : x ∉ a ::ₘ ({b} : Multiset α) := by
-    simpa [eq_comm] using And.intro ha hb
-  exact Or.inr (Multiset.exists_cons_cons_eq_iff.2
-    ((Multiset.le_cons_of_notMem hx).1 (Multiset.exists_cons_cons_eq_iff.1 ⟨r, h⟩)))
+  classical
+  have hp : (a, b) ∈ (x ::ₘ s).offDiagFinset := Multiset.mem_offDiagFinset.2 ⟨r, h⟩
+  rw [Multiset.offDiagFinset_cons, Finset.mem_union, Finset.mem_union] at hp
+  rcases hp with (hp | hp) | hp
+  · obtain ⟨p, hp, he⟩ := Finset.mem_image.1 hp
+    obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (Multiset.mem_toFinset.1 hp)
+    cases he
+    exact Or.inl ⟨_, t, ht.symm, rfl⟩
+  · obtain ⟨p, hp, he⟩ := Finset.mem_image.1 hp
+    obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (Multiset.mem_toFinset.1 hp)
+    cases he
+    exact Or.inl ⟨_, t, ht.symm, Sym2.eq_swap⟩
+  · exact Or.inr (Multiset.mem_offDiagFinset.1 hp)
 
 /-- Any two pairs at distinct positions in a multiset of cardinality at most two are equal
 as unordered pairs. -/

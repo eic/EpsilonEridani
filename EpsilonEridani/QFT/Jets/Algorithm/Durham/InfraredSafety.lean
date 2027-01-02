@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Jets.Algorithm.Durham.Basic
+import EpsilonEridani.Mathematics.Data.List.TakeWhile
 import EpsilonEridani.Mathematics.Order.Filter.Finite
 
 /-!
@@ -18,8 +19,8 @@ prefix through the merge to `k` jets must lie below the cut. Every reachable har
 with more than `k` pseudojets must have nonzero spatial norms. Each with more than `k + 1`
 has a unique minimizing pair whose endpoints are absent from the remainder.
 
-For a nonempty hard event with positive pair distances, every minimizing pair contains the added
-momentum and a hard partner once the added momentum is sufficiently small
+When frame energy is continuous at zero and the hard pair distances are positive, every
+minimizing pair contains the soft momentum and a hard partner for sufficiently small momenta
 (`Frame.eventually_exists_soft_partner_of_durham_min`). The energy estimate also gives
 `Frame.durhamMergeScale_cons_le_four_mul_energy_sq_div` in the low-multiplicity case.
 `ClusterHistory.eventually_dist_getElem_lt` gives stability of a subsequent scale at an index
@@ -39,33 +40,6 @@ open Filter Relation Topology
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
   {g : Bilin V} (F : Frame g) (hg : g.IsSymm)
   (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (Q2 : ℝ) (hQ2 : 0 ≤ Q2)
-
-/-- On adding a particle to an event with at most `k` particles, the merge scale for `k` jets
-is bounded by the added particle's energy squared times `4 / Q²`. -/
-theorem durhamMergeScale_cons_le_four_mul_energy_sq_div {s : Multiset V} {k : ℕ}
-    (h : s.card ≤ k) (a : V) :
-    F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 := by
-  rcases k.eq_zero_or_pos with rfl | hk
-  · rw [durhamMergeScale_zero]
-    positivity
-  by_cases hcard : s.card = k
-  · have hcons : (a ::ₘ s).card = k + 1 := by simp [hcard]
-    have hne : s ≠ 0 := by
-      intro hz
-      simp [hz] at hcard
-      omega
-    obtain ⟨b, hb⟩ := Multiset.exists_mem_of_ne_zero hne
-    obtain ⟨r, rfl⟩ := Multiset.exists_cons_of_mem hb
-    exact ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hcons).2
-      ⟨a, b, r, rfl, rfl⟩).trans (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 a b)
-  · rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 (by simp; omega)]
-    positivity
-
-/-- On adding a particle to an event with at most two particles, the resulting three-to-two
-scale is bounded by the added particle's energy squared times `4 / Q²`. -/
-theorem durhamY23_cons_le_four_mul_energy_sq_div {s : Multiset V} (h : s.card ≤ 2) (a : V) :
-    F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 :=
-  F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h a
 
 private theorem tendsto_soft_energy_bound [TopologicalSpace V]
     (he : ContinuousAt F.energy 0) :
@@ -92,6 +66,32 @@ theorem tendsto_durhamY23_cons [TopologicalSpace V]
     Tendsto (fun a => F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s)) (𝓝 0)
       (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
   F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 h he
+
+open Classical in
+include hg hs hQ2 in
+/-- Removing the soft first merge leaves a history on the event with its hard partner
+replaced by the sum of the two momenta. -/
+private theorem exists_soft_merge_tail {s : Multiset V} {x : V} {B : ℝ} {l : List ℝ}
+    {t : ClusterState V}
+    (hu : ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 B) (eScheme V) (↑B)
+      (.init (x ::ₘ s)) l t) (hl : l ≠ [])
+    (hx : ∀ a b r, a ::ₘ b ::ₘ r = x ::ₘ s →
+      (∀ c d r', c ::ₘ d ::ₘ r' = x ::ₘ s → F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d) →
+      ∃ p R, p ::ₘ R = s ∧ s(a, b) = s(x, p)) :
+    ∃ p ∈ s, ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 B) (eScheme V) (↑B)
+      ⟨(x + p) ::ₘ s.erase p, 0⟩ l.tail t := by
+  obtain ⟨a, b, r, ys, hr, hmin, _, hys, hy⟩ :=
+    hu.exists_first_merge_of_cut_le_beamDist_of_ne_nil (fun _ _ => by simp)
+      hl
+  simp only [ClusterState.init_pseudojets] at hr hmin
+  obtain ⟨p, R, hR, hpair⟩ := hx a b r hr (by simpa only [durhamMeasure_pairDist] using hmin)
+  have hmerge : (a + b) ::ₘ r = (x + p) ::ₘ R := by
+    simpa only [eScheme_merge] using
+      (eScheme V).merge_cons_eq_merge_cons_of_sym2_eq (hr.trans (by rw [hR])) hpair
+  have hp : p ∈ s := hR ▸ Multiset.mem_cons_self _ _
+  have hR' : R = s.erase p := by rw [← hR, Multiset.erase_cons_head]
+  rw [eScheme_merge, hmerge, hR'] at hy
+  exact ⟨p, hp, by simpa only [hys, List.tail_cons, ClusterState.init_jets] using hy⟩
 
 variable [TopologicalSpace V]
 
@@ -214,8 +214,10 @@ theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k 
   · exact F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 hs' he
   have hc : k < s.card := Nat.lt_of_not_ge hs'
   let n := s.card - (k + 1)
-  have hn : n < (F.durhamMergeScales hg hs Q2 hQ2 s).length := by
-    rw [length_durhamMergeScales]
+  let scales := F.durhamMergeScales hg hs Q2 hQ2 s
+  have hlen : scales.length = s.card - 1 := F.length_durhamMergeScales hg hs Q2 hQ2 s
+  have hn : n < scales.length := by
+    rw [hlen]
     dsimp [n]
     omega
   have hcard : n + k < (ClusterState.init s).pseudojets.card := by
@@ -223,16 +225,12 @@ theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k 
     dsimp [n]
     omega
   obtain ⟨_, ht, _⟩ := F.exists_clusterHistory_takeWhile_durhamMergeScales hg hs Q2 hQ2 s B
-  let scales := F.durhamMergeScales hg hs Q2 hQ2 s
-  have hpref : scales.take (s.card - k) <+: scales.takeWhile (· < B) := by
-    conv_rhs => rw [← List.take_append_drop (s.card - k) scales]
-    rw [List.takeWhile_append_of_pos fun y hy => decide_eq_true (hbelow hk y hy)]
-    exact List.prefix_append _ _
   have hnB : n < (scales.takeWhile (· < B)).length := by
-    have hlen := hpref.length_le
+    have hlen := (length_take_le_length_takeWhile_iff
+      (l := scales) (p := fun y => decide (y < B)) (n := s.card - k)).2
+      (fun y hy => decide_eq_true (hbelow hk y hy))
     rw [List.length_take] at hlen
-    change n < scales.length at hn
-    dsimp [n] at *
+    dsimp [n] at hn ⊢
     omega
   have hscale := (List.takeWhile_prefix (l := scales) (· < B)).getElem hnB
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
@@ -248,21 +246,15 @@ theorem tendsto_durhamMergeScale_cons_of_isMinPairSeparated {s : Multiset V} {k 
     omega
   obtain ⟨_, ⟨u, hu, _, _⟩⟩ :=
     (F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 (x ::ₘ s)).exists
-  obtain ⟨a, b, r, ys, hr, hmin, _, hys, hy⟩ :=
-    hu.exists_first_merge_of_cut_le_beamDist_of_ne_nil (fun _ _ => by simp)
-      (by intro hnil; simp [hnil] at hlen)
-  simp only [ClusterState.init_pseudojets] at hr hmin
-  obtain ⟨p, R, hR, hpair⟩ := hx a b r hr (by simpa only [durhamMeasure_pairDist] using hmin)
-  have hmerge : (a + b) ::ₘ r = (x + p) ::ₘ R := by
-    simpa only [eScheme_merge] using
-      (eScheme V).merge_cons_eq_merge_cons_of_sym2_eq (hr.trans (by rw [hR])) hpair
-  have hp : p ∈ s := hR ▸ Multiset.mem_cons_self _ _
-  have hR' : R = s.erase p := by rw [← hR, Multiset.erase_cons_head]
-  rw [eScheme_merge, hmerge, hR'] at hy
+  obtain ⟨p, hp, hy⟩ := F.exists_soft_merge_tail hg hs Q2 hQ2 hu
+    (by intro hnil; simp [hnil] at hlen) hx
+  have htail : n < (F.durhamMergeScales hg hs Q2 hQ2 (x ::ₘ s)).tail.length := by
+    rw [List.length_tail]
+    omega
   rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk hc,
     F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk hxcard]
-  simp only [hindex, hys, List.getElem_cons_succ]
-  rw [← hscale]
+  simp only [hindex]
+  rw [← List.getElem_tail htail, ← hscale]
   exact hnear' p hp _ _ _ _ hy _
 
 /-- The Durham merge scale to `k` jets is infrared safe for events with positive initial

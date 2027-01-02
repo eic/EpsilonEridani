@@ -27,7 +27,7 @@ variable {V C : Type*} [LinearOrder C] [TopologicalSpace C] [OrderClosedTopology
 
 /-- If every pair cost converges, a unique minimizing pair with separated endpoints at the
 limit is eventually strictly cheaper than every different unordered pair of trajectories. -/
-theorem IsMinPairUnique.eventually_lt_of_ne_map {X : Type*} {L : Filter X} {x₀ : X}
+theorem IsMinPairUnique.eventually_lt_of_map_eq_of_ne {X : Type*} {L : Filter X} {x₀ : X}
     {a b : X → V} {r : Multiset (X → V)} {P : Multiset V} {d : V → V → C}
     (huniq : IsMinPairUnique d P)
     (hP : (a ::ₘ b ::ₘ r).map (fun f => f x₀) = P)
@@ -42,6 +42,6 @@ theorem IsMinPairUnique.eventually_lt_of_ne_map {X : Type*} {L : Filter X} {x₀
   by_cases he : s(a, b) = s(c, e)
   · exact .of_forall fun _ hne => (hne he).elim
   exact ((hlim a b r rfl).eventually_lt (hlim c e r' hr)
-    (huniq.lt_of_ne_map hP ha hb hmin hr he)).mono fun _ hx _ => hx
+    (huniq.lt_of_map_eq_of_ne hP ha hb hmin hr he)).mono fun _ hx _ => hx
 
 end EpsilonEridani

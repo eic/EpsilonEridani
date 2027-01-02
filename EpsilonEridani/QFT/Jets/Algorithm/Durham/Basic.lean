@@ -528,6 +528,33 @@ theorem jetMultiplicity_durhamMeasure_le_two_iff {s : Multiset V} {b : ℝ} (hb 
   simpa only [hk, true_and] using
     F.jetMultiplicity_durhamMeasure_le_iff hg hs Q2 hQ2 (k := 2) hb hsep
 
+/-- On adding a particle to an event with at most `k` particles, the merge scale for `k` jets
+is bounded by the added particle's energy squared times `4 / Q²`. -/
+theorem durhamMergeScale_cons_le_four_mul_energy_sq_div {s : Multiset V} {k : ℕ}
+    (h : s.card ≤ k) (a : V) :
+    F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · rw [durhamMergeScale_zero]
+    positivity
+  by_cases hcard : s.card = k
+  · have hcons : (a ::ₘ s).card = k + 1 := by simp [hcard]
+    have hne : s ≠ 0 := by
+      intro hz
+      simp [hz] at hcard
+      omega
+    obtain ⟨b, hb⟩ := Multiset.exists_mem_of_ne_zero hne
+    obtain ⟨r, rfl⟩ := Multiset.exists_cons_of_mem hb
+    exact ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hcons).2
+      ⟨a, b, r, rfl, rfl⟩).trans (F.durhamDist_le_four_mul_energy_sq_div_left hg hs hQ2 a b)
+  · rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 (by simp; omega)]
+    positivity
+
+/-- On adding a particle to an event with at most two particles, the resulting three-to-two
+scale is bounded by the added particle's energy squared times `4 / Q²`. -/
+theorem durhamY23_cons_le_four_mul_energy_sq_div {s : Multiset V} (h : s.card ≤ 2) (a : V) :
+    F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 :=
+  F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h a
+
 end Frame
 
 end EpsilonEridani.QFT.Jets

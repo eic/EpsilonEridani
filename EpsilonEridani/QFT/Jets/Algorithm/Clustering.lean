@@ -6,10 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
-public import EpsilonEridani.Mathematics.Order.MinPair
+public import EpsilonEridani.Mathematics.Data.Sym.Sym2
 public import EpsilonEridani.QFT.Jets.Algorithm.Distance
 public import EpsilonEridani.QFT.Jets.Observable.Recombination
-import EpsilonEridani.Mathematics.Data.Multiset.OffDiag
 
 /-!
 # The clustering specification of a sequential-recombination jet algorithm
@@ -221,12 +220,12 @@ theorem exists_clusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V)
   push Not at hp
   obtain ⟨c, d, r, hcd, hcb, hcc⟩ := hp
   -- some pair calls for a merge, so a pair of smallest pair distance does
-  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := (a ::ₘ rest).offDiagFinset.exists_min_image
-    (fun p => m.pairDist p.1 p.2) ⟨(c, d), Multiset.mem_offDiagFinset.2 ⟨r, hcd⟩⟩
+  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := ((a ::ₘ rest).toFinset ×ˢ (a ::ₘ rest).toFinset |>.filter
+      fun x : V × V => x.1 ::ₘ {x.2} ≤ a ::ₘ rest).exists_min_image
+    (fun x : V × V => m.pairDist x.1 x.2) ⟨(c, d), by simp [← hcd]⟩
   have hmem : ∀ (e f : V) (r'' : Multiset V), e ::ₘ f ::ₘ r'' = a ::ₘ rest →
-      m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he =>
-    hmin (e, f) (Multiset.mem_offDiagFinset.2 ⟨r'', he⟩)
-  obtain ⟨r', hx⟩ := Multiset.mem_offDiagFinset.1 hx
+      m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he => hmin (e, f) (by simp [← he])
+  obtain ⟨r', hx⟩ := Multiset.exists_cons_cons_eq_iff.2 (Finset.mem_filter.1 hx).2
   have hle : m.pairDist a' b' ≤ m.pairDist c d := hmem c d r hcd
   rw [← hx]
   refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmem e f r'' (he.trans hx))
@@ -375,16 +374,6 @@ theorem ClusterStep.beam_singleton (a : V) (jets : Multiset V) :
     have := congrArg Multiset.card h
     simp at this
 
-/-- Merging the same unordered pair of two decompositions `a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest'`
-of a multiset of pseudojets gives the same pseudojets. -/
-theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : RecombinationScheme V)
-    {a b c d : V} {rest rest' : Multiset V} (hs : a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest')
-    (h : s(a, b) = s(c, d)) : R.merge a b ::ₘ rest = R.merge c d ::ₘ rest' := by
-  rw [Multiset.eq_remainder_of_cons_cons_eq_of_sym2_eq hs h]
-  rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · rw [R.merge_comm]
-
 /-- All pairs attaining the minimum pair distance below the cut produce the same multiset
 after recombination. Ties at larger distances do not affect the choice of merge. -/
 def IsMinPairMergeUnique (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
@@ -402,20 +391,13 @@ theorem isMinPairMergeUnique_def {P : Multiset V} :
         R.merge c d ::ₘ r' = R.merge a b ::ₘ r :=
   Iff.rfl
 
-/-- If the minimizing unordered pair is unique, all minimizing pairs below the cut produce the same
-recombined multiset. -/
-theorem isMinPairMergeUnique_of_isMinPairUnique {P : Multiset V}
-    (h : IsMinPairUnique m.pairDist P) :
-    IsMinPairMergeUnique m R yCut P :=
-  isMinPairMergeUnique_def.2 fun a b r hr _ hmin c d r' hr' heq =>
-    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
-      (isMinPairUnique_def.1 h a b r hr hmin c d r' hr' heq.symm).symm
-
 /-- With at most two pseudojets, any minimizing pair is the same unordered pair, so its
 recombination is unique. -/
 theorem isMinPairMergeUnique_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2) :
     IsMinPairMergeUnique m R yCut P :=
-  isMinPairMergeUnique_of_isMinPairUnique (isMinPairUnique_of_card_le_two hP)
+  isMinPairMergeUnique_def.2 fun _ _ _ hr _ _ _ _ _ hr' _ =>
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (sym2_eq_of_cons_cons_eq_of_card_le_two hP hr' hr)
 
 /-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
 theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :

@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Image
+public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.List.OffDiag
 import EpsilonEridani.Mathematics.Data.Multiset.AddSub
 
@@ -58,6 +58,25 @@ theorem mem_offDiagFinset {s : Multiset α} {p : α × α} :
         not_or, List.count_eq_zero, not_not]
       rw [cons_le_of_notMem (by simpa using hab), singleton_le, mem_coe, mem_coe]
 
+/-- On a duplicate-free multiset, the off-diagonal pairs are those of its underlying finset. -/
+theorem offDiagFinset_eq_offDiag_toFinset {s : Multiset α} (hs : s.Nodup) :
+    s.offDiagFinset = s.toFinset.offDiag := by
+  ext ⟨a, b⟩
+  rw [mem_offDiagFinset, Finset.mem_offDiag]
+  simp only [mem_toFinset]
+  constructor
+  · rintro ⟨r, rfl⟩
+    exact ⟨mem_cons_self _ _, mem_cons_of_mem (mem_cons_self _ _),
+      ne_of_nodup_cons_cons hs⟩
+  · rintro ⟨ha, hb, hab⟩
+    exact exists_cons_cons_eq_iff.2 ((cons_le_of_notMem (by simpa using hab)).2
+      ⟨ha, singleton_le.2 hb⟩)
+
+/-- The off-diagonal finset of a finset's underlying multiset is its usual off-diagonal. -/
+@[simp]
+theorem offDiagFinset_finset_val (s : Finset α) : s.val.offDiagFinset = s.offDiag := by
+  rw [offDiagFinset_eq_offDiag_toFinset s.nodup, Finset.val_toFinset]
+
 /-- Adding an entry adds the two ordered pairings of that entry with each entry of the tail. -/
 theorem offDiagFinset_cons (a : α) (s : Multiset α) :
     (a ::ₘ s).offDiagFinset =
@@ -82,18 +101,12 @@ theorem offDiagFinset_singleton (a : α) : ({a} : Multiset α).offDiagFinset = �
 @[simp]
 theorem offDiagFinset_nonempty {s : Multiset α} :
     s.offDiagFinset.Nonempty ↔ 2 ≤ s.card := by
-  constructor
-  · rintro ⟨p, hp⟩
-    obtain ⟨r, rfl⟩ := mem_offDiagFinset.1 hp
-    simp only [card_cons]
+  induction s using Quotient.inductionOn with
+  | _ l =>
+    simp only [quot_mk_to_coe, offDiagFinset_coe, List.toFinset_nonempty_iff, coe_card]
+    rw [← List.length_pos_iff_ne_nil, List.length_offDiag', Nat.pos_iff_ne_zero,
+      ne_eq, Nat.mul_eq_zero, not_or]
     omega
-  · intro hs
-    obtain ⟨a, ha⟩ := card_pos_iff_exists_mem.1 (by omega : 0 < s.card)
-    obtain ⟨t, rfl⟩ := exists_cons_of_mem ha
-    simp only [card_cons] at hs
-    obtain ⟨b, hb⟩ := card_pos_iff_exists_mem.1 (by omega : 0 < t.card)
-    obtain ⟨r, rfl⟩ := exists_cons_of_mem hb
-    exact ⟨(a, b), mem_offDiagFinset.2 ⟨r, rfl⟩⟩
 
 /-- The off-diagonal finset is empty exactly when the multiset has fewer than two entries. -/
 @[simp]
