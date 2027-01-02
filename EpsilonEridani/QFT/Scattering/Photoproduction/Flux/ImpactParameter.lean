@@ -196,7 +196,7 @@ theorem abs_mul_photonFluxImpact_le_div_sq :
   let ξ := k * bSep / s.gamma
   have hK : ξ ^ 2 * besselK 1 ξ ^ 2 ≤ 1 := by
     simpa only [mul_one, one_pow, div_one] using
-      mul_besselK_one_sq_le_one_div_sq (a := ξ) (b := 1) one_pos
+      mul_besselK_sq_le_one_div_sq (a := ξ) (b := 1) (ν := 1) (by simp)
   rcases eq_or_ne k 0 with rfl | hk
   · simp only [zero_mul, abs_zero]
     positivity

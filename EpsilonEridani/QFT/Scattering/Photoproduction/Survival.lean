@@ -153,7 +153,8 @@ theorem one_sub_survivalFactor_le (bSep : Space 2) :
     1 - survivalFactor σNN ρA ρB bSep ≤ σNN * ρA.overlap ρB bSep := by
   linarith [add_one_le_exp (-(σNN * ρA.overlap ρB bSep)), survivalFactor_def σNN ρA ρB bSep]
 
-/-- The probability of a hadronic interaction is integrable over transverse separations. -/
+/-- For a nonnegative inelastic cross section, the probability of a hadronic interaction
+is integrable over transverse separations. -/
 theorem integrable_one_sub_survivalFactor (hσ : 0 ≤ σNN) :
     Integrable (1 - survivalFactor σNN ρA ρB) := by
   refine ((ρA.integrable_overlap ρB).const_mul σNN).mono'

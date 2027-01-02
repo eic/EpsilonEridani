@@ -481,16 +481,20 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a 
         rw [mul_pow, sq (exp _), ← exp_add]
         ring_nf
 
-/-- At positive radial scale `b`, the squared order-one Bessel factor is bounded uniformly
-by the inverse squared scale. -/
-theorem mul_besselK_one_sq_le_one_div_sq {a b : ℝ} (hb : 0 < b) :
-    a ^ 2 * besselK 1 (a * b) ^ 2 ≤ 1 / b ^ 2 := by
-  rcases le_or_gt 0 a with ha | ha
-  · exact (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (c := a ^ 2) (ν := 1) le_rfl
-      (by simp)).trans (add_inv_sq_mul_exp_neg_le_one_div_sq ha hb)
-  · rw [besselK_of_nonpos 1 (mul_nonpos_of_nonpos_of_nonneg ha.le hb.le)]
-    simp only [zero_pow two_ne_zero, mul_zero]
+/-- For orders `|ν| ≤ 1` and any real scale `b`, the bound `a² K_ν(a b)² ≤ 1 / b²` is uniform
+in `a`. -/
+theorem mul_besselK_sq_le_one_div_sq {a b ν : ℝ} (hν : |ν| ≤ 1) :
+    a ^ 2 * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2 := by
+  rcases le_or_gt (a * b) 0 with hab | hab
+  · rw [besselK_of_nonpos ν hab, zero_pow two_ne_zero, mul_zero]
     positivity
+  wlog hb : 0 < b generalizing a b
+  · have hb' : b < 0 := (not_lt.1 hb).lt_of_ne (by rintro rfl; simp at hab)
+    simpa only [neg_sq, neg_mul_neg] using
+      this (a := -a) (b := -b) (by rwa [neg_mul_neg]) (neg_pos.2 hb')
+  have ha : 0 ≤ a := ((pos_iff_pos_of_mul_pos hab).2 hb).le
+  exact (mul_besselK_sq_le_add_inv_sq_mul_exp_neg le_rfl hν).trans
+    (add_inv_sq_mul_exp_neg_le_one_div_sq ha hb)
 
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :

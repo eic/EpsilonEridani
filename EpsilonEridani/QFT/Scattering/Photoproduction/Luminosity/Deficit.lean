@@ -17,8 +17,14 @@ gives a uniform bound on the magnitude of the energy-weighted luminosity deficit
 proportional to the integral of `|1 - P|` and the sum of the inverse squared radial cuts. It
 controls the separation correction in the small-mass luminosity limit.
 
-The proof uses the radial tail integrability and integral from TauCeti and the convolution
-integrability and integral formulas from Mathlib.
+## Main statements
+
+* `abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` bounds the energy-weighted deficit.
+* `integrableOn_twoPhotonLuminosity_integrand_of_integrable` gives integrability for an
+  integrable separation weight at positive radial cuts.
+* `integrableOn_twoPhotonLuminosity_integrand_of_integrable_one_sub` gives integrability at
+  positive energies, radial cuts and Lorentz factors when the weight's deviation from one
+  is integrable.
 -/
 
 public section
@@ -95,8 +101,9 @@ private theorem integrable_and_integral_displacementRadialTailSum
   let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.lsmul ℝ ℝ
   have h₁ := hf₁.convolution_integrand L hgNeg
   have h₂ := hf₂.convolution_integrand L hg.abs
-  have h₁Int := integral_prod_mul_comp_sub hf₁ hgNeg
-  have h₂Int := integral_prod_mul_comp_sub hf₂ hg.abs
+  have h₁Int := integral_prod_bilin_comp_sub L hf₁ hgNeg
+  have h₂Int := integral_prod_bilin_comp_sub L hf₂ hg.abs
+  simp only [L, ContinuousLinearMap.lsmul_apply, smul_eq_mul] at h₁Int h₂Int
   have hF₁ : Integrable F₁ := by
     rw [Measure.volume_eq_prod]
     simpa only [F₁, Function.comp_def, Prod.swap, neg_sub, L,

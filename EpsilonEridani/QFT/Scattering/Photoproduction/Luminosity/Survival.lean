@@ -17,9 +17,9 @@ sources at positive coupling, energies, Lorentz factors and radial cuts, and a n
 inelastic nucleon–nucleon cross section. Exchanging the beams, radial cuts and density
 profiles exchanges the energies, or equivalently reverses the rapidity at fixed invariant mass.
 
-For the black-disk weight, the general deficit estimate
-`abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` uses the area associated with the independent
-separation cut.
+For the black-disk weight, the energy-weighted luminosity deficit is bounded uniformly in the
+energies by a multiple of the excluded-disc area `π (max D 0)²`
+(`mul_photonFlux_mul_sub_twoPhotonLuminosity_blackDiskSurvival_le`).
 -/
 
 public section
