@@ -60,7 +60,7 @@ theorem notMem_diffractiveRegion_of_notMem_Ioc {β ξ t : ℝ} (hβ : β ∉ Ioc
   fun hmem => hβ (mem_diffractiveRegion_iff.1 hmem).1
 
 /-- A fraction outside the closed unit interval puts the triple outside the diffractive region. -/
-theorem notMem_diffractiveRegion_of_lt_zero_or_one_lt {β ξ t : ℝ} (hβ : β < 0 ∨ 1 < β) :
+theorem notMem_diffractiveRegion_of_neg_or_one_lt {β ξ t : ℝ} (hβ : β < 0 ∨ 1 < β) :
     (β, ξ, t) ∉ diffractiveRegion := by
   apply notMem_diffractiveRegion_of_notMem_Ioc
   have hIcc : β ∉ Icc (0 : ℝ) 1 := by
@@ -138,7 +138,7 @@ theorem isPartonDensity_slice {ξ t : ℝ}
     PDF.IsPartonDensity (D.slice ξ t) where
   support f β μ2 hβ := by
     rw [slice_apply]
-    exact D.support f β μ2 ξ t (notMem_diffractiveRegion_of_lt_zero_or_one_lt hβ)
+    exact D.support f β μ2 ξ t (notMem_diffractiveRegion_of_neg_or_one_lt hβ)
   nonneg f β μ2 h₀ h₁ := by
     rw [slice_apply]
     exact h f β μ2 h₀ h₁

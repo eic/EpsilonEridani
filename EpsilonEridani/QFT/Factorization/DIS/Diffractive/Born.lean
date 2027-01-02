@@ -26,12 +26,22 @@ namespace EpsilonEridani.QFT.Factorization.DIS.Diffractive
 
 open EpsilonEridani.Particles.Parton (Species)
 open EpsilonEridani.Particles.Parton.Diffractive
-  (DiffractivePartonDistributions diffractiveRegion notMem_diffractiveRegion_of_lt_zero_or_one_lt)
+  (DiffractivePartonDistributions diffractiveRegion notMem_diffractiveRegion_of_neg_or_one_lt)
 open EpsilonEridani.Particles.Parton.PDF
   (quarkAddAntiquark quarkAddAntiquark_apply sum_mul_quarkAddAntiquark_eq_zero)
 open EpsilonEridani.QFT.Scattering.DIS (f2LO f2LO_def)
 
 variable {Flavor : Type} [Fintype Flavor]
+
+private theorem sum_mul_quarkAddAntiquark_slice_eq_zero_of_notMem_diffractiveRegion
+    (D : DiffractivePartonDistributions (Species Flavor)) (c : Flavor → ℝ)
+    {β : ℝ} (μ2 : ℝ) {ξ t : ℝ} (h : (β, ξ, t) ∉ diffractiveRegion) :
+    ∑ i, c i * quarkAddAntiquark (D.slice ξ t) i β μ2 = 0 := by
+  have hval (f : Species Flavor) : D.slice ξ t f β μ2 = 0 := by
+    rw [DiffractivePartonDistributions.slice_apply]
+    exact D.support f β μ2 ξ t h
+  exact sum_mul_quarkAddAntiquark_eq_zero (s := Finset.univ)
+    (fun i _ => ⟨hval (.quark i), hval (.antiquark i)⟩) c
 
 /-- The Born structure function on a diffractive slice vanishes outside the diffractive region. -/
 @[simp]
@@ -39,11 +49,8 @@ theorem f2LO_slice_eq_zero_of_notMem_diffractiveRegion
     (D : DiffractivePartonDistributions (Species Flavor)) (charge : Flavor → ℝ)
     {β : ℝ} (μ2 : ℝ) {ξ t : ℝ} (h : (β, ξ, t) ∉ diffractiveRegion) :
     f2LO charge (quarkAddAntiquark (D.slice ξ t)) β μ2 = 0 := by
-  have hval (f : Species Flavor) : D.slice ξ t f β μ2 = 0 := by
-    rw [DiffractivePartonDistributions.slice_apply]
-    exact D.support f β μ2 ξ t h
-  rw [f2LO_def, sum_mul_quarkAddAntiquark_eq_zero (s := Finset.univ)
-    (fun i _ => ⟨hval (.quark i), hval (.antiquark i)⟩) (fun i => charge i ^ 2), mul_zero]
+  rw [f2LO_def, sum_mul_quarkAddAntiquark_slice_eq_zero_of_notMem_diffractiveRegion D _ μ2 h,
+    mul_zero]
 
 /-- At fixed diffractive variables the Born convolution is the parton-model structure function
 of the quark-plus-antiquark slice. -/
@@ -55,11 +62,8 @@ theorem loCoefficientStructureFunction_bornF2Coefficient_slice_eq_f2LO
       f2LO charge (quarkAddAntiquark (D.slice ξ t)) β μ2 := by
   apply loCoefficientStructureFunction_bornF2Coefficient_eq_f2LO
   intro hβ
-  have hval (s : Species Flavor) : D.slice ξ t s β μ2 = 0 := by
-    rw [DiffractivePartonDistributions.slice_apply]
-    exact D.support s β μ2 ξ t (notMem_diffractiveRegion_of_lt_zero_or_one_lt hβ)
-  exact sum_mul_quarkAddAntiquark_eq_zero (s := Finset.univ)
-    (fun i _ => ⟨hval (.quark i), hval (.antiquark i)⟩) (fun i => charge i ^ 2)
+  exact sum_mul_quarkAddAntiquark_slice_eq_zero_of_notMem_diffractiveRegion D _ μ2
+    (notMem_diffractiveRegion_of_neg_or_one_lt hβ)
 
 /-- At fixed `(ξ, t)`, the Born convolution evaluates to the squared-charge-weighted sum
 of the diffractive quark and antiquark densities times `β`. This includes fractions
