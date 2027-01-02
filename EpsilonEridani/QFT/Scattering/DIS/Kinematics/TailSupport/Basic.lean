@@ -163,8 +163,9 @@ theorem mem_tailEvents_self_iff {g : Bilin V} (hg : g.IsSymm)
   simp only [mem_tailEvents_iff, eq_self, true_and, Set.mem_Icc, and_assoc, henergy,
     e.apply_p_self_le_apply_pX_self_iff_trueInvariants_Q2_le_two_mul_apply_pX_sub_p g hg l]
 
-/-- A photon-constructed event with a null photon lies in the tail exactly when the lepton
-mass shell, the target contractions, the photon cutoff and the virtuality threshold hold. -/
+/-- For a symmetric bilinear form, an event constructed with a null photon lies in the tail
+exactly when the lepton mass shell, the target contractions, the photon cutoff and the virtuality
+threshold hold. -/
 @[simp↓] theorem ofPhoton_mem_tailEvents_iff {g : Bilin V} (hg : g.IsSymm)
     {k p kPrime photon : V} {ω : ℝ} (hll : g photon photon = 0) :
     let ν := g p (k - kPrime) - g p photon

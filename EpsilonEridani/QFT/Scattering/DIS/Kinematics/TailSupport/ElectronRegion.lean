@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.IsotropicPairings
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 
 /-!
 # The electron-method tail region
@@ -17,10 +18,10 @@ with target contraction `a - u` and target-rest-frame energy `(a - u) / √(p²)
 the virtuality by `2 (k - k')·ℓ`.
 
 For a symmetric form with image of rank at least three, a timelike target, and a negative
-semidefinite target orthogonal complement, the angular range runs from parallel to antiparallel
-when both spatial projections have positive squared length in the negative of the form. The
-pairing interval collapses to one value when either squared length vanishes, including at the
-zero-photon endpoint. The hadronic mass
+semidefinite target orthogonal complement, the angular endpoints correspond to parallel and
+antiparallel spatial projections modulo the radical of the restricted form, when both projections
+have positive squared length in the negative of the form. The pairing interval collapses to one
+value when either squared length vanishes, including at the zero-photon endpoint. The hadronic mass
 threshold clips this range at `Q² ≤ 2 (a - u)`. The characterization also requires
 `0 ≤ u ≤ ω`, `u ≤ a`, `x = Q² / (2 (a - u))` and `y = (a - u) / (p·k_eff)`, where
 `k_eff = k - ℓ` for initial-state emission and `k_eff = k` for final-state emission. When `a = u`,

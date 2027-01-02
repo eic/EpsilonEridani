@@ -591,8 +591,9 @@ theorem trueInvariants_y_eq_apply_k_sub_kPrime_sub_div (g : Bilin V) (l : Emissi
   rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
   cases l <;> simp [map_sub]
 
-/-- The true invariants of an event constructed from a null photon, in terms of the measured
-lepton transfer and the photon momentum. -/
+/-- For a symmetric bilinear form and a null photon, the true invariants of the constructed
+event are determined by the target, measured lepton and photon momenta and the emission line.
+The emission line enters only through the denominator of `y`. -/
 @[simp] theorem trueInvariants_ofPhoton {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
     {k p kPrime photon : V} (hll : g photon photon = 0) :
     let ν := g p (k - kPrime) - g p photon

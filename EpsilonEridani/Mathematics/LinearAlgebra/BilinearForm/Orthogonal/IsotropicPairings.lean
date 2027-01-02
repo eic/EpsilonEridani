@@ -8,10 +8,8 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.HodgeIndexExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
-import Mathlib.Algebra.Order.Field.Basic
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import TauCeti.LinearAlgebra.BilinearForm.Basic
-import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
-import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
 # Pairings with a vector of zero self-pairing
@@ -25,13 +23,13 @@ vanishing projection of `q` onto `p^⊥`.
 
 ## References
 
-* `LinearMap.BilinForm.orthogonalProjectionCompl_pairing_sq_le` supplies the forward bound using
-  TauCeti's `LinearMap.BilinForm.apply_sq_le_of_apply_eq_zero`.
+* `LinearMap.BilinForm.orthogonalProjectionCompl_pairing_sq_le` supplies the forward bound.
 * `LinearMap.BilinForm.orthogonalProjectionCompl_pairing` computes the square of the projection of
   `q` onto `p^⊥`.
 * `LinearMap.BilinForm.exists_apply_eq_zero_and_apply_eq_zero_and_apply_self_neg_of_two_lt_rank`
   supplies the common negative direction.
-* TauCeti's `QuadraticMap.Represents.of_isSquare_div` gives the rescaling along that direction.
+* `LinearMap.BilinForm.exists_apply_add_smul_self_eq_zero` rescales that direction to cancel the
+  self-pairing.
 -/
 
 public section
@@ -40,36 +38,6 @@ namespace LinearMap.BilinForm
 
 variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup V] [Module K V] (g : LinearMap.BilinForm K V) {p q : V}
-
-/-- For a symmetric form negative semidefinite on the orthogonal complement of a vector
-`p` with `g p p ≠ 0`, the squared pairing of the projections of `q` and `ℓ` is bounded
-by the product of their projected squares. -/
-theorem orthogonalProjectionCompl_pairing_sq_le (hg : g.IsSymm) (hp : g p p ≠ 0)
-    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {ℓ : V} :
-    (g q ℓ - g p q * g p ℓ / g p p) ^ 2 ≤
-      ((g p q) ^ 2 / g p p - g q q) * (g p ℓ ^ 2 / g p p - g ℓ ℓ) := by
-  have h := g.apply_sq_le_of_apply_eq_zero hg hneg
-    (g.apply_orthogonalProjectionCompl_eq_zero hp q)
-    (g.apply_orthogonalProjectionCompl_eq_zero hp ℓ)
-  calc
-    _ ≤ (g q q - g p q * g p q / g p p) * (g ℓ ℓ - g p ℓ * g p ℓ / g p p) := by
-      simpa only [g.orthogonalProjectionCompl_pairing, hg.eq q p, hg.eq ℓ p] using h
-    _ = _ := by ring
-
-private theorem exists_apply_add_smul_self_eq_zero (hsq : ∀ {s : K}, 0 ≤ s → IsSquare s)
-    (hg : g.IsSymm) {v w : V} (hv : 0 ≤ g v v) (hvw : g v w = 0) (hw : g w w < 0) :
-    ∃ a : K, g (v + a • w) (v + a • w) = 0 := by
-  let Q := g.toQuadraticMap.comp (LinearMap.toSpanSingleton K V w)
-  have hrep : Q.Represents (g w w) :=
-    (QuadraticMap.represents_iff _ _).2 ⟨1, by simp [Q, QuadraticMap.comp_apply]⟩
-  obtain ⟨a, ha⟩ := (QuadraticMap.represents_iff _ _).1
-    (hrep.of_isSquare_div hw.ne (hsq (div_nonneg_of_nonpos (neg_nonpos.mpr hv) hw.le)))
-  have hcancel : g (a • w) (a • w) = -g v v := by
-    simpa only [Q, QuadraticMap.comp_apply, LinearMap.toSpanSingleton_apply,
-      LinearMap.BilinMap.toQuadraticMap_apply] using ha
-  refine ⟨a, ?_⟩
-  rw [hg.apply_add_self, hcancel, BilinForm.smul_right, hvw]
-  ring
 
 /-- Over an ordered field in which every nonnegative scalar is a square, let `g` be symmetric
 with `g p p > 0` and a negative direction `w` orthogonal to both `p` and `q`. The squared
