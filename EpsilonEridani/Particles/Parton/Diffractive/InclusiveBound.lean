@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Decomposition.LebesgueExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.ProdExtensions
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -117,7 +118,7 @@ theorem ae_diffractiveDensityMarginalInX_le_ofReal_quarkDensity
           hleAC
     _ =ᵐ[volume] (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) := by
       rw [quarkDensity_def]
-      exact (Measure.ofReal_realDensityOn_ae_eq_rnDeriv
+      exact (Measure.ofReal_realDensityOn_ae_eq_rnDeriv_restrict
         measurableSet_Ioc.nullMeasurableSet hfin).symm
 
 /-- **The parton-model inclusive bound in the physical scheme.** Under the kinematic measurability,
@@ -136,11 +137,10 @@ theorem ae_integrable_and_integral_inv_mul_le_quarkDensity_of_ae_eq_diffractiveD
     ∀ᵐ x, Integrable (fun q : ℝ × ℝ => q.1⁻¹ * d (x / q.1, q)) ∧
       (∫ q : ℝ × ℝ, q.1⁻¹ * d (x / q.1, q)) ≤ quarkDensity P n μ p a x := by
   rw [Measure.volume_eq_prod] at hd
-  have hscaled := ae_ae_eq_inv_mul_comp_div_prod measurable_fst.aemeasurable
-    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ))) hd
+  have hscaled := hd.ae_ae_eq_inv_mul_comp_div_prod measurable_fst.aemeasurable
+    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ)))
   filter_upwards [ae_diffractiveDensityMarginalInX_le_ofReal_quarkDensity hv hx hfin,
     hscaled] with x hxle heq
-  rw [← Measure.volume_eq_prod] at heq
   have hfinite := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hxle
   refine ⟨((integrable_inv_mul_diffractiveDensity_iff x).2 hfinite).congr heq.symm, ?_⟩
   rw [integral_congr_ae heq,
@@ -156,7 +156,7 @@ measurability and inclusive Lebesgue decomposition hypotheses of
 `ae_diffractiveDensityMarginalInX_le_ofReal_quarkDensity`, including an almost everywhere finite
 inclusive Radon–Nikodym derivative. Then the Jacobian-weighted density is integrable over
 `(ξ, t)` with integral at most the inclusive quark density for Lebesgue-almost every `x`. -/
-theorem ae_integrable_and_integral_ofFinalStates_physical_le_quarkDensity
+theorem ae_integrable_and_integral_inv_mul_ofFinalStates_physical_le_quarkDensity
     {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor]
     {A : Flavor → ℝ → Ω → E} (D : DiffractiveDensityVersion n T A) (f : Flavor) (μ2 : ℝ)
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))

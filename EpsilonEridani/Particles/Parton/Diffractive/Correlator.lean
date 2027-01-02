@@ -86,7 +86,8 @@ and the states with `x < 0` belong to the antiquark distribution.
   integrable in `(ξ, t)` exactly when the marginal is finite.
 * `sum_map_restrict_diffractiveSpectrum`: reduction to the inclusive spectrum as measures.
 * `ae_integrable_and_hasSum_integral_inv_mul_of_ae_eq_diffractiveDensity`: the weighted
-  sections are integrable and their integrals sum to the inclusive density.
+  sections are all integrable and their integrals sum to the inclusive density for
+  Lebesgue-almost every `x`.
 * `restrictedQuarkBilocal_inter_preimage_eq_setIntegral`: the restricted light-cone correlator is
   the Fourier transform of the diffractive spectrum, at every set of values of `(ξ, t)`.
 
@@ -572,6 +573,7 @@ theorem measurable_diffractiveDensityMarginalInX :
 
 /-- At fixed `x`, the Jacobian-weighted diffractive density is integrable in `(ξ, t)` exactly
 when its extended nonnegative marginal is finite. -/
+@[simp]
 theorem integrable_inv_mul_diffractiveDensity_iff (x : ℝ) :
     Integrable (fun q : ℝ × ℝ => q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) ↔
       diffractiveDensityMarginalInX n a T x ≠ ∞ := by
@@ -582,6 +584,7 @@ theorem integrable_inv_mul_diffractiveDensity_iff (x : ℝ) :
 /-- The real integral of the Jacobian-weighted diffractive density is `ENNReal.toReal` of its
 extended nonnegative marginal. The marginal is finite exactly when the weighted slice at `x`
 is integrable in `(ξ, t)`. When the marginal is infinite, both sides are zero by convention. -/
+@[simp]
 theorem integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginalInX (x : ℝ) :
     (∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a T (x / q.1, q)) =
       (diffractiveDensityMarginalInX n a T x).toReal := by
@@ -591,6 +594,7 @@ theorem integral_inv_mul_diffractiveDensity_eq_toReal_diffractiveDensityMarginal
 
 /-- Pushing the measure with diffractive density `D` forward to `x = ξ β` gives the density
 `diffractiveDensityMarginalInX`, the extended nonnegative integral `∫⁻ D(x / ξ, ξ, t) / ξ`. -/
+@[simp]
 theorem map_withDensity_diffractiveDensity :
     (volume.withDensity (fun q => ENNReal.ofReal (diffractiveDensity n a T q))).map
         (fun q => q.2.1 * q.1) =
@@ -690,15 +694,15 @@ theorem ae_integrable_and_hasSum_integral_inv_mul_of_ae_eq_diffractiveDensity [C
     ((withDensity_quarkDensity P n μ p a
       (hsum ▸ withDensity_absolutelyContinuous _ _)).trans hsum.symm)
   simp only [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hd
-  have hscaled := ae_all_iff.2 fun i => ae_ae_eq_inv_mul_comp_div_prod measurable_fst.aemeasurable
-    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ))) (hd i)
+  have hscaled := ae_all_iff.2 fun i => (hd i).ae_ae_eq_inv_mul_comp_div_prod
+    measurable_fst.aemeasurable
+    (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0 : ℝ)))
   filter_upwards [hae, hscaled] with x hfx hxeq
   have hsumx : HasSum (fun i => g i x) (ENNReal.ofReal (quarkDensity P n μ p a x)) := by
     rw [hfx]
     exact CompleteLattice.summable.hasSum
   have hreal := hsumx.toReal ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal (quarkDensity_nonneg P n μ p a x)] at hreal
-  rw [← Measure.volume_eq_prod] at hxeq
   refine ⟨fun i => ?_, hreal.congr_fun fun i => ?_⟩
   · have hle : g i x ≤ ENNReal.ofReal (quarkDensity P n μ p a x) :=
       hfx ▸ le_tsum (fun j => g j x) i

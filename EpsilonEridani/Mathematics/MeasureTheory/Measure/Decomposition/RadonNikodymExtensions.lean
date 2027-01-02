@@ -23,13 +23,11 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
 * `MeasureTheory.Measure.ofReal_realDensityOn_eq_indicator`: the embedded density is the
   indicator of the embedded real-valued derivative of the restriction.
-* `MeasureTheory.Measure.ofReal_realDensityOn_ae_eq_rnDeriv`: embedding the real density in
-  `ℝ≥0∞` recovers the derivative of the restriction almost everywhere if it is almost
-  everywhere finite and the set is null-measurable.
+* `MeasureTheory.Measure.ofReal_realDensityOn_ae_eq_rnDeriv_restrict`: embedding the real
+  density in `ℝ≥0∞` recovers the derivative of the restriction almost everywhere if it is
+  almost everywhere finite and the set is null-measurable.
 * `MeasureTheory.Measure.withDensity_ofReal_realDensityOn_le`: the embedded density defines
   a measure bounded by the restriction.
-* `MeasureTheory.Measure.le_withDensity_rnDeriv_of_le_of_absolutelyContinuous`: the absolutely
-  continuous part dominates every absolutely continuous measure below the original measure.
 -/
 
 public section
@@ -82,7 +80,7 @@ respect to `μ` is finite `μ`-almost everywhere, embedding `realDensityOn` reco
 `μ`-almost everywhere.
 This is the restricted-density form of `Measure.ofReal_toReal_rnDeriv` from
 `TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv`. -/
-theorem ofReal_realDensityOn_ae_eq_rnDeriv (hs : NullMeasurableSet s ν)
+theorem ofReal_realDensityOn_ae_eq_rnDeriv_restrict (hs : NullMeasurableSet s ν)
     (hfin : ∀ᵐ x ∂μ, (ν.restrict s).rnDeriv μ x < ⊤) :
     (fun x => ENNReal.ofReal (ν.realDensityOn μ s x)) =ᵐ[μ] (ν.restrict s).rnDeriv μ := by
   have hzero : (ν.restrict s) sᶜ = 0 := by simp [Measure.restrict_apply₀' hs]
@@ -102,22 +100,6 @@ theorem withDensity_ofReal_realDensityOn_le :
     (Measure.withDensity_rnDeriv_le _ _)
   exact Set.indicator_apply_le fun _ => ENNReal.ofReal_toReal_le
 
-/-- In the Lebesgue decomposition of `ν` with respect to `μ`, the absolutely continuous part
-dominates every measure below `ν` that is absolutely continuous with respect to `μ`. -/
-theorem le_withDensity_rnDeriv_of_le_of_absolutelyContinuous {ρ : Measure α}
-    [ν.HaveLebesgueDecomposition μ] (hle : ρ ≤ ν) (hac : ρ ≪ μ) :
-    ρ ≤ μ.withDensity (ν.rnDeriv μ) := by
-  have hsing := Measure.mutuallySingular_singularPart ν μ
-  have hρ : ρ.restrict hsing.nullSet = ρ :=
-    Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr (hac hsing.measure_compl_nullSet))
-  have hν : ν.restrict hsing.nullSet = μ.withDensity (ν.rnDeriv μ) := by
-    have hdecomp := congrArg (fun m : Measure α => m.restrict hsing.nullSet)
-      (Measure.rnDeriv_add_singularPart ν μ)
-    simpa only [Measure.restrict_add, restrict_withDensity hsing.measurableSet_nullSet,
-      hsing.restrict_nullSet, hsing.restrict_nullSet', add_zero] using hdecomp.symm
-  rw [← hρ, ← hν]
-  exact Measure.restrict_mono (Subset.rfl) hle
-
 end
 
 /-- The restriction of `ν` to a `ν`-null-measurable set `s` has density `realDensityOn ν μ s`
@@ -127,7 +109,7 @@ theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : Nu
     [HaveLebesgueDecomposition (ν.restrict s) μ] (hfin : ∀ᵐ x ∂μ, (ν.restrict s).rnDeriv μ x < ⊤)
     (hac : ν.restrict s ≪ μ) :
     μ.withDensity (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) = ν.restrict s := by
-  rw [withDensity_congr_ae (ofReal_realDensityOn_ae_eq_rnDeriv hs hfin),
+  rw [withDensity_congr_ae (ofReal_realDensityOn_ae_eq_rnDeriv_restrict hs hfin),
     withDensity_rnDeriv_eq _ _ hac]
 
 /-- For σ-finite `μ`, a non-negative density of the restriction of `ν` to `s` agrees almost

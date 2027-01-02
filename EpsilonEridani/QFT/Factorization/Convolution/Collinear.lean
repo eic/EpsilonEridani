@@ -115,7 +115,7 @@ theorem integrable_integrand_scalingKernel {C f : ℝ → ℝ} (hC : Integrable 
       (volume.prod ν) := by
     have hinv : Measurable (fun p : ℝ × ℝ => p.2⁻¹) := by fun_prop
     have hcoeff := hC.aestronglyMeasurable.comp_quasiMeasurePreserving
-      (quasiMeasurePreserving_div_prod measurable_id.aemeasurable
+      (measurable_id.aemeasurable.quasiMeasurePreserving_div_prod
         (ae_pos_volume_restrict_Icc_zero_one.mono fun _ hy => hy.ne')).fst
     exact (hinv.aestronglyMeasurable.mul hcoeff).mul
       (hf.aestronglyMeasurable.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
