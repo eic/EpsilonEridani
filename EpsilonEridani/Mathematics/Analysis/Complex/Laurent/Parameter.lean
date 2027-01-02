@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Complex.Laurent.MeromorphicGerm
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.CircleParameter
 import EpsilonEridani.Mathematics.Analysis.Complex.Laurent.MeromorphicGerm
-import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
 
 /-!
 # Laurent coefficients of a family of meromorphic functions
